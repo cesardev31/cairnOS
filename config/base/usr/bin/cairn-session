@@ -9,12 +9,22 @@ export XDG_RUNTIME_DIR="/run/user/$uid"
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP=Cairn
 export LIBSEAT_BACKEND=seatd
+# Idioma del escritorio: español de Colombia, como los valores por omisión del prototipo.
+export LANG="${CAIRN_LANG:-es_CO.UTF-8}"
 if ! test -d "$XDG_RUNTIME_DIR" || ! test -O "$XDG_RUNTIME_DIR"; then
     printf '%s\n' 'Falta el directorio privado de sesión.' >&2
     exit 1
 fi
 umask 077
 mkdir -p "$HOME/.local/state/cairn"
+# Bus de sesión para las aplicaciones (xfconf, Thunar…); termina con la sesión.
+bus=
+if test -z "${DBUS_SESSION_BUS_ADDRESS:-}" && test -x /usr/bin/dbus-daemon; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+    /usr/bin/dbus-daemon --session --nofork --nopidfile \
+        --address="$DBUS_SESSION_BUS_ADDRESS" 2>>"$HOME/.local/state/cairn/dbus.log" &
+    bus=$!
+fi
 # El socket se puede elegir con --socket; el último valor es el que usa el compositor.
 socket=cairn-0
 previous=
@@ -33,4 +43,7 @@ if test "${CAIRN_SHELL:-1}" != 0 && test -x /usr/bin/cairn-shell; then
     done
     WAYLAND_DISPLAY=$socket /usr/bin/cairn-shell 2>>"$HOME/.local/state/cairn/shell.log" &
 fi
-wait "$compositor"
+status=0
+wait "$compositor" || status=$?
+if test -n "$bus"; then kill "$bus" 2>/dev/null || true; fi
+exit "$status"

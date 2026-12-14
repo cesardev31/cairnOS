@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos
+GenericName=Explorador de archivos
+Comment=Explorador de archivos
+Exec=thunar %U
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupWMClass=thunar
