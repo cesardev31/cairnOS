@@ -11,6 +11,7 @@ default = []
 wayland-layer-shell = ["dep:wayland-client", "dep:wayland-protocols-wlr"]
 
 [dependencies]
+cairn-settingsd = { path = "../cairn-settingsd" }
 cairn-theme = { path = "../cairn-theme" }
 
 [target.'cfg(target_os = "linux")'.dependencies]

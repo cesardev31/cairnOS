@@ -14,11 +14,16 @@
 //! 3. **Portabilidad y pruebas**: toda la lógica de layout, animaciones con `reduced-motion`,
 //!    espacios y notificaciones es portable y verificable con `cargo test` en macOS y Linux.
 
+pub mod clipboard;
 pub mod dock;
+pub mod files;
 pub mod island;
 pub mod notifications;
 pub mod scene;
+pub mod settings_panel;
 pub mod spaces;
+pub mod tray;
+pub mod welcome;
 pub mod window;
 
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
