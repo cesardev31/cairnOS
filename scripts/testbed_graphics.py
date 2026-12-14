@@ -231,6 +231,7 @@ def boot_pass(mode):
         'clean_shutdown': 'CAIRN_ROOT_READONLY' in transcript,
         'transcript_complete': 'CAIRN_GRAPHICS_DONE\r\n' in transcript,
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
+        'shell_glass': any(r.get('shell') == 'glass' and r.get('available') is True for r in records),
         **desktop_checks,
     }
     renderer = next((r for r in records if 'renderer' in r), None)
