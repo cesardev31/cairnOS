@@ -1,0 +1,137 @@
+/* Tema GTK3 de CairnOS: el oscuro de GTK (Adwaita) con los tokens del
+ * prototipo (cairn-theme): superficies índigo, texto #eef0ff, acento #5457d6,
+ * Onest, radios de 8-14 px y líneas finas translúcidas. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+@define-color cairn_bg #1d1e4f;
+@define-color cairn_side #191a45;
+@define-color cairn_card rgba(255, 255, 255, 0.06);
+@define-color cairn_hover rgba(255, 255, 255, 0.10);
+@define-color cairn_line rgba(255, 255, 255, 0.10);
+@define-color cairn_text #eef0ff;
+@define-color cairn_muted #9aa0d6;
+@define-color cairn_accent #5457d6;
+@define-color cairn_accent_soft rgba(84, 87, 214, 0.38);
+
+@define-color theme_bg_color @cairn_bg;
+@define-color theme_fg_color @cairn_text;
+@define-color theme_base_color @cairn_bg;
+@define-color theme_text_color @cairn_text;
+@define-color theme_selected_bg_color @cairn_accent;
+@define-color theme_selected_fg_color #ffffff;
+@define-color borders @cairn_line;
+
+* {
+  outline-color: alpha(@cairn_text, 0.4);
+}
+
+window, .background, dialog {
+  background-color: @cairn_bg;
+  color: @cairn_text;
+}
+
+/* Barras: sin degradados ni bordes duros. */
+toolbar, .toolbar, menubar, .inline-toolbar, statusbar, actionbar {
+  background: @cairn_bg;
+  border: none;
+  box-shadow: none;
+  padding: 6px 10px;
+}
+
+menubar > menuitem:hover { background: @cairn_hover; box-shadow: none; }
+
+menu, .menu, .context-menu, popover, popover.background {
+  background-color: #23255c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 6px;
+}
+menu menuitem, popover modelbutton { border-radius: 8px; padding: 6px 10px; }
+menu menuitem:hover, popover modelbutton:hover { background-color: @cairn_hover; }
+
+/* Botones planos con realce suave, como .icon-btn del prototipo. */
+button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 10px;
+  color: @cairn_text;
+  -gtk-icon-shadow: none;
+  text-shadow: none;
+}
+button:hover { background: @cairn_hover; }
+button:active, button:checked { background: @cairn_accent_soft; }
+button:disabled { color: alpha(@cairn_text, 0.35); }
+button.suggested-action { background: @cairn_accent; color: #ffffff; }
+
+/* Campos (ruta, búsqueda): pastilla translúcida. */
+entry {
+  background: @cairn_card;
+  border: 1px solid @cairn_line;
+  border-radius: 12px;
+  box-shadow: none;
+  color: @cairn_text;
+  min-height: 30px;
+  padding: 0 10px;
+}
+entry:focus { border-color: @cairn_accent; box-shadow: 0 0 0 2px @cairn_accent_soft; }
+entry selection { background: @cairn_accent; color: #ffffff; }
+
+/* Panel lateral (accesos de Thunar). */
+.sidebar, .sidebar treeview, placessidebar, placessidebar list,
+.shortcuts-pane, .shortcuts-pane treeview.view {
+  background-color: @cairn_side;
+  border: none;
+}
+treeview.view {
+  background-color: @cairn_bg;
+  color: @cairn_text;
+}
+.sidebar treeview.view, .shortcuts-pane treeview.view { background-color: @cairn_side; }
+treeview.view:selected, treeview.view:selected:focus,
+iconview:selected, .view:selected, .view:selected:focus {
+  background-color: @cairn_accent_soft;
+  color: @cairn_text;
+  border-radius: 10px;
+}
+treeview.view:hover { background-color: @cairn_hover; }
+treeview.view header button {
+  background: @cairn_bg;
+  border-bottom: 1px solid @cairn_line;
+  border-radius: 0;
+  color: @cairn_muted;
+}
+
+iconview, .view, scrolledwindow, viewport {
+  background-color: @cairn_bg;
+  color: @cairn_text;
+}
+iconview:hover { background-color: @cairn_hover; border-radius: 12px; }
+
+paned > separator, separator {
+  background: @cairn_line;
+  background-image: none;
+  min-width: 1px;
+  min-height: 1px;
+}
+
+statusbar, statusbar label { color: @cairn_muted; font-size: 12px; }
+
+scrollbar { background: transparent; border: none; }
+scrollbar slider {
+  background-color: rgba(255, 255, 255, 0.22);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  min-width: 6px;
+  min-height: 6px;
+}
+
+tooltip, tooltip.background {
+  background-color: #23255c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  color: @cairn_text;
+}
+
+/* Sin decoración de cliente: el marco lo pone el compositor. */
+decoration { box-shadow: none; border-radius: 0; }
