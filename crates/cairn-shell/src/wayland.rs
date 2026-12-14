@@ -330,6 +330,26 @@ impl App {
         Some(slot)
     }
 
+    /// Pulsación en el dock: lanza la aplicación del icono.
+    fn dock_click(&mut self) {
+        let (ox, oy) = self.origin(Kind::Dock);
+        let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
+        let (ow, oh) = self.output();
+        let r = self.shell.dock.container_rect(ow, oh);
+        let axis = match self.shell.dock.mode {
+            DockMode::Lateral => y - r.y - 12.0,
+            _ => x - r.x - 12.0,
+        };
+        let Some(index) = self.shell.dock.item_at(axis) else {
+            return;
+        };
+        let id = self.shell.dock.items[index].id.clone();
+        match crate::launch::launch(&id) {
+            Ok(pid) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}"),
+            Err(error) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"error\":{error:?}}}"),
+        }
+    }
+
     fn pointer_moved(&mut self) {
         let (ox, oy) = match self.pointer_on {
             Some(kind) => self.origin(kind),
@@ -668,6 +688,11 @@ impl Dispatch<WlPointer, ()> for App {
                 }
                 app.pointer_on = None;
             }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Dock) => app.dock_click(),
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),

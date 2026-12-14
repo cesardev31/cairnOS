@@ -1,0 +1,123 @@
+//! Arranque de las aplicaciones del sistema. Cada aplicación es un programa
+//! independiente descrito por una entrada de escritorio estándar
+//! (`/usr/share/applications/org.cairnos.<App>.desktop`); el shell solo lee su
+//! línea `Exec` y la lanza.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+const APPLICATIONS: &str = "/usr/share/applications";
+
+/// Identificador de escritorio de cada aplicación del dock.
+pub fn desktop_id(app: &str) -> Option<&'static str> {
+    Some(match app {
+        "archivos" => "org.cairnos.Files",
+        "navegador" => "org.cairnos.Browser",
+        "fotos" => "org.cairnos.Photos",
+        "codigo" => "org.cairnos.Code",
+        "terminal" => "org.cairnos.Terminal",
+        "notas" => "org.cairnos.Notes",
+        "calculadora" => "org.cairnos.Calculator",
+        "monitor" => "org.cairnos.Monitor",
+        "ajustes" => "org.cairnos.Settings",
+        _ => return None,
+    })
+}
+
+pub fn desktop_file(app: &str) -> Option<PathBuf> {
+    desktop_id(app).map(|id| Path::new(APPLICATIONS).join(format!("{id}.desktop")))
+}
+
+/// Argumentos de la clave `Exec` de `[Desktop Entry]`, sin códigos de campo
+/// (`%f`, `%U`…), que el dock no usa porque no abre archivos.
+pub fn exec_args(entry: &str) -> Option<Vec<String>> {
+    let mut in_entry = false;
+    for line in entry.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_entry = line == "[Desktop Entry]";
+            continue;
+        }
+        if in_entry && let Some(value) = line.strip_prefix("Exec=") {
+            let args: Vec<String> = split(value)
+                .into_iter()
+                .filter(|a| !(a.len() == 2 && a.starts_with('%')))
+                .map(|a| a.replace("%%", "%"))
+                .collect();
+            return (!args.is_empty()).then_some(args);
+        }
+    }
+    None
+}
+
+/// Separa por espacios respetando comillas dobles y `\\` dentro de ellas.
+fn split(value: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => quoted = !quoted,
+            '\\' if quoted => {
+                if let Some(next) = chars.next() {
+                    current.push(next);
+                }
+            }
+            ' ' | '\t' if !quoted => {
+                if !current.is_empty() {
+                    out.push(std::mem::take(&mut current));
+                }
+            }
+            _ => current.push(c),
+        }
+    }
+    if !current.is_empty() {
+        out.push(current);
+    }
+    out
+}
+
+/// Lanza la aplicación `app`; devuelve el PID o un error legible.
+pub fn launch(app: &str) -> Result<u32, String> {
+    let path = desktop_file(app).ok_or_else(|| format!("{app}: aplicación desconocida"))?;
+    let entry = std::fs::read_to_string(&path)
+        .map_err(|e| format!("{app}: {}: {e}", path.display()))?;
+    let args = exec_args(&entry).ok_or_else(|| format!("{app}: sin Exec en {}", path.display()))?;
+    let mut child = Command::new(&args[0])
+        .args(&args[1..])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        // Los errores de la aplicación quedan en el registro del shell.
+        .stderr(Stdio::inherit())
+        .spawn()
+        .map_err(|e| format!("{app}: {}: {e}", args[0]))?;
+    let pid = child.id();
+    // Recoge el proceso al terminar para no dejar zombis.
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(pid)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exec_sin_codigos_de_campo() {
+        let entry = "[Desktop Entry]\nName=Terminal\nExec=foot --working-directory \"/home/a b\" %U\n\n[Desktop Action new]\nExec=otra\n";
+        assert_eq!(
+            exec_args(entry).unwrap(),
+            vec!["foot", "--working-directory", "/home/a b"]
+        );
+        assert_eq!(exec_args("[Desktop Action x]\nExec=foot\n"), None);
+    }
+
+    #[test]
+    fn todas_las_apps_tienen_identificador() {
+        for app in ["archivos", "navegador", "fotos", "codigo", "terminal", "notas", "calculadora", "monitor", "ajustes"] {
+            assert!(desktop_file(app).is_some(), "{app}");
+        }
+    }
+}

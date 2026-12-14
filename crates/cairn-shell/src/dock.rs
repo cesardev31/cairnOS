@@ -87,6 +87,22 @@ impl DockState {
         active
     }
 
+    /// Índice del icono bajo `axis` (posición a lo largo del dock medida desde
+    /// el borde interior del relleno, como en `set_pointer_axis`).
+    pub fn item_at(&self, axis: f32) -> Option<usize> {
+        let gap = 10.0;
+        let mut start = 0.0;
+        for (index, item) in self.items.iter().enumerate() {
+            let end = start + item.size.value;
+            // La mitad del hueco a cada lado también cuenta para el icono.
+            if axis >= start - gap * 0.5 && axis < end + gap * 0.5 {
+                return Some(index);
+            }
+            start = end + gap;
+        }
+        None
+    }
+
     /// Calcula el rectángulo contenedor del dock sobre una salida de tamaño `(output_w, output_h)`.
     pub fn container_rect(&self, output_w: f32, output_h: f32) -> Rect {
         let gap = 10.0;
@@ -134,5 +150,19 @@ mod tests {
         // Con reduced-motion no se magnifica y vuelve de inmediato al tamaño base.
         dock.set_pointer_axis(Some(23.0), true);
         assert_eq!(dock.items[0].size.value, dock.base_icon_px);
+    }
+
+    #[test]
+    fn icono_bajo_el_puntero() {
+        let dock = DockState::new(
+            DockMode::Floating,
+            vec![("files", "Archivos"), ("settings", "Ajustes"), ("terminal", "Terminal")],
+        );
+        let step = dock.base_icon_px + 10.0;
+        assert_eq!(dock.item_at(1.0), Some(0));
+        assert_eq!(dock.item_at(step + 1.0), Some(1));
+        assert_eq!(dock.item_at(2.0 * step + 1.0), Some(2));
+        assert_eq!(dock.item_at(3.0 * step + 1.0), None);
+        assert_eq!(dock.item_at(-20.0), None);
     }
 }

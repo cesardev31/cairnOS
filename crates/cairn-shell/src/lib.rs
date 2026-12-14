@@ -21,6 +21,7 @@ pub mod dock;
 pub mod icon;
 pub mod files;
 pub mod island;
+pub mod launch;
 pub mod lucide;
 pub mod notifications;
 pub mod paint;
