@@ -19,6 +19,7 @@ pub mod decoration;
 pub mod desktop_render;
 pub mod dock;
 pub mod icon;
+pub mod icon_theme;
 pub mod files;
 pub mod island;
 pub mod launch;
