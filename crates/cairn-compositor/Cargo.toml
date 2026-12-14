@@ -1,0 +1,27 @@
+[package]
+name = "cairn-compositor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Compositor Wayland basado en Smithay para CairnOS"
+
+[features]
+default = ["backend-winit"]
+# Backend anidado (winit + GLES/Glow) para desarrollo sobre una sesión gráfica existente.
+backend-winit = ["smithay/backend_winit", "smithay/renderer_glow"]
+# Backend nativo DRM/KMS + GBM + udev + libinput + seatd para sesiones KMS sobre GPU del equipo.
+backend-drm = [
+    "smithay/backend_drm",
+    "smithay/backend_gbm",
+    "smithay/backend_egl",
+    "smithay/backend_udev",
+    "smithay/backend_libinput",
+    "smithay/backend_session_libseat",
+    "smithay/renderer_glow",
+]
+
+# El núcleo portable (configuración, escena y métricas de cuadro p50/p95/p99) no añade
+# dependencias externas para mantener el espacio de compilación acotado (PLAN.md).
+# Los backends Wayland/Smithay se compilan únicamente en Linux.
+[target.'cfg(target_os = "linux")'.dependencies]
+smithay = { version = "0.7.0", default-features = false, features = ["desktop", "wayland_frontend"] }

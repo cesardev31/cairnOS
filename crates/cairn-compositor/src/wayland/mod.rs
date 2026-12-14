@@ -1,0 +1,423 @@
+//! Estado Wayland del compositor basado en Smithay 0.7.0 (solo Linux).
+
+pub mod input;
+
+use std::ffi::OsString;
+use std::sync::Arc;
+
+use smithay::backend::renderer::utils::on_commit_buffer_handler;
+use smithay::desktop::{Space, Window, find_popup_root_surface, get_popup_toplevel_coords};
+use smithay::input::keyboard::XkbConfig;
+use smithay::input::pointer::CursorImageStatus;
+use smithay::input::{Seat, SeatHandler, SeatState};
+use smithay::output::{Mode, Output, PhysicalProperties, Subpixel};
+use smithay::reexports::calloop::generic::Generic;
+use smithay::reexports::calloop::{Interest, LoopHandle, LoopSignal, PostAction};
+use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
+use smithay::reexports::wayland_server::backend::{ClientData, ClientId, DisconnectReason};
+use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
+use smithay::reexports::wayland_server::protocol::wl_seat::WlSeat;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::reexports::wayland_server::{Display, DisplayHandle, Resource};
+use smithay::utils::{Clock, Logical, Monotonic, Point, Serial, Size};
+use smithay::wayland::buffer::BufferHandler;
+use smithay::wayland::compositor::{
+    CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface,
+    with_states,
+};
+use smithay::wayland::output::{OutputHandler, OutputManagerState};
+use smithay::wayland::selection::data_device::{
+    ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler,
+};
+use smithay::wayland::selection::{SelectionHandler, SelectionSource, SelectionTarget};
+use smithay::wayland::shell::xdg::{
+    PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
+    XdgToplevelSurfaceData,
+};
+use smithay::wayland::shm::{ShmHandler, ShmState};
+use smithay::wayland::socket::ListeningSocketSource;
+use smithay::{
+    delegate_compositor, delegate_data_device, delegate_output, delegate_seat, delegate_shm,
+    delegate_xdg_shell,
+};
+
+use crate::config::Config;
+use crate::metrics::{FrameMetricsLogger, TARGET_FRAME_MS};
+use crate::scene::WindowCascade;
+
+/// Datos asociados a cada cliente Wayland conectado al socket.
+#[derive(Default)]
+pub struct CairnClientState {
+    pub compositor_state: CompositorClientState,
+}
+
+impl ClientData for CairnClientState {
+    fn initialized(&self, _client_id: ClientId) {}
+    fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
+}
+
+/// Estado principal del compositor Wayland de CairnOS.
+pub struct CairnState {
+    pub display_handle: DisplayHandle,
+    pub loop_signal: LoopSignal,
+    pub clock: Clock<Monotonic>,
+    pub socket_name: OsString,
+
+    pub compositor_state: CompositorState,
+    pub xdg_shell_state: XdgShellState,
+    pub shm_state: ShmState,
+    pub output_manager_state: OutputManagerState,
+    pub seat_state: SeatState<Self>,
+    pub data_device_state: DataDeviceState,
+
+    pub space: Space<Window>,
+    pub seat: Seat<Self>,
+    pub output: Output,
+    pub output_size: Size<i32, Logical>,
+
+    pub pointer_location: Point<f64, Logical>,
+    pub cursor_status: CursorImageStatus,
+    pub window_cascade: WindowCascade,
+    pub metrics: FrameMetricsLogger,
+}
+
+impl CairnState {
+    pub fn new(
+        display: &mut Display<Self>,
+        loop_handle: &LoopHandle<'static, Self>,
+        loop_signal: LoopSignal,
+        config: &Config,
+        backend_label: &str,
+    ) -> Result<Self, String> {
+        let dh = display.handle();
+
+        let compositor_state = CompositorState::new::<Self>(&dh);
+        let xdg_shell_state = XdgShellState::new::<Self>(&dh);
+        let shm_state = ShmState::new::<Self>(&dh, vec![]);
+        let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
+        let data_device_state = DataDeviceState::new::<Self>(&dh);
+        let mut seat_state = SeatState::new();
+
+        let mut seat = seat_state.new_wl_seat(&dh, "seat0");
+        let xkb = XkbConfig {
+            layout: &config.xkb_layout,
+            ..XkbConfig::default()
+        };
+        seat.add_keyboard(xkb, 250, 25)
+            .map_err(|err| format!("error inicializando teclado XKB: {err}"))?;
+        seat.add_pointer();
+
+        let output = Output::new(
+            String::from("cairn-output-0"),
+            PhysicalProperties {
+                size: (0, 0).into(),
+                subpixel: Subpixel::Unknown,
+                make: String::from("CairnOS"),
+                model: backend_label.to_owned(),
+            },
+        );
+        let mode = Mode {
+            size: (config.output_width, config.output_height).into(),
+            refresh: config.refresh_mhz,
+        };
+        output.change_current_state(Some(mode), None, None, Some((0, 0).into()));
+        output.set_preferred(mode);
+        let _global = output.create_global::<Self>(&dh);
+
+        let mut space = Space::default();
+        space.map_output(&output, (0, 0));
+
+        let listening_socket = match config.socket_name.as_deref() {
+            Some(name) => ListeningSocketSource::with_name(name),
+            None => ListeningSocketSource::new_auto(),
+        }
+        .map_err(|err| format!("no se pudo crear el socket Wayland: {err}"))?;
+
+        let socket_name = listening_socket.socket_name().to_os_string();
+        loop_handle
+            .insert_source(listening_socket, |client_stream, _, state| {
+                if let Err(err) = state
+                    .display_handle
+                    .insert_client(client_stream, Arc::new(CairnClientState::default()))
+                {
+                    eprintln!("cairn-compositor: error aceptando cliente Wayland: {err}");
+                }
+            })
+            .map_err(|err| format!("no se pudo registrar el socket Wayland en calloop: {err}"))?;
+
+        let display_source = Generic::new(
+            display.backend().poll_fd().try_clone_to_owned().map_err(|err| {
+                format!("no se pudo clonar el descriptor de poll de Wayland: {err}")
+            })?,
+            Interest::READ,
+            smithay::reexports::calloop::Mode::Level,
+        );
+        loop_handle
+            .insert_source(display_source, |_, _, state| {
+                if let Err(err) = state.display_handle.flush_clients() {
+                    eprintln!("cairn-compositor: error vaciando buffers de clientes: {err}");
+                }
+                Ok(PostAction::Continue)
+            })
+            .map_err(|err| format!("no se pudo registrar el display en calloop: {err}"))?;
+
+        let metrics = FrameMetricsLogger::new(
+            backend_label,
+            config.metrics_window,
+            config.frame_log_every,
+            TARGET_FRAME_MS,
+            config.frame_log_path.as_deref(),
+        )
+        .map_err(|err| format!("no se pudo abrir el registro de tiempos de cuadro: {err}"))?;
+
+        Ok(Self {
+            display_handle: dh,
+            loop_signal,
+            clock: Clock::new(),
+            socket_name,
+            compositor_state,
+            xdg_shell_state,
+            shm_state,
+            output_manager_state,
+            seat_state,
+            data_device_state,
+            space,
+            seat,
+            output,
+            output_size: (config.output_width, config.output_height).into(),
+            pointer_location: (
+                config.output_width as f64 / 2.0,
+                config.output_height as f64 / 2.0,
+            )
+                .into(),
+            cursor_status: CursorImageStatus::default_named(),
+            window_cascade: WindowCascade::default(),
+            metrics,
+        })
+    }
+
+    /// Devuelve la superficie bajo el puntero y su origen lógico dentro del espacio.
+    pub fn surface_under_pointer(&self) -> Option<(WlSurface, Point<f64, Logical>)> {
+        let (window, location) = self.space.element_under(self.pointer_location)?;
+        let surface = window.toplevel()?.wl_surface().clone();
+        Some((surface, location.to_f64()))
+    }
+
+    /// Eleva una ventana y le asigna el foco del teclado.
+    pub fn focus_window(&mut self, window: &Window, serial: Serial) {
+        self.space.raise_element(window, true);
+        if let Some(keyboard) = self.seat.get_keyboard()
+            && let Some(toplevel) = window.toplevel()
+        {
+            keyboard.set_focus(self, Some(toplevel.wl_surface().clone()), serial);
+        }
+    }
+
+    /// Cicla el foco hacia la siguiente ventana mapeada (`Super+Tab`).
+    pub fn cycle_window_focus(&mut self, serial: Serial) {
+        let windows: Vec<Window> = self.space.elements().cloned().collect();
+        if let Some(next) = windows.first() {
+            self.focus_window(next, serial);
+        }
+    }
+
+    /// Envía el evento `frame` a todos los clientes tras presentar un cuadro.
+    pub fn send_frame_callbacks(&self) {
+        let time = self.clock.now();
+        for window in self.space.elements() {
+            window.send_frame(&self.output, time, Some(std::time::Duration::ZERO), |_, _| {
+                Some(self.output.clone())
+            });
+        }
+    }
+}
+
+impl BufferHandler for CairnState {
+    fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {}
+}
+
+impl ShmHandler for CairnState {
+    fn shm_state(&self) -> &ShmState {
+        &self.shm_state
+    }
+}
+
+impl OutputHandler for CairnState {}
+
+impl CompositorHandler for CairnState {
+    fn compositor_state(&mut self) -> &mut CompositorState {
+        &mut self.compositor_state
+    }
+
+    fn client_compositor_state<'a>(
+        &self,
+        client: &'a smithay::reexports::wayland_server::Client,
+    ) -> &'a CompositorClientState {
+        &client
+            .get_data::<CairnClientState>()
+            .expect("CairnClientState debe estar adjunto al cliente")
+            .compositor_state
+    }
+
+    fn commit(&mut self, surface: &WlSurface) {
+        on_commit_buffer_handler::<Self>(surface);
+        if !is_sync_subsurface(surface) {
+            let mut root = surface.clone();
+            while let Some(parent) = get_parent(&root) {
+                root = parent;
+            }
+            if let Some(window) = self
+                .space
+                .elements()
+                .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &root))
+                .cloned()
+            {
+                window.on_commit();
+                let initial_configure_sent = with_states(surface, |states| {
+                    states
+                        .data_map
+                        .get::<XdgToplevelSurfaceData>()
+                        .map(|data| data.lock().unwrap().initial_configure_sent)
+                        .unwrap_or(false)
+                });
+                if !initial_configure_sent
+                    && let Some(toplevel) = window.toplevel()
+                {
+                    toplevel.send_configure();
+                }
+            }
+        }
+    }
+}
+
+impl XdgShellHandler for CairnState {
+    fn xdg_shell_state(&mut self) -> &mut XdgShellState {
+        &mut self.xdg_shell_state
+    }
+
+    fn new_toplevel(&mut self, surface: ToplevelSurface) {
+        let window = Window::new_wayland_window(surface.clone());
+        let (x, y) = self
+            .window_cascade
+            .next_position(self.output_size.w, self.output_size.h);
+        self.space.map_element(window.clone(), (x, y), true);
+        surface.with_pending_state(|state| {
+            state.states.set(xdg_toplevel::State::Activated);
+        });
+        surface.send_configure();
+
+        let serial = smithay::utils::SERIAL_COUNTER.next_serial();
+        self.focus_window(&window, serial);
+    }
+
+    fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState) {
+        let _ = find_popup_root_surface(&surface.into());
+    }
+
+    fn grab(&mut self, _surface: PopupSurface, _seat: WlSeat, _serial: Serial) {}
+
+    fn reposition_request(
+        &mut self,
+        surface: PopupSurface,
+        positioner: PositionerState,
+        token: u32,
+    ) {
+        let _ = get_popup_toplevel_coords(&surface.clone().into());
+        surface.with_pending_state(|state| {
+            state.geometry = positioner.get_geometry();
+            state.positioner = positioner;
+        });
+        surface.send_repositioned(token);
+    }
+
+    fn maximize_request(&mut self, surface: ToplevelSurface) {
+        surface.with_pending_state(|state| {
+            state.states.set(xdg_toplevel::State::Maximized);
+            state.size = Some(self.output_size);
+        });
+        surface.send_configure();
+    }
+
+    fn unmaximize_request(&mut self, surface: ToplevelSurface) {
+        surface.with_pending_state(|state| {
+            state.states.unset(xdg_toplevel::State::Maximized);
+            state.size = None;
+        });
+        surface.send_configure();
+    }
+
+    fn fullscreen_request(
+        &mut self,
+        surface: ToplevelSurface,
+        _output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
+    ) {
+        surface.with_pending_state(|state| {
+            state.states.set(xdg_toplevel::State::Fullscreen);
+            state.size = Some(self.output_size);
+        });
+        surface.send_configure();
+    }
+
+    fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
+        surface.with_pending_state(|state| {
+            state.states.unset(xdg_toplevel::State::Fullscreen);
+            state.size = None;
+        });
+        surface.send_configure();
+    }
+
+    fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
+        if let Some(window) = self
+            .space
+            .elements()
+            .find(|w| w.toplevel().is_some_and(|t| t == &surface))
+            .cloned()
+        {
+            self.space.unmap_elem(&window);
+        }
+    }
+}
+
+impl SeatHandler for CairnState {
+    type KeyboardFocus = WlSurface;
+    type PointerFocus = WlSurface;
+    type TouchFocus = WlSurface;
+
+    fn seat_state(&mut self) -> &mut SeatState<Self> {
+        &mut self.seat_state
+    }
+
+    fn focus_changed(&mut self, _seat: &Seat<Self>, _focused: Option<&Self::KeyboardFocus>) {}
+
+    fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
+        self.cursor_status = image;
+    }
+}
+
+impl SelectionHandler for CairnState {
+    type SelectionUserData = ();
+
+    fn new_selection(
+        &mut self,
+        _ty: SelectionTarget,
+        _source: Option<SelectionSource>,
+        _seat: Seat<Self>,
+    ) {
+    }
+}
+
+impl DataDeviceHandler for CairnState {
+    fn data_device_state(&self) -> &DataDeviceState {
+        &self.data_device_state
+    }
+}
+
+impl ClientDndGrabHandler for CairnState {}
+impl ServerDndGrabHandler for CairnState {}
+
+delegate_compositor!(CairnState);
+delegate_xdg_shell!(CairnState);
+delegate_shm!(CairnState);
+delegate_output!(CairnState);
+delegate_seat!(CairnState);
+delegate_data_device!(CairnState);

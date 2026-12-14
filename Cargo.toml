@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/cairn-init"]
+members = ["crates/cairn-init", "crates/cairn-compositor"]
 resolver = "2"
 
 [profile.dev]
