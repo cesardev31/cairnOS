@@ -8,7 +8,7 @@ description = "Prototipo vertical del escritorio Cairn (ventana, dock, isla din√
 [features]
 default = []
 # Cliente Wayland de capa (wlr-layer-shell) para Linux, desacoplado del compositor.
-wayland-layer-shell = ["dep:wayland-client", "dep:wayland-protocols-wlr"]
+wayland-layer-shell = ["dep:wayland-client", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2"]
 
 [dependencies]
 cairn-settingsd = { path = "../cairn-settingsd" }
@@ -17,3 +17,5 @@ cairn-theme = { path = "../cairn-theme" }
 [target.'cfg(target_os = "linux")'.dependencies]
 wayland-client = { version = "0.31", optional = true }
 wayland-protocols-wlr = { version = "0.3", features = ["client"], optional = true }
+rustix = { version = "1.1.6", features = ["fs", "event"], optional = true }
+memmap2 = { version = "0.9.12", optional = true }
