@@ -112,6 +112,25 @@ fn kernel_arg(expected: &[u8]) -> bool {
         .any(|arg| arg == expected)
 }
 
+/// Cada instalación tiene UUID propio; nunca se elige la raíz por posición.
+fn root_uuid() -> Option<[u8; 36]> {
+    let fd = linux::open(c"/proc/cmdline", 0, 0);
+    if fd < 0 { fail(b"CAIRN_CMDLINE_FAILED\n"); }
+    let mut buffer = [0u8; 2048];
+    let n = call(0, [fd as usize, buffer.as_mut_ptr() as usize, buffer.len(), 0, 0, 0]);
+    call(3, [fd as usize, 0, 0, 0, 0, 0]);
+    if n < 0 { fail(b"CAIRN_CMDLINE_READ_FAILED\n"); }
+    for arg in buffer[..n as usize].split(u8::is_ascii_whitespace) {
+        if let Some(value) = arg.strip_prefix(b"cairn.rootuuid=") {
+            if value.len() != 36 || !value.iter().enumerate().all(|(i, c)| {
+                if [8,13,18,23].contains(&i) { *c == b'-' } else { c.is_ascii_hexdigit() }
+            }) { fail(b"CAIRN_ROOT_UUID_INVALID\n"); }
+            let mut out = [0u8; 36]; out.copy_from_slice(value); return Some(out);
+        }
+    }
+    None
+}
+
 #[unsafe(no_mangle)]
 extern "C" fn cairn_start() -> ! {
     // No montar ni reiniciar el host si alguien ejecuta este binario por accidente.
@@ -127,10 +146,9 @@ extern "C" fn cairn_start() -> ! {
     mount(b"proc\0", b"/proc\0");
     mount(b"sysfs\0", b"/sys\0");
     mount(b"tmpfs\0", b"/run\0");
-    let root_uuid = concat!("cairn.rootuuid=", env!("CAIRN_ROOT_UUID"));
-    if kernel_arg(root_uuid.as_bytes()) {
-        rootfs::activate(env!("CAIRN_ROOT_UUID"));
-        supervisor::boot();
+    if let Some(bytes) = root_uuid() {
+        let uuid = core::str::from_utf8(&bytes).unwrap();
+        supervisor::boot(uuid);
     }
     let testing = kernel_arg(b"cairn.test=1");
     let child = call(57, [0; 6]); // fork

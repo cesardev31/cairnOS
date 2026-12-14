@@ -155,7 +155,8 @@ impl CairnState {
             .is_some_and(|(s, size, _)| *s == style && *size == content.size);
         if !fresh {
             let canvas = with_text(|text| {
-                let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+                let theme = cairn_shell::preferences::load().as_ref().map(cairn_shell::preferences::theme)
+                    .unwrap_or_else(|| theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true));
                 decoration::draw_frame(content.size.w, content.size.h, &style, &theme, text)
             });
             let mut bytes = vec![0u8; canvas.width * canvas.height * 4];

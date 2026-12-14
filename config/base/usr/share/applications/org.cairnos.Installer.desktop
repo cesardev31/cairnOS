@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar CairnOS
+Exec=cairn-onboarding
+Icon=system-software-install
+Terminal=false
+Categories=System;

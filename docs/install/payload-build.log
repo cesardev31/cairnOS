@@ -1,0 +1,14 @@
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 3A: Optimizing directories
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+
+CAIRN_ROOT: ***** FILE SYSTEM WAS MODIFIED *****
+CAIRN_ROOT: 14727/132096 files (0.1% non-contiguous), 197612/6291456 blocks
+resize2fs 1.47.2 (1-Jan-2025)
+Resizing the filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/build/installer/payload/root.ext4 to 701930 (4k) blocks.
+The filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/build/installer/payload/root.ext4 is now 701930 (4k) blocks long.
+

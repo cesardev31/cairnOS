@@ -17,6 +17,11 @@ fn primary(check: bool) -> isize {
                 None,
             );
         }
+        let live = crate::linux::open(c"/usr/share/cairnos/installer/manifest.json", 0, 0);
+        if live >= 0 {
+            call(3, [live as usize, 0, 0, 0, 0, 0]);
+            crate::process::exec(c"/usr/bin/busybox", &[c"busybox".as_ptr(), c"login".as_ptr(), c"-f".as_ptr(), c"cairn".as_ptr(), null], crate::process::Stdio::Interactive, None);
+        }
         crate::process::exec(
             c"/usr/bin/busybox",
             &[c"busybox".as_ptr(), c"login".as_ptr(), null],
@@ -30,8 +35,8 @@ fn primary(check: bool) -> isize {
     pid
 }
 
-pub(crate) fn boot() -> ! {
-    crate::rootfs::activate(env!("CAIRN_ROOT_UUID"));
+pub(crate) fn boot(uuid: &str) -> ! {
+    crate::rootfs::activate(uuid);
     // Ajustes mediante script raíz de solo lectura para el usuario.
     let child = call(57, [0; 6]);
     if child == 0 {
@@ -84,6 +89,8 @@ pub(crate) fn boot() -> ! {
         }
         for (index, count) in restarts.iter_mut().enumerate() {
             if pid == services::pid(index) {
+                write(b"CAIRN_SERVICE_EXIT ");write(services::UNITS[index].name);write(b" status=");
+                let mut bytes=[0u8;24];write(crate::linux::number(status as usize,&mut bytes));write(b"\n");
                 services::clear(index);
                 *count += 1;
                 if *count <= services::UNITS[index].restart_limit {

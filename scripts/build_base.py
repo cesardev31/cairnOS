@@ -121,7 +121,7 @@ def packages():
                  f'CC={target_cc}', 'allnoconfig'], ROOT, name, env)
             config = (build / '.config').read_text()
             options = ['BUSYBOX', 'DESKTOP', 'LONG_OPTS', 'SHOW_USAGE', 'FEATURE_VERBOSE_USAGE', 'LFS', 'MULTIUSER', 'PIE',
-                       'FEATURE_SHADOWPASSWDS', 'USE_BB_CRYPT', 'USE_BB_CRYPT_SHA', 'LOGIN',
+                       'MKPASSWD', 'FEATURE_SHADOWPASSWDS', 'USE_BB_CRYPT', 'USE_BB_CRYPT_SHA', 'LOGIN',
                        'FEATURE_SECURETTY', 'FEATURE_NOLOGIN', 'SYSLOGD', 'FEATURE_SYSLOG',
                        'FEATURE_ROTATE_LOGFILE', 'KLOGD', 'LOGGER', 'IFCONFIG', 'FEATURE_IFCONFIG_STATUS',
                        'ROUTE', 'UDHCPC', 'FEATURE_UDHCPC_ARPING', 'FEATURE_UDHCPC_SANITIZEOPT',

@@ -1,7 +1,7 @@
 //! Conjuntos de capacidades y NoNewPrivs para procesos supervisados.
 use crate::linux::call;
-pub(crate) fn restrict(keep: u64) -> bool {
-    for (resource, maximum) in [(1, 1024 * 1024u64), (7, 64), (9, 64 * 1024 * 1024), (4, 0)] {
+pub(crate) fn restrict(keep: u64, file_limit: u64) -> bool {
+    for (resource, maximum) in [(1, file_limit), (7, 64), (9, 64 * 1024 * 1024), (4, 0)] {
         if !limit(resource, maximum) {
             return false;
         }

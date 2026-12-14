@@ -1,0 +1,11 @@
+# El medio de instalación abre la sesión gráfica con una cuenta sin privilegios.
+# La raíz instalada no contiene el contenido del instalador y exige autenticación.
+if test -f /usr/share/cairnos/installer/manifest.json && test -z "${WAYLAND_DISPLAY:-}"; then
+    exec /usr/bin/cairn-session
+fi
+
+# En una consola gráfica, abrir el escritorio después de autenticar la cuenta.
+# Las consolas serie conservan la sesión de administración en texto.
+if test -f /etc/cairn/installed && test -z "${WAYLAND_DISPLAY:-}"; then
+    case "${TTY:-}" in /dev/tty[0-9]*) exec /usr/bin/cairn-session ;; esac
+fi

@@ -102,3 +102,21 @@ endif
 
 test-graphics-image:
 	python3 scripts/testbed_graphics.py
+
+.PHONY: installer-tools installer-media test-installation run-installed
+ifeq ($(IN_BUILDER),1)
+installer-tools:
+	python3 scripts/build_installer_tools.py
+
+installer-media: graphics-compositor kernel initramfs installer-tools
+	python3 scripts/build_install_media.py
+else
+installer-tools installer-media:
+	./scripts/in_builder.sh make IN_BUILDER=1 $@
+endif
+
+test-installation:
+	python3 scripts/testbed_install.py
+
+run-installed:
+	python3 scripts/run_installed.py

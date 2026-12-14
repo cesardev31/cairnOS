@@ -27,6 +27,7 @@ pub mod launch;
 pub mod lucide;
 pub mod notifications;
 pub mod paint;
+pub mod preferences;
 pub mod scene;
 pub mod settings_panel;
 pub mod spaces;
@@ -38,3 +39,8 @@ pub mod window;
 pub mod text;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod wayland;
+
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod onboarding;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod onboarding_wayland;

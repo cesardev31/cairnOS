@@ -10,9 +10,10 @@ default = []
 # Cliente Wayland de capa (wlr-layer-shell) para Linux, desacoplado del compositor.
 # Texto con Fontconfig y FreeType del sistema.
 fonts = []
-wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2"]
+wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon"]
 
 [dependencies]
+cairn-installer = { path = "../cairn-installer" }
 cairn-settingsd = { path = "../cairn-settingsd" }
 cairn-theme = { path = "../cairn-theme" }
 
@@ -22,3 +23,5 @@ wayland-protocols-wlr = { version = "0.3", features = ["client"], optional = tru
 rustix = { version = "1.1.6", features = ["fs", "event"], optional = true }
 wayland-protocols = { version = "0.32.13", features = ["client", "staging", "unstable"], optional = true }
 memmap2 = { version = "0.9.12", optional = true }
+
+xkbcommon = { version = "0.8", optional = true }

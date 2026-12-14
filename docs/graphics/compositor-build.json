@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "01561feae610ea04049aa3e7194e18eb848fb6ea0cfb238bf32db8f73dc7599f",
+      "sha256": "1ac013ae5c852aaef384dba4d631bf602b01238f71cc319cc30845ed06da2245",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -21,7 +21,7 @@
     },
     {
       "file": "usr/bin/cairn-wayland-check",
-      "sha256": "401f1d8036cd468edb7c38f24a4433e20b2f8d5864d79ee3cafe68fcc1d8c38c",
+      "sha256": "8d0a8af3ee0bbbb209ac120e664cf7a1ec1a79d829a4119f35e4eb62b10de54f",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,12 +33,34 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "66eb297350eb9882360b3346fa8ba037783c05790e835b2c29e22dba323c4724",
+      "sha256": "fcaea326a908fc2941a2242ef6c88ae6bb41b5a1eaa91341d6068d82e88f0cc0",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
         "libgcc_s.so.1",
         "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "file": "usr/bin/cairn-onboarding",
+      "sha256": "1a8431ec8b747fbf8dfbacdf25e4f9413e242f89c94bfa13ee0bd958e368558c",
+      "needed": [
+        "libfontconfig.so.1",
+        "libfreetype.so.6",
+        "libxkbcommon.so.0",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "file": "usr/bin/cairn-installer",
+      "sha256": "81e61cb529330f047efc92714881b2651159edbb8be7a77566474a18df8c7a3d",
+      "needed": [
+        "libgcc_s.so.1",
         "libc.so.6",
         "ld-linux-x86-64.so.2"
       ]
@@ -50,7 +72,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "93e57cf2f2427ba02ea4e3e13c191974d010c9c477753dbb9c21878a7989e604",
+  "cargo_lock_sha256": "7079da2ab727f67569ad7d642f8fff4d5cbf7a651f7623e91408fc560451e2d2",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"
