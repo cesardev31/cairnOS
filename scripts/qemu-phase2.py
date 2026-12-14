@@ -33,8 +33,10 @@ def qemu(mode, test):
     if mode == 'direct':
         args += ['-kernel', str(IMAGES / 'vmlinuz-7.3.8-cairn'),
                  '-initrd', str(IMAGES / 'initramfs.cpio.gz'), '-append',
-                 'console=ttyS0,115200 rdinit=/init panic=-1' + (' cairn.test=1' if test else '')]
+                 'console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1' + (' cairn.test=1' if test else '')]
     else:
+        qmp = WORK / ('qmp-test.sock' if test else 'qmp-rescue.sock')
+        qmp.unlink(missing_ok=True)
         variables = WORK / ('OVMF-test.fd' if test else 'OVMF-rescue.fd')
         shutil.copy2('/usr/share/edk2/x64/OVMF_VARS.4m.fd', variables)
         efi = WORK / ('efi-test' if test else 'efi-rescue')
@@ -42,7 +44,9 @@ def qemu(mode, test):
             raise RuntimeError('Primero construir los archivos UEFI: phase2.py efi')
         args += ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd',
                  '-drive', f'if=pflash,format=raw,file={variables}',
-                 '-drive', f'file=fat:ro:{efi},format=raw,if=ide']
+                 '-drive', f'file={IMAGES}/efi-{"test" if test else "rescue"}.img,format=raw,if=none,id=efi,snapshot=on',
+                 '-device', 'virtio-blk-pci,drive=efi,bootindex=1',
+                 '-qmp', f'unix:{qmp},server=on,wait=off']
     return args
 
 
@@ -55,6 +59,8 @@ def check(mode, interactive=False):
     selector.register(process.stdout, selectors.EVENT_READ)
     started = time.monotonic()
     data = bytearray()
+    log_path = DOCS / (name + '.log')
+    log_path.write_bytes(b'')
     sent = False
     timed_out = False
     try:
@@ -67,11 +73,16 @@ def check(mode, interactive=False):
                 chunk = os.read(key.fileobj.fileno(), 65536)
                 if chunk:
                     data.extend(chunk)
+                    with log_path.open('ab') as live_log:
+                        live_log.write(chunk)
             if interactive and not sent and b'cairn# ' in data:
                 # Probar un shell interactivo real y terminarlo normalmente.
                 process.stdin.write(b"printf 'CAIRN_INTERACTIVE_OK\\n'; uname -r; exit\n")
                 process.stdin.flush()
                 sent = True
+            if mode == 'uefi' and b'grub> ' in data:
+                process.kill()
+                break
         process.wait(timeout=10)
         data.extend(process.stdout.read())
     finally:
@@ -85,7 +96,7 @@ def check(mode, interactive=False):
                'CAIRN_INTERACTIVE_OK' if interactive else 'CAIRN_SMOKE_OK']
     missing = [marker for marker in markers if marker not in transcript]
     failures = [text for text in ['Kernel panic', 'CAIRN_INIT_FAILED', 'CAIRN_INIT_PANIC',
-                                  'job control turned off', "can't access tty"] if text in transcript]
+                                  'job control turned off', "can't access tty", 'error:'] if text in transcript]
     passed = not missing and not failures and not timed_out and process.returncode == 0
     report = {'passed': passed, 'mode': mode, 'interactive': interactive, 'command': args,
               'returncode': process.returncode, 'timeout': timed_out, 'missing_markers': missing,
@@ -105,8 +116,9 @@ def main():
     args = parser.parse_args()
     DOCS.mkdir(exist_ok=True)
     if args.action == 'test':
-        check('direct')
-        check('direct', interactive=True)
+        if not args.uefi:
+            check('direct')
+            check('direct', interactive=True)
         check('uefi')
         check('uefi', interactive=True)
     else:

@@ -69,10 +69,20 @@ fn mount(kind: &[u8], location: &[u8]) {
 
 fn poweroff() -> ! {
     write(b"CAIRN_POWEROFF\n");
+    drain_console();
     call(162, [0; 6]); // sync
     call(169, [0xfee1dead, 0x28121969, 0x4321fedc, 0, 0, 0]);
     loop {
         call(34, [0; 6]);
+    }
+}
+
+fn drain_console() {
+    // Esperar al UART evita perder las últimas líneas al apagar la VM.
+    let fd = call(2, [c"/dev/ttyS0".as_ptr() as usize, 0x102, 0, 0, 0, 0]);
+    if fd >= 0 {
+        call(16, [fd as usize, 0x5409, 1, 0, 0, 0]); // TCSBRK(1): tcdrain
+        call(3, [fd as usize, 0, 0, 0, 0, 0]);
     }
 }
 
@@ -187,6 +197,7 @@ extern "C" fn cairn_start() -> ! {
             [usize::MAX, &mut status as *mut i32 as usize, 0, 0, 0, 0],
         );
         if result == child {
+            drain_console();
             if status != 0 {
                 fail(b"CAIRN_SHELL_FAILED\n");
             }

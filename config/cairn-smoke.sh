@@ -5,6 +5,9 @@ test "$(uname -r)" = '7.3.8-cairn'
 test -r /proc/cmdline
 test -d /sys/bus/virtio/devices
 test -c /dev/ttyS0
+test -b /dev/vda
+test -c /dev/hwrng
+test -e /sys/class/net/eth0
 test -d /run
 test -x /init
 test "$(cairn-bootstrap-check)" = 'CairnOS libc=2.42'

@@ -214,12 +214,23 @@ def efi():
         shutil.copy2(IMAGES / 'initramfs.cpio.gz', disk / 'initramfs.cpio.gz')
         cfg = WORK / ('grub-' + mode + '.cfg')
         cfg.write_text('serial --unit=0 --speed=115200\nterminal_input serial\nterminal_output serial\n'
-                       'set timeout=0\nsearch --file --set=root /vmlinuz\n'
-                       'linux /vmlinuz console=ttyS0,115200 rdinit=/init panic=-1 '
+                       'set timeout=0\ninsmod part_gpt\ninsmod part_msdos\ninsmod fat\n'
+                       'search --file --set=root /vmlinuz\n'
+                       'linux /vmlinuz console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 '
                        + ('cairn.test=1 ' if mode == 'test' else '') + '\ninitrd /initramfs.cpio.gz\nboot\n')
         command([BOOT / 'bin/grub-mkstandalone', '-O', 'x86_64-efi',
                  '-d', BOOT / 'lib/grub/x86_64-efi', '--locales=', '--fonts=',
                  '-o', disk / 'EFI/BOOT/BOOTX64.EFI', f'boot/grub/grub.cfg={cfg}'], ROOT, 'efi')
+        # ESP FAT real en un archivo; el directorio virtual FAT varía entre versiones de QEMU.
+        esp = IMAGES / ('efi-' + mode + '.img')
+        with esp.open('wb') as stream:
+            stream.truncate(64 * 1024**2)
+        command(['mkfs.vfat', '-F', '32', '-n', 'CAIRN_EFI', esp], ROOT, 'efi')
+        command(['mmd', '-i', esp, '::/EFI', '::/EFI/BOOT'], ROOT, 'efi')
+        for source, destination in [(disk / 'EFI/BOOT/BOOTX64.EFI', '::/EFI/BOOT/BOOTX64.EFI'),
+                                    (disk / 'vmlinuz', '::/vmlinuz'),
+                                    (disk / 'initramfs.cpio.gz', '::/initramfs.cpio.gz')]:
+            command(['mcopy', '-i', esp, source, destination], ROOT, 'efi')
 
 
 def main():

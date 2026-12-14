@@ -1,0 +1,11 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001HBdsDxe: loading Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x4,0x0)
+BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x4,0x0)
+[H[J[1;1HCairnOS: PID 1 en Rust
+CAIRN_INIT_READY
+cairn# printf 'CAIRN_INTERACTIVE_OK\n'; uname -r; exit
+CAIRN_INTERACTIVE_OK
+7.3.8-cairn
+exit
+CAIRN_SHELL_EXIT_OK
+CAIRN_POWEROFF
+reboot: Power down
