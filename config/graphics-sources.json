@@ -1,0 +1,243 @@
+[
+  {
+    "name": "libdrm",
+    "version": "2.4.134",
+    "archive": "libdrm-2.4.134.tar.xz",
+    "url": "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz",
+    "signature": ".sig",
+    "signature_url": "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz.sig",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95",
+    "sha512": "ef2abddea59d1e93c83a48de920431b839ab50d6071ef4da3cf126e7d64ba7b235f2e34e1169d49ad9de2937a0a18acd66bb8d324b067239b1136e0ddbe792a1",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dintel=enabled",
+      "-Damdgpu=enabled",
+      "-Dradeon=disabled",
+      "-Dnouveau=disabled",
+      "-Dvmwgfx=disabled",
+      "-Dvalgrind=disabled",
+      "-Dtests=false",
+      "-Dman-pages=disabled"
+    ]
+  },
+  {
+    "name": "wayland",
+    "version": "1.26.0",
+    "archive": "wayland-1.26.0.tar.xz",
+    "url": "https://gitlab.freedesktop.org/-/project/121/uploads/5f5d2e19a230e8b8250d9a7c2f280846/wayland-1.26.0.tar.xz",
+    "signature": ".sig",
+    "signature_url": "https://gitlab.freedesktop.org/-/project/121/uploads/8470f1b7d7225fe33ccda52e955d4e64/wayland-1.26.0.tar.xz.sig",
+    "sha256sum_url": "https://gitlab.freedesktop.org/-/project/121/uploads/ecb0f35f346551c6b4015d9f5341bd2f/wayland-1.26.0.tar.xz.sha256sum",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "64176eaa46e4969903e286f8e5ef8331affc17fdf03ac9b58381d2b23162b7a3",
+    "sha512": "50861b0c40cedec5f31b49ff1e99fc135a299fa4a8e2ff50ff4bac3f42e2f3f7be38271929fd2f6e58d83d5df516f643946ceba7937cc199581487c082c7ec31",
+    "build_system": "meson",
+    "meson_options": [
+      "-Ddocumentation=false",
+      "-Dtests=false"
+    ]
+  },
+  {
+    "name": "wayland-protocols",
+    "version": "1.50",
+    "archive": "wayland-protocols-1.50.tar.xz",
+    "url": "https://gitlab.freedesktop.org/-/project/2891/uploads/b09ec29f7a671bffbfa8896065864a04/wayland-protocols-1.50.tar.xz",
+    "signature": ".sig",
+    "signature_url": "https://gitlab.freedesktop.org/-/project/2891/uploads/6339dbe90eebda5b3c045df1537487e7/wayland-protocols-1.50.tar.xz.sig",
+    "sha256sum_url": "https://gitlab.freedesktop.org/-/project/2891/uploads/3f863d108fa92ece359bad847efa704a/wayland-protocols-1.50.tar.xz.sha256sum",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5",
+    "sha512": "12cdc1c1d45e547f4216445f8f21a58cf3979bcf291ebc0270eda716af2fa39e482eb37c88edce9768a299b8da832421ef3cac64eb3abd5b2230a5d5f488f171",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dtests=false"
+    ]
+  },
+  {
+    "name": "libxkbcommon",
+    "version": "1.13.3",
+    "archive": "libxkbcommon-1.13.3.tar.gz",
+    "url": "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.3.tar.gz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "b50339154ec5351fe985cfa874cd3367e1e656b2688a1f23f3ed856fbb94d6f2",
+    "sha512": "e7b17bf1ad7d1ad89df8dc29266c880ea4ae2aa129210c841a137827134547e2cea7034435bfcd8334f102c8042293928a191e91944e0327665b8388bc9556bd",
+    "build_system": "meson",
+    "meson_options": [
+      "-Denable-x11=false",
+      "-Denable-wayland=true",
+      "-Denable-docs=false",
+      "-Denable-tools=false"
+    ]
+  },
+  {
+    "name": "mtdev",
+    "version": "1.1.6",
+    "archive": "mtdev-1.1.6.tar.bz2",
+    "url": "https://bitmath.org/code/mtdev/mtdev-1.1.6.tar.bz2",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "15d7b28da8ac71d8bc8c9287c2045fd174267bc740bec10cfda332dc1204e0e0",
+    "sha512": "859fb0803f330ecaae69f80713ff5a5235c0cb00de6d5ac2717ad82cea856a92b866f0c272ecfe743186abcf925f95585149ba4828b4c91555cfeb2f2a1c98f1",
+    "build_system": "autotools"
+  },
+  {
+    "name": "libevdev",
+    "version": "1.14.0",
+    "archive": "libevdev-1.14.0.tar.xz",
+    "url": "https://www.freedesktop.org/software/libevdev/libevdev-1.14.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "5a0966c7110648665983848bad696c7acba614a2160d2865d535397101007332",
+    "sha512": "527a643ec805618f04967c88105347966fc54726edbd884631255eb8f71cd4fdcb661b2051cd724a979372dbc5a7e47c8ab68098fa8cd3fcdd9a5413db7e062c",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dtests=disabled",
+      "-Ddocumentation=disabled"
+    ]
+  },
+  {
+    "name": "libinput",
+    "version": "1.32.0",
+    "archive": "libinput-1.32.0.tar.bz2",
+    "url": "https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.32.0/libinput-1.32.0.tar.bz2",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "3a6065c07b118c08d0c7b7b85a265ecb050a8cfc91eeb360890d768a51b4cce9",
+    "sha512": "e0f44cd1744986c0c4d721b60ef92874a74c20f5270b17469171241fee7fbe1fd9306e0f59add96040d9c96a1777ec1609cfb61c269ec7422e4b6e6930859c4a",
+    "build_system": "meson",
+    "meson_options": [
+      "-Ddebug-gui=false",
+      "-Ddocumentation=false",
+      "-Dtests=false",
+      "-Dlibwacom=false"
+    ]
+  },
+  {
+    "name": "seatd",
+    "version": "0.9.3",
+    "archive": "seatd-0.9.3.tar.gz",
+    "url": "https://git.sr.ht/~kennylevinsen/seatd/archive/0.9.3.tar.gz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "302564d54d8e28191fadfd734f2675ecb0c9e0615a58011b89ef15dfa4dbaa96",
+    "sha512": "8cb21cfbd9aa25966fe3f586de75d24a8625142ffb49e6ec357875c347d3e92d535467b817d79fdc704f80858a145f1107c488adbf22a1c337dbc6ccccc8b00a",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dlibseat-seatd=enabled",
+      "-Dlibseat-builtin=enabled",
+      "-Dlibseat-logind=disabled",
+      "-Dserver=enabled",
+      "-Dman-pages=disabled",
+      "-Dexamples=disabled"
+    ]
+  },
+  {
+    "name": "freetype",
+    "version": "2.15.0",
+    "archive": "freetype-2.15.0.tar.xz",
+    "url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz",
+    "signature": ".sig",
+    "signature_url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz.sig",
+    "license": "FTL OR GPL-2.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5",
+    "sha512": "5c29e8ee1e5c83b10c51251fa171899ee6e65ff7638e58d774eae05e348c42df8363a7bb9de1894f96a66975bde361310edf418a33423aabba377d0a37a48b8e",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dharfbuzz=disabled",
+      "-Dtests=disabled"
+    ]
+  },
+  {
+    "name": "harfbuzz",
+    "version": "15.2.0",
+    "archive": "harfbuzz-15.2.0.tar.xz",
+    "url": "https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb",
+    "sha512": "8fc95eef4bd90768532f481f0ec9a0a90a7f1fefecb28965ec4f9f1018df0c175403cc7e9fa2ae0626123c8b0193414b4d31f7ce5628cb073b3ee00c780074ff",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dfreetype=enabled",
+      "-Dglib=disabled",
+      "-Dcairo=disabled",
+      "-Dicu=disabled",
+      "-Ddocs=disabled",
+      "-Dtests=disabled",
+      "-Dbenchmark=disabled"
+    ]
+  },
+  {
+    "name": "fontconfig",
+    "version": "2.18.4",
+    "archive": "fontconfig-2.18.4.tar.xz",
+    "url": "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.4/fontconfig-2.18.4.tar.xz",
+    "sha256sum_url": "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.4/fontconfig-2.18.4.tar.xz.sha256sum",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "95013637eff5f81d4871dd16cd098c273264c16d0f9f0b27cc43b81b2794bee3",
+    "sha512": "53b2759536963c649ef3950a94eb9971e9f2e3b96d8cc4e3265d4c3c2d14cb5cffa528435f04d5b22d0f43534e24e11c6e05822c933c77a58cb3a70dad2608d5",
+    "build_system": "meson",
+    "meson_options": [
+      "-Ddoc=disabled",
+      "-Dtests=disabled",
+      "-Dnls=disabled"
+    ]
+  },
+  {
+    "name": "mesa",
+    "version": "26.3.2",
+    "archive": "mesa-26.3.2.tar.xz",
+    "url": "https://archive.mesa3d.org/mesa-26.3.2.tar.xz",
+    "signature": ".sig",
+    "signature_url": "https://archive.mesa3d.org/mesa-26.3.2.tar.xz.sig",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "a517285df253e605b5f5cb3ed600c2b2d44540e32ce46aa118d244bec89b103d",
+    "sha512": "5310730e3f3e4b8c258667dc0d38cb363da9ba29898ab20f47616e229817ca023ba6b2e660abf4392f72911e3211320d36ead699d09a615b3316060cbfd3b31a",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dplatforms=wayland",
+      "-Dgallium-drivers=virgl,iris,llvmpipe",
+      "-Dvulkan-drivers=",
+      "-Dgbm=enabled",
+      "-Degl=enabled",
+      "-Dgles2=enabled",
+      "-Dglx=disabled",
+      "-Dllvm=enabled",
+      "-Dshared-llvm=enabled"
+    ]
+  },
+  {
+    "name": "font-bricolage-grotesque",
+    "version": "google-fonts-97b86ff6",
+    "kind": "font",
+    "archive": "BricolageGrotesque-variable.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz%2Cwdth%2Cwght%5D.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/bricolagegrotesque/OFL.txt",
+    "license_sha256": "4b5a7d8f37f5602621c8a8d7358a6a2e71317e6c231c661e15aef0275d3e07ba",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682",
+    "sha512": "96cabf8635f22c74a8ddfcbb4390fd65c57b148800124326953a4ef3e3e95a2d0fb6b7e14abf8f6f7edbba0b1f5eb0180ac7878eb23c2e46825d2207603c30c7"
+  },
+  {
+    "name": "font-onest",
+    "version": "google-fonts-97b86ff6",
+    "kind": "font",
+    "archive": "Onest-variable.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/onest/Onest%5Bwght%5D.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/onest/OFL.txt",
+    "license_sha256": "071195d8806e226faeee60259c28ca67b458227af5195a73f5cfcab06e3003bc",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31",
+    "sha512": "2efda87a52a5247e0f83fa9047dcf0ab388686a513d7b9798b9b7aabf6236f37e882ee85d0912f24a36e2cf020538457e299c9bab76d20a3cbb34d1d84153c39"
+  }
+]
