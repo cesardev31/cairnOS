@@ -18,6 +18,8 @@
         "window_moved": true,
         "window_maximized": true,
         "terminal_launched": true,
+        "files_launched": true,
+        "files_mapped": true,
         "terminal_mapped": true,
         "shell_mapped": true,
         "shell_glass": true,
@@ -84,7 +86,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 25.39
+      "seconds": 25.67
     },
     "scanout": {
       "passed": true,
@@ -101,7 +103,7 @@
         "version": "OpenGL ES 3.1 Mesa 26.3.2",
         "software": true
       },
-      "window_blue_pixels": 128000,
+      "window_blue_pixels": 19709,
       "screendump_error": null,
       "errors": [],
       "command": [
@@ -151,7 +153,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 51.67
+      "seconds": 44.26
     }
   },
   "scope": "virtual-hardware-drm",
