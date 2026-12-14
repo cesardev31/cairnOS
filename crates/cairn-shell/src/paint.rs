@@ -1,0 +1,496 @@
+//! Rasterizador CPU mínimo para las superficies del shell.
+//!
+//! Trabaja en ARGB8888 premultiplicado (el formato obligatorio de `wl_shm`), con
+//! antialiasing analítico para formas redondeadas y cobertura por scanline para
+//! polígonos. No depende de bibliotecas externas: el mismo código produce los
+//! buffers Wayland y las capturas de referencia en cualquier anfitrión.
+
+use cairn_theme::colors::{Rgb, Rgba};
+
+/// Color lineal en flotante, sin premultiplicar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Color {
+    pub r: f32,
+    pub g: f32,
+    pub b: f32,
+    pub a: f32,
+}
+
+impl Color {
+    pub const fn new(r: f32, g: f32, b: f32, a: f32) -> Self {
+        Self { r, g, b, a }
+    }
+    pub fn hex(value: u32) -> Self {
+        Self::rgb8(
+            ((value >> 16) & 0xff) as u8,
+            ((value >> 8) & 0xff) as u8,
+            (value & 0xff) as u8,
+        )
+    }
+    pub fn rgb8(r: u8, g: u8, b: u8) -> Self {
+        Self::new(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0)
+    }
+    pub fn with_alpha(self, a: f32) -> Self {
+        Self { a, ..self }
+    }
+    /// `color-mix(in srgb, self p, other)`.
+    pub fn mix(self, other: Self, p: f32) -> Self {
+        let q = 1.0 - p;
+        Self::new(
+            self.r * p + other.r * q,
+            self.g * p + other.g * q,
+            self.b * p + other.b * q,
+            self.a * p + other.a * q,
+        )
+    }
+    pub const WHITE: Self = Self::new(1.0, 1.0, 1.0, 1.0);
+    pub const BLACK: Self = Self::new(0.0, 0.0, 0.0, 1.0);
+}
+
+impl From<Rgba> for Color {
+    fn from(c: Rgba) -> Self {
+        Self::rgb8(c.r, c.g, c.b).with_alpha(c.a)
+    }
+}
+
+impl From<Rgb> for Color {
+    fn from(c: Rgb) -> Self {
+        Self::rgb8(c.r, c.g, c.b)
+    }
+}
+
+/// Lienzo ARGB premultiplicado, almacenado como `[b, g, r, a]` por píxel
+/// (orden de bytes de `WL_SHM_FORMAT_ARGB8888` en little-endian).
+#[derive(Clone)]
+pub struct Canvas {
+    pub width: usize,
+    pub height: usize,
+    pub data: Vec<[f32; 4]>,
+}
+
+impl Canvas {
+    pub fn new(width: usize, height: usize) -> Self {
+        Self {
+            width,
+            height,
+            data: vec![[0.0; 4]; width * height],
+        }
+    }
+
+    /// Mezcla `color` con cobertura `coverage` (operador «over» premultiplicado).
+    #[inline]
+    pub fn blend(&mut self, x: usize, y: usize, color: Color, coverage: f32) {
+        let a = (color.a * coverage).clamp(0.0, 1.0);
+        if a <= 0.0 {
+            return;
+        }
+        let dst = &mut self.data[y * self.width + x];
+        let inv = 1.0 - a;
+        dst[0] = color.b * a + dst[0] * inv;
+        dst[1] = color.g * a + dst[1] * inv;
+        dst[2] = color.r * a + dst[2] * inv;
+        dst[3] = a + dst[3] * inv;
+    }
+
+    /// Compone otro lienzo encima en `(ox, oy)`.
+    pub fn draw_canvas(&mut self, src: &Canvas, ox: i32, oy: i32) {
+        for y in 0..src.height {
+            let ty = oy + y as i32;
+            if ty < 0 || ty as usize >= self.height {
+                continue;
+            }
+            for x in 0..src.width {
+                let tx = ox + x as i32;
+                if tx < 0 || tx as usize >= self.width {
+                    continue;
+                }
+                let s = src.data[y * src.width + x];
+                if s[3] <= 0.0 {
+                    continue;
+                }
+                let d = &mut self.data[ty as usize * self.width + tx as usize];
+                let inv = 1.0 - s[3];
+                for i in 0..4 {
+                    d[i] = s[i] + d[i] * inv;
+                }
+            }
+        }
+    }
+
+    /// Bytes ARGB8888 premultiplicados listos para `wl_shm`.
+    pub fn write_argb8888(&self, out: &mut [u8]) {
+        for (px, dst) in self.data.iter().zip(out.as_chunks_mut::<4>().0) {
+            for i in 0..4 {
+                dst[i] = (px[i].clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+            }
+        }
+    }
+
+    /// Imagen PPM (RGB) sobre fondo negro, para capturas de referencia.
+    pub fn to_ppm(&self) -> Vec<u8> {
+        let mut out = format!("P6\n{} {}\n255\n", self.width, self.height).into_bytes();
+        for px in &self.data {
+            for i in [2, 1, 0] {
+                out.push((px[i].clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+            }
+        }
+        out
+    }
+
+    fn clip_rows(&self, y0: f32, y1: f32) -> std::ops::Range<usize> {
+        let a = y0.floor().max(0.0) as usize;
+        let b = (y1.ceil().max(0.0) as usize).min(self.height);
+        a..b.max(a)
+    }
+
+    fn clip_cols(&self, x0: f32, x1: f32) -> std::ops::Range<usize> {
+        let a = x0.floor().max(0.0) as usize;
+        let b = (x1.ceil().max(0.0) as usize).min(self.width);
+        a..b.max(a)
+    }
+
+    /// Rectángulo con degradado vertical de varias paradas.
+    pub fn fill_rect_vgradient(&mut self, rect: Rect, stops: &[(f32, Color)]) {
+        for y in self.clip_rows(rect.y, rect.y + rect.h) {
+            let t = ((y as f32 + 0.5 - rect.y) / rect.h).clamp(0.0, 1.0);
+            let color = gradient_at(stops, t);
+            let cov_y = coverage_1d(y as f32, rect.y, rect.y + rect.h);
+            for x in self.clip_cols(rect.x, rect.x + rect.w) {
+                let cov = cov_y * coverage_1d(x as f32, rect.x, rect.x + rect.w);
+                self.blend(x, y, color, cov);
+            }
+        }
+    }
+
+    /// Rectángulo redondeado relleno; `fill` recibe la posición normalizada vertical.
+    pub fn fill_rounded_with(&mut self, rect: Rect, radius: f32, fill: impl Fn(f32) -> Color) {
+        let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
+        for y in self.clip_rows(rect.y - 1.0, rect.y + rect.h + 1.0) {
+            let t = ((y as f32 + 0.5 - rect.y) / rect.h).clamp(0.0, 1.0);
+            let color = fill(t);
+            for x in self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0) {
+                let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, rect, radius);
+                let cov = (0.5 - d).clamp(0.0, 1.0);
+                if cov > 0.0 {
+                    self.blend(x, y, color, cov);
+                }
+            }
+        }
+    }
+
+    pub fn fill_rounded(&mut self, rect: Rect, radius: f32, color: Color) {
+        self.fill_rounded_with(rect, radius, |_| color);
+    }
+
+    /// Trazo interior de `width` píxeles siguiendo el contorno redondeado.
+    pub fn stroke_rounded(&mut self, rect: Rect, radius: f32, width: f32, color: Color) {
+        let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
+        for y in self.clip_rows(rect.y - 1.0, rect.y + rect.h + 1.0) {
+            for x in self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0) {
+                let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, rect, radius);
+                let outer = (0.5 - d).clamp(0.0, 1.0);
+                let inner = (0.5 - (d + width)).clamp(0.0, 1.0);
+                let cov = outer - inner;
+                if cov > 0.0 {
+                    self.blend(x, y, color, cov);
+                }
+            }
+        }
+    }
+
+    /// Línea de brillo interior superior (`box-shadow: inset 0 1px 0 var(--hi)`).
+    pub fn inset_highlight(&mut self, rect: Rect, radius: f32, color: Color) {
+        let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
+        let shifted = Rect::new(rect.x, rect.y + 1.0, rect.w, rect.h);
+        for y in self.clip_rows(rect.y, rect.y + radius.max(2.0)) {
+            for x in self.clip_cols(rect.x, rect.x + rect.w) {
+                let px = x as f32 + 0.5;
+                let py = y as f32 + 0.5;
+                let inside = (0.5 - rounded_rect_sdf(px, py, rect, radius)).clamp(0.0, 1.0);
+                let below = (0.5 - rounded_rect_sdf(px, py, shifted, radius)).clamp(0.0, 1.0);
+                let cov = (inside - below).max(0.0);
+                if cov > 0.0 {
+                    self.blend(x, y, color, cov);
+                }
+            }
+        }
+    }
+
+    /// Sombra exterior aproximada (`box-shadow` con desenfoque y expansión).
+    pub fn drop_shadow(&mut self, rect: Rect, radius: f32, shadow: Shadow) {
+        let r = Rect::new(
+            rect.x + shadow.offset_x - shadow.spread,
+            rect.y + shadow.offset_y - shadow.spread,
+            rect.w + 2.0 * shadow.spread,
+            rect.h + 2.0 * shadow.spread,
+        );
+        if r.w <= 0.0 || r.h <= 0.0 {
+            return;
+        }
+        let radius = (radius + shadow.spread).max(0.0);
+        // El desenfoque CSS equivale a una gaussiana de sigma = blur / 2.
+        let sigma = (shadow.blur * 0.5).max(0.5);
+        let pad = sigma * 3.0;
+        for y in self.clip_rows(r.y - pad, r.y + r.h + pad) {
+            for x in self.clip_cols(r.x - pad, r.x + r.w + pad) {
+                let d = rounded_rect_sdf(
+                    x as f32 + 0.5,
+                    y as f32 + 0.5,
+                    r,
+                    radius.min(r.w * 0.5).min(r.h * 0.5),
+                );
+                let cov = 1.0 - smooth_erf(d / (sigma * std::f32::consts::SQRT_2));
+                if cov > 0.002 {
+                    self.blend(x, y, shadow.color, cov);
+                }
+            }
+        }
+    }
+
+    /// Círculo relleno con borde suavizado.
+    pub fn fill_circle(&mut self, cx: f32, cy: f32, r: f32, color: Color) {
+        for y in self.clip_rows(cy - r - 1.0, cy + r + 1.0) {
+            for x in self.clip_cols(cx - r - 1.0, cx + r + 1.0) {
+                let d = ((x as f32 + 0.5 - cx).hypot(y as f32 + 0.5 - cy)) - r;
+                let cov = (0.5 - d).clamp(0.0, 1.0);
+                if cov > 0.0 {
+                    self.blend(x, y, color, cov);
+                }
+            }
+        }
+    }
+
+    /// Degradado radial con paradas de opacidad (`radialGradient` de SVG).
+    pub fn radial_glow(&mut self, cx: f32, cy: f32, r: f32, color: Color, stops: &[(f32, f32)]) {
+        for y in self.clip_rows(cy - r, cy + r) {
+            for x in self.clip_cols(cx - r, cx + r) {
+                let t = (x as f32 + 0.5 - cx).hypot(y as f32 + 0.5 - cy) / r;
+                if t >= 1.0 {
+                    continue;
+                }
+                let alpha = interpolate(stops, t);
+                self.blend(x, y, color, alpha);
+            }
+        }
+    }
+
+    /// Polígono relleno por scanline con 4 submuestras verticales y cobertura
+    /// horizontal exacta en los extremos. `alpha_at` modula la opacidad por fila.
+    pub fn fill_polygon(
+        &mut self,
+        points: &[(f32, f32)],
+        color: Color,
+        alpha_at: impl Fn(f32) -> f32,
+    ) {
+        if points.len() < 3 {
+            return;
+        }
+        let min_y = points.iter().map(|p| p.1).fold(f32::INFINITY, f32::min);
+        let max_y = points.iter().map(|p| p.1).fold(f32::NEG_INFINITY, f32::max);
+        const SUB: usize = 4;
+        let mut cover = vec![0.0f32; self.width + 1];
+        let mut xs = Vec::new();
+        for y in self.clip_rows(min_y, max_y) {
+            cover.iter_mut().for_each(|c| *c = 0.0);
+            for s in 0..SUB {
+                let sy = y as f32 + (s as f32 + 0.5) / SUB as f32;
+                xs.clear();
+                for i in 0..points.len() {
+                    let (x0, y0) = points[i];
+                    let (x1, y1) = points[(i + 1) % points.len()];
+                    if (y0 <= sy && y1 > sy) || (y1 <= sy && y0 > sy) {
+                        xs.push(x0 + (sy - y0) / (y1 - y0) * (x1 - x0));
+                    }
+                }
+                xs.sort_by(|a, b| a.total_cmp(b));
+                for pair in xs.as_chunks::<2>().0 {
+                    let (a, b) = (pair[0].max(0.0), pair[1].min(self.width as f32));
+                    if b <= a {
+                        continue;
+                    }
+                    let (ia, ib) = (a.floor() as usize, b.floor() as usize);
+                    let w = 1.0 / SUB as f32;
+                    if ia == ib {
+                        cover[ia] += (b - a) * w;
+                        continue;
+                    }
+                    cover[ia] += (ia as f32 + 1.0 - a) * w;
+                    for c in &mut cover[ia + 1..ib] {
+                        *c += w;
+                    }
+                    if ib < self.width {
+                        cover[ib] += (b - ib as f32) * w;
+                    }
+                }
+            }
+            let alpha = alpha_at(y as f32 + 0.5);
+            for (x, &c) in cover.iter().take(self.width).enumerate() {
+                if c > 0.0 {
+                    self.blend(x, y, color, c.min(1.0) * alpha);
+                }
+            }
+        }
+    }
+
+    /// Compone una máscara de cobertura de 8 bits (glifo) con el color dado.
+    pub fn blend_mask(
+        &mut self,
+        mask: &[u8],
+        mw: usize,
+        mh: usize,
+        origin: (i32, i32),
+        color: Color,
+    ) {
+        let (ox, oy) = origin;
+        for my in 0..mh {
+            let y = oy + my as i32;
+            if y < 0 || y as usize >= self.height {
+                continue;
+            }
+            for mx in 0..mw {
+                let x = ox + mx as i32;
+                if x < 0 || x as usize >= self.width {
+                    continue;
+                }
+                let cov = mask[my * mw + mx] as f32 / 255.0;
+                if cov > 0.0 {
+                    self.blend(x as usize, y as usize, color, cov);
+                }
+            }
+        }
+    }
+}
+
+/// Rectángulo en píxeles con coordenadas flotantes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+impl Rect {
+    pub const fn new(x: f32, y: f32, w: f32, h: f32) -> Self {
+        Self { x, y, w, h }
+    }
+}
+
+/// Parámetros de `box-shadow` exterior.
+#[derive(Debug, Clone, Copy)]
+pub struct Shadow {
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub blur: f32,
+    pub spread: f32,
+    pub color: Color,
+}
+
+/// Distancia con signo a un rectángulo redondeado (negativa dentro).
+fn rounded_rect_sdf(px: f32, py: f32, rect: Rect, radius: f32) -> f32 {
+    let cx = rect.x + rect.w * 0.5;
+    let cy = rect.y + rect.h * 0.5;
+    let qx = (px - cx).abs() - (rect.w * 0.5 - radius);
+    let qy = (py - cy).abs() - (rect.h * 0.5 - radius);
+    let outside = qx.max(0.0).hypot(qy.max(0.0));
+    outside + qx.max(qy).min(0.0) - radius
+}
+
+fn coverage_1d(pixel: f32, a: f32, b: f32) -> f32 {
+    ((pixel + 1.0).min(b) - pixel.max(a)).clamp(0.0, 1.0)
+}
+
+/// Aproximación de `(1 + erf(x)) / 2` (Abramowitz–Stegun 7.1.26).
+fn smooth_erf(x: f32) -> f32 {
+    let sign = if x < 0.0 { -1.0 } else { 1.0 };
+    let x = x.abs();
+    let t = 1.0 / (1.0 + 0.327_591_1 * x);
+    let y = 1.0
+        - (((((1.061_405_4 * t - 1.453_152_1) * t) + 1.421_413_7) * t - 0.284_496_74) * t
+            + 0.254_829_6)
+            * t
+            * (-x * x).exp();
+    0.5 * (1.0 + sign * y)
+}
+
+fn interpolate(stops: &[(f32, f32)], t: f32) -> f32 {
+    let mut previous = stops[0];
+    for &stop in stops {
+        if t <= stop.0 {
+            let span = (stop.0 - previous.0).max(f32::EPSILON);
+            let k = ((t - previous.0) / span).clamp(0.0, 1.0);
+            return previous.1 + (stop.1 - previous.1) * k;
+        }
+        previous = stop;
+    }
+    previous.1
+}
+
+/// Color de un degradado lineal en la posición `t` de `[0, 1]`.
+pub fn gradient_at(stops: &[(f32, Color)], t: f32) -> Color {
+    let mut previous = stops[0];
+    for &stop in stops {
+        if t <= stop.0 {
+            let span = (stop.0 - previous.0).max(f32::EPSILON);
+            let k = ((t - previous.0) / span).clamp(0.0, 1.0);
+            return stop.1.mix(previous.1, k);
+        }
+        previous = stop;
+    }
+    previous.1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rounded_rect_is_opaque_inside_and_clear_at_corners() {
+        let mut canvas = Canvas::new(40, 40);
+        canvas.fill_rounded(Rect::new(0.0, 0.0, 40.0, 40.0), 12.0, Color::WHITE);
+        assert!(canvas.data[20 * 40 + 20][3] > 0.999);
+        assert_eq!(canvas.data[0][3], 0.0);
+        // El borde recto tiene cobertura completa en la primera columna.
+        assert!(canvas.data[20 * 40][3] > 0.99);
+    }
+
+    #[test]
+    fn polygon_coverage_is_partial_on_diagonal_edges() {
+        let mut canvas = Canvas::new(10, 10);
+        canvas.fill_polygon(
+            &[(0.0, 0.0), (10.0, 10.0), (0.0, 10.0)],
+            Color::WHITE,
+            |_| 1.0,
+        );
+        let diag = canvas.data[5 * 10 + 5][3];
+        assert!(diag > 0.3 && diag < 0.7, "cobertura diagonal {diag}");
+        assert!(canvas.data[9 * 10][3] > 0.99);
+        assert_eq!(canvas.data[9], [0.0; 4]);
+    }
+
+    #[test]
+    fn gradient_and_mix_follow_css_semantics() {
+        let a = Color::hex(0x000000);
+        let b = Color::hex(0xffffff);
+        let mid = gradient_at(&[(0.0, a), (1.0, b)], 0.5);
+        assert!((mid.r - 0.5).abs() < 1e-5);
+        // color-mix(in srgb, white 62%, black) → 0.62.
+        assert!((Color::WHITE.mix(Color::BLACK, 0.62).r - 0.62).abs() < 1e-5);
+    }
+
+    #[test]
+    fn shadow_fades_with_distance() {
+        let mut canvas = Canvas::new(80, 80);
+        let shadow = Shadow {
+            offset_x: 0.0,
+            offset_y: 0.0,
+            blur: 20.0,
+            spread: 0.0,
+            color: Color::BLACK,
+        };
+        canvas.drop_shadow(Rect::new(30.0, 30.0, 20.0, 20.0), 4.0, shadow);
+        let near = canvas.data[40 * 80 + 52][3];
+        let far = canvas.data[40 * 80 + 70][3];
+        assert!(near > far && far > 0.0);
+    }
+}

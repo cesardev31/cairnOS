@@ -1,15 +1,49 @@
-//! Conexión cliente Wayland de capa (`wlr-layer-shell`, solo Linux).
+//! Cliente Wayland de capa (`wlr-layer-shell`, solo Linux).
 //!
-//! Registra dos superficies de capa desacopladas del compositor:
-//! - `cairn-dock`: anclada al borde inferior (o izquierdo en modo lateral) con zona exclusiva.
-//! - `cairn-island`: anclada arriba y centrada en la capa `Top`.
+//! Crea tres superficies desacopladas del compositor:
+//! - `cairn-wallpaper`: capa `Background` a pantalla completa.
+//! - `cairn-dock`: capa `Top`, franja inferior con zona exclusiva; su región de
+//!   entrada se limita al contenedor para no bloquear las ventanas.
+//! - `cairn-island`: capa `Top`, centrada arriba, con zona exclusiva superior.
+//!
+//! Dibuja en CPU (`paint`) sobre buffers `wl_shm` dobles y anima los resortes
+//! del modelo solo mientras hay movimiento, guiado por callbacks de cuadro.
 
-use wayland_client::Connection;
-use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::Layer;
-use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::Anchor;
+use std::os::fd::AsFd;
+use std::time::Instant;
 
+use memmap2::MmapMut;
+use wayland_client::globals::{GlobalListContents, registry_queue_init};
+use wayland_client::protocol::{
+    wl_buffer::{self, WlBuffer},
+    wl_callback::{self, WlCallback},
+    wl_compositor::WlCompositor,
+    wl_pointer::{self, WlPointer},
+    wl_region::WlRegion,
+    wl_registry::WlRegistry,
+    wl_seat::{self, WlSeat},
+    wl_shm::{self, WlShm},
+    wl_shm_pool::WlShmPool,
+    wl_surface::WlSurface,
+};
+use wayland_client::{Connection, Dispatch, QueueHandle, WEnum, delegate_noop};
+use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::{
+    Layer, ZwlrLayerShellV1,
+};
+use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::{
+    self, Anchor, ZwlrLayerSurfaceV1,
+};
+
+use crate::desktop_render::{self, TextPainter};
 use crate::dock::DockMode;
+use crate::island::ISLAND_OPEN_WIDTH;
+use crate::paint::{Canvas, Rect};
 use crate::scene::DesktopShell;
+
+const DOCK_SURFACE_H: u32 = 120;
+const ISLAND_SURFACE_W: u32 = ISLAND_OPEN_WIDTH as u32 + 40;
+const ISLAND_SURFACE_H: u32 = 236;
+const BTN_LEFT: u32 = 0x110;
 
 /// Descriptor de una superficie `wlr-layer-shell` derivada del estado del shell.
 #[derive(Debug, Clone, Copy)]
@@ -20,13 +54,19 @@ pub struct LayerSurfacePlan {
     pub exclusive_zone: i32,
 }
 
-pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 2] {
+pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 3] {
     let (dock_anchor, dock_zone) = match dock_mode {
-        DockMode::Floating => (Anchor::Bottom, 82),
+        DockMode::Floating => (Anchor::Bottom | Anchor::Left | Anchor::Right, 92),
         DockMode::FullBar => (Anchor::Bottom | Anchor::Left | Anchor::Right, 70),
-        DockMode::Lateral => (Anchor::Left, 82),
+        DockMode::Lateral => (Anchor::Left | Anchor::Top | Anchor::Bottom, 92),
     };
     [
+        LayerSurfacePlan {
+            namespace: "cairn-wallpaper",
+            layer: Layer::Background,
+            anchor: Anchor::Top | Anchor::Bottom | Anchor::Left | Anchor::Right,
+            exclusive_zone: -1,
+        },
         LayerSurfacePlan {
             namespace: "cairn-dock",
             layer: Layer::Top,
@@ -37,14 +77,584 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 2] {
             namespace: "cairn-island",
             layer: Layer::Top,
             anchor: Anchor::Top,
-            exclusive_zone: 0,
+            exclusive_zone: 48,
         },
     ]
 }
 
-/// Verifica la conexión al servidor Wayland (`WAYLAND_DISPLAY`) y prepara el plan de capas.
-pub fn connect_and_inspect(shell: &DesktopShell) -> Result<[LayerSurfacePlan; 2], String> {
-    let _conn = Connection::connect_to_env()
-        .map_err(|err| format!("no se pudo conectar al compositor Wayland: {err}"))?;
-    Ok(build_layer_plan(shell.dock.mode))
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Wallpaper = 0,
+    Dock = 1,
+    Island = 2,
 }
+
+struct Buffer {
+    buffer: WlBuffer,
+    map: MmapMut,
+    width: u32,
+    height: u32,
+    busy: bool,
+}
+
+struct Surface {
+    surface: WlSurface,
+    _layer: ZwlrLayerSurfaceV1,
+    width: u32,
+    height: u32,
+    configured: bool,
+    dirty: bool,
+    frame_pending: bool,
+    buffers: Vec<Buffer>,
+    input: Option<Rect>,
+}
+
+struct App {
+    compositor: WlCompositor,
+    shm: WlShm,
+    surfaces: Vec<Surface>,
+    shell: DesktopShell,
+    text: Box<dyn TextPainter>,
+    pointer_on: Option<Kind>,
+    pointer: (f64, f64),
+    last_tick: Instant,
+    clock: (String, String),
+    closed: bool,
+    frames: u64,
+}
+
+/// Hora local mediante `localtime_r` de la libc del sistema.
+fn local_clock() -> (String, String) {
+    #[repr(C)]
+    struct Tm {
+        sec: i32,
+        min: i32,
+        hour: i32,
+        mday: i32,
+        mon: i32,
+        year: i32,
+        wday: i32,
+        yday: i32,
+        isdst: i32,
+        gmtoff: i64,
+        zone: *const u8,
+    }
+    unsafe extern "C" {
+        fn time(t: *mut i64) -> i64;
+        fn localtime_r(t: *const i64, tm: *mut Tm) -> *mut Tm;
+    }
+    unsafe {
+        let now = time(std::ptr::null_mut());
+        let mut tm: Tm = std::mem::zeroed();
+        localtime_r(&now, &mut tm);
+        desktop_render::clock_strings(
+            tm.hour as u32,
+            tm.min as u32,
+            tm.wday as u32,
+            tm.mday as u32,
+            tm.mon as u32 + 1,
+        )
+    }
+}
+
+impl App {
+    fn output(&self) -> (f32, f32) {
+        let w = &self.surfaces[Kind::Wallpaper as usize];
+        (w.width as f32, w.height as f32)
+    }
+
+    fn origin(&self, kind: Kind) -> (f32, f32) {
+        let (ow, oh) = self.output();
+        match kind {
+            Kind::Wallpaper => (0.0, 0.0),
+            Kind::Dock => (0.0, oh - DOCK_SURFACE_H as f32),
+            Kind::Island => ((ow - ISLAND_SURFACE_W as f32) * 0.5, 0.0),
+        }
+    }
+
+    fn paint(&mut self, kind: Kind, canvas: &mut Canvas) -> Option<Rect> {
+        let (ow, oh) = self.output();
+        let (ox, oy) = self.origin(kind);
+        match kind {
+            Kind::Wallpaper => {
+                desktop_render::draw_wallpaper(canvas, &desktop_render::LAGO_ALPINO);
+                None
+            }
+            Kind::Dock => {
+                let r = desktop_render::draw_dock(
+                    canvas,
+                    &self.shell.dock,
+                    &self.shell.theme,
+                    (ow, oh),
+                    oy,
+                    self.text.as_mut(),
+                );
+                // La región de entrada incluye el margen de los iconos magnificados.
+                let grow = self.shell.dock.max_icon_px - self.shell.dock.base_icon_px;
+                Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow))
+            }
+            Kind::Island => {
+                let clock = (self.clock.0.clone(), self.clock.1.clone());
+                Some(desktop_render::draw_island(
+                    canvas,
+                    &self.shell.island,
+                    &self.shell.theme,
+                    ow,
+                    ox,
+                    (&clock.0, &clock.1),
+                    self.text.as_mut(),
+                ))
+            }
+        }
+    }
+
+    /// Dibuja y confirma las superficies pendientes que no esperan un cuadro.
+    fn redraw(&mut self, qh: &QueueHandle<Self>) {
+        if self.surfaces[Kind::Wallpaper as usize].width == 0 {
+            return;
+        }
+        for kind in [Kind::Wallpaper, Kind::Dock, Kind::Island] {
+            let index = kind as usize;
+            let s = &self.surfaces[index];
+            if !s.configured || !s.dirty || s.frame_pending || s.width == 0 || s.height == 0 {
+                continue;
+            }
+            let (w, h) = (s.width, s.height);
+            let mut canvas = Canvas::new(w as usize, h as usize);
+            let input = self.paint(kind, &mut canvas);
+            let Some(slot) = self.acquire_buffer(index, w, h, qh) else {
+                continue;
+            };
+            let s = &mut self.surfaces[index];
+            canvas.write_argb8888(&mut s.buffers[slot].map);
+            s.buffers[slot].busy = true;
+            if let Some(rect) = input
+                && s.input != Some(rect)
+            {
+                let region = self.compositor.create_region(qh, ());
+                region.add(
+                    rect.x as i32,
+                    rect.y as i32,
+                    rect.w.ceil() as i32,
+                    rect.h.ceil() as i32,
+                );
+                s.surface.set_input_region(Some(&region));
+                region.destroy();
+                s.input = Some(rect);
+            }
+            s.surface.attach(Some(&s.buffers[slot].buffer), 0, 0);
+            s.surface.damage_buffer(0, 0, w as i32, h as i32);
+            s.surface.frame(qh, kind);
+            s.frame_pending = true;
+            s.dirty = false;
+            s.surface.commit();
+        }
+    }
+
+    fn acquire_buffer(
+        &mut self,
+        index: usize,
+        w: u32,
+        h: u32,
+        qh: &QueueHandle<Self>,
+    ) -> Option<usize> {
+        let s = &mut self.surfaces[index];
+        s.buffers.retain(|b| {
+            let keep = b.busy || (b.width == w && b.height == h);
+            if !keep {
+                b.buffer.destroy();
+            }
+            keep
+        });
+        if let Some(i) = s
+            .buffers
+            .iter()
+            .position(|b| !b.busy && b.width == w && b.height == h)
+        {
+            return Some(i);
+        }
+        if s.buffers.len() >= 3 {
+            return None;
+        }
+        let stride = w * 4;
+        let size = (stride * h) as usize;
+        let fd = rustix::fs::memfd_create("cairn-shell", rustix::fs::MemfdFlags::CLOEXEC).ok()?;
+        rustix::fs::ftruncate(&fd, size as u64).ok()?;
+        let file = std::fs::File::from(fd);
+        let map = unsafe { MmapMut::map_mut(&file).ok()? };
+        let pool = self.shm.create_pool(file.as_fd(), size as i32, qh, ());
+        let slot = s.buffers.len();
+        let buffer = pool.create_buffer(
+            0,
+            w as i32,
+            h as i32,
+            stride as i32,
+            wl_shm::Format::Argb8888,
+            qh,
+            (index, slot),
+        );
+        pool.destroy();
+        s.buffers.push(Buffer {
+            buffer,
+            map,
+            width: w,
+            height: h,
+            busy: false,
+        });
+        Some(slot)
+    }
+
+    fn pointer_moved(&mut self) {
+        let (ox, oy) = match self.pointer_on {
+            Some(kind) => self.origin(kind),
+            None => return,
+        };
+        let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
+        if self.pointer_on == Some(Kind::Dock) {
+            let (ow, oh) = self.output();
+            let r = self.shell.dock.container_rect(ow, oh);
+            let axis = match self.shell.dock.mode {
+                DockMode::Lateral => y - r.y - 12.0,
+                _ => x - r.x - 12.0,
+            };
+            self.shell
+                .dock
+                .set_pointer_axis(Some(axis), self.shell.reduced_motion);
+            self.surfaces[Kind::Dock as usize].dirty = true;
+        }
+    }
+
+    fn animate(&mut self) {
+        let now = Instant::now();
+        let dt = now.duration_since(self.last_tick).as_secs_f32().min(0.05);
+        self.last_tick = now;
+        let reduced = self.shell.reduced_motion;
+        if self.shell.dock.tick(dt, reduced) {
+            self.surfaces[Kind::Dock as usize].dirty = true;
+        }
+        if self.shell.island.tick(dt, reduced) {
+            self.surfaces[Kind::Island as usize].dirty = true;
+        }
+    }
+}
+
+/// Clasifica un error de la conexión: `Ok(true)` si el compositor la cerró
+/// (fin normal de la sesión), `Ok(false)` si es transitorio (socket lleno).
+fn connection_closed(error: impl std::fmt::Display) -> Result<bool, String> {
+    let error = error.to_string();
+    if error.contains("temporarily unavailable") {
+        Ok(false)
+    } else if error.contains("Broken pipe") || error.contains("Connection reset") {
+        eprintln!("{{\"shell\":\"compositor-closed\"}}");
+        Ok(true)
+    } else {
+        Err(error)
+    }
+}
+
+/// Ejecuta el shell hasta que el compositor cierre la conexión.
+/// `frame_limit` termina tras N cuadros confirmados (pruebas).
+pub fn run(
+    reduced_motion: bool,
+    frame_limit: Option<u64>,
+    text: Box<dyn TextPainter>,
+) -> Result<(), String> {
+    let conn = Connection::connect_to_env()
+        .map_err(|err| format!("no se pudo conectar al compositor Wayland: {err}"))?;
+    let (globals, mut queue) = registry_queue_init::<App>(&conn).map_err(|e| e.to_string())?;
+    let qh = queue.handle();
+    let compositor: WlCompositor = globals
+        .bind(&qh, 4..=6, ())
+        .map_err(|e| format!("wl_compositor: {e}"))?;
+    let shm: WlShm = globals
+        .bind(&qh, 1..=1, ())
+        .map_err(|e| format!("wl_shm: {e}"))?;
+    let layer_shell: ZwlrLayerShellV1 = globals
+        .bind(&qh, 1..=4, ())
+        .map_err(|e| format!("el compositor no ofrece wlr-layer-shell: {e}"))?;
+    if let Ok(seat) = globals.bind::<WlSeat, _, _>(&qh, 1..=7, ()) {
+        let _ = seat;
+    }
+
+    let shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
+    let plan = build_layer_plan(shell.dock.mode);
+    let sizes = [
+        (0, 0),
+        (0, DOCK_SURFACE_H),
+        (ISLAND_SURFACE_W, ISLAND_SURFACE_H),
+    ];
+    let kinds = [Kind::Wallpaper, Kind::Dock, Kind::Island];
+    let mut surfaces = Vec::new();
+    for ((plan, size), kind) in plan.iter().zip(sizes).zip(kinds) {
+        let surface = compositor.create_surface(&qh, ());
+        let layer = layer_shell.get_layer_surface(
+            &surface,
+            None,
+            plan.layer,
+            plan.namespace.into(),
+            &qh,
+            kind,
+        );
+        layer.set_anchor(plan.anchor);
+        layer.set_size(size.0, size.1);
+        layer.set_exclusive_zone(plan.exclusive_zone);
+        if kind == Kind::Island {
+            layer.set_margin(0, 0, 0, 0);
+        }
+        surface.commit();
+        surfaces.push(Surface {
+            surface,
+            _layer: layer,
+            width: size.0,
+            height: size.1,
+            configured: false,
+            dirty: true,
+            frame_pending: false,
+            buffers: Vec::new(),
+            input: None,
+        });
+    }
+
+    let mut app = App {
+        compositor,
+        shm,
+        surfaces,
+        shell,
+        text,
+        pointer_on: None,
+        pointer: (0.0, 0.0),
+        last_tick: Instant::now(),
+        clock: local_clock(),
+        closed: false,
+        frames: 0,
+    };
+    eprintln!("{{\"shell\":\"started\",\"surfaces\":3}}");
+
+    let mut announced = false;
+    while !app.closed {
+        app.redraw(&qh);
+        if !announced
+            && app
+                .surfaces
+                .iter()
+                .all(|s| s.configured && !s.buffers.is_empty())
+        {
+            let (w, h) = app.output();
+            eprintln!("{{\"shell\":\"mapped\",\"output\":[{w},{h}]}}");
+            announced = true;
+        }
+        if frame_limit.is_some_and(|limit| app.frames >= limit) {
+            break;
+        }
+        if let Err(error) = queue.flush()
+            && connection_closed(error)?
+        {
+            break;
+        }
+        // Despierta al menos cada segundo para actualizar el reloj de la isla.
+        if let Some(guard) = queue.prepare_read() {
+            let fd = guard.connection_fd();
+            let mut fds = [rustix::event::PollFd::new(
+                &fd,
+                rustix::event::PollFlags::IN,
+            )];
+            let timeout = rustix::event::Timespec {
+                tv_sec: 1,
+                tv_nsec: 0,
+            };
+            let ready = rustix::event::poll(&mut fds, Some(&timeout)).unwrap_or(0);
+            if ready > 0
+                && let Err(error) = guard.read()
+                && connection_closed(error)?
+            {
+                break;
+            }
+        }
+        if let Err(error) = queue.dispatch_pending(&mut app)
+            && connection_closed(error)?
+        {
+            break;
+        }
+        let clock = local_clock();
+        if clock != app.clock {
+            app.clock = clock;
+            app.surfaces[Kind::Island as usize].dirty = true;
+        }
+    }
+    Ok(())
+}
+
+impl Dispatch<WlRegistry, GlobalListContents> for App {
+    fn event(
+        _: &mut Self,
+        _: &WlRegistry,
+        _: <WlRegistry as wayland_client::Proxy>::Event,
+        _: &GlobalListContents,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
+}
+
+impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
+    fn event(
+        app: &mut Self,
+        layer: &ZwlrLayerSurfaceV1,
+        event: zwlr_layer_surface_v1::Event,
+        kind: &Kind,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            zwlr_layer_surface_v1::Event::Configure {
+                serial,
+                width,
+                height,
+            } => {
+                layer.ack_configure(serial);
+                let s = &mut app.surfaces[*kind as usize];
+                if width > 0 {
+                    s.width = width;
+                }
+                if height > 0 {
+                    s.height = height;
+                }
+                s.configured = true;
+                s.dirty = true;
+                if *kind == Kind::Wallpaper {
+                    // El modelo del shell sigue el tamaño real de la salida.
+                    let (w, h) = (s.width as f32, s.height as f32);
+                    if (app.shell.output_width, app.shell.output_height) != (w, h) {
+                        let reduced = app.shell.reduced_motion;
+                        app.shell = DesktopShell::new(w, h, reduced);
+                        for s in &mut app.surfaces {
+                            s.dirty = true;
+                        }
+                    }
+                }
+            }
+            zwlr_layer_surface_v1::Event::Closed => app.closed = true,
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WlCallback, Kind> for App {
+    fn event(
+        app: &mut Self,
+        _: &WlCallback,
+        event: wl_callback::Event,
+        kind: &Kind,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_callback::Event::Done { .. } = event {
+            app.surfaces[*kind as usize].frame_pending = false;
+            app.frames += 1;
+            app.animate();
+        }
+    }
+}
+
+impl Dispatch<WlBuffer, (usize, usize)> for App {
+    fn event(
+        app: &mut Self,
+        _: &WlBuffer,
+        event: wl_buffer::Event,
+        data: &(usize, usize),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_buffer::Event::Release = event
+            && let Some(buffer) = app.surfaces[data.0].buffers.get_mut(data.1)
+        {
+            buffer.busy = false;
+        }
+    }
+}
+
+impl Dispatch<WlSeat, ()> for App {
+    fn event(
+        _: &mut Self,
+        seat: &WlSeat,
+        event: wl_seat::Event,
+        _: &(),
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+    ) {
+        if let wl_seat::Event::Capabilities {
+            capabilities: WEnum::Value(caps),
+        } = event
+            && caps.contains(wl_seat::Capability::Pointer)
+        {
+            seat.get_pointer(qh, ());
+        }
+    }
+}
+
+impl Dispatch<WlPointer, ()> for App {
+    fn event(
+        app: &mut Self,
+        _: &WlPointer,
+        event: wl_pointer::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            wl_pointer::Event::Enter {
+                surface,
+                surface_x,
+                surface_y,
+                ..
+            } => {
+                app.pointer_on = [Kind::Wallpaper, Kind::Dock, Kind::Island]
+                    .into_iter()
+                    .find(|k| app.surfaces[*k as usize].surface == surface);
+                app.pointer = (surface_x, surface_y);
+                app.pointer_moved();
+            }
+            wl_pointer::Event::Motion {
+                surface_x,
+                surface_y,
+                ..
+            } => {
+                app.pointer = (surface_x, surface_y);
+                app.pointer_moved();
+            }
+            wl_pointer::Event::Leave { .. } => {
+                if app.pointer_on == Some(Kind::Dock) {
+                    let reduced = app.shell.reduced_motion;
+                    app.shell.dock.set_pointer_axis(None, reduced);
+                    app.surfaces[Kind::Dock as usize].dirty = true;
+                }
+                app.pointer_on = None;
+            }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Island) => {
+                let reduced = app.shell.reduced_motion;
+                if app.shell.island.is_open() {
+                    app.shell.island.escape_close(reduced);
+                } else {
+                    app.shell.island.click_open(reduced);
+                }
+                app.surfaces[Kind::Island as usize].dirty = true;
+                eprintln!(
+                    "{{\"shell\":\"island\",\"open\":{}}}",
+                    app.shell.island.is_open()
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
+delegate_noop!(App: WlCompositor);
+delegate_noop!(App: WlSurface);
+delegate_noop!(App: WlRegion);
+delegate_noop!(App: WlShmPool);
+delegate_noop!(App: ignore WlShm);
+delegate_noop!(App: ZwlrLayerShellV1);

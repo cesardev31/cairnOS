@@ -1,6 +1,8 @@
 //! Composición de escena del prototipo vertical (ventana + dock + isla dinámica + banners).
 
-use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, Rgba, ThemeMode, ThemeTokens, theme_vars};
+use cairn_theme::colors::{
+    Accent, DEFAULT_TRANSPARENCY_PCT, Rgba, ThemeMode, ThemeTokens, theme_vars,
+};
 use cairn_theme::surfaces::{GLASS, ISLAND_GLASS, RADII};
 
 use crate::dock::{DockMode, DockState};
@@ -45,7 +47,12 @@ pub struct DesktopShell {
 
 impl DesktopShell {
     pub fn new(output_width: f32, output_height: f32, reduced_motion: bool) -> Self {
-        let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+        let theme = theme_vars(
+            ThemeMode::Dark,
+            Accent::Indigo,
+            DEFAULT_TRANSPARENCY_PCT,
+            true,
+        );
         let mut spaces = SpacesState::new();
         spaces.open_window(
             "welcome",
@@ -60,11 +67,17 @@ impl DesktopShell {
         );
         let mut dock = DockState::new(
             DockMode::Floating,
+            // Aplicaciones del sistema en el orden de `SYSTEM_APPS` del prototipo.
             vec![
-                ("files", "Archivos"),
-                ("settings", "Ajustes"),
+                ("archivos", "Archivos"),
+                ("navegador", "Navegador"),
+                ("fotos", "Fotos"),
+                ("codigo", "Código"),
                 ("terminal", "Terminal"),
-                ("notes", "Notas"),
+                ("notas", "Notas"),
+                ("calculadora", "Calculadora"),
+                ("monitor", "Monitor"),
+                ("ajustes", "Ajustes"),
             ],
         );
         dock.items[0].running = true;
@@ -88,7 +101,11 @@ impl DesktopShell {
             DockMode::FullBar => 70.0,
             DockMode::Lateral => 12.0,
         };
-        let left_reserved = if self.dock.mode == DockMode::Lateral { 92.0 } else { 0.0 };
+        let left_reserved = if self.dock.mode == DockMode::Lateral {
+            92.0
+        } else {
+            0.0
+        };
         Rect::new(
             left_reserved,
             top_reserved,
@@ -128,7 +145,9 @@ impl DesktopShell {
         out.push(GlassSurface {
             id: String::from("dock"),
             layer: LayerKind::Dock,
-            rect: self.dock.container_rect(self.output_width, self.output_height),
+            rect: self
+                .dock
+                .container_rect(self.output_width, self.output_height),
             radius_px: RADII.popover_px,
             blur_px: GLASS.blur_px,
             saturate: GLASS.saturate,
@@ -178,7 +197,12 @@ mod tests {
     #[test]
     fn vertical_prototype_emits_window_dock_island_and_banner() {
         let mut shell = DesktopShell::new(1920.0, 1080.0, false);
-        shell.notifications.push("system", "Actualización lista", "Sin reinicio pendiente", false);
+        shell.notifications.push(
+            "system",
+            "Actualización lista",
+            "Sin reinicio pendiente",
+            false,
+        );
         shell.island.click_open(false);
         for _ in 0..60 {
             shell.tick(16);
