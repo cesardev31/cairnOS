@@ -1,112 +1,66 @@
-# Subsistema gráfico y compositor Wayland
+# Gráficos, entrada y sesión Wayland
 
-Este documento describe la arquitectura, el plan de integración de fuentes y la estrategia de validación del subsistema gráfico de CairnOS: el compositor Wayland (`crates/cairn-compositor`) y la pila gráfica upstream (`config/graphics-sources.json`, `scripts/build_graphics.py`).
+El compositor usa Smithay 0.7 y un espacio de ventanas `xdg-shell`. Los backends comparten el renderizado GLES/Glow y la entrada del seat. El destino es un PC UEFI; las decisiones de dispositivos virtuales permanecen en el banco de pruebas.
 
-El destino del sistema es **hardware real de PC** (p. ej. Intel Iris Xe con `i915` o GPU AMD con `amdgpu`, arranque UEFI y DRM/KMS nativo). QEMU actúa exclusivamente como banco de pruebas rápido durante el desarrollo.
+## Presentación
 
-## Compositor Wayland (`crates/cairn-compositor`)
+- `backend/winit.rs`: ventana anidada con tamaño solicitado, despacho de clientes antes de renderizar, comprobación de errores de bind/render/submit y salida limpia. Identifica GL_RENDERER, GL_VENDOR y GL_VERSION.
+- `backend/drm.rs`: GPU primaria del seat, conectores conectados, modo preferido y CRTC compatible; buffers GBM de scanout, sincronización, page flips y reciclado de buffers tras VBlank. Soporta una salida activa y vuelve a explorar esa GPU al recibir hotplug o reactivar la sesión. No es todavía un gestor de varias pantallas.
+- `backend/render.rs`: dibuja ventanas, cursor del cliente con hotspot, ocultación y cursor de reserva. Los errores de renderizado se propagan; no se notifican cuadros exitosos tras un fallo.
+- `wayland/input.rs`: teclado XKB, ratón relativo/absoluto, botones y ejes. El hit test incluye subsuperficies y sus coordenadas. Super+Tab cambia el foco y Super+Q termina la sesión. En DRM, Ctrl+Alt+F1..F12 solicita el cambio de VT mediante libseat.
 
-`cairn-compositor` forma parte del workspace Cargo común (`Cargo.toml`) y respeta el control del espacio de `PLAN.md` (un único directorio `build/cargo`, dependencias mínimas y features explícitas).
+`--frames N` limita la ejecución a N submits anidados o page flips DRM confirmados. Sin el argumento la sesión continúa hasta cerrarla.
 
-### Separación portable vs. Linux
+Las métricas JSONL separan `winit`/`drm` (tiempo de renderizado y submit) de `winit-interval`/`drm-interval` (intervalos entre submits o page flips). Solo estos últimos describen la cadencia observada. El contador por encima de 16.667 ms es una comparación estricta con el presupuesto, no una medida de cuadros perdidos en el kernel. Los percentiles no certifican por sí solos 60 FPS ni una sesión de escritorio completa.
 
-| Módulo | Compilación | Responsabilidad |
-| --- | --- | --- |
-| `config` | macOS y Linux | Argumentos CLI (`--backend`, `--socket`, `--frame-log`, `--size`, `--refresh-hz`, `--xkb-layout`, `--self-test`) |
-| `metrics` | macOS y Linux | Ventana móvil de tiempos de cuadro, percentiles `p50`/`p95`/`p99`, conteo de cuadros > 16.67 ms (60 FPS) y registro JSONL |
-| `scene` | macOS y Linux | Constantes del contrato visual (`#0d0f26`, radio 26 px) y colocación en cascada de ventanas |
-| `wayland` | `#[cfg(target_os = "linux")]` | Estado Smithay 0.7.0 (`wl_compositor`, `wl_shm`, `xdg-shell`, `wl_seat`, `wl_output`, `wl_data_device`), teclado XKB y ratón |
-| `backend` | `#[cfg(target_os = "linux")]` | Selección de backend según features (`backend-winit` y `backend-drm`) |
+## Construcción desde fuentes
 
-El núcleo portable no declara dependencias externas, de modo que `cargo check -p cairn-compositor` y `cargo test -p cairn-compositor` se ejecutan en segundos sobre macOS y Linux.
+`config/graphics-sources.json` fija versiones y hashes; `sources.lock.json` y `licenses/` conservan la verificación y las licencias. Incluye zlib, libffi, eudev, expat, libelf, libdrm, Wayland, protocolos, xkeyboard-config, libxkbcommon, mtdev, libevdev, libinput, seatd, FreeType, HarfBuzz, Fontconfig, Mesa y las fuentes del contrato visual. gperf es una herramienta compilada para el builder y no se instala en el invitado.
 
-### Features de compilación
+Mesa incluye `iris`, `radeonsi` con ACO, `virgl` y `softpipe`. La imagen no enlaza LLVM; el builder sí necesita LLVM/Clang, SPIRV-Tools y SPIRV-LLVM-Translator para compilar los generadores mesa_clc y vtn_bindgen2 desde la misma fuente verificada de Mesa. Esas herramientas permanecen en build/graphics/native y nunca se copian al invitado. `softpipe` permite comprobar funcionalidad sin aceleración; nunca se presenta como resultado acelerado. Se deshabilita la biblioteca legacy libdrm_intel, que no es necesaria para iris; se conservan libdrm y amdgpu.
 
-- `backend-winit` (habilitada por defecto): backend anidado (`winit` + `GlowRenderer`) para desarrollar sobre una sesión gráfica Linux existente.
-- `backend-drm`: backend nativo DRM/KMS + GBM + EGL/Glow + udev + libinput + `libseat`/`seatd`. Usa la interfaz estándar `/dev/dri/card*` sin asumir ningún dispositivo virtual ni fabricante concreto.
+El contenedor de herramientas usa Debian trixie x86_64 fijado por digest, LLVM 19 y versiones fijadas de Meson y sus dependencias Python. Linux nativo puede usar sus herramientas equivalentes; los registros identifican las versiones efectivas.
 
-### Comandos útiles
+El runtime C++ se construye desde el mismo GCC firmado del bootstrap. `build_compositor.py` usa exclusivamente el sysroot para enlazar los binarios de destino, reconstruye Rust std desde rust-src verificado y comprueba dependencias ELF. Usa el compilador estable fijado y la opción experimental Cargo build-std mediante RUSTC_BOOTSTRAP; no se copian las bibliotecas Rust del anfitrión al sistema. Cargo valida los archivos de crates contra Cargo.lock; `cargo-sources.lock.json` y `licenses/cargo/` registran las dependencias gráficas.
+
+En Linux nativo, tras preparar las herramientas Meson/Ninja/Python del builder:
 
 ```sh
-# Comprobación y pruebas portables (macOS o Linux)
-cargo check -p cairn-compositor
-cargo check -p cairn-compositor --all-features
-cargo check -p cairn-compositor --no-default-features
-cargo test -p cairn-compositor
-
-# Autocomprobación del registrador de percentiles p50/p95/p99
-cargo run -p cairn-compositor -- --self-test --frame-log build/graphics/self-test-frames.jsonl
-
-# En Linux: prueba anidada (backend winit)
-cargo run -p cairn-compositor -- --backend winit --socket cairn-0 --frame-log /tmp/cairn-frames.jsonl
-
-# En Linux: compilación con backend DRM/KMS + libinput
-cargo build -p cairn-compositor --features backend-drm
+make IN_BUILDER=1 graphics-system
 ```
 
-### Registro de tiempos de cuadro
-
-El compositor registra periódicamente líneas JSONL con los percentiles sobre la ventana móvil activa (por defecto 600 cuadros, volcando cada 120):
-
-```json
-{"ts_ms":1797220475890,"backend":"winit","samples":600,"total_frames":600,"dropped_frames":0,"min_ms":2.100,"p50_ms":4.350,"p95_ms":9.820,"p99_ms":12.410,"max_ms":14.200,"mean_ms":4.810}
-```
-
-El umbral de cuadro perdido es `16.667 ms` (60 FPS), alineado con `docs/design/visual-contract.md`.
-
-## Pila gráfica upstream
-
-Las recetas versionadas viven en `config/graphics-sources.json` y se gestionan mediante `scripts/build_graphics.py` (siguiendo el mismo formato que `config/base-sources.json` y `scripts/build_base.py`).
-
-### Componentes incluidos
-
-- **Gráficos y KMS**: `mesa` (controladores Gallium `virgl,iris,llvmpipe`, plataformas Wayland, GBM, EGL y GLES2; sin GLX ni Vulkan innecesarios por ahora) y `libdrm`.
-- **Protocolos Wayland**: `wayland` y `wayland-protocols`.
-- **Entrada y sesión**: `libxkbcommon`, `libinput`, `libevdev`, `mtdev` y `seatd`.
-- **Texto y tipografía**: `freetype`, `harfbuzz`, `fontconfig` y las fuentes variables del contrato visual (`Bricolage Grotesque` y `Onest`, licencia `OFL-1.1`, fijadas a un commit inmutable de `google/fonts`).
-
-### Verificación de fuentes y licencias
+En macOS Intel, o usando el contenedor Linux desde Linux:
 
 ```sh
-# Descargar, comprobar SHA-256/SHA-512 fijados, checksums upstream y extraer licencias
-python3 scripts/build_graphics.py sources
-
-# En un anfitrión Linux con gpg y llaves importadas, verificar también firmas .sig
-python3 scripts/build_graphics.py sources --verify-gpg
+make graphics-system
 ```
 
-El resultado verificado queda registrado en `docs/graphics/sources.lock.json` y las licencias extraídas en `docs/graphics/licenses/<componente>/`. La compilación cruzada hacia `sysroot/` (`python3 scripts/build_graphics.py packages`) se ejecutará en entorno Linux (nativo o contenedor `colima`) cuando el árbol base disponga de `meson`, `ninja` y bibliotecas base en el sysroot; en el futuro estos artefactos se empaquetarán con `pacman` en el repositorio propio firmado.
+Las recetas conservan el target Cargo compartido y el presupuesto de 40 GiB. El resultado es `images/cairn-graphics.ext4`; una imagen existente se preserva. La construcción desde un árbol limpio requiere red para las fuentes verificadas. Las imágenes y cachés no se versionan.
 
-## Estrategia de validación: banco de pruebas y hardware real
+udev y seatd son unidades opcionales de `cairn-init`: se activan cuando sus programas están instalados. El primero enumera dispositivos y espera al coldplug; el segundo facilita los descriptores del seat al grupo `seat`. La cuenta `cairn` pertenece a `seat` y `render`, tiene un directorio `/run/user/1000` de modo 0700 (dentro de `/run/user`, 0755) y lanza `cairn-session` sin root. No se otorga acceso general del usuario a los nodos de entrada. Los permisos del servicio están declarados en la tabla de unidades.
 
-### 1. Desarrollo en anfitrión macOS (HVF)
+udev requiere `CONFIG_INOTIFY_USER`, `CAP_NET_ADMIN` para repartir eventos netlink a sus workers y escritura en `/sys` para `udevadm trigger`. `/sys` sigue siendo de solo lectura para todo el sistema: el init lo monta y aplica un remontaje bind de solo lectura, y solo la unidad `devices` recibe un espacio de montaje propio donde ese montaje es escribible. La prueba de seguridad base sigue exigiendo `/sys` ro.
 
-- **Limitación conocida**: QEMU sobre macOS HVF no ofrece aceleración 3D `virgl` nativa hacia la GPU del anfitrión (y nunca se usa emulación TCG).
-- **Alternativa de trabajo en macOS**:
-  1. Validar el núcleo portable de `cairn-compositor` (`cargo check`, `cargo test`, `--self-test`) y la verificación de fuentes (`scripts/build_graphics.py sources`) directamente en macOS.
-  2. Compilar la pila gráfica y el binario Linux de `cairn-compositor` dentro de un contenedor Linux (`colima`).
-  3. Ejecutar pruebas funcionales en el banco de pruebas QEMU con HVF y dispositivo `virtio-gpu-pci` **sin `virgl`**, usando `llvmpipe` (Mesa) en el invitado para verificar KMS, `seatd`, teclado/ratón con `libinput`, ventanas `xdg-shell` y escritura del log JSONL de tiempos de cuadro. Esta ruta valida funcionalidad e integración, no rendimiento 3D.
+Al cambiar de VT, seatd retira el maestro DRM antes de que el compositor reciba la pausa de sesión. Un page flip en ese intervalo falla con `EACCES`; el backend DRM lo trata como pérdida de maestro (no fatal) y reconstruye la salida al reactivar. Si el compositor terminara en ese intervalo, seatd 0.9.3 aborta en `vt_close(-1)` y el init lo reinicia; con el manejo anterior ese caso no se produce en las pruebas.
 
-### 2. Validación acelerada en Linux (KVM + Iris Xe)
-
-La validación con aceleración 3D real se realizará en el anfitrión Linux (Intel Iris Xe + KVM):
-
-1. **Prueba anidada**: lanzar `cairn-compositor --backend winit` dentro de la sesión gráfica Linux, conectar clientes Wayland reales (`WAYLAND_DISPLAY=cairn-0`) y confirmar ventanas `xdg-shell`, foco por clic, teclado XKB, ratón y métricas `p50/p95/p99`.
-2. **Prueba en banco de pruebas QEMU con KVM + `virgl`**: arrancar la imagen de CairnOS con KVM, CPU `host` y `virtio-gpu-gl-pci` con contexto OpenGL del anfitrión (`virgl`), ejecutar `cairn-compositor --backend drm` bajo `seatd`, comprobar el renderizador acelerado en el invitado y registrar percentiles de tiempos de cuadro en `docs/graphics/`.
-3. **Validación en hardware real**: ejecutar el mismo binario `cairn-compositor --backend drm` sobre Intel Iris Xe (`i915`) o GPU AMD (`amdgpu`) directamente en PC real sin cambios de código ni configuración específica de VM.
-
-## Validación Linux del compositor anidado
-
-`make test-graphics` ejecuta las pruebas Rust, construye el compositor y conecta el cliente EGL Wayland `es2gears_wayland` durante ocho segundos. Requiere una sesión gráfica Linux y ese cliente instalado como herramienta del anfitrión. Usa un directorio de sockets temporal privado y termina únicamente los procesos que crea. No instala herramientas ni copia binarios a la imagen de CairnOS.
-
-El resultado queda en `nested-validation.json`; `nested-build.log`, `nested-session.log`, `nested-client.log` y `nested-frames.jsonl` conservan compilación, protocolo y métricas. La prueba exige un toplevel, buffers adjuntos y liberados, callbacks y procesos vivos. No comprueba visualmente los píxeles ni inyecta teclado o ratón. Las métricas miden el tiempo de renderizado y submit del compositor anidado; no son una certificación de 60 FPS ni identifican por sí solas el renderizador acelerado.
-
-El backend DRM todavía es un esqueleto: abre dispositivos y procesa eventos, pero faltan conectores, modos, buffers de salida, presentación y hotplug. Sus callbacks actuales no constituyen evidencia de cuadros presentados. No debe usarse para declarar validado DRM/KMS.
-
-Para comprobar ambas features en este anfitrión se construyó libseat 0.9.3 desde el archivo verificado por `scripts/build_graphics.py sources --only seatd`, con instalación privada en `build/graphics/host/install`. Comando de comprobación:
+## Pruebas
 
 ```sh
-PKG_CONFIG_PATH="$PWD/build/graphics/host/install/lib/pkgconfig" cargo check -p cairn-compositor --all-features
+# Prueba anidada con cliente propio y aceleración identificada
+make test-graphics
+# Añadir inyección XTest sobre una ventana X11/Xwayland y verificar la recepción
+python3 scripts/test_graphics.py --input --egl-client
+# Presentación DRM, entrada QMP y captura de píxeles dentro de la imagen
+make test-graphics-image
 ```
 
-Salida en `linux-check.log`. Esta compilación usa bibliotecas de desarrollo del anfitrión y no sustituye la construcción cruzada hacia el sysroot.
+`cairn-wayland-check` crea una ventana SHM de doble buffer con patrón conocido, atiende configure/ping, registra entrada y termina tras 600 callbacks. La prueba anidada exige además liberación de buffers, salida limpia del compositor y renderer identificado como no software. XTest restaura el foco y la posición del puntero del anfitrión. Las pruebas anidadas usan bibliotecas del anfitrión y son pruebas de desarrollo, independientes de las del sysroot.
+
+El banco de pruebas usa una copia temporal del disco, contraseña efímera, KVM en Linux o HVF en macOS y 4096 MiB. Arranca la imagen dos veces:
+
+- `accelerated`: virtio-gpu con virgl (Linux). Exige renderer no software, 600 callbacks del cliente, métricas de page flip, teclado y ratón por QMP, pausa y reactivación por Ctrl+Alt+F2/F1, salida limpia y registro completo. En macOS permite comprobar funcionalidad con softpipe.
+- `scanout`: virtio-gpu 2D. QEMU no puede capturar un scanout GL con `egl-headless`, así que la visibilidad del patrón del cliente en pantalla se comprueba aquí, con Mesa en softpipe. Esta pasada no se cuenta como aceleración. Nunca usa TCG, modifica particiones físicas ni escribe sobre la raíz persistente original.
+
+Los resultados anidados están en `nested-validation.json`, `nested-build.log`, `nested-session.log`, `nested-client.log` y `nested-frames.jsonl`. La compilación Linux con ambas features se registra en `linux-check.log`. Los resultados de la imagen corresponden a `drm-testbed.json`, `drm-testbed-accelerated.log`, `drm-testbed-scanout.log` y `drm-screen.png` cuando se ejecuta esa prueba; los fallos se conservan como fallos.
+
+La validación directa en PC requiere una sesión TTY libre y acceso al seat: ejecutar `cairn-session`, conectar el cliente y guardar el renderer y los intervalos de page flip. No sustituir esa prueba por la anidada o por virgl. El único equipo disponible en esta sesión tiene Intel Iris Xe; no hay un equipo AMD disponible y no se declara validación física AMD.

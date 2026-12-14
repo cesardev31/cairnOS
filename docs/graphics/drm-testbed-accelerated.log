@@ -1,0 +1,88 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED syslogd
+CAIRN_SERVICE_STARTED klogd
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED ntpd
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+cairn login: cairn
+Password: 
+udevd[98]: specified group 'dialout' unknown
+udevd[98]: specified group 'kmem' unknown
+udevd[98]: specified group 'sgx' unknown
+udevd[98]: specified group 'audio' unknown
+udevd[98]: specified group 'lp' unknown
+udevd[98]: specified group 'disk' unknown
+udevd[98]: specified group 'cdrom' unknown
+udevd[98]: specified group 'tape' unknown
+udevd[98]: specified group 'kvm' unknown
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?2004heexport XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_ [Krrc=$?; cairn-session --socket cairn-check --frames 1200 >/tmp/drm.log 2>&1 & com [Kppositor=$!; n=0; while ! test -S /run/user/1000/cairn-check; do sleep 0.1; n=$(( [Knn+1)); test $n -lt 100 || break; done; WAYLAND_DISPLAY=cairn-check cairn-wayland [K--check 600 >/tmp/client.log 2>&1 & checker=$!; sleep 2; echo CAIRN_GRAPHICS_INPU [KTT_READY; wait $checker; client_rc=$?; wait $compositor; compositor_rc=$?; cat /t [Kmmp/drm.log /tmp/client.log; echo CAIRN_GRAPHICS_CLIENT_RC=$client_rc; echo CAIRN [K__GRAPHICS_COMPOSITOR_RC=$compositor_rc; echo CAIRN_GRAPHICS_FONT_RC=$font_rc; ca [Ktt $HOME/.local/state/cairn/frames.jsonl; echo CAIRN_GRAPHICS_DONE; sleep 2; exit [K[K[?2004l
+CAIRN_FONT_SHAPING_OK family=Onest glyphs=7
+CAIRN_FONT_SHAPING_OK family=Bricolage Grotesque glyphs=7
+[1] 121
+[2] 128
+CAIRN_GRAPHICS_INPUT_READY
+udevd[98]: specified group 'dialout' unknown
+udevd[98]: specified group 'kmem' unknown
+udevd[98]: specified group 'sgx' unknown
+udevd[98]: specified group 'audio' unknown
+udevd[98]: specified group 'lp' unknown
+udevd[98]: specified group 'disk' unknown
+udevd[98]: specified group 'cdrom' unknown
+udevd[98]: specified group 'tape' unknown
+udevd[98]: specified group 'kvm' unknown
+[2]  + done       WAYLAND_DISPLAY=cairn-check cairn-wayland-check 600 > /tmp/client.log 2>&1
+[1]  + done       cairn-session --socket cairn-check --frames 1200 > /tmp/drm.log 2>&1
+{"renderer":"virgl (Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2))","vendor":"Mesa","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-check
+{"session":"paused"}
+{"session":"active"}
+cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+{"event":"configured"}
+{"event":"button","code":272,"state":1}
+{"event":"button","code":272,"state":0}
+{"event":"key","code":30,"state":1}
+{"event":"key","code":30,"state":0}
+{"event":"key","code":29,"state":1}
+{"event":"key","code":56,"state":1}
+{"event":"key","code":29,"state":0}
+{"event":"key","code":56,"state":0}
+{"event":"key","code":60,"state":0}
+{"event":"complete","frames":600}
+CAIRN_GRAPHICS_CLIENT_RC=0
+CAIRN_GRAPHICS_COMPOSITOR_RC=0
+CAIRN_GRAPHICS_FONT_RC=0
+{"ts_ms":1797272812710,"backend":"drm","samples":120,"total_frames":120,"dropped_frames":1,"min_ms":0.083,"p50_ms":2.531,"p95_ms":3.427,"p99_ms":9.643,"max_ms":20.222,"mean_ms":2.720}
+{"ts_ms":1797272812734,"backend":"drm-interval","samples":120,"total_frames":120,"dropped_frames":0,"min_ms":11.665,"p50_ms":13.323,"p95_ms":13.468,"p99_ms":13.554,"max_ms":15.888,"mean_ms":13.309}
+{"ts_ms":1797272814310,"backend":"drm","samples":240,"total_frames":240,"dropped_frames":1,"min_ms":0.083,"p50_ms":2.568,"p95_ms":3.217,"p99_ms":5.431,"max_ms":20.222,"mean_ms":2.679}
+{"ts_ms":1797272814334,"backend":"drm-interval","samples":240,"total_frames":240,"dropped_frames":0,"min_ms":11.665,"p50_ms":13.332,"p95_ms":13.454,"p99_ms":13.534,"max_ms":15.888,"mean_ms":13.322}
+{"ts_ms":1797272815909,"backend":"drm","samples":360,"total_frames":360,"dropped_frames":1,"min_ms":0.083,"p50_ms":2.517,"p95_ms":3.047,"p99_ms":4.737,"max_ms":20.222,"mean_ms":2.595}
+{"ts_ms":1797272815934,"backend":"drm-interval","samples":360,"total_frames":360,"dropped_frames":0,"min_ms":11.665,"p50_ms":13.333,"p95_ms":13.453,"p99_ms":13.527,"max_ms":15.888,"mean_ms":13.326}
+{"ts_ms":1797272817509,"backend":"drm","samples":480,"total_frames":480,"dropped_frames":1,"min_ms":0.083,"p50_ms":2.494,"p95_ms":2.988,"p99_ms":4.553,"max_ms":20.222,"mean_ms":2.530}
+{"ts_ms":1797272817534,"backend":"drm-interval","samples":480,"total_frames":480,"dropped_frames":0,"min_ms":11.665,"p50_ms":13.332,"p95_ms":13.453,"p99_ms":13.520,"max_ms":15.888,"mean_ms":13.328}
+{"ts_ms":1797272820132,"backend":"drm","samples":600,"total_frames":600,"dropped_frames":2,"min_ms":0.083,"p50_ms":2.486,"p95_ms":2.966,"p99_ms":4.370,"max_ms":20.222,"mean_ms":2.520}
+{"ts_ms":1797272820170,"backend":"drm-interval","samples":600,"total_frames":600,"dropped_frames":1,"min_ms":11.665,"p50_ms":13.333,"p95_ms":13.454,"p99_ms":13.541,"max_ms":77.277,"mean_ms":13.436}
+{"ts_ms":1797272821730,"backend":"drm","samples":600,"total_frames":720,"dropped_frames":2,"min_ms":0.054,"p50_ms":2.433,"p95_ms":2.840,"p99_ms":3.502,"max_ms":18.943,"mean_ms":2.023}
+{"ts_ms":1797272821770,"backend":"drm-interval","samples":600,"total_frames":720,"dropped_frames":1,"min_ms":12.501,"p50_ms":13.335,"p95_ms":13.452,"p99_ms":13.500,"max_ms":77.277,"mean_ms":13.441}
+{"ts_ms":1797272823330,"backend":"drm","samples":600,"total_frames":840,"dropped_frames":2,"min_ms":0.054,"p50_ms":2.284,"p95_ms":2.725,"p99_ms":3.045,"max_ms":18.943,"mean_ms":1.517}
+{"ts_ms":1797272823370,"backend":"drm-interval","samples":600,"total_frames":840,"dropped_frames":1,"min_ms":12.501,"p50_ms":13.335,"p95_ms":13.456,"p99_ms":13.506,"max_ms":77.277,"mean_ms":13.441}
+{"ts_ms":1797272824931,"backend":"drm","samples":600,"total_frames":960,"dropped_frames":2,"min_ms":0.054,"p50_ms":0.120,"p95_ms":2.655,"p99_ms":2.993,"max_ms":18.943,"mean_ms":1.053}
+{"ts_ms":1797272824970,"backend":"drm-interval","samples":600,"total_frames":960,"dropped_frames":1,"min_ms":12.493,"p50_ms":13.335,"p95_ms":13.457,"p99_ms":13.510,"max_ms":77.277,"mean_ms":13.441}
+{"ts_ms":1797272826531,"backend":"drm","samples":600,"total_frames":1080,"dropped_frames":2,"min_ms":0.048,"p50_ms":0.103,"p95_ms":2.595,"p99_ms":2.839,"max_ms":18.943,"mean_ms":0.606}
+{"ts_ms":1797272826570,"backend":"drm-interval","samples":600,"total_frames":1080,"dropped_frames":1,"min_ms":12.493,"p50_ms":13.337,"p95_ms":13.456,"p99_ms":13.506,"max_ms":77.277,"mean_ms":13.441}
+{"ts_ms":1797272828131,"backend":"drm","samples":600,"total_frames":1200,"dropped_frames":2,"min_ms":0.048,"p50_ms":0.102,"p95_ms":0.135,"p99_ms":0.333,"max_ms":2.776,"mean_ms":0.131}
+{"ts_ms":1797272828144,"backend":"drm-interval","samples":600,"total_frames":1198,"dropped_frames":1,"min_ms":12.493,"p50_ms":13.336,"p95_ms":13.448,"p99_ms":13.487,"max_ms":14.040,"mean_ms":13.334}
+{"ts_ms":1797272828144,"backend":"drm","samples":600,"total_frames":1200,"dropped_frames":2,"min_ms":0.048,"p50_ms":0.102,"p95_ms":0.135,"p99_ms":0.333,"max_ms":2.776,"mean_ms":0.131}
+CAIRN_GRAPHICS_DONE
+CAIRN_SESSION_CLOSED
+CAIRN_SERVICES_STOPPING
+CAIRN_ROOT_READONLY
+CAIRN_POWEROFF
+ACPI: PM: Preparing to enter system sleep state S5
+reboot: Power down

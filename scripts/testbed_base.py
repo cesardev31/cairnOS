@@ -21,14 +21,12 @@ ROOT_UUID = tomllib.loads((ROOT / 'config/resources.toml').read_text())['root'][
 
 
 def command(image, testing=False, uefi=False):
-    args = qemu('uefi' if uefi else 'direct', testing if uefi else False)
+    args = qemu('uefi' if uefi else 'direct', testing if uefi else False, profile='base')
     for index, value in enumerate(args):
         if value.startswith(f'file={ROOT}/images/cairn-test.qcow2,'):
             args[index] = f'file={image},format=raw,if=none,id=rootfs'
             args[index + 1:index + 1] = ['-device', 'virtio-blk-pci,drive=rootfs']
         if 'restrict=on' in value: args[index] = value.replace(',restrict=on', '')
-        if uefi and 'efi-test.img' in value: args[index] = value.replace('efi-test.img', 'efi-base-test.img')
-        if uefi and 'efi-rescue.img' in value: args[index] = value.replace('efi-rescue.img', 'efi-base.img')
     if not uefi:
         args[args.index('-append') + 1] += f' cairn.rootuuid={ROOT_UUID}' + (' cairn.selftest=base' if testing else '')
     args += ['-rtc', 'base=2020-01-01T00:00:00,clock=host' if testing else 'base=utc,clock=host']

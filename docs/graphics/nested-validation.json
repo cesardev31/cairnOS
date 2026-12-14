@@ -1,13 +1,21 @@
 {
   "passed": true,
+  "renderer": {
+    "renderer": "Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)",
+    "vendor": "Intel",
+    "version": "OpenGL ES 3.2 Mesa 26.3.1-arch3.5",
+    "software": false
+  },
   "scope": "host-nested-development",
   "checks": {
-    "processes_alive_after_8s": true,
+    "client_and_compositor_exit_success": true,
+    "client_received_600_frames": true,
     "xdg_toplevel": true,
     "buffer_attached": true,
     "frame_callback": true,
     "buffer_released": true,
-    "metrics_recorded": true
+    "metrics_recorded": true,
+    "accelerated_renderer": true
   },
   "commands": [
     [
@@ -20,7 +28,9 @@
       "cargo",
       "build",
       "-p",
-      "cairn-compositor"
+      "cairn-compositor",
+      "-p",
+      "cairn-wayland-check"
     ],
     [
       "/home/cesar/orca/workspaces/cairnOS/rudd/build/cargo/debug/cairn-compositor",
@@ -31,16 +41,18 @@
       "--frame-log",
       "/home/cesar/orca/workspaces/cairnOS/rudd/docs/graphics/nested-frames.jsonl",
       "--log-every",
-      "30"
+      "30",
+      "--frames",
+      "660"
     ],
     [
-      "es2gears_wayland"
+      "/home/cesar/orca/workspaces/cairnOS/rudd/build/cargo/debug/cairn-wayland-check",
+      "600"
     ]
   ],
   "unverified": [
     "keyboard",
     "pointer",
-    "accelerated-renderer",
     "drm-presentation",
     "cairnos-image"
   ]

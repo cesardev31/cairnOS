@@ -1,13 +1,14 @@
-sha256:d6f31eda0f521508e64f99d383d1c04caf9d01feee7e8ce120f46735c0a34e3f
-Warning: skipping journal recovery because doing a read-only filesystem check.
-Pass 1: Checking inodes, blocks, and sizes
-Pass 2: Checking directory structure
-Pass 3: Checking directory connectivity
-Pass 4: Checking reference counts
-Pass 5: Checking group summary information
-CAIRN_ROOT: 5322/132096 files (0.1% non-contiguous), 52182/6291456 blocks
-DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
-            Install the buildx component to build images with BuildKit:
-            https://docs.docker.com/go/buildx/
+Atención: se omitirá la recuperación del fichero de transacciones debido a que se está haciendo una revisión de sólo lectura del sistema de ficheros.
+Paso 1: Verificando nodos-i, bloques y tamaños
+Paso 2: Verificando la estructura de directorios
+Paso 3: Revisando la conectividad de directorios
+Paso 4: Revisando las cuentas de referencia
+Paso 5: Revisando el resumen de información de grupos
+La cuenta de bloques libres es incorrecta (6238127, contados=6238117).
+¿Arreglar? no
 
-e2fsck 1.47.0 (5-Feb-2023)
+La característica orphan_present está puesta pero el fichero huérfano está limpio.
+¿Borrar? no
+
+CAIRN_ROOT: 5424/132096 ficheros (0.1% no contiguos), 53329/6291456 bloques
+e2fsck 1.47.4 (6-Mar-2025)

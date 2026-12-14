@@ -56,3 +56,11 @@ Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa t
 - Las imágenes existentes se conservan. Actualizar paquetes en sysroot no reescribe un disco con datos del usuario; la instalación transaccional y el repositorio tendrán su propio componente.
 - Los servicios reciben capacidades declaradas, no permisos globales del supervisor. Seccomp y Landlock están disponibles en el kernel, pero no se afirma que haya políticas completas para todas las aplicaciones.
 - El escritorio futuro usará Wayland y respetará el contrato visual de docs/design; no se mezclan sus dependencias con el PID 1.
+
+## Gráficos y sesión
+
+`cairn-compositor` comparte renderizado de ventanas y cursor entre los backends anidado y DRM. El backend DRM mantiene un único scanout activo en la GPU del seat, recicla GBM tras page flip y reconfigura la salida al recibir hotplug o reactivar la sesión. Los clientes DMA-BUF se validan con el renderizador antes de confirmar la importación; los formatos y el dispositivo se publican mediante feedback. La entrada se entrega al seat con coordenadas de subsuperficie.
+
+`cairn-init` activa las unidades de dispositivos y seat solo si están instaladas. El helper sh de dispositivos ejecuta eudev y realiza coldplug; seatd entrega descriptores a usuarios autorizados del grupo seat. `cairn-session` prepara el entorno Wayland de la cuenta sin privilegios y ejecuta el compositor. El TTY de autenticación se obtiene de la consola activa del kernel, sin asumir puerto serie ni hardware virtual.
+
+`build_graphics.py` separa herramientas nativas del builder, bibliotecas del sysroot y runtimes del compilador. `build_compositor.py` reconstruye Rust std desde fuentes verificadas y enlaza contra el sysroot. `cairn-wayland-check` es el cliente Rust de comprobación; `test_graphics.py` comprueba la ruta anidada y `testbed_graphics.py` la presentación DRM en una copia temporal de la imagen. Los registros y límites están en `docs/graphics/`.

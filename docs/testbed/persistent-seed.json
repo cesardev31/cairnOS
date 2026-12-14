@@ -3,9 +3,9 @@
   "stage": "seed",
   "uefi": false,
   "command": [
-    "/usr/local/bin/qemu-system-x86_64",
+    "/usr/bin/qemu-system-x86_64",
     "-machine",
-    "q35,accel=hvf",
+    "q35,accel=kvm",
     "-cpu",
     "host",
     "-m",
@@ -26,13 +26,13 @@
     "-device",
     "virtio-net-pci,netdev=net0",
     "-drive",
-    "file=/Volumes/CairnBuild/firefish/build/base/test-root.ext4,format=raw,if=none,id=rootfs",
+    "file=/home/cesar/orca/workspaces/cairnOS/rudd/build/base/test-root.ext4,format=raw,if=none,id=rootfs",
     "-device",
     "virtio-blk-pci,drive=rootfs",
     "-kernel",
-    "/Volumes/CairnBuild/firefish/images/vmlinuz-7.3.8-cairn",
+    "/home/cesar/orca/workspaces/cairnOS/rudd/images/vmlinuz-7.3.8-cairn",
     "-initrd",
-    "/Volumes/CairnBuild/firefish/images/initramfs.cpio.gz",
+    "/home/cesar/orca/workspaces/cairnOS/rudd/images/initramfs.cpio.gz",
     "-append",
     "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 cairn.rootuuid=64183087-7912-45cd-9c90-fbd85f64f313 cairn.selftest=base",
     "-rtc",
@@ -47,5 +47,5 @@
     "ntpd_clock_sync_visible_to_user": true,
     "tcp_connection_as_user": true
   },
-  "seconds": 18.34
+  "seconds": 11.19
 }

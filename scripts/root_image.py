@@ -42,7 +42,7 @@ def sync_configuration(image):
     for source in sorted((ROOT / 'config/base').rglob('*')):
         if not source.is_file(): continue
         destination = '/' + str(source.relative_to(ROOT / 'config/base'))
-        mode = '0100755' if source.parent.name == 'cairn' else '0100644'
+        mode = '0100755' if source.parent.name == 'cairn' or source.name == 'cairn-session' else '0100644'
         lines += [f'rm {destination}', f'write {source} {destination}',
                   f'set_inode_field {destination} uid 0', f'set_inode_field {destination} gid 0',
                   f'set_inode_field {destination} mode {mode}']
@@ -50,9 +50,9 @@ def sync_configuration(image):
     run_linux(['debugfs', '-w', '-f', commands, image], cwd=ROOT, check=True)
 
 
-def build():
-    if IMAGE.exists():
-        print('Imagen existente preservada:', IMAGE)
+def build(image=IMAGE):
+    if image.exists():
+        print('Imagen existente preservada:', image)
         return
     for name in ('busybox', 'zsh'):
         if not (SYSROOT / 'usr/bin' / name).is_file():
@@ -65,7 +65,7 @@ def build():
     for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'home/cairn', 'etc/zsh', 'etc/cairn'):
         (root / directory).mkdir(parents=True, exist_ok=True)
     (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n')
-    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\ncairn:x:1000:\n')
+    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn\ninput:x:29:\nseat:x:30:cairn\ncairn:x:1000:\n')
     (root / 'etc/shadow').write_text(shadow(HASH.read_text().strip() if HASH.exists() else '!'))
     (root / 'etc/shadow').chmod(0o600)
     (root / 'etc/securetty').write_text('')
@@ -83,13 +83,14 @@ def build():
     (root / 'tmp').chmod(0o1777)
     (root / 'var/log/messages').touch(mode=0o640)
     for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
+    (root / 'usr/bin/cairn-session').chmod(0o755)
     # Mantener el ownership saneado antes de crear la imagen.
     for path in root.rglob('*'):
         if path.lstat().st_uid != os.getuid(): raise RuntimeError('Propietario inesperado: ' + str(path))
-    IMAGE.parent.mkdir(exist_ok=True)
+    image.parent.mkdir(exist_ok=True)
     resource = tomllib.loads((ROOT / 'config/resources.toml').read_text())
     capacity = resource['testbed']['disk_capacity_gib']
-    temporary = IMAGE.with_suffix('.new.ext4')
+    temporary = image.with_suffix('.new.ext4')
     with temporary.open('wb') as stream: stream.truncate(capacity * 1024**3)
     temporary.chmod(0o600)
     mkfs = ['mkfs.ext4', '-F', '-L', 'CAIRN_ROOT', '-U', resource['root']['uuid'], '-m', '1',
@@ -102,13 +103,14 @@ def build():
     commands.write_text('set_inode_field /home/cairn uid 1000\nset_inode_field /home/cairn gid 1000\n'
                         'set_inode_field /home/cairn/.zshrc uid 1000\nset_inode_field /home/cairn/.zshrc gid 1000\n')
     run(['debugfs', '-w', '-f', commands, temporary], ROOT, 'root-image', os.environ.copy())
-    temporary.replace(IMAGE)
-    print('Raíz persistente creada:', IMAGE, '(cuenta bloqueada hasta configurar contraseña)' if not HASH.exists() else '')
+    temporary.replace(image)
+    print('Raíz persistente creada:', image, '(cuenta bloqueada hasta configurar contraseña)' if not HASH.exists() else '')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--sync-config', action='store_true')
+    parser.add_argument('--output', type=Path, default=IMAGE)
     args = parser.parse_args()
-    if args.sync_config: sync_configuration(IMAGE)
-    else: build()
+    if args.sync_config: sync_configuration(args.output)
+    else: build(args.output)

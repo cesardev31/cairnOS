@@ -1,76 +1,187 @@
-//! Backend nativo DRM/KMS + GBM + EGL/Glow + udev + libinput + seatd (solo Linux).
-//!
-//! Usa la interfaz estándar DRM/KMS sobre cualquier nodo `/dev/dri/card*` expuesto por el kernel
-//! (GPU integrada Intel/AMD u otros controladores KMS sin acoplarse a un dispositivo concreto).
+//! Presentación DRM/KMS mediante GBM, con sesión libseat y entrada libinput.
+use super::render::{draw, import_dmabufs, init_dmabuf, log_renderer};
+use crate::{config::Config, wayland::CairnState};
+use smithay::backend::{
+    allocator::{
+        Fourcc,
+        gbm::{GbmAllocator, GbmBufferFlags, GbmDevice},
+    },
+    drm::{DrmDevice, DrmDeviceFd, DrmEvent, GbmBufferedSurface},
+    egl::{EGLContext, EGLDisplay},
+    libinput::{LibinputInputBackend, LibinputSessionInterface},
+    renderer::{Bind, ImportDma, damage::OutputDamageTracker, glow::GlowRenderer},
+    session::{Event as SessionEvent, Session, libseat::LibSeatSession},
+    udev::{UdevBackend, UdevEvent, primary_gpu},
+};
+use smithay::reexports::{
+    calloop::EventLoop,
+    drm::control::{Device as ControlDevice, ModeTypeFlags, connector},
+    input::Libinput,
+    rustix::fs::OFlags,
+    wayland_server::Display,
+};
+use smithay::utils::{DeviceFd, Transform};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
-use std::os::fd::OwnedFd;
-use std::time::Duration;
+type Surface = GbmBufferedSurface<GbmAllocator<DeviceFd>, ()>;
+struct Scanout {
+    device: DrmDevice,
+    gbm: GbmDevice<DeviceFd>,
+    renderer: GlowRenderer,
+    surface: Option<Surface>,
+    damage: OutputDamageTracker,
+    active: bool,
+    pending: bool,
+    rescan: bool,
+    error: Option<String>,
+}
+impl Scanout {
+    fn configure(&mut self, state: &mut CairnState) -> Result<(), String> {
+        self.surface = None;
+        self.pending = false;
+        let resources = self.device.resource_handles().map_err(|e| e.to_string())?;
+        for handle in resources.connectors() {
+            let info = self
+                .device
+                .get_connector(*handle, true)
+                .map_err(|e| e.to_string())?;
+            if info.state() != connector::State::Connected {
+                continue;
+            }
+            let Some(mode) = info
+                .modes()
+                .iter()
+                .find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED))
+                .or_else(|| info.modes().first())
+                .copied()
+            else {
+                continue;
+            };
+            for encoder in info.encoders() {
+                let encoder = self
+                    .device
+                    .get_encoder(*encoder)
+                    .map_err(|e| e.to_string())?;
+                for crtc in resources.filter_crtcs(encoder.possible_crtcs()) {
+                    let Ok(surface) = self.device.create_surface(crtc, mode, &[*handle]) else {
+                        continue;
+                    };
+                    let allocator = GbmAllocator::new(
+                        self.gbm.clone(),
+                        GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT,
+                    );
+                    let surface = GbmBufferedSurface::new(
+                        surface,
+                        allocator,
+                        &[Fourcc::Xrgb8888, Fourcc::Argb8888],
+                        self.renderer.dmabuf_formats(),
+                    )
+                    .map_err(|e| format!("no se pudo crear swapchain GBM: {e}"))?;
+                    let output_mode = smithay::output::Mode::from(mode);
+                    state.output_size = output_mode.size.to_logical(1);
+                    state.pointer_location.x = state
+                        .pointer_location
+                        .x
+                        .clamp(0.0, (state.output_size.w - 1).max(0) as f64);
+                    state.pointer_location.y = state
+                        .pointer_location
+                        .y
+                        .clamp(0.0, (state.output_size.h - 1).max(0) as f64);
+                    state.output.change_current_state(
+                        Some(output_mode),
+                        Some(Transform::Normal),
+                        None,
+                        None,
+                    );
+                    state.output.set_preferred(output_mode);
+                    self.damage = OutputDamageTracker::from_output(&state.output);
+                    self.surface = Some(surface);
+                    eprintln!(
+                        "cairn-compositor [drm]: conector={:?} crtc={:?} modo={:?}",
+                        handle, crtc, mode
+                    );
+                    return Ok(());
+                }
+            }
+        }
+        eprintln!("cairn-compositor [drm]: sin salida conectada; esperando hotplug");
+        Ok(())
+    }
+    fn render(&mut self, state: &mut CairnState) -> Result<(), String> {
+        if !self.active || self.pending {
+            return Ok(());
+        }
+        let Some(surface) = self.surface.as_mut() else {
+            return Ok(());
+        };
+        state.metrics.begin_frame();
+        let (mut buffer, age) = surface.next_buffer().map_err(|e| e.to_string())?;
+        let mut framebuffer = self.renderer.bind(&mut buffer).map_err(|e| e.to_string())?;
+        let sync = draw(
+            state,
+            &mut self.renderer,
+            &mut framebuffer,
+            age as usize,
+            &mut self.damage,
+        )?;
+        drop(framebuffer);
+        if let Err(error) = surface.queue_buffer(Some(sync), None, ()) {
+            if lost_master(&error) {
+                // seatd ya retiró el maestro DRM; el aviso de pausa llegará
+                // después y la reactivación reconstruirá la superficie.
+                self.active = false;
+                return Ok(());
+            }
+            return Err(error.to_string());
+        }
+        state
+            .metrics
+            .end_frame_and_maybe_log()
+            .map_err(|e| e.to_string())?;
+        self.pending = true;
+        Ok(())
+    }
+}
 
-use smithay::backend::allocator::gbm::GbmDevice;
-use smithay::backend::drm::{DrmDevice, DrmDeviceFd};
-use smithay::backend::egl::{EGLContext, EGLDisplay};
-use smithay::backend::libinput::{LibinputInputBackend, LibinputSessionInterface};
-use smithay::backend::renderer::glow::GlowRenderer;
-use smithay::backend::session::libseat::LibSeatSession;
-use smithay::backend::session::{Event as SessionEvent, Session};
-use smithay::backend::udev::{UdevBackend, primary_gpu};
-use smithay::reexports::calloop::EventLoop;
-use smithay::reexports::input::Libinput;
-use smithay::reexports::rustix::fs::OFlags;
-use smithay::reexports::wayland_server::Display;
-use smithay::utils::DeviceFd;
-
-use crate::config::Config;
-use crate::wayland::CairnState;
+/// Un cambio de VT retira el maestro DRM antes de que llegue el aviso de pausa
+/// de la sesión; los errores de permiso en ese intervalo no son fatales.
+fn lost_master(error: &(dyn std::error::Error + 'static)) -> bool {
+    let mut current = Some(error);
+    while let Some(error) = current {
+        if let Some(io) = error.downcast_ref::<std::io::Error>() {
+            if matches!(io.kind(), std::io::ErrorKind::PermissionDenied) {
+                return true;
+            }
+        }
+        current = error.source();
+    }
+    false
+}
 
 pub fn run(config: Config) -> Result<(), String> {
-    let mut event_loop: EventLoop<CairnState> =
-        EventLoop::try_new().map_err(|err| format!("no se pudo iniciar calloop: {err}"))?;
-    let mut display: Display<CairnState> =
-        Display::new().map_err(|err| format!("no se pudo crear Display Wayland: {err}"))?;
-
-    let (mut session, notifier) = LibSeatSession::new()
-        .map_err(|err| format!("no se pudo abrir sesión libseat/seatd: {err}"))?;
-    let seat_name = session.seat();
-
-    let primary_node = primary_gpu(&seat_name)
-        .map_err(|err| format!("error consultando GPU primaria en udev: {err}"))?
-        .ok_or_else(|| String::from("no se detectó ningún nodo DRM en /dev/dri"))?;
-
-    let fd: OwnedFd = session
-        .open(
-            &primary_node,
-            OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
-        )
-        .map_err(|err| {
-            format!(
-                "no se pudo abrir nodo DRM {}: {err}",
-                primary_node.display()
+    let mut event_loop: EventLoop<CairnState> = EventLoop::try_new().map_err(|e| e.to_string())?;
+    let mut display = Display::new().map_err(|e| e.to_string())?;
+    let (mut session, notifier) = LibSeatSession::new().map_err(|e| e.to_string())?;
+    let seat = session.seat();
+    let node = primary_gpu(&seat)
+        .map_err(|e| e.to_string())?
+        .ok_or("no se detectó GPU primaria DRM")?;
+    let fd = DeviceFd::from(
+        session
+            .open(
+                &node,
+                OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
             )
-        })?;
-    let device_fd = DeviceFd::from(fd);
-
-    let (mut drm_device, drm_notifier) = DrmDevice::new(DrmDeviceFd::new(device_fd.clone()), true)
-        .map_err(|err| format!("error creando DrmDevice: {err}"))?;
-    let gbm_device =
-        GbmDevice::new(device_fd).map_err(|err| format!("error creando GbmDevice: {err}"))?;
-    let egl_display = unsafe { EGLDisplay::new(gbm_device.clone()) }
-        .map_err(|err| format!("error inicializando EGLDisplay sobre GBM: {err}"))?;
-    let egl_context =
-        EGLContext::new(&egl_display).map_err(|err| format!("error creando EGLContext: {err}"))?;
-    let _renderer = unsafe { GlowRenderer::new(egl_context) }
-        .map_err(|err| format!("error creando GlowRenderer: {err}"))?;
-
-    let mut libinput_context =
-        Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(session.clone().into());
-    libinput_context
-        .udev_assign_seat(&seat_name)
-        .map_err(|_| format!("no se pudo asignar el seat '{seat_name}' a libinput"))?;
-    let libinput_backend = LibinputInputBackend::new(libinput_context.clone());
-
-    let udev_backend = UdevBackend::new(&seat_name)
-        .map_err(|err| format!("error iniciando UdevBackend: {err}"))?;
-
+            .map_err(|e| e.to_string())?,
+    );
+    // No desactivar conectores ajenos antes de disponer de una salida utilizable.
+    let (device, drm_notifier) =
+        DrmDevice::new(DrmDeviceFd::new(fd.clone()), false).map_err(|e| e.to_string())?;
+    let gbm = GbmDevice::new(fd).map_err(|e| e.to_string())?;
+    let egl = unsafe { EGLDisplay::new(gbm.clone()) }.map_err(|e| e.to_string())?;
+    let context = EGLContext::new(&egl).map_err(|e| e.to_string())?;
+    let mut renderer = unsafe { GlowRenderer::new(context) }.map_err(|e| e.to_string())?;
+    log_renderer(&mut renderer)?;
     let mut state = CairnState::new(
         &mut display,
         &event_loop.handle(),
@@ -78,58 +189,142 @@ pub fn run(config: Config) -> Result<(), String> {
         &config,
         "drm",
     )?;
-
+    init_dmabuf(&mut state, &mut renderer)?;
+    let scanout = Rc::new(RefCell::new(Scanout {
+        device,
+        gbm,
+        renderer,
+        surface: None,
+        damage: OutputDamageTracker::from_output(&state.output),
+        active: true,
+        pending: false,
+        rescan: false,
+        error: None,
+    }));
+    scanout.borrow_mut().configure(&mut state)?;
+    let mut input =
+        Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(session.clone().into());
+    input
+        .udev_assign_seat(&seat)
+        .map_err(|_| "no se pudo asignar seat a libinput")?;
     event_loop
         .handle()
-        .insert_source(libinput_backend, |event, _, state| {
-            state.handle_input_event(event);
-        })
-        .map_err(|err| format!("error registrando libinput en calloop: {err}"))?;
-
+        .insert_source(
+            LibinputInputBackend::new(input.clone()),
+            |event, _, state| state.handle_input_event(event),
+        )
+        .map_err(|e| e.to_string())?;
+    let flip = scanout.clone();
     event_loop
         .handle()
-        .insert_source(drm_notifier, |_event, _meta, state| {
-            state.metrics.begin_frame();
-            state.send_frame_callbacks();
-            let _ = state.metrics.end_frame_and_maybe_log();
-        })
-        .map_err(|err| format!("error registrando DrmDeviceNotifier en calloop: {err}"))?;
-
-    event_loop
-        .handle()
-        .insert_source(udev_backend, |_event, _, _state| {})
-        .map_err(|err| format!("error registrando UdevBackend en calloop: {err}"))?;
-
-    let mut libinput_for_session = libinput_context;
-    event_loop
-        .handle()
-        .insert_source(notifier, move |event, _, _state| match event {
-            SessionEvent::PauseSession => {
-                libinput_for_session.suspend();
-                drm_device.pause();
+        .insert_source(drm_notifier, move |event, _, state| {
+            let mut output = flip.borrow_mut();
+            match event {
+                DrmEvent::VBlank(crtc) => {
+                    if let Some(surface) = output.surface.as_mut() {
+                        if surface.crtc() == crtc {
+                            match surface.frame_submitted() {
+                                Ok(Some(())) => {
+                                    output.pending = false;
+                                    if let Err(e) = state.presented() {
+                                        output.error = Some(e);
+                                    }
+                                    state.send_frame_callbacks();
+                                }
+                                Ok(None) => {}
+                                Err(e) if lost_master(&e) => output.pending = false,
+                                Err(e) => output.error = Some(e.to_string()),
+                            }
+                        }
+                    }
+                }
+                DrmEvent::Error(e) if lost_master(&e) => output.pending = false,
+                DrmEvent::Error(e) => output.error = Some(e.to_string()),
             }
-            SessionEvent::ActivateSession => {
-                let _ = libinput_for_session.resume();
-                let _ = drm_device.activate(false);
+        })
+        .map_err(|e| e.to_string())?;
+    let hotplug = scanout.clone();
+    event_loop
+        .handle()
+        .insert_source(
+            UdevBackend::new(&seat).map_err(|e| e.to_string())?,
+            move |event, _, _| {
+                let mut output = hotplug.borrow_mut();
+                let id = match event {
+                    UdevEvent::Added { device_id, .. }
+                    | UdevEvent::Changed { device_id }
+                    | UdevEvent::Removed { device_id } => device_id,
+                };
+                if id == output.device.device_id() {
+                    output.rescan = true;
+                }
+            },
+        )
+        .map_err(|e| e.to_string())?;
+    let lifecycle = scanout.clone();
+    event_loop
+        .handle()
+        .insert_source(notifier, move |event, _, state| {
+            let mut output = lifecycle.borrow_mut();
+            match event {
+                SessionEvent::PauseSession => {
+                    eprintln!("{{\"session\":\"paused\"}}");
+                    input.suspend();
+                    output.active = false;
+                    output.device.pause();
+                }
+                SessionEvent::ActivateSession => {
+                    if let Err(e) = input.resume() {
+                        output.error = Some(format!("libinput resume: {e:?}"));
+                    }
+                    if let Err(e) = output.device.activate(false) {
+                        output.error = Some(e.to_string());
+                    }
+                    eprintln!("{{\"session\":\"active\"}}");
+                    output.active = true;
+                    output.pending = false;
+                    output.rescan = true;
+                    state.last_presented = None;
+                }
             }
         })
-        .map_err(|err| format!("error registrando notificador de sesión libseat: {err}"))?;
-
+        .map_err(|e| e.to_string())?;
     eprintln!(
         "cairn-compositor [drm]: nodo={} seat={} WAYLAND_DISPLAY={}",
-        primary_node.display(),
-        seat_name,
+        node.display(),
+        seat,
         state.socket_name.to_string_lossy()
     );
-
-    event_loop
-        .run(Some(Duration::from_millis(16)), &mut state, |state| {
-            state.space.refresh();
-            let _ = display.dispatch_clients(state);
-            let _ = display.flush_clients();
-        })
-        .map_err(|err| format!("error en bucle principal DRM: {err}"))?;
-
-    let _ = state.metrics.flush();
+    while !state.shutdown_requested {
+        display
+            .dispatch_clients(&mut state)
+            .map_err(|e| e.to_string())?;
+        state.space.refresh();
+        if let Some(vt) = state.requested_vt.take() {
+            if let Err(error) = session.change_vt(vt) {
+                eprintln!("cairn-compositor: no se pudo activar VT {vt}: {error}");
+            }
+        }
+        {
+            let mut output = scanout.borrow_mut();
+            if let Some(error) = output.error.take() {
+                return Err(error);
+            }
+            if output.active && output.rescan {
+                output.rescan = false;
+                output.configure(&mut state)?;
+            }
+            if output.active {
+                import_dmabufs(&mut state, &mut output.renderer);
+            }
+            output.render(&mut state)?;
+        }
+        display.flush_clients().map_err(|e| e.to_string())?;
+        event_loop
+            .dispatch(Some(Duration::from_millis(16)), &mut state)
+            .map_err(|e| e.to_string())?;
+    }
+    state.frame_intervals.flush().map_err(|e| e.to_string())?;
+    state.metrics.flush().map_err(|e| e.to_string())?;
     Ok(())
 }

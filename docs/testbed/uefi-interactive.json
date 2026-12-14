@@ -3,9 +3,9 @@
   "mode": "uefi",
   "interactive": true,
   "command": [
-    "/usr/local/bin/qemu-system-x86_64",
+    "/usr/bin/qemu-system-x86_64",
     "-machine",
-    "q35,accel=hvf",
+    "q35,accel=kvm",
     "-cpu",
     "host",
     "-m",
@@ -26,22 +26,22 @@
     "-device",
     "virtio-net-pci,netdev=net0",
     "-drive",
-    "file=/Volumes/CairnBuild/firefish/images/cairn-test.qcow2,format=qcow2,if=virtio",
+    "file=/home/cesar/orca/workspaces/cairnOS/rudd/images/cairn-test.qcow2,format=qcow2,if=virtio",
     "-drive",
-    "if=pflash,format=raw,readonly=on,file=/Volumes/CairnBuild/firefish/build/boot/OVMF_CODE.fd",
+    "if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd",
     "-drive",
-    "if=pflash,format=raw,file=/Volumes/CairnBuild/firefish/build/boot/OVMF-rescue.fd",
+    "if=pflash,format=raw,file=/home/cesar/orca/workspaces/cairnOS/rudd/build/boot/OVMF-rescue.fd",
     "-drive",
-    "file=/Volumes/CairnBuild/firefish/images/efi-rescue.img,format=raw,if=none,id=efi,snapshot=on",
+    "file=/home/cesar/orca/workspaces/cairnOS/rudd/images/efi-rescue.img,format=raw,if=none,id=efi,snapshot=on",
     "-device",
     "virtio-blk-pci,drive=efi,bootindex=1",
     "-qmp",
-    "unix:/Volumes/CairnBuild/firefish/build/boot/qmp-rescue.sock,server=on,wait=off"
+    "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/boot/qmp-rescue.sock,server=on,wait=off"
   ],
   "returncode": 0,
   "timeout": false,
   "missing_markers": [],
   "failures": [],
-  "seconds": 13.45,
-  "captured_at": "2026-12-14T12:54:35.871071+00:00"
+  "seconds": 2.44,
+  "captured_at": "2026-12-14T18:26:46.002103+00:00"
 }
