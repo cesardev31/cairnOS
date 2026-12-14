@@ -123,7 +123,11 @@ pub(crate) fn shutdown() {
     call(62, [usize::MAX, 9, 0, 0, 0, 0]);
     for _ in 0..10 {
         let mut status = 0i32;
-        while call(61, [usize::MAX, &mut status as *mut i32 as usize, 1, 0, 0, 0]) > 0 {}
+        while call(
+            61,
+            [usize::MAX, &mut status as *mut i32 as usize, 1, 0, 0, 0],
+        ) > 0
+        {}
         pause(100);
     }
     crate::journal::stop();

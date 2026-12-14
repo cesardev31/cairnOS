@@ -29,26 +29,73 @@ fn mount(
 }
 
 const ROOT_CANDIDATES: &[&CStr] = &[
-    c"/dev/sda", c"/dev/sda1", c"/dev/sda2", c"/dev/sda3", c"/dev/sda4",
-    c"/dev/sdb", c"/dev/sdb1", c"/dev/sdb2", c"/dev/sdb3", c"/dev/sdb4",
-    c"/dev/vda", c"/dev/vda1", c"/dev/vda2", c"/dev/vda3", c"/dev/vda4",
-    c"/dev/vdb", c"/dev/vdb1", c"/dev/vdb2", c"/dev/vdb3", c"/dev/vdb4",
-    c"/dev/nvme0n1", c"/dev/nvme0n1p1", c"/dev/nvme0n1p2", c"/dev/nvme0n1p3", c"/dev/nvme0n1p4",
-    c"/dev/nvme1n1", c"/dev/nvme1n1p1", c"/dev/nvme1n1p2", c"/dev/nvme1n1p3", c"/dev/nvme1n1p4",
-    c"/dev/mmcblk0", c"/dev/mmcblk0p1", c"/dev/mmcblk0p2", c"/dev/mmcblk0p3", c"/dev/mmcblk0p4",
+    c"/dev/sda",
+    c"/dev/sda1",
+    c"/dev/sda2",
+    c"/dev/sda3",
+    c"/dev/sda4",
+    c"/dev/sdb",
+    c"/dev/sdb1",
+    c"/dev/sdb2",
+    c"/dev/sdb3",
+    c"/dev/sdb4",
+    c"/dev/vda",
+    c"/dev/vda1",
+    c"/dev/vda2",
+    c"/dev/vda3",
+    c"/dev/vda4",
+    c"/dev/vdb",
+    c"/dev/vdb1",
+    c"/dev/vdb2",
+    c"/dev/vdb3",
+    c"/dev/vdb4",
+    c"/dev/nvme0n1",
+    c"/dev/nvme0n1p1",
+    c"/dev/nvme0n1p2",
+    c"/dev/nvme0n1p3",
+    c"/dev/nvme0n1p4",
+    c"/dev/nvme1n1",
+    c"/dev/nvme1n1p1",
+    c"/dev/nvme1n1p2",
+    c"/dev/nvme1n1p3",
+    c"/dev/nvme1n1p4",
+    c"/dev/mmcblk0",
+    c"/dev/mmcblk0p1",
+    c"/dev/mmcblk0p2",
+    c"/dev/mmcblk0p3",
+    c"/dev/mmcblk0p4",
 ];
 
 fn matches_uuid(fd: isize, expected: &[u8]) -> bool {
     let mut stored = [0u8; 16];
-    if call(17, [fd as usize, stored.as_mut_ptr() as usize, stored.len(), 1024 + 104, 0, 0]) != 16 {
+    if call(
+        17,
+        [
+            fd as usize,
+            stored.as_mut_ptr() as usize,
+            stored.len(),
+            1024 + 104,
+            0,
+            0,
+        ],
+    ) != 16
+    {
         return false;
     }
     let mut at = 0;
     for byte in stored {
-        while expected.get(at) == Some(&b'-') { at += 1; }
-        let Some(high) = expected.get(at).copied().and_then(hex) else { return false };
-        let Some(low) = expected.get(at + 1).copied().and_then(hex) else { return false };
-        if byte != (high << 4 | low) { return false; }
+        while expected.get(at) == Some(&b'-') {
+            at += 1;
+        }
+        let Some(high) = expected.get(at).copied().and_then(hex) else {
+            return false;
+        };
+        let Some(low) = expected.get(at + 1).copied().and_then(hex) else {
+            return false;
+        };
+        if byte != (high << 4 | low) {
+            return false;
+        }
         at += 2;
     }
     expected[at..].iter().all(|byte| *byte == b'-')
@@ -70,7 +117,9 @@ fn find_root(uuid: &[u8]) -> Option<&'static CStr> {
             if fd >= 0 {
                 let matches = matches_uuid(fd, uuid);
                 close(fd);
-                if matches { return Some(path); }
+                if matches {
+                    return Some(path);
+                }
             }
         }
         pause(100);
@@ -112,7 +161,11 @@ pub(crate) fn activate(uuid: &str) {
         32 | 2 | 4 | 8,
         Some(c"hidepid=2"),
     );
-    mount(None, c"/sys", Some(c"sysfs"), 32 | 1 | 2 | 4 | 8, None);
+    // sysfs queda de solo lectura por montaje, no por superbloque: así la unidad
+    // de dispositivos puede tener una vista escribible en su propio espacio de
+    // montaje (services::writable_sysfs) sin abrirla al resto del sistema.
+    mount(None, c"/sys", Some(c"sysfs"), 32 | 2 | 4 | 8, None);
+    mount(None, c"/sys", None, 32 | 4096 | 1 | 2 | 4 | 8, None); // MS_REMOUNT|MS_BIND|MS_RDONLY
     mount(None, c"/dev", Some(c"devtmpfs"), 32 | 2 | 8, None);
     mount(
         None,
@@ -151,7 +204,17 @@ pub(crate) fn readonly() {
     for path in [c"/tmp", c"/run", c"/sys", c"/proc", c"/dev/pts"] {
         call(166, [path.as_ptr() as usize, 2, 0, 0, 0, 0]); // umount2(MNT_DETACH)
     }
-    let rc = call(165, [c"/".as_ptr() as usize, c"/".as_ptr() as usize, 0, 32 | 4096 | 1, 0, 0]);
+    let rc = call(
+        165,
+        [
+            c"/".as_ptr() as usize,
+            c"/".as_ptr() as usize,
+            0,
+            32 | 4096 | 1,
+            0,
+            0,
+        ],
+    );
     if rc < 0 {
         write(b"CAIRN_ROOT_REMOUNT_FAILED\n");
         write(b"CAIRN_ROOT_REMOUNT_ERRNO=");

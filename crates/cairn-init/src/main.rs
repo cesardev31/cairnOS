@@ -72,8 +72,8 @@ fn poweroff() -> ! {
 }
 
 fn drain_console() {
-    // Esperar al UART evita perder las últimas líneas al apagar la VM.
-    let fd = call(2, [c"/dev/ttyS0".as_ptr() as usize, 0x102, 0, 0, 0, 0]);
+    // Drenar la consola activa evita perder las últimas líneas al apagar.
+    let fd = process::console_fd(0x102);
     if fd >= 0 {
         call(16, [fd as usize, 0x5409, 1, 0, 0, 0]); // TCSBRK(1): tcdrain
         call(3, [fd as usize, 0, 0, 0, 0, 0]);

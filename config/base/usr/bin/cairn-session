@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+uid=$(id -u)
+if test "$uid" -eq 0; then
+    printf '%s\n' 'La sesión gráfica requiere un usuario sin root.' >&2
+    exit 1
+fi
+export XDG_RUNTIME_DIR="/run/user/$uid"
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Cairn
+export LIBSEAT_BACKEND=seatd
+if ! test -d "$XDG_RUNTIME_DIR" || ! test -O "$XDG_RUNTIME_DIR"; then
+    printf '%s\n' 'Falta el directorio privado de sesión.' >&2
+    exit 1
+fi
+umask 077
+mkdir -p "$HOME/.local/state/cairn"
+exec /usr/bin/cairn-compositor --backend drm --frame-log "$HOME/.local/state/cairn/frames.jsonl" "$@"
