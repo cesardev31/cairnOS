@@ -6,7 +6,10 @@ use std::ffi::OsString;
 use std::sync::Arc;
 
 use smithay::backend::renderer::utils::on_commit_buffer_handler;
-use smithay::desktop::{Space, Window, find_popup_root_surface, get_popup_toplevel_coords};
+use smithay::desktop::{
+    LayerSurface, Space, Window, WindowSurfaceType, find_popup_root_surface,
+    get_popup_toplevel_coords, layer_map_for_output,
+};
 use smithay::input::keyboard::XkbConfig;
 use smithay::input::pointer::CursorImageStatus;
 use smithay::input::{Seat, SeatHandler, SeatState};
@@ -30,6 +33,10 @@ use smithay::wayland::selection::data_device::{
     ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler,
 };
 use smithay::wayland::selection::{SelectionHandler, SelectionSource, SelectionTarget};
+use smithay::wayland::shell::wlr_layer::{
+    Layer, LayerSurface as WlrLayerSurface, LayerSurfaceData, WlrLayerShellHandler,
+    WlrLayerShellState,
+};
 use smithay::wayland::shell::xdg::{
     PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
     XdgToplevelSurfaceData,
@@ -37,8 +44,8 @@ use smithay::wayland::shell::xdg::{
 use smithay::wayland::shm::{ShmHandler, ShmState};
 use smithay::wayland::socket::ListeningSocketSource;
 use smithay::{
-    delegate_compositor, delegate_data_device, delegate_output, delegate_seat, delegate_shm,
-    delegate_xdg_shell,
+    delegate_compositor, delegate_data_device, delegate_layer_shell, delegate_output,
+    delegate_seat, delegate_shm, delegate_xdg_shell,
 };
 
 use crate::config::Config;
@@ -74,6 +81,7 @@ pub struct CairnState {
         smithay::wayland::dmabuf::ImportNotifier,
     )>,
     pub xdg_shell_state: XdgShellState,
+    pub layer_shell_state: WlrLayerShellState,
     pub shm_state: ShmState,
     pub output_manager_state: OutputManagerState,
     pub seat_state: SeatState<Self>,
@@ -93,6 +101,7 @@ pub struct CairnState {
     pub last_presented: Option<std::time::Instant>,
     pub presented_frames: u64,
     pub frame_limit: Option<u64>,
+    pub screenshot: std::cell::RefCell<Option<(std::path::PathBuf, u64)>>,
 }
 
 impl CairnState {
@@ -107,6 +116,7 @@ impl CairnState {
 
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
+        let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
         let shm_state = ShmState::new::<Self>(&dh, vec![]);
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
@@ -201,6 +211,7 @@ impl CairnState {
             dmabuf_imports: Vec::new(),
             imported_dmabufs: 0,
             xdg_shell_state,
+            layer_shell_state,
             shm_state,
             output_manager_state,
             seat_state,
@@ -232,6 +243,7 @@ impl CairnState {
             last_presented: None,
             presented_frames: 0,
             frame_limit: config.frame_limit,
+            screenshot: std::cell::RefCell::new(config.screenshot.clone()),
         })
     }
 
@@ -254,12 +266,45 @@ impl CairnState {
     }
 
     /// Devuelve la superficie bajo el puntero y su origen lógico dentro del espacio.
+    /// Orden de apilado: Overlay y Top tapan las ventanas; Bottom y Background quedan debajo.
     pub fn surface_under_pointer(&self) -> Option<(WlSurface, Point<f64, Logical>)> {
-        let (window, location) = self.space.element_under(self.pointer_location)?;
-        let local = self.pointer_location - location.to_f64();
-        let (surface, offset) =
-            window.surface_under(local, smithay::desktop::WindowSurfaceType::ALL)?;
-        Some((surface, (location + offset).to_f64()))
+        let point = self.pointer_location;
+        if let Some(hit) = self
+            .layer_surface_under(Layer::Overlay)
+            .or_else(|| self.layer_surface_under(Layer::Top))
+        {
+            return Some(hit);
+        }
+        if let Some((window, location)) = self.space.element_under(point) {
+            let local = point - location.to_f64();
+            if let Some((surface, offset)) = window.surface_under(local, WindowSurfaceType::ALL) {
+                return Some((surface, (location + offset).to_f64()));
+            }
+        }
+        self.layer_surface_under(Layer::Bottom)
+            .or_else(|| self.layer_surface_under(Layer::Background))
+    }
+
+    fn layer_surface_under(&self, layer: Layer) -> Option<(WlSurface, Point<f64, Logical>)> {
+        let map = layer_map_for_output(&self.output);
+        let surface = map.layer_under(layer, self.pointer_location)?;
+        let origin = map.layer_geometry(surface)?.loc;
+        let (wl_surface, offset) = surface.surface_under(
+            self.pointer_location - origin.to_f64(),
+            WindowSurfaceType::ALL,
+        )?;
+        Some((wl_surface, (origin + offset).to_f64()))
+    }
+
+    /// Indica si el puntero está sobre una capa que tapa las ventanas (dock, isla).
+    pub fn pointer_over_top_layer(&self) -> bool {
+        self.layer_surface_under(Layer::Overlay).is_some()
+            || self.layer_surface_under(Layer::Top).is_some()
+    }
+
+    /// Área útil para ventanas: la salida menos las zonas exclusivas de las capas.
+    pub fn work_area(&self) -> smithay::utils::Rectangle<i32, Logical> {
+        layer_map_for_output(&self.output).non_exclusive_zone()
     }
 
     /// Eleva una ventana y le asigna el foco del teclado.
@@ -285,6 +330,14 @@ impl CairnState {
         let time = self.clock.now();
         for window in self.space.elements() {
             window.send_frame(
+                &self.output,
+                time,
+                Some(std::time::Duration::ZERO),
+                |_, _| Some(self.output.clone()),
+            );
+        }
+        for layer in layer_map_for_output(&self.output).layers() {
+            layer.send_frame(
                 &self.output,
                 time,
                 Some(std::time::Duration::ZERO),
@@ -323,6 +376,7 @@ impl CompositorHandler for CairnState {
 
     fn commit(&mut self, surface: &WlSurface) {
         on_commit_buffer_handler::<Self>(surface);
+        self.commit_layer(surface);
         if !is_sync_subsurface(surface) {
             let mut root = surface.clone();
             while let Some(parent) = get_parent(&root) {
@@ -350,6 +404,62 @@ impl CompositorHandler for CairnState {
     }
 }
 
+impl CairnState {
+    /// Recoloca las capas tras cada commit y envía su configure inicial.
+    fn commit_layer(&mut self, surface: &WlSurface) {
+        let mut map = layer_map_for_output(&self.output);
+        let Some(layer) = map
+            .layer_for_surface(surface, WindowSurfaceType::TOPLEVEL)
+            .cloned()
+        else {
+            return;
+        };
+        map.arrange();
+        drop(map);
+        let initial_configure_sent = with_states(surface, |states| {
+            states
+                .data_map
+                .get::<LayerSurfaceData>()
+                .map(|data| data.lock().unwrap().initial_configure_sent)
+                .unwrap_or(true)
+        });
+        if !initial_configure_sent {
+            layer.layer_surface().send_configure();
+        }
+    }
+}
+
+impl WlrLayerShellHandler for CairnState {
+    fn shell_state(&mut self) -> &mut WlrLayerShellState {
+        &mut self.layer_shell_state
+    }
+
+    fn new_layer_surface(
+        &mut self,
+        surface: WlrLayerSurface,
+        _output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
+        _layer: Layer,
+        namespace: String,
+    ) {
+        // Una sola salida activa: toda capa se asigna a ella.
+        let mut map = layer_map_for_output(&self.output);
+        if let Err(error) = map.map_layer(&LayerSurface::new(surface, namespace.clone())) {
+            eprintln!("cairn-compositor: capa {namespace} rechazada: {error}");
+        }
+    }
+
+    fn layer_destroyed(&mut self, surface: WlrLayerSurface) {
+        let mut map = layer_map_for_output(&self.output);
+        let layer = map
+            .layers()
+            .find(|layer| layer.layer_surface() == &surface)
+            .cloned();
+        if let Some(layer) = layer {
+            map.unmap_layer(&layer);
+        }
+    }
+}
+
 impl XdgShellHandler for CairnState {
     fn xdg_shell_state(&mut self) -> &mut XdgShellState {
         &mut self.xdg_shell_state
@@ -357,10 +467,10 @@ impl XdgShellHandler for CairnState {
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         let window = Window::new_wayland_window(surface.clone());
-        let (x, y) = self
-            .window_cascade
-            .next_position(self.output_size.w, self.output_size.h);
-        self.space.map_element(window.clone(), (x, y), true);
+        let area = self.work_area();
+        let (x, y) = self.window_cascade.next_position(area.size.w, area.size.h);
+        self.space
+            .map_element(window.clone(), (area.loc.x + x, area.loc.y + y), true);
         surface.with_pending_state(|state| {
             state.states.set(xdg_toplevel::State::Activated);
         });
@@ -391,10 +501,19 @@ impl XdgShellHandler for CairnState {
     }
 
     fn maximize_request(&mut self, surface: ToplevelSurface) {
+        let area = self.work_area();
         surface.with_pending_state(|state| {
             state.states.set(xdg_toplevel::State::Maximized);
-            state.size = Some(self.output_size);
+            state.size = Some(area.size);
         });
+        let window = self
+            .space
+            .elements()
+            .find(|w| w.toplevel().is_some_and(|t| t == &surface))
+            .cloned();
+        if let Some(window) = window {
+            self.space.map_element(window, area.loc, true);
+        }
         surface.send_configure();
     }
 
@@ -481,6 +600,7 @@ delegate_shm!(CairnState);
 delegate_output!(CairnState);
 delegate_seat!(CairnState);
 delegate_data_device!(CairnState);
+delegate_layer_shell!(CairnState);
 
 impl smithay::wayland::dmabuf::DmabufHandler for CairnState {
     fn dmabuf_state(&mut self) -> &mut smithay::wayland::dmabuf::DmabufState {

@@ -95,6 +95,97 @@ pub fn draw(
     .map_err(|e| e.to_string())
 }
 
+/// Copia el framebuffer recién compuesto y lo guarda como PPM (pruebas visuales).
+/// La escena se recompone en una textura propia para no alterar el framebuffer
+/// presentado. Debe llamarse después de presentar: enlazar la textura cambia el
+/// destino actual del contexto EGL.
+pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
+    use smithay::backend::allocator::Fourcc;
+    use smithay::backend::renderer::gles::GlesTexture;
+    use smithay::backend::renderer::{Bind, ExportMem, Offscreen, TextureMapping};
+    use smithay::utils::Transform;
+    use smithay::utils::Rectangle;
+    let due = matches!(&*state.screenshot.borrow(), Some((_, at)) if *at <= state.presented_frames);
+    if !due {
+        return;
+    }
+    let Some((path, _)) = state.screenshot.borrow_mut().take() else {
+        return;
+    };
+    let Some(mode) = state.output.current_mode() else {
+        return;
+    };
+    let (w, h) = (mode.size.w.max(0) as usize, mode.size.h.max(0) as usize);
+    let region = Rectangle::from_size((w as i32, h as i32).into());
+    let mut texture: GlesTexture =
+        match renderer.create_buffer(Fourcc::Abgr8888, (w as i32, h as i32).into()) {
+            Ok(texture) => texture,
+            Err(error) => {
+                eprintln!("cairn-compositor: no se pudo crear la textura de captura: {error}");
+                return;
+            }
+        };
+    let mut target = match renderer.bind(&mut texture) {
+        Ok(target) => target,
+        Err(error) => {
+            eprintln!("cairn-compositor: no se pudo enlazar la textura de captura: {error}");
+            return;
+        }
+    };
+    let mut tracker = OutputDamageTracker::from_output(&state.output);
+    let cursors: [CursorElement; 0] = [];
+    if let Err(error) = render_output(
+        &state.output,
+        renderer,
+        &mut target,
+        1.0,
+        0,
+        [&state.space],
+        &cursors,
+        &mut tracker,
+        BACKGROUND_RGBA,
+    ) {
+        eprintln!("cairn-compositor: no se pudo componer la captura: {error}");
+        return;
+    }
+    let result = renderer
+        .copy_framebuffer(&target, region, Fourcc::Abgr8888)
+        .and_then(|mapping| {
+            let flipped = mapping.flipped();
+            renderer
+                .map_texture(&mapping)
+                .map(|bytes| (bytes.to_vec(), flipped))
+        });
+    let (pixels, flipped) = match result {
+        Ok(data) => data,
+        Err(error) => {
+            eprintln!("cairn-compositor: no se pudo copiar el framebuffer: {error}");
+            return;
+        }
+    };
+    let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
+    // La lectura de GL va de abajo arriba; la salida anidada ya se compone
+    // volteada (Flipped180), así que solo en ese caso hay que invertir las filas.
+    let reverse = flipped == (state.output.current_transform() == Transform::Flipped180);
+    let rows: Box<dyn Iterator<Item = &[u8]>> = if reverse {
+        Box::new(pixels.chunks_exact(w * 4).rev())
+    } else {
+        Box::new(pixels.chunks_exact(w * 4))
+    };
+    for row in rows {
+        for px in row.as_chunks::<4>().0 {
+            ppm.extend_from_slice(&px[..3]);
+        }
+    }
+    match std::fs::write(&path, ppm) {
+        Ok(()) => eprintln!(
+            "{{\"screenshot\":{:?},\"size\":[{w},{h}]}}",
+            path.display().to_string()
+        ),
+        Err(error) => eprintln!("cairn-compositor: captura {}: {error}", path.display()),
+    }
+}
+
 /// Publica los formatos que el renderer realmente puede importar y el dispositivo EGL.
 pub fn init_dmabuf(state: &mut CairnState, renderer: &mut GlowRenderer) -> Result<(), String> {
     use smithay::backend::{egl::EGLDevice, renderer::ImportDma};

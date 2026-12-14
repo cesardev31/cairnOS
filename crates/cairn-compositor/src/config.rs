@@ -55,6 +55,8 @@ pub struct Config {
     pub xkb_layout: String,
     pub self_test: bool,
     pub frame_limit: Option<u64>,
+    /// Captura PPM del framebuffer presentado en el cuadro indicado.
+    pub screenshot: Option<(PathBuf, u64)>,
     pub show_help: bool,
 }
 
@@ -72,6 +74,7 @@ impl Default for Config {
             xkb_layout: String::from("es"),
             self_test: false,
             frame_limit: None,
+            screenshot: None,
             show_help: false,
         }
     }
@@ -92,6 +95,7 @@ impl Config {
            --xkb-layout <layout>        Distribución de teclado XKB (por defecto: es)\n\
            --frames <n>                Termina tras n cuadros presentados\n\
            --self-test                  Ejecuta una autocomprobación portable de métricas y sale\n\
+           --screenshot RUTA[@N]        Guarda un PPM del cuadro N presentado (por defecto 120)\n\
            -h, --help                   Muestra esta ayuda\n"
     }
 
@@ -171,6 +175,19 @@ impl Config {
                         return Err("--frames requiere un entero positivo".into());
                     }
                     config.frame_limit = Some(count);
+                }
+                "--screenshot" => {
+                    let value = next_value(&mut iter, "--screenshot")?;
+                    let (path, frame) = match value.rsplit_once('@') {
+                        Some((path, frame)) => (
+                            path.to_owned(),
+                            frame
+                                .parse()
+                                .map_err(|_| format!("--screenshot: cuadro inválido '{frame}'"))?,
+                        ),
+                        None => (value, 120),
+                    };
+                    config.screenshot = Some((PathBuf::from(path), frame));
                 }
                 "--xkb-layout" => {
                     config.xkb_layout = next_value(&mut iter, "--xkb-layout")?;

@@ -1,5 +1,5 @@
 //! Presentación DRM/KMS mediante GBM, con sesión libseat y entrada libinput.
-use super::render::{draw, import_dmabufs, init_dmabuf, log_renderer};
+use super::render::{capture_if_due, draw, import_dmabufs, init_dmabuf, log_renderer};
 use crate::{config::Config, wayland::CairnState};
 use smithay::backend::{
     allocator::{
@@ -138,6 +138,7 @@ impl Scanout {
             .metrics
             .end_frame_and_maybe_log()
             .map_err(|e| e.to_string())?;
+        capture_if_due(state, &mut self.renderer);
         self.pending = true;
         Ok(())
     }

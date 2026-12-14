@@ -135,6 +135,7 @@ impl CairnState {
         let button_state = event.state();
 
         if button_state == ButtonState::Pressed
+            && !self.pointer_over_top_layer()
             && let Some((window, _)) = self.space.element_under(self.pointer_location)
         {
             let window = window.clone();
