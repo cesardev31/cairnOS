@@ -1,18 +1,18 @@
 //! Renderizado compartido por salidas anidadas y DRM.
 use crate::{scene::BACKGROUND_RGBA, wayland::CairnState};
+use smithay::backend::renderer::gles::element::TextureShaderElement;
 use smithay::backend::renderer::{
     damage::OutputDamageTracker,
     element::{
-        Kind, render_elements,
+        AsRenderElements, Kind,
         memory::MemoryRenderBufferRenderElement,
-        AsRenderElements,
+        render_elements,
         solid::SolidColorRenderElement,
         surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
     },
     glow::GlowRenderer,
     sync::SyncPoint,
 };
-use smithay::backend::renderer::gles::element::TextureShaderElement;
 use smithay::desktop::layer_map_for_output;
 use smithay::reexports::glow::{HasContext, RENDERER, VENDOR, VERSION};
 use smithay::utils::{Logical, Rectangle};
@@ -34,6 +34,7 @@ render_elements! {
     Window=WindowElement,
     Surface=WaylandSurfaceRenderElement<GlowRenderer>,
     Fallback=SolidColorRenderElement,
+    Named=MemoryRenderBufferRenderElement<GlowRenderer>,
     Glass=TextureShaderElement,
 }
 
@@ -106,9 +107,9 @@ fn window_elements(
         };
         let origin = (location - window.geometry().loc).to_physical_precise_round(scale);
         out.extend(
-            AsRenderElements::<GlowRenderer>::render_elements::<WaylandSurfaceRenderElement<GlowRenderer>>(
-                window, renderer, origin, scale.into(), 1.0,
-            )
+            AsRenderElements::<GlowRenderer>::render_elements::<
+                WaylandSurfaceRenderElement<GlowRenderer>,
+            >(window, renderer, origin, scale.into(), 1.0)
             .into_iter()
             .map(WindowElement::from),
         );
@@ -221,16 +222,29 @@ pub fn draw(
                 Kind::Cursor,
             )
         }
-        CursorImageStatus::Named(_) => vec![
-            SolidColorRenderElement::from_buffer(
-                &state.cursor_buffer,
-                location,
-                1.0,
-                1.0,
+        CursorImageStatus::Named(icon) => match state.cursors.image(icon.name()) {
+            Some((buffer, (hx, hy))) => MemoryRenderBufferRenderElement::from_buffer(
+                renderer,
+                ((location.0 - hx) as f64, (location.1 - hy) as f64),
+                &buffer,
+                None,
+                None,
+                None,
                 Kind::Cursor,
             )
-            .into(),
-        ],
+            .map(|element| vec![element.into()])
+            .unwrap_or_default(),
+            None => vec![
+                SolidColorRenderElement::from_buffer(
+                    &state.cursor_buffer,
+                    location,
+                    1.0,
+                    1.0,
+                    Kind::Cursor,
+                )
+                .into(),
+            ],
+        },
     };
     let elements = scene_elements(renderer, state, cursors)?;
     damage
@@ -247,8 +261,8 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
     use smithay::backend::allocator::Fourcc;
     use smithay::backend::renderer::gles::GlesTexture;
     use smithay::backend::renderer::{Bind, ExportMem, Offscreen, TextureMapping};
-    use smithay::utils::Transform;
     use smithay::utils::Rectangle;
+    use smithay::utils::Transform;
     let due = state
         .screenshot
         .borrow()
@@ -286,8 +300,7 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
         }
     };
     let mut tracker = OutputDamageTracker::from_output(&state.output);
-    if let Err(error) =
-        tracker.render_output(renderer, &mut target, 0, &elements, BACKGROUND_RGBA)
+    if let Err(error) = tracker.render_output(renderer, &mut target, 0, &elements, BACKGROUND_RGBA)
     {
         eprintln!("cairn-compositor: no se pudo componer la captura: {error:?}");
         return;

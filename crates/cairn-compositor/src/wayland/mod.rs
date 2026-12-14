@@ -1,6 +1,7 @@
 //! Estado Wayland del compositor basado en Smithay 0.7.0 (solo Linux).
 
 pub mod background_effect;
+pub mod cursor;
 pub mod decoration;
 pub mod input;
 
@@ -85,6 +86,8 @@ pub struct CairnState {
     pub xdg_shell_state: XdgShellState,
     pub xdg_decoration_state: smithay::wayland::shell::xdg::decoration::XdgDecorationState,
     pub decorations: decoration::DecorationState,
+    pub cursor_shape_state: smithay::wayland::cursor_shape::CursorShapeManagerState,
+    pub cursors: cursor::Cursors,
     pub kde_decoration_state: smithay::wayland::shell::kde::decoration::KdeDecorationState,
     pub layer_shell_state: WlrLayerShellState,
     pub shm_state: ShmState,
@@ -123,6 +126,8 @@ impl CairnState {
 
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
+        let cursor_shape_state =
+            smithay::wayland::cursor_shape::CursorShapeManagerState::new::<Self>(&dh);
         let kde_decoration_state =
             smithay::wayland::shell::kde::decoration::KdeDecorationState::new::<Self>(
                 &dh,
@@ -228,6 +233,8 @@ impl CairnState {
             xdg_shell_state,
             xdg_decoration_state,
             decorations: decoration::DecorationState::default(),
+            cursor_shape_state,
+            cursors: cursor::Cursors::from_env(),
             kde_decoration_state,
             layer_shell_state,
             shm_state,
@@ -591,7 +598,12 @@ impl XdgShellHandler for CairnState {
             .find(|w| w.toplevel().is_some_and(|t| t == &surface))
             .cloned();
         if let Some(window) = window {
-            if self.decorations.drag.as_ref().is_some_and(|d| d.window == window) {
+            if self
+                .decorations
+                .drag
+                .as_ref()
+                .is_some_and(|d| d.window == window)
+            {
                 self.decorations.drag = None;
             }
             if self.decorations.hover_lights.as_ref() == Some(&window) {
@@ -647,6 +659,11 @@ impl SeatHandler for CairnState {
     fn focus_changed(&mut self, _seat: &Seat<Self>, _focused: Option<&Self::KeyboardFocus>) {}
 
     fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
+        if let CursorImageStatus::Named(icon) = &image
+            && !matches!(&self.cursor_status, CursorImageStatus::Named(old) if old == icon)
+        {
+            eprintln!("{{\"cursor\":\"{}\"}}", icon.name());
+        }
         self.cursor_status = image;
     }
 }

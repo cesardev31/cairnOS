@@ -21,7 +21,11 @@ use smithay::reexports::{
     wayland_server::Display,
 };
 use smithay::utils::{DeviceFd, Transform};
-use std::{cell::RefCell, rc::Rc, time::{Duration, Instant}};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 type Surface = GbmBufferedSurface<GbmAllocator<DeviceFd>, ()>;
 struct Scanout {
@@ -117,9 +121,16 @@ impl Scanout {
             return Ok(());
         };
         let refresh = Duration::from_micros(
-            1_000_000_000 / state.output.current_mode().map_or(60_000, |m| m.refresh.max(1) as u64),
+            1_000_000_000
+                / state
+                    .output
+                    .current_mode()
+                    .map_or(60_000, |m| m.refresh.max(1) as u64),
         );
-        if self.idle_since.is_some_and(|since| since.elapsed() < refresh) {
+        if self
+            .idle_since
+            .is_some_and(|since| since.elapsed() < refresh)
+        {
             return Ok(());
         }
         state.metrics.begin_frame();
