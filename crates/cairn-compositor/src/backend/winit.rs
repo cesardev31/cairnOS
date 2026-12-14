@@ -38,9 +38,12 @@ pub fn run(config: Config) -> Result<(), String> {
         size,
         refresh: config.refresh_mhz,
     };
-    state
-        .output
-        .change_current_state(Some(mode), Some(Transform::Flipped180), None, Some((0, 0).into()));
+    state.output.change_current_state(
+        Some(mode),
+        Some(Transform::Flipped180),
+        None,
+        Some((0, 0).into()),
+    );
     state.output.set_preferred(mode);
 
     let mut damage_tracker = OutputDamageTracker::from_output(&state.output);
@@ -54,7 +57,7 @@ pub fn run(config: Config) -> Result<(), String> {
     let running = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
     let running_cb = running.clone();
 
-    while running.load(std::sync::atomic::Ordering::Relaxed) {
+    while running.load(std::sync::atomic::Ordering::Relaxed) && !state.shutdown_requested {
         let status = winit_evt_loop.dispatch_new_events(|event| match event {
             WinitEvent::Resized { size, .. } => {
                 state.output_size = (size.w, size.h).into();
@@ -62,7 +65,9 @@ pub fn run(config: Config) -> Result<(), String> {
                     size,
                     refresh: config.refresh_mhz,
                 };
-                state.output.change_current_state(Some(mode), None, None, None);
+                state
+                    .output
+                    .change_current_state(Some(mode), None, None, None);
             }
             WinitEvent::Input(input_event) => {
                 state.handle_input_event(input_event);
@@ -74,14 +79,24 @@ pub fn run(config: Config) -> Result<(), String> {
             WinitEvent::Focus(_) | WinitEvent::Redraw => {}
         });
 
-        if status.is_err() {
+        if let smithay::reexports::winit::platform::pump_events::PumpStatus::Exit(_) = status {
             break;
         }
 
         state.metrics.begin_frame();
         let age = backend.buffer_age().unwrap_or(0);
-        if let Ok((renderer, mut framebuffer)) = backend.bind() {
-            let _ = render_output::<_, _, _, _>(
+        {
+            let (renderer, mut framebuffer) = backend
+                .bind()
+                .map_err(|err| format!("error enlazando framebuffer winit: {err}"))?;
+            render_output::<
+                _,
+                smithay::backend::renderer::element::surface::WaylandSurfaceRenderElement<
+                    GlowRenderer,
+                >,
+                _,
+                _,
+            >(
                 &state.output,
                 renderer,
                 &mut framebuffer,
@@ -91,12 +106,13 @@ pub fn run(config: Config) -> Result<(), String> {
                 &[],
                 &mut damage_tracker,
                 BACKGROUND_RGBA,
-            );
+            )
+            .map_err(|err| format!("error renderizando salida winit: {err}"))?;
         }
         let damage = [Rectangle::from_size(backend.window_size())];
-        if let Err(err) = backend.submit(Some(&damage)) {
-            eprintln!("cairn-compositor [winit]: error en submit: {err}");
-        }
+        backend
+            .submit(Some(&damage))
+            .map_err(|err| format!("error presentando salida winit: {err}"))?;
         let _ = state.metrics.end_frame_and_maybe_log();
 
         state.send_frame_callbacks();

@@ -18,7 +18,7 @@ use smithay::reexports::wayland_server::backend::{ClientData, ClientId, Disconne
 use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
 use smithay::reexports::wayland_server::protocol::wl_seat::WlSeat;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::reexports::wayland_server::{Display, DisplayHandle, Resource};
+use smithay::reexports::wayland_server::{Display, DisplayHandle};
 use smithay::utils::{Clock, Logical, Monotonic, Point, Serial, Size};
 use smithay::wayland::buffer::BufferHandler;
 use smithay::wayland::compositor::{
@@ -60,6 +60,7 @@ impl ClientData for CairnClientState {
 pub struct CairnState {
     pub display_handle: DisplayHandle,
     pub loop_signal: LoopSignal,
+    pub shutdown_requested: bool,
     pub clock: Clock<Monotonic>,
     pub socket_name: OsString,
 
@@ -146,9 +147,13 @@ impl CairnState {
             .map_err(|err| format!("no se pudo registrar el socket Wayland en calloop: {err}"))?;
 
         let display_source = Generic::new(
-            display.backend().poll_fd().try_clone_to_owned().map_err(|err| {
-                format!("no se pudo clonar el descriptor de poll de Wayland: {err}")
-            })?,
+            display
+                .backend()
+                .poll_fd()
+                .try_clone_to_owned()
+                .map_err(|err| {
+                    format!("no se pudo clonar el descriptor de poll de Wayland: {err}")
+                })?,
             Interest::READ,
             smithay::reexports::calloop::Mode::Level,
         );
@@ -173,6 +178,7 @@ impl CairnState {
         Ok(Self {
             display_handle: dh,
             loop_signal,
+            shutdown_requested: false,
             clock: Clock::new(),
             socket_name,
             compositor_state,
@@ -225,9 +231,12 @@ impl CairnState {
     pub fn send_frame_callbacks(&self) {
         let time = self.clock.now();
         for window in self.space.elements() {
-            window.send_frame(&self.output, time, Some(std::time::Duration::ZERO), |_, _| {
-                Some(self.output.clone())
-            });
+            window.send_frame(
+                &self.output,
+                time,
+                Some(std::time::Duration::ZERO),
+                |_, _| Some(self.output.clone()),
+            );
         }
     }
 }
@@ -280,9 +289,7 @@ impl CompositorHandler for CairnState {
                         .map(|data| data.lock().unwrap().initial_configure_sent)
                         .unwrap_or(false)
                 });
-                if !initial_configure_sent
-                    && let Some(toplevel) = window.toplevel()
-                {
+                if !initial_configure_sent && let Some(toplevel) = window.toplevel() {
                     toplevel.send_configure();
                 }
             }
@@ -367,12 +374,12 @@ impl XdgShellHandler for CairnState {
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
-        if let Some(window) = self
+        let window = self
             .space
             .elements()
             .find(|w| w.toplevel().is_some_and(|t| t == &surface))
-            .cloned()
-        {
+            .cloned();
+        if let Some(window) = window {
             self.space.unmap_elem(&window);
         }
     }

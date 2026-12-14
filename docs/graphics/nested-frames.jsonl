@@ -1,0 +1,16 @@
+{"ts_ms":1797265460376,"backend":"winit","samples":30,"total_frames":30,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.268,"p95_ms":17.503,"p99_ms":17.874,"max_ms":17.887,"mean_ms":14.809}
+{"ts_ms":1797265460876,"backend":"winit","samples":60,"total_frames":60,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.157,"p95_ms":16.717,"p99_ms":17.861,"max_ms":17.887,"mean_ms":14.980}
+{"ts_ms":1797265461377,"backend":"winit","samples":90,"total_frames":90,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.357,"p95_ms":16.598,"p99_ms":17.848,"max_ms":17.887,"mean_ms":15.245}
+{"ts_ms":1797265461878,"backend":"winit","samples":120,"total_frames":120,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.525,"p95_ms":16.490,"p99_ms":17.700,"max_ms":17.887,"mean_ms":15.389}
+{"ts_ms":1797265462378,"backend":"winit","samples":150,"total_frames":150,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.644,"p95_ms":16.375,"p99_ms":17.473,"max_ms":17.887,"mean_ms":15.456}
+{"ts_ms":1797265462879,"backend":"winit","samples":180,"total_frames":180,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.747,"p95_ms":16.331,"p99_ms":17.247,"max_ms":17.887,"mean_ms":15.509}
+{"ts_ms":1797265463380,"backend":"winit","samples":210,"total_frames":210,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.805,"p95_ms":16.301,"p99_ms":17.053,"max_ms":17.887,"mean_ms":15.545}
+{"ts_ms":1797265463880,"backend":"winit","samples":240,"total_frames":240,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.830,"p95_ms":16.295,"p99_ms":16.936,"max_ms":17.887,"mean_ms":15.569}
+{"ts_ms":1797265464380,"backend":"winit","samples":270,"total_frames":270,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.834,"p95_ms":16.265,"p99_ms":16.819,"max_ms":17.887,"mean_ms":15.590}
+{"ts_ms":1797265464881,"backend":"winit","samples":300,"total_frames":300,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.845,"p95_ms":16.241,"p99_ms":16.701,"max_ms":17.887,"mean_ms":15.609}
+{"ts_ms":1797265465381,"backend":"winit","samples":330,"total_frames":330,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.851,"p95_ms":16.238,"p99_ms":16.686,"max_ms":17.887,"mean_ms":15.620}
+{"ts_ms":1797265465881,"backend":"winit","samples":360,"total_frames":360,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.840,"p95_ms":16.235,"p99_ms":16.673,"max_ms":17.887,"mean_ms":15.623}
+{"ts_ms":1797265466382,"backend":"winit","samples":390,"total_frames":390,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.845,"p95_ms":16.228,"p99_ms":16.661,"max_ms":17.887,"mean_ms":15.631}
+{"ts_ms":1797265466882,"backend":"winit","samples":420,"total_frames":420,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.858,"p95_ms":16.227,"p99_ms":16.632,"max_ms":17.887,"mean_ms":15.640}
+{"ts_ms":1797265467382,"backend":"winit","samples":450,"total_frames":450,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.860,"p95_ms":16.227,"p99_ms":16.593,"max_ms":17.887,"mean_ms":15.647}
+{"ts_ms":1797265467882,"backend":"winit","samples":480,"total_frames":480,"dropped_frames":4,"min_ms":1.839,"p50_ms":15.864,"p95_ms":16.227,"p99_ms":16.554,"max_ms":17.887,"mean_ms":15.656}

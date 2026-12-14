@@ -7,7 +7,7 @@ use std::os::fd::OwnedFd;
 use std::time::Duration;
 
 use smithay::backend::allocator::gbm::GbmDevice;
-use smithay::backend::drm::DrmDevice;
+use smithay::backend::drm::{DrmDevice, DrmDeviceFd};
 use smithay::backend::egl::{EGLContext, EGLDisplay};
 use smithay::backend::libinput::{LibinputInputBackend, LibinputSessionInterface};
 use smithay::backend::renderer::glow::GlowRenderer;
@@ -42,17 +42,22 @@ pub fn run(config: Config) -> Result<(), String> {
             &primary_node,
             OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
         )
-        .map_err(|err| format!("no se pudo abrir nodo DRM {}: {err}", primary_node.display()))?;
+        .map_err(|err| {
+            format!(
+                "no se pudo abrir nodo DRM {}: {err}",
+                primary_node.display()
+            )
+        })?;
     let device_fd = DeviceFd::from(fd);
 
-    let (drm_device, drm_notifier) = DrmDevice::new(device_fd.clone(), true)
+    let (mut drm_device, drm_notifier) = DrmDevice::new(DrmDeviceFd::new(device_fd.clone()), true)
         .map_err(|err| format!("error creando DrmDevice: {err}"))?;
     let gbm_device =
         GbmDevice::new(device_fd).map_err(|err| format!("error creando GbmDevice: {err}"))?;
     let egl_display = unsafe { EGLDisplay::new(gbm_device.clone()) }
         .map_err(|err| format!("error inicializando EGLDisplay sobre GBM: {err}"))?;
-    let egl_context = EGLContext::new(&egl_display)
-        .map_err(|err| format!("error creando EGLContext: {err}"))?;
+    let egl_context =
+        EGLContext::new(&egl_display).map_err(|err| format!("error creando EGLContext: {err}"))?;
     let _renderer = unsafe { GlowRenderer::new(egl_context) }
         .map_err(|err| format!("error creando GlowRenderer: {err}"))?;
 

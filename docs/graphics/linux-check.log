@@ -1,0 +1,5 @@
+   Compiling x11-dl v2.21.0
+    Checking winit v0.30.13
+    Checking smithay v0.7.0
+    Checking cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
+    Finished `dev` profile [unoptimized] target(s) in 8.62s

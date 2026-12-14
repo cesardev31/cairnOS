@@ -79,3 +79,7 @@ test-base:
 
 account-password:
 	python3 scripts/accounts.py
+
+.PHONY: test-graphics
+test-graphics:
+	python3 scripts/test_graphics.py

@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "scope": "host-nested-development",
+  "checks": {
+    "processes_alive_after_8s": true,
+    "xdg_toplevel": true,
+    "buffer_attached": true,
+    "frame_callback": true,
+    "buffer_released": true,
+    "metrics_recorded": true
+  },
+  "commands": [
+    [
+      "cargo",
+      "test",
+      "-p",
+      "cairn-compositor"
+    ],
+    [
+      "cargo",
+      "build",
+      "-p",
+      "cairn-compositor"
+    ],
+    [
+      "/home/cesar/orca/workspaces/cairnOS/rudd/build/cargo/debug/cairn-compositor",
+      "--backend",
+      "winit",
+      "--socket",
+      "cairn-validation",
+      "--frame-log",
+      "/home/cesar/orca/workspaces/cairnOS/rudd/docs/graphics/nested-frames.jsonl",
+      "--log-every",
+      "30"
+    ],
+    [
+      "es2gears_wayland"
+    ]
+  ],
+  "unverified": [
+    "keyboard",
+    "pointer",
+    "accelerated-renderer",
+    "drm-presentation",
+    "cairnos-image"
+  ]
+}

@@ -60,3 +60,17 @@ Fase 2 completada: Linux 7.3.8-cairn, PID 1 en Rust sin std, initramfs propio y 
 Fase 3 completada: raíz ext4 localizada por UUID, userspace persistente con ncurses, zsh y BusyBox, permisos y aislamiento, registro, DHCP, DNS, ntpd y apagado de solo lectura. `make test-base` pasó seed y verify; ambas ejecuciones probaron resolución DNS, conexión TCP y reloj UTC para el usuario sin root, y preservación de datos entre reinicios. Comandos y resultados están en `docs/base/README.md` y `docs/testbed/`.
 
 Entorno de construcción actual: macOS Intel, Core i5-1135G7, 32 GiB de memoria y aproximadamente 70 GiB libres al iniciar. Colima usa perfil `default`, arquitectura x86_64, cuatro CPU y 10 GiB para compilar; el trabajo del proyecto conserva un máximo de 40 GiB. El testbed usa 4096 MiB y cuatro vCPU.
+
+## Estado de integración y trabajo adelantado
+
+La fase 3 conserva sus pruebas de cierre en `docs/base/` y `docs/testbed/`. El trabajo activo corresponde a la fase 4; la existencia de código posterior no cierra sus criterios de aceptación.
+
+| Fase | Avance existente | Pendiente para cerrar |
+| --- | --- | --- |
+| 4. Wayland y aceleración | Crate `cairn-compositor` con Smithay, estado Wayland, entrada, métricas y backend anidado; esqueleto DRM/libseat/libinput; manifiesto y recetas de fuentes gráficas. | Corregir y probar compilación Linux; ejecutar clientes reales anidados; completar selección de conectores/modos, renderizado y presentación DRM/KMS; integrar la pila en la imagen desde fuentes; comprobar entrada y aceleración Intel/AMD con registros. El backend DRM actual todavía no presenta cuadros. |
+| 5. Escritorio Cairn | `cairn-theme` y `cairn-shell`: tokens, tipografía, movimiento, dock, isla, ventanas, espacios y notificaciones; comparación de renderizadores documentada. | Integración visual completa sobre el compositor, comparación con referencias y medición de rendimiento a 1080p. Los modelos y pruebas unitarias no demuestran un escritorio gráfico operativo. |
+| 6. Experiencia cotidiana | `cairn-settingsd`, cliente del shell, bandeja, portapapeles, bienvenida, archivos y backend `xdg-desktop-portal-cairn` con configuración D-Bus. Recetas de fuentes de servicios de escritorio. | Construcción e integración de los servicios en CairnOS, autorización y tareas reales desde la sesión gráfica; validar portales con aplicaciones. Los mocks y pruebas P2P no sustituyen esta integración. |
+
+Orden inmediato: validar compositor anidado en Linux, completar presentación DRM/KMS e integrar en la imagen persistente antes de ampliar la interfaz. Las pruebas sobre bibliotecas del anfitrión son pruebas de desarrollo; no constituyen artefactos distribuibles de CairnOS.
+
+Validación del 14 de diciembre de 2026 en Linux: se corrigió la compilación de ambos backends y pasó `cargo check -p cairn-compositor --all-features`. Pasaron seis pruebas unitarias del compositor y la prueba anidada de ocho segundos con `es2gears_wayland`, buffers y callbacks reales. Evidencias y límites en `docs/graphics/nested-validation.json` y `docs/graphics/README.md`. Esto completa una primera validación funcional anidada; la fase 4 permanece abierta.
