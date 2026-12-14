@@ -1,4 +1,4 @@
-.PHONY: sources bootstrap verify-bootstrap boot-tools kernel initramfs efi boot-images test-boot run run-uefi run-rescue run-rescue-uefi base-sources base-packages graphics-sources graphics-packages root-image root-config base-system test-base account-password
+.PHONY: sources bootstrap verify-bootstrap boot-tools kernel initramfs efi boot-images test-boot run run-uefi run-rescue run-rescue-uefi base-sources base-packages graphics-sources graphics-packages desktop-sources root-image root-config base-system test-base account-password
 sources:
 	python3 scripts/bootstrap.py fetch
 
@@ -49,6 +49,9 @@ graphics-sources:
 
 graphics-packages: graphics-sources
 	python3 scripts/build_graphics.py packages
+
+desktop-sources:
+	python3 scripts/build_desktop.py sources
 
 root-image:
 	python3 scripts/root_image.py
