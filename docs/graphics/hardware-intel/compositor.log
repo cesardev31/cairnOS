@@ -1,0 +1,4 @@
+{"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [drm]: conector=connector::Handle(593) crtc=crtc::Handle(173) modo=Mode { name: "1366x768", clock: 76420, size: (1366, 768), hsync: (1434, 1479, 1592), vsync: (772, 779, 800), hskew: 0, vscan: 0, vrefresh: 60, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+cairn-compositor [drm]: nodo=/dev/dri/card1 seat=seat0 WAYLAND_DISPLAY=cairn-hw

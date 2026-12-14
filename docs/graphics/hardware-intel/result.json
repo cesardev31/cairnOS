@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "checks": {
+    "font_shaping": true,
+    "compositor_exit_success": true,
+    "client_exit_success": true,
+    "client_frames": true,
+    "drm_flip_metrics": true,
+    "keyboard": true,
+    "pointer": true,
+    "accelerated_renderer": true
+  },
+  "scope": "physical-intel-drm",
+  "gpu": "00:02.0 VGA compatible controller: Intel Corporation TigerLake-LP GT2 [Iris Xe Graphics] (rev 01)",
+  "renderer": {
+    "renderer": "Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)",
+    "vendor": "Intel",
+    "version": "OpenGL ES 3.2 Mesa 26.3.2",
+    "software": false
+  },
+  "flip_intervals": {
+    "ts_ms": 1797273870904,
+    "backend": "drm-interval",
+    "samples": 600,
+    "total_frames": 2399,
+    "dropped_frames": 1153,
+    "min_ms": 16.471,
+    "p50_ms": 16.665,
+    "p95_ms": 16.782,
+    "p99_ms": 16.82,
+    "max_ms": 16.868,
+    "mean_ms": 16.665
+  },
+  "kernel_host": "7.3.8-1-cachyos",
+  "seconds": 40.37,
+  "note": "Userland CairnOS del sysroot sobre el kernel del anfitri\u00f3n, desde un TTY libre."
+}
