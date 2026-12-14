@@ -418,6 +418,7 @@ impl CompositorHandler for CairnState {
                 if !initial_configure_sent && let Some(toplevel) = window.toplevel() {
                     toplevel.send_configure();
                 }
+                log_window_mapped(&window, surface);
             }
         }
     }
@@ -574,6 +575,34 @@ impl XdgShellHandler for CairnState {
             self.space.unmap_elem(&window);
         }
     }
+}
+
+/// Registra una vez por ventana su título y `app_id`, en cuanto el cliente
+/// los ha fijado (lo comprueba el banco de pruebas al abrir aplicaciones).
+fn log_window_mapped(window: &Window, surface: &WlSurface) {
+    struct Logged;
+    if window.user_data().get::<Logged>().is_some() {
+        return;
+    }
+    let (title, app_id) = with_states(surface, |states| {
+        states
+            .data_map
+            .get::<XdgToplevelSurfaceData>()
+            .map(|data| {
+                let data = data.lock().unwrap();
+                (data.title.clone(), data.app_id.clone())
+            })
+            .unwrap_or_default()
+    });
+    if title.is_none() && app_id.is_none() {
+        return;
+    }
+    window.user_data().insert_if_missing(|| Logged);
+    eprintln!(
+        "{{\"window\":\"map\",\"title\":{:?},\"app_id\":{:?}}}",
+        title.unwrap_or_default(),
+        app_id.unwrap_or_default()
+    );
 }
 
 /// Alto de la cabecera de servidor.

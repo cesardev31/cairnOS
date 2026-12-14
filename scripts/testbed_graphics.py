@@ -181,6 +181,11 @@ def boot_pass(mode):
                         pointer(234, 234)
                         button(True)
                         button(False)
+                        # Terminal: quinto de los nueve iconos, en el centro del dock.
+                        time.sleep(.3)
+                        pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
+                        button(True)
+                        button(False)
                         # La salida puede tardar unos cuadros en tener scanout; un fallo
                         # de captura se refleja en window_pixels_visible sin abortar la prueba.
                         for _ in range(20):
@@ -262,6 +267,10 @@ def boot_pass(mode):
                             for r in records),
         'window_maximized': any(r.get('window') == 'maximize' and r.get('x') == 0 and r.get('y') == 92
                                 and r.get('w') == OUTPUT[0] for r in records),
+        'terminal_launched': any(r.get('shell') == 'launch' and r.get('app') == 'terminal' and 'pid' in r
+                                 for r in records),
+        'terminal_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal'
+                               for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
         'shell_glass': any(r.get('shell') == 'glass' and r.get('available') is True for r in records),
         **desktop_checks,
