@@ -167,9 +167,9 @@ def boot_pass(mode):
                             ]})
                             time.sleep(.05)
 
-                        def button(down):
+                        def button(down, which='left'):
                             qmp_call(stream, 'input-send-event', {'events': [
-                                {'type': 'btn', 'data': {'down': down, 'button': 'left'}}]})
+                                {'type': 'btn', 'data': {'down': down, 'button': which}}]})
                             time.sleep(.05)
 
                         time.sleep(.5)
@@ -192,6 +192,16 @@ def boot_pass(mode):
                         pointer(OUTPUT[0] // 2 - 4 * 56, OUTPUT[1] - 47)
                         button(True)
                         button(False)
+                        # Clic derecho en Archivos: menú contextual GTK (xdg_popup con
+                        # grab); un clic fuera lo cierra sin llegar a otra app.
+                        time.sleep(2.5)
+                        pointer(OUTPUT[0] // 2, OUTPUT[1] // 2 + 60)
+                        button(True, 'right')
+                        button(False, 'right')
+                        time.sleep(1)
+                        pointer(OUTPUT[0] - 60, 120)
+                        button(True)
+                        button(False)
                         # Navegador: segundo icono.
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2 - 3 * 56, OUTPUT[1] - 47)
@@ -203,6 +213,13 @@ def boot_pass(mode):
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2 - 2 * 56, OUTPUT[1] - 47)
                         time.sleep(1)
+                        # Clic derecho dentro del Navegador: su menú contextual es un
+                        # xdg_popup con grab y sale en la captura de la salida.
+                        time.sleep(2)
+                        pointer(OUTPUT[0] // 2 + 60, OUTPUT[1] // 2 + 40)
+                        button(True, 'right')
+                        button(False, 'right')
+                        time.sleep(1.5)
                         # La salida puede tardar unos cuadros en tener scanout; un fallo
                         # de captura se refleja en window_pixels_visible sin abortar la prueba.
                         for _ in range(20):
@@ -302,6 +319,9 @@ def boot_pass(mode):
                                 for r in records),
         'browser_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'brave-browser' for r in records),
         'cursor_pointer_on_dock': any(r.get('cursor') == 'pointer' for r in records),
+        'context_menu_popup': any(r.get('popup') == 'new' for r in records),
+        'context_menu_grab': any(r.get('popup') == 'grab' for r in records),
+        'context_menu_closed': any(r.get('popup') == 'closed' for r in records),
         'terminal_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal'
                                for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
