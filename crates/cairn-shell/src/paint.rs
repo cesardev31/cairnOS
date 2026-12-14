@@ -440,9 +440,51 @@ pub fn gradient_at(stops: &[(f32, Color)], t: f32) -> Color {
     previous.1
 }
 
+/// Aproxima un rectángulo redondeado con franjas horizontales enteras (para
+/// `wl_region`). Las filas con el mismo margen lateral se agrupan.
+pub fn rounded_bands(rect: Rect, radius: f32) -> Vec<(i32, i32, i32, i32)> {
+    let (x0, y0) = (rect.x.round() as i32, rect.y.round() as i32);
+    let (w, h) = (rect.w.round() as i32, rect.h.round() as i32);
+    if w <= 0 || h <= 0 {
+        return Vec::new();
+    }
+    let r = radius.min(w as f32 * 0.5).min(h as f32 * 0.5).max(0.0);
+    let inset = |row: i32| -> i32 {
+        // Distancia de la fila (centro) al borde más cercano en vertical.
+        let from_edge = (row.min(h - 1 - row)) as f32 + 0.5;
+        if from_edge >= r {
+            0
+        } else {
+            let dy = r - from_edge;
+            (r - (r * r - dy * dy).max(0.0).sqrt()).round() as i32
+        }
+    };
+    let mut bands: Vec<(i32, i32, i32, i32)> = Vec::new();
+    for row in 0..h {
+        let i = inset(row);
+        match bands.last_mut() {
+            Some(last) if last.0 == x0 + i && last.2 == w - 2 * i => last.3 += 1,
+            _ => bands.push((x0 + i, y0 + row, w - 2 * i, 1)),
+        }
+    }
+    bands
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rounded_bands_cover_the_shape_and_merge_straight_rows() {
+        let bands = rounded_bands(Rect::new(10.0, 20.0, 100.0, 60.0), 12.0);
+        // Esquinas superiores e inferiores + un tramo recto central.
+        assert!(bands.len() <= 2 * 12 + 1, "{} franjas", bands.len());
+        assert_eq!(bands.iter().map(|b| b.3).sum::<i32>(), 60);
+        let middle = bands.iter().find(|b| b.2 == 100).unwrap();
+        // El tramo recto cubre al menos el alto sin radios (60 - 2 * 12).
+        assert!(middle.0 == 10 && middle.1 <= 32 && middle.3 >= 36);
+        assert!(bands[0].0 > 10 && bands[0].2 < 100);
+    }
 
     #[test]
     fn rounded_rect_is_opaque_inside_and_clear_at_corners() {
