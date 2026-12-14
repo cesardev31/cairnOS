@@ -43,6 +43,13 @@ def prototype_icons() -> list[str]:
     return sorted(names)
 
 
+# Iconos que no importa el prototipo pero usa el tema de iconos del sistema
+# (lugares, tipos de archivo y acciones de GTK/Thunar).
+SYSTEM_ICONS = ['ArrowUp', 'ChevronUp', 'File', 'FileArchive', 'FileAudio', 'FileImage', 'FileVideo',
+                'FileTerminal', 'FolderOpen', 'Menu', 'Network', 'Trash', 'Upload', 'Link', 'Usb',
+                'Disc', 'Server', 'History', 'Grid2x2', 'Filter', 'Download']
+
+
 def num(value: str) -> float:
     return float(value)
 
@@ -107,7 +114,7 @@ def main():
     if actual != expected or digest(archive) != SHA256:
         raise SystemExit(f'No coincide la verificación de {archive.name}')
 
-    names = prototype_icons()
+    names = sorted(set(prototype_icons()) | set(SYSTEM_ICONS))
     with tarfile.open(archive) as tar:
         index = tar.extractfile('package/dist/esm/lucide-react.js').read().decode()
         exports = {}
