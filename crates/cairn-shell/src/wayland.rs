@@ -18,6 +18,7 @@ use wayland_client::protocol::{
     wl_buffer::{self, WlBuffer},
     wl_callback::{self, WlCallback},
     wl_compositor::WlCompositor,
+    wl_keyboard::{self, WlKeyboard},
     wl_pointer::{self, WlPointer},
     wl_region::WlRegion,
     wl_registry::WlRegistry,
@@ -52,6 +53,7 @@ const DOCK_SURFACE_H: u32 = 120;
 const ISLAND_SURFACE_W: u32 = ISLAND_OPEN_WIDTH as u32 + 40;
 const ISLAND_SURFACE_H: u32 = 236;
 const BTN_LEFT: u32 = 0x110;
+const BTN_RIGHT: u32 = 0x111;
 
 /// Descriptor de una superficie `wlr-layer-shell` derivada del estado del shell.
 #[derive(Debug, Clone, Copy)]
@@ -62,7 +64,7 @@ pub struct LayerSurfacePlan {
     pub exclusive_zone: i32,
 }
 
-pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 3] {
+pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 4] {
     let (dock_anchor, dock_zone) = match dock_mode {
         DockMode::Floating => (Anchor::Bottom | Anchor::Left | Anchor::Right, 92),
         DockMode::FullBar => (Anchor::Bottom | Anchor::Left | Anchor::Right, 70),
@@ -87,6 +89,12 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 3] {
             anchor: Anchor::Top,
             exclusive_zone: 48,
         },
+        LayerSurfacePlan {
+            namespace: "cairn-context-menu",
+            layer: Layer::Overlay,
+            anchor: Anchor::Top | Anchor::Bottom | Anchor::Left | Anchor::Right,
+            exclusive_zone: -1,
+        },
     ]
 }
 
@@ -95,6 +103,7 @@ enum Kind {
     Wallpaper = 0,
     Dock = 1,
     Island = 2,
+    Menu = 3,
 }
 
 struct Buffer {
@@ -120,11 +129,33 @@ struct Surface {
     glass: Option<(Rect, f32)>,
 }
 
+struct ContextMenu {
+    rect: Rect,
+    items: Vec<(String, Option<String>)>,
+    hover: Option<usize>,
+}
+
+impl ContextMenu {
+    fn item_at(&self, x: f64, y: f64) -> Option<usize> {
+        let r = self.rect;
+        if x < (r.x + 6.0) as f64
+            || x >= (r.x + r.w - 6.0) as f64
+            || y < (r.y + 6.0) as f64
+            || y >= (r.y + r.h - 6.0) as f64
+        {
+            return None;
+        }
+        let index = ((y - r.y as f64 - 6.0) / 34.0) as usize;
+        (index < self.items.len()).then_some(index)
+    }
+}
+
 struct App {
     compositor: WlCompositor,
     shm: WlShm,
     surfaces: Vec<Surface>,
     shell: DesktopShell,
+    menu: Option<ContextMenu>,
     text: Box<dyn TextPainter>,
     pointer_on: Option<Kind>,
     pointer: (f64, f64),
@@ -183,7 +214,7 @@ impl App {
     fn origin(&self, kind: Kind) -> (f32, f32) {
         let (ow, oh) = self.output();
         match kind {
-            Kind::Wallpaper => (0.0, 0.0),
+            Kind::Wallpaper | Kind::Menu => (0.0, 0.0),
             Kind::Dock => (0.0, oh - DOCK_SURFACE_H as f32),
             Kind::Island => ((ow - ISLAND_SURFACE_W as f32) * 0.5, 0.0),
         }
@@ -198,6 +229,38 @@ impl App {
             Kind::Wallpaper => {
                 desktop_render::draw_wallpaper(canvas, &desktop_render::LAGO_ALPINO);
                 (None, None)
+            }
+            Kind::Menu => {
+                let Some(menu) = &self.menu else {
+                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                };
+                let r = menu.rect;
+                canvas.fill_rounded(r, 12.0, self.shell.theme.surface.into());
+                canvas.stroke_rounded(r, 12.0, 1.0, self.shell.theme.edge.into());
+                for (i, (label, _)) in menu.items.iter().enumerate() {
+                    let row = Rect::new(r.x + 6.0, r.y + 6.0 + i as f32 * 34.0, r.w - 12.0, 34.0);
+                    if menu.hover == Some(i) {
+                        canvas.fill_rounded(
+                            row,
+                            6.0,
+                            crate::paint::Color::hex(0x7272dd).with_alpha(0.3),
+                        );
+                    }
+                    self.text.draw(
+                        canvas,
+                        row.x + 10.0,
+                        row.y + 23.0,
+                        label,
+                        desktop_render::TextStyle {
+                            size_px: 14.0,
+                            weight: 500.0,
+                            display: false,
+                            color: self.shell.theme.text.into(),
+                        },
+                    );
+                }
+                // El primer clic fuera descarta el menú sin pulsar otra superficie.
+                (Some(Rect::new(0.0, 0.0, ow, oh)), None)
             }
             Kind::Dock => {
                 let r = desktop_render::draw_dock(
@@ -241,7 +304,7 @@ impl App {
         if self.surfaces[Kind::Wallpaper as usize].width == 0 {
             return;
         }
-        for kind in [Kind::Wallpaper, Kind::Dock, Kind::Island] {
+        for kind in [Kind::Wallpaper, Kind::Dock, Kind::Island, Kind::Menu] {
             let index = kind as usize;
             let s = &self.surfaces[index];
             if !s.configured || !s.dirty || s.frame_pending || s.width == 0 || s.height == 0 {
@@ -254,6 +317,13 @@ impl App {
                 continue;
             };
             let s = &mut self.surfaces[index];
+            if kind == Kind::Menu {
+                s._layer.set_keyboard_interactivity(if self.menu.is_some() {
+                    zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
+                } else {
+                    zwlr_layer_surface_v1::KeyboardInteractivity::None
+                });
+            }
             canvas.write_argb8888(&mut s.buffers[slot].map);
             s.buffers[slot].busy = true;
             if let Some(rect) = input
@@ -363,6 +433,70 @@ impl App {
         }
     }
 
+    fn open_context_menu(&mut self) {
+        let Some(kind) = self.pointer_on else {
+            return;
+        };
+        let (ox, oy) = self.origin(kind);
+        let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
+        let (ow, oh) = self.output();
+        let mut items = match kind {
+            Kind::Wallpaper => vec![
+                ("Abrir Archivos".into(), Some("archivos".into())),
+                ("Abrir Terminal".into(), Some("terminal".into())),
+            ],
+            Kind::Dock => {
+                let r = self.shell.dock.container_rect(ow, oh);
+                let axis = if self.shell.dock.mode == DockMode::Lateral {
+                    y - r.y - 12.0
+                } else {
+                    x - r.x - 12.0
+                };
+                let Some(index) = self.shell.dock.item_at(axis) else {
+                    return;
+                };
+                let id = self.shell.dock.items[index].id.clone();
+                // Solo ofrecer acciones para aplicaciones instaladas.
+                if !crate::launch::desktop_file(&id).is_some_and(|path| path.exists()) {
+                    return;
+                }
+                vec![("Abrir aplicación".into(), Some(id))]
+            }
+            _ => return,
+        };
+        items.push(("Cancelar".into(), None));
+        let height = items.len() as f32 * 34.0 + 12.0;
+        self.menu = Some(ContextMenu {
+            rect: Rect::new(
+                x.min((ow - 240.0).max(0.0)),
+                y.min((oh - height).max(0.0)),
+                240.0,
+                height,
+            ),
+            items,
+            hover: None,
+        });
+        self.surfaces[Kind::Menu as usize].dirty = true;
+        eprintln!("{{\"shell\":\"context-menu\",\"source\":\"{kind:?}\"}}");
+    }
+
+    fn menu_click(&mut self) {
+        let Some(menu) = self.menu.take() else {
+            return;
+        };
+        let item = menu.item_at(self.pointer.0, self.pointer.1);
+        self.surfaces[Kind::Menu as usize].dirty = true;
+        eprintln!("{{\"shell\":\"context-menu-closed\"}}");
+        if let Some(id) = item.and_then(|index| menu.items[index].1.as_ref()) {
+            match crate::launch::launch(id) {
+                Ok(pid) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}"),
+                Err(error) => {
+                    eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"error\":{error:?}}}")
+                }
+            }
+        }
+    }
+
     fn pointer_moved(&mut self) {
         let (ox, oy) = match self.pointer_on {
             Some(kind) => self.origin(kind),
@@ -387,6 +521,18 @@ impl App {
         }
         if self.pointer_on == Some(Kind::Island) {
             shape = Shape::Pointer;
+        }
+        if self.pointer_on == Some(Kind::Menu) {
+            if let Some(menu) = &mut self.menu {
+                let hover = menu.item_at(self.pointer.0, self.pointer.1);
+                if hover != menu.hover {
+                    menu.hover = hover;
+                    self.surfaces[Kind::Menu as usize].dirty = true;
+                }
+                if hover.is_some() {
+                    shape = Shape::Pointer;
+                }
+            }
         }
         self.set_shape(shape);
     }
@@ -465,8 +611,9 @@ pub fn run(
         (0, 0),
         (0, DOCK_SURFACE_H),
         (ISLAND_SURFACE_W, ISLAND_SURFACE_H),
+        (0, 0),
     ];
-    let kinds = [Kind::Wallpaper, Kind::Dock, Kind::Island];
+    let kinds = [Kind::Wallpaper, Kind::Dock, Kind::Island, Kind::Menu];
     let mut surfaces = Vec::new();
     for ((plan, size), kind) in plan.iter().zip(sizes).zip(kinds) {
         let surface = compositor.create_surface(&qh, ());
@@ -516,6 +663,7 @@ pub fn run(
         shm,
         surfaces,
         shell,
+        menu: None,
         text,
         pointer_on: None,
         pointer: (0.0, 0.0),
@@ -528,7 +676,7 @@ pub fn run(
         closed: false,
         frames: 0,
     };
-    eprintln!("{{\"shell\":\"started\",\"surfaces\":3}}");
+    eprintln!("{{\"shell\":\"started\",\"surfaces\":4}}");
 
     let mut announced = false;
     while !app.closed {
@@ -691,8 +839,13 @@ impl Dispatch<WlSeat, ()> for App {
         if let wl_seat::Event::Capabilities {
             capabilities: WEnum::Value(caps),
         } = event
-            && caps.contains(wl_seat::Capability::Pointer)
         {
+            if caps.contains(wl_seat::Capability::Keyboard) {
+                seat.get_keyboard(qh, ());
+            }
+            if !caps.contains(wl_seat::Capability::Pointer) {
+                return;
+            }
             let pointer = seat.get_pointer(qh, ());
             if let Some(manager) = &app.cursor_shapes {
                 app.cursor_device = Some(manager.get_pointer(&pointer, qh, ()));
@@ -719,7 +872,7 @@ impl Dispatch<WlPointer, ()> for App {
             } => {
                 app.enter_serial = serial;
                 app.shape = None;
-                app.pointer_on = [Kind::Wallpaper, Kind::Dock, Kind::Island]
+                app.pointer_on = [Kind::Wallpaper, Kind::Dock, Kind::Island, Kind::Menu]
                     .into_iter()
                     .find(|k| app.surfaces[*k as usize].surface == surface);
                 app.pointer = (surface_x, surface_y);
@@ -741,6 +894,16 @@ impl Dispatch<WlPointer, ()> for App {
                 }
                 app.pointer_on = None;
             }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT | BTN_RIGHT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Menu) => app.menu_click(),
+            wl_pointer::Event::Button {
+                button: BTN_RIGHT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } => app.open_context_menu(),
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
@@ -778,3 +941,26 @@ delegate_noop!(App: ignore WlShm);
 delegate_noop!(App: ZwlrLayerShellV1);
 delegate_noop!(App: ignore ExtBackgroundEffectManagerV1);
 delegate_noop!(App: ExtBackgroundEffectSurfaceV1);
+
+impl Dispatch<WlKeyboard, ()> for App {
+    fn event(
+        app: &mut Self,
+        _: &WlKeyboard,
+        event: wl_keyboard::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_keyboard::Event::Key {
+            key: 1,
+            state: WEnum::Value(wl_keyboard::KeyState::Pressed),
+            ..
+        } = event
+        {
+            if app.menu.take().is_some() {
+                app.surfaces[Kind::Menu as usize].dirty = true;
+                eprintln!("{{\"shell\":\"context-menu-closed\",\"reason\":\"escape\"}}");
+            }
+        }
+    }
+}

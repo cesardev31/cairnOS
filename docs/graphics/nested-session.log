@@ -1,3 +1,5 @@
 {"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.1-arch3.5","software":false}
 cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
 cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=cairn-validation
+{"window":"map","title":"CairnOS Wayland check","app_id":"org.cairnos.WaylandCheck"}
+cairn-compositor: títulos sin fuentes: Fontconfig no encontró Onest

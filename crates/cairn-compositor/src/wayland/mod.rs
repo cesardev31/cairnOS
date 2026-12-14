@@ -5,6 +5,7 @@ pub mod cursor;
 pub mod decoration;
 pub mod input;
 pub mod popup;
+pub mod resize;
 
 use std::ffi::OsString;
 use std::sync::Arc;
@@ -86,6 +87,8 @@ pub struct CairnState {
     pub xdg_shell_state: XdgShellState,
     pub xdg_decoration_state: smithay::wayland::shell::xdg::decoration::XdgDecorationState,
     pub decorations: decoration::DecorationState,
+    pub resize: Option<resize::Resize>,
+    layer_keyboard_restore: Option<WlSurface>,
     pub cursor_shape_state: smithay::wayland::cursor_shape::CursorShapeManagerState,
     pub cursors: cursor::Cursors,
     pub kde_decoration_state: smithay::wayland::shell::kde::decoration::KdeDecorationState,
@@ -234,6 +237,8 @@ impl CairnState {
             xdg_shell_state,
             xdg_decoration_state,
             decorations: decoration::DecorationState::default(),
+            resize: None,
+            layer_keyboard_restore: None,
             cursor_shape_state,
             cursors: cursor::Cursors::from_env(),
             kde_decoration_state,
@@ -481,6 +486,16 @@ impl CairnState {
         if !initial_configure_sent {
             layer.layer_surface().send_configure();
         }
+        if let Some(keyboard) = self.seat.get_keyboard() {
+            let focus = keyboard.current_focus();
+            if layer.can_receive_keyboard_focus() && focus.as_ref() != Some(surface) {
+                self.layer_keyboard_restore = focus;
+                keyboard.set_focus(self, Some(surface.clone()), smithay::utils::SERIAL_COUNTER.next_serial());
+            } else if !layer.can_receive_keyboard_focus() && focus.as_ref() == Some(surface) {
+                let restore = self.layer_keyboard_restore.take();
+                keyboard.set_focus(self, restore, smithay::utils::SERIAL_COUNTER.next_serial());
+            }
+        }
     }
 }
 
@@ -567,6 +582,27 @@ impl XdgShellHandler for CairnState {
 
     fn unmaximize_request(&mut self, surface: ToplevelSurface) {
         self.unmaximize(&surface);
+    }
+
+    fn resize_request(
+        &mut self,
+        surface: ToplevelSurface,
+        seat: WlSeat,
+        serial: Serial,
+        edges: xdg_toplevel::ResizeEdge,
+    ) {
+        // Una petición interactiva debe proceder del clic de esta superficie.
+        if smithay::input::Seat::<Self>::from_resource(&seat).as_ref() != Some(&self.seat) {
+            return;
+        }
+        let valid = self.seat.get_pointer().is_some_and(|pointer| {
+            pointer.has_grab(serial) && pointer.grab_start_data().is_some_and(|start| {
+                start.button == 0x110 && start.focus.is_some_and(|(focus, _)| focus == *surface.wl_surface())
+            })
+        });
+        if valid && let Some(window) = self.find_window(&surface) {
+            self.resize_request_edges(window, edges);
+        }
     }
 
     fn move_request(&mut self, surface: ToplevelSurface, _seat: WlSeat, _serial: Serial) {

@@ -54,12 +54,12 @@ python3 scripts/test_graphics.py --input --egl-client
 make test-graphics-image
 ```
 
-`cairn-wayland-check` crea una ventana SHM de doble buffer con patrón conocido, atiende configure/ping, registra entrada y termina tras 600 callbacks. La prueba anidada exige además liberación de buffers, salida limpia del compositor y renderer identificado como no software. XTest restaura el foco y la posición del puntero del anfitrión. Las pruebas anidadas usan bibliotecas del anfitrión y son pruebas de desarrollo, independientes de las del sysroot.
+`cairn-wayland-check` crea una ventana SHM con patrón conocido y dos buffers inmutables alternados que reemplaza al cambiar de tamaño, atiende configure/ping, registra entrada y termina tras 600 callbacks. La prueba anidada exige además liberación de buffers, salida limpia del compositor y renderer identificado como no software. XTest restaura el foco y la posición del puntero del anfitrión. Las pruebas anidadas usan bibliotecas del anfitrión y son pruebas de desarrollo, independientes de las del sysroot.
 
 El banco de pruebas usa una copia temporal del disco, contraseña efímera, KVM en Linux o HVF en macOS y 4096 MiB. Arranca la imagen dos veces:
 
 - `accelerated`: virtio-gpu con virgl (Linux). Exige renderer no software, 600 callbacks del cliente, métricas de page flip, teclado y ratón por QMP, pausa y reactivación por Ctrl+Alt+F2/F1, salida limpia y registro completo. En macOS permite comprobar funcionalidad con softpipe.
-- `scanout`: virtio-gpu 2D. QEMU no puede capturar un scanout GL con `egl-headless`, así que la visibilidad del patrón del cliente en pantalla se comprueba aquí, con Mesa en softpipe. Esta pasada no se cuenta como aceleración. Nunca usa TCG, modifica particiones físicas ni escribe sobre la raíz persistente original.
+- `scanout`: virtio-gpu 2D. QEMU no puede capturar un scanout GL con `egl-headless`, así que la visibilidad del patrón del cliente en pantalla se comprueba aquí, con Mesa en softpipe. Esta pasada usa 300 callbacks y 900 cuadros del compositor para comprobar píxeles, incluido el menú del fondo, sin repetir la medición acelerada. No se cuenta como aceleración. Nunca usa TCG, modifica particiones físicas ni escribe sobre la raíz persistente original.
 
 Los resultados anidados están en `nested-validation.json`, `nested-build.log`, `nested-session.log`, `nested-client.log` y `nested-frames.jsonl`. La compilación Linux con ambas features se registra en `linux-check.log`. Los resultados de la imagen corresponden a `drm-testbed.json`, `drm-testbed-accelerated.log`, `drm-testbed-scanout.log` y `drm-screen.png` cuando se ejecuta esa prueba; los fallos se conservan como fallos.
 
@@ -69,4 +69,18 @@ La validación directa en PC requiere una sesión TTY libre y acceso al seat: ej
 
 En DRM el compositor solo presenta un búfer cuando el rastreador de daño detecta cambios. Si la escena no cambió, no hay page flip ni se repite la composición hasta que pase el intervalo del modo. Los clientes siguen recibiendo sus avisos de cuadro a ese ritmo, y esos cuadros cuentan para `--frames` y para las capturas. Al salir se registra `{"backend":"drm-idle","frames":…,"idle_frames":…}`.
 
-`make test-graphics-image` exige `idle_frames_skipped`. En la pasada acelerada, 1642 de 2100 cuadros fueron cuadros sin daño (`drm-testbed-accelerated.log`). El tiempo de composición de los cuadros reales sigue en p50 2,7 ms y p99 4,2 ms.
+`make test-graphics-image` exige `idle_frames_skipped`. La prueba actual mantiene al cliente dibujando, redimensiona ventanas y abre aplicaciones y menús: su porcentaje de cuadros sin daño no representa el escritorio en reposo. El contador de cada ejecución y sus tiempos quedan en `drm-testbed-accelerated.log`; las medidas de reposo deben hacerse con una escena sin clientes animados.
+
+## Comprobación del redimensionado y menús
+
+El cliente adapta su buffer al tamaño de `xdg_toplevel.configure` y mantiene
+un solo callback de cuadro pendiente, incluso si recibe varios configure entre
+cuadros. La prueba exige tanto el tamaño observado por el compositor como el
+buffer de 700 px del cliente (`window_resized`). Antes el cliente ignoraba el
+tamaño y añadía callbacks por cada configure, terminando prematuramente.
+
+La entrada inyectada comprueba los menús de Brave y Thunar, los menús del fondo
+y del dock, cierre con clic fuera y Escape, y arranque de Terminal desde el
+menú del dock. Detalles y captura en `docs/desktop/README.md` y
+`docs/desktop/context-menu.png`. Las capturas QMP solo se solicitan en scanout
+2D: `egl-headless` no permite capturar el scanout GL acelerado.
