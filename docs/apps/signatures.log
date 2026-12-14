@@ -69,3 +69,15 @@ gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
 gpg:          No hay indicios de que la firma pertenezca al propietario.
 Huellas dactilares de la clave primaria: DA98 F25C 0871 C49A 59EA  FF2C 4DE8 FF2A 63C7 CC90
      Huella de subclave: 7A07 3AD1 AE69 4FA2 5BFF  62E5 235C 099D 3EB3 3076
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED B840107020F8BED83CF7696DEDC0814C91A8144D 0
+[GNUPG:] SIG_ID gOzoNmSCJSyTYWvd82AbwmWZtIA 2026-12-09 1796838382
+[GNUPG:] GOODSIG EDC0814C91A8144D Brave Checksums Release (Brave Checksums Release) <checksums-release@brave.com>
+[GNUPG:] VALIDSIG B840107020F8BED83CF7696DEDC0814C91A8144D 2026-12-09 1796838382 0 4 0 1 10 00 B840107020F8BED83CF7696DEDC0814C91A8144D
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el mié 09 dic 2026 12:46:22 -05
+gpg:                usando RSA clave B840107020F8BED83CF7696DEDC0814C91A8144D
+gpg: Firma correcta de "Brave Checksums Release (Brave Checksums Release) <checksums-release@brave.com>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: B840 1070 20F8 BED8 3CF7  696D EDC0 814C 91A8 144D

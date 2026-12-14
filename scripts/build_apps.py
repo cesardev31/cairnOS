@@ -24,7 +24,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs/apps'
 WORK = ROOT / 'build/apps'
 DOWNLOADS = ROOT / 'downloads'
-PACKAGES = json.loads((ROOT / 'config/apps-sources.json').read_text())
+MANIFEST = json.loads((ROOT / 'config/apps-sources.json').read_text())
+PACKAGES = [p for p in MANIFEST if p.get('kind') != 'prebuilt']
+PREBUILT = [p for p in MANIFEST if p.get('kind') == 'prebuilt']
 
 
 def verify_upstream():
@@ -138,6 +140,125 @@ def drop_libtool_archives():
     graphics.run = run
 
 
+def build_nspr(p, source, build, env):
+    """NSPR: su `configure` vive en `nspr/`; nsinstall se compila con el compilador del anfitrión."""
+    env = {**env, 'HOST_CC': 'gcc', 'HOST_CFLAGS': '-O2'}
+    graphics.run([source / 'nspr/configure', '--prefix=/usr', '--libdir=/usr/lib',
+                  '--includedir=/usr/include/nspr', f'--host={graphics.TARGET}',
+                  '--build=x86_64-pc-linux-gnu', '--enable-64bit', '--disable-debug',
+                  '--enable-optimize'], build, p['name'], env)
+    graphics.run(['make', '-j4'], build, p['name'], env)
+    graphics.run(['make', f'DESTDIR={graphics.SYSROOT}', 'install'], build, p['name'], env)
+    for archive in (graphics.SYSROOT / 'usr/lib').glob('lib{nspr4,plc4,plds4}.a'):
+        archive.unlink()
+
+
+def build_nss(p, source, build, env):
+    """NSS con su Makefile clásico (coreconf). Instala las bibliotecas compartidas,
+    las cabeceras públicas y un `nss.pc` como hacen las distribuciones."""
+    import shutil
+    sysroot = graphics.SYSROOT
+    dist = build / 'dist'
+    make_env = {**env, 'BUILD_OPT': '1', 'USE_64': '1', 'NSS_DISABLE_GTESTS': '1',
+                'CROSS_COMPILE': '1', 'NATIVE_CC': 'gcc', 'OS_TARGET': 'Linux', 'OS_TEST': 'x86_64',
+                'CPU_ARCH': 'x86_64', 'CCC': env['CXX'], 'USE_SYSTEM_ZLIB': '1', 'ZLIB_LIBS': '-lz',
+                'NSPR_INCLUDE_DIR': f'{sysroot}/usr/include/nspr', 'NSPR_LIB_DIR': f'{sysroot}/usr/lib',
+                'NSS_ENABLE_WERROR': '0', 'SOURCE_PREFIX': str(dist), 'XCFLAGS': env.get('CFLAGS', '')}
+    make_env.pop('CFLAGS', None)
+    graphics.run(['make', '-C', source / 'nss', 'all'], build, p['name'], make_env)
+    libs = next(dist.glob('Linux*/lib'))
+    for lib in libs.glob('*.so'):
+        shutil.copy2(lib, sysroot / 'usr/lib' / lib.name)
+    include = sysroot / 'usr/include/nss'
+    if include.exists():
+        shutil.rmtree(include)
+    shutil.copytree(dist / 'public/nss', include)
+    (sysroot / 'usr/lib/pkgconfig/nss.pc').write_text(
+        'prefix=/usr\nexec_prefix=${prefix}\nlibdir=${prefix}/lib\nincludedir=${prefix}/include/nss\n\n'
+        f'Name: NSS\nDescription: Network Security Services\nVersion: {p["version"]}\n'
+        'Requires: nspr\nLibs: -L${libdir} -lnss3 -lnssutil3 -lsmime3 -lssl3 -lsoftokn3\n'
+        'Cflags: -I${includedir}\n')
+
+
+def build_libcups(p, source, build, env):
+    """Solo la biblioteca cliente de CUPS (la usa el diálogo de impresión del navegador);
+    el servidor de impresión no entra."""
+    graphics.run([source / 'configure', '--prefix=/usr', '--libdir=/usr/lib', f'--host={graphics.TARGET}',
+                  '--build=x86_64-pc-linux-gnu', '--disable-static', *p.get('configure_options', [])],
+                 source, p['name'], env)
+    graphics.run(['make', '-C', 'cups', '-j4', 'libs'], source, p['name'], env)
+    graphics.run(['make', '-C', 'cups', f'DESTDIR={graphics.SYSROOT}', 'install-libs', 'install-headers'],
+                 source, p['name'], env)
+    graphics.run(['install', '-Dm644', 'cups.pc', f'{graphics.SYSROOT}/usr/lib/pkgconfig/cups.pc'],
+                 source, p['name'], env)
+
+
+graphics.CUSTOM_BUILDS.update(nspr=build_nspr, nss=build_nss, libcups=build_libcups)
+
+
+def prebuilt_sources():
+    """Binarios oficiales (excepción documentada): la firma PGP cubre el archivo de
+    sumas publicado y ese archivo fija el SHA-256 del paquete."""
+    import hashlib
+    import zipfile
+    gnupg = WORK / 'gnupg'
+    gnupg.mkdir(parents=True, exist_ok=True, mode=0o700)
+    lock = json.loads((DOCS / 'sources.lock.json').read_text())
+    log = (DOCS / 'signatures.log').read_text() if (DOCS / 'signatures.log').exists() else ''
+    for p in PREBUILT:
+        archive = DOWNLOADS / p['archive']
+        sums = DOWNLOADS / (p['archive'] + '.sha256')
+        sig = DOWNLOADS / (p['archive'] + p['signature'])
+        key = DOWNLOADS / p['signing_key']
+        for url, path in ((p['url'], archive), (p['sha256_file_url'], sums),
+                          (p['signature_url'], sig), (p['signing_key_url'], key)):
+            download(url, path)
+        subprocess.run(['gpg', '--homedir', str(gnupg), '--batch', '--quiet', '--import', str(key)],
+                       check=True, capture_output=True)
+        result = subprocess.run(['gpg', '--homedir', str(gnupg), '--batch', '--status-fd', '1',
+                                 '--verify', str(sig), str(sums)], capture_output=True, text=True)
+        log += result.stdout + result.stderr
+        valid = [line.split()[2] for line in result.stdout.splitlines()
+                 if line.startswith('[GNUPG:] VALIDSIG ')]
+        if result.returncode or valid != [p['signer_fingerprint']]:
+            raise RuntimeError(f'Firma PGP no válida o de otra clave: {p["name"]}')
+        with archive.open('rb') as stream:
+            sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
+        with archive.open('rb') as stream:
+            sha512 = hashlib.file_digest(stream, 'sha512').hexdigest()
+        if sums.read_text().split()[0] != sha256 or sha256 != p['sha256'] or sha512 != p['sha512']:
+            raise RuntimeError(f'Hash no coincide: {p["name"]}')
+        licenses = DOCS / 'licenses' / p['name']
+        licenses.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(archive) as bundle:
+            (licenses / 'LICENSE').write_bytes(bundle.read('LICENSE'))
+        lock[p['name']] = {**p, 'size_bytes': archive.stat().st_size, 'verified': True,
+                           'pgp_verified': True, 'license_files': ['LICENSE']}
+        print(f'Firma verificada: {p["name"]} {p["version"]} ({valid[0]})', flush=True)
+    (DOCS / 'signatures.log').write_text(log)
+    (DOCS / 'sources.lock.json').write_text(json.dumps(lock, indent=2, ensure_ascii=False) + '\n')
+
+
+def prebuilt_install():
+    """Instala los binarios oficiales en `/opt/<nombre>` del sysroot."""
+    import shutil
+    import zipfile
+    for p in PREBUILT:
+        target = graphics.SYSROOT / 'opt' / p['name']
+        stamp = target / '.cairn-version'
+        if stamp.exists() and stamp.read_text().strip() == p['sha256']:
+            continue
+        if target.exists():
+            shutil.rmtree(target)
+        with zipfile.ZipFile(DOWNLOADS / p['archive']) as bundle:
+            for info in bundle.infolist():
+                path = bundle.extract(info, target)
+                mode = info.external_attr >> 16
+                if mode & 0o777:
+                    Path(path).chmod(mode & 0o777)
+        stamp.write_text(p['sha256'] + '\n')
+
+
 def icon_theme():
     """Tema de iconos Cairn (PNG desde lucide) y recompresión con zlib."""
     import struct
@@ -191,6 +312,7 @@ def main():
             lock[p['name']]['upstream_sha512_verified'] = bool(p.get('sha512sum_url'))
             lock[p['name']]['upstream_sha256_verified'] = bool(p.get('sha256sum_url'))
         (DOCS / 'sources.lock.json').write_text(json.dumps(lock, indent=2, ensure_ascii=False) + '\n')
+        prebuilt_sources()
     else:
         for directory in (graphics.WORK, graphics.WORK / 'home', graphics.WORK / 'logs'):
             directory.mkdir(parents=True, exist_ok=True)
@@ -202,6 +324,7 @@ def main():
         graphics.packages()
         gsettings_schemas()
         icon_theme()
+        prebuilt_install()
 
 
 if __name__ == '__main__':
