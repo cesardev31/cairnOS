@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Empaquetado ext4 sin root; preserva una imagen existente."""
+import os
+import argparse
+from pathlib import Path
+import shutil
+import subprocess
+import tomllib
+
+from accounts import HASH, SECRETS, prepare, private_write, shadow
+from build_base import ROOT, SYSROOT, WORK, run
+
+IMAGE = ROOT / 'images/cairn-root.ext4'
+
+
+def offline(image):
+    for fd in Path('/proc').glob('[0-9]*/fd/*'):
+        try:
+            if fd.readlink() == image.resolve(): raise RuntimeError('Imagen en uso; apaga la VM antes de modificarla.')
+        except (FileNotFoundError, PermissionError, OSError): pass
+
+
+def install_shadow(image, password_hash):
+    offline(image)
+    prepare()
+    source = SECRETS / 'shadow.new'
+    private_write(source, shadow(password_hash))
+    commands = SECRETS / 'shadow.debugfs'
+    private_write(commands, f'rm /etc/shadow\nwrite {source} /etc/shadow\nset_inode_field /etc/shadow uid 0\nset_inode_field /etc/shadow gid 0\nset_inode_field /etc/shadow mode 0100600\n')
+    subprocess.run(['debugfs', '-w', '-f', str(commands), str(image)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    source.unlink(); commands.unlink()
+
+
+def sync_configuration(image):
+    offline(image)
+    commands = WORK / 'configuration.debugfs'
+    lines = ['mkdir /root', 'set_inode_field /root mode 040700',
+             'set_inode_field /root uid 0', 'set_inode_field /root gid 0',
+             'rm /etc/cairn/privileged-check.sh', 'rm /etc/cairn/user-check.sh']
+    for source in sorted((ROOT / 'config/base').rglob('*')):
+        if not source.is_file(): continue
+        destination = '/' + str(source.relative_to(ROOT / 'config/base'))
+        mode = '0100755' if source.parent.name == 'cairn' else '0100644'
+        lines += [f'rm {destination}', f'write {source} {destination}',
+                  f'set_inode_field {destination} uid 0', f'set_inode_field {destination} gid 0',
+                  f'set_inode_field {destination} mode {mode}']
+    commands.write_text('\n'.join(lines) + '\n')
+    run(['debugfs', '-w', '-f', commands, image], ROOT, 'configuration', os.environ.copy())
+
+
+def build():
+    if IMAGE.exists():
+        print('Imagen existente preservada:', IMAGE)
+        return
+    for name in ('busybox', 'zsh'):
+        if not (SYSROOT / 'usr/bin' / name).is_file():
+            raise RuntimeError('Falta ' + name + '; primero ejecutar make base-packages.')
+    for name in ('logs', 'home'): (WORK / name).mkdir(parents=True, exist_ok=True)
+    root = WORK / 'rootfs'
+    if root.exists(): shutil.rmtree(root)
+    shutil.copytree(SYSROOT, root, symlinks=True)
+    shutil.copytree(ROOT / 'config/base', root, dirs_exist_ok=True)
+    for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'home/cairn', 'etc/zsh', 'etc/cairn'):
+        (root / directory).mkdir(parents=True, exist_ok=True)
+    (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n')
+    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\ncairn:x:1000:\n')
+    (root / 'etc/shadow').write_text(shadow(HASH.read_text().strip() if HASH.exists() else '!'))
+    (root / 'etc/shadow').chmod(0o600)
+    (root / 'etc/securetty').write_text('')
+    (root / 'etc/shells').write_text('/bin/sh\n/usr/bin/bash\n/usr/bin/zsh\n')
+    (root / 'etc/hostname').write_text('cairn\n')
+    (root / 'etc/hosts').write_text('127.0.0.1 localhost cairn\n')
+    (root / 'etc/nsswitch.conf').write_text('passwd: files\ngroup: files\nshadow: files\nhosts: files dns\n')
+    (root / 'etc/resolv.conf').write_text('')
+    (root / 'etc/resolv.conf').chmod(0o644)
+    (root / 'etc/os-release').write_text('NAME=CairnOS\nID=cairnos\nPRETTY_NAME="CairnOS base"\nBUILD_ID=base\n')
+    (root / 'home/cairn/.zshrc').write_text('# Configuración personal; los valores base están en /etc/zsh.\n')
+    (root / 'home/cairn/.zshrc').chmod(0o600)
+    (root / 'home/cairn').chmod(0o700)
+    (root / 'root').chmod(0o700)
+    (root / 'tmp').chmod(0o1777)
+    (root / 'var/log/messages').touch(mode=0o640)
+    for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
+    # Un namespace mapea al propietario de todos los archivos como UID/GID 0.
+    for path in root.rglob('*'):
+        if path.lstat().st_uid != os.getuid(): raise RuntimeError('Propietario inesperado: ' + str(path))
+    IMAGE.parent.mkdir(exist_ok=True)
+    capacity = tomllib.loads((ROOT / 'config/resources.toml').read_text())['vm']['disk_capacity_gib']
+    temporary = IMAGE.with_suffix('.new.ext4')
+    with temporary.open('wb') as stream: stream.truncate(capacity * 1024**3)
+    temporary.chmod(0o600)
+    run(['unshare', '--user', '--map-root-user', 'mkfs.ext4', '-F', '-L', 'CAIRN_ROOT', '-m', '1',
+         '-N', '131072', '-J', 'size=32', '-E', 'lazy_itable_init=0,lazy_journal_init=0', '-d', root, temporary], ROOT, 'root-image', os.environ.copy())
+    commands = WORK / 'ownership.debugfs'
+    commands.write_text('set_inode_field /home/cairn uid 1000\nset_inode_field /home/cairn gid 1000\n'
+                        'set_inode_field /home/cairn/.zshrc uid 1000\nset_inode_field /home/cairn/.zshrc gid 1000\n')
+    run(['debugfs', '-w', '-f', commands, temporary], ROOT, 'root-image', os.environ.copy())
+    temporary.replace(IMAGE)
+    print('Raíz persistente creada:', IMAGE, '(cuenta bloqueada hasta configurar contraseña)' if not HASH.exists() else '')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--sync-config', action='store_true')
+    args = parser.parse_args()
+    if args.sync_config: sync_configuration(IMAGE)
+    else: build()

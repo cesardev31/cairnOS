@@ -1,0 +1,41 @@
+{
+  "ncurses": {
+    "name": "ncurses",
+    "version": "6.6",
+    "url": "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz",
+    "signature": ".sig",
+    "license": "MIT",
+    "sha256": "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11",
+    "signature_sha256": "459822d985aa13f2c4df94ea624868c8d0015fa7f8ef9eb62900fc9ed13f1324",
+    "signer_fingerprint": "19882D92DDA4C400C22C0D56CC2AF4472167BE03",
+    "verified": true
+  },
+  "zsh": {
+    "name": "zsh",
+    "version": "5.9.2",
+    "url": "https://www.zsh.org/pub/zsh-5.9.2.tar.xz",
+    "signature": ".asc",
+    "license": "Zsh",
+    "sha256": "36fa734374b44783582cec09bcd67822e2f992c779ec1624ab5596df078d2f81",
+    "signature_sha256": "34cf9126224befeacf9cbd654f75362bd2c0afd5c4e08672b7eafee81173592d",
+    "signer_fingerprint": "7CA7ECAAF06216B90F894146ACF8146CAE8CBBC4",
+    "verified": true
+  },
+  "busybox": {
+    "name": "busybox",
+    "version": "1.38.0",
+    "url": "https://busybox.net/downloads/busybox-1.38.0.tar.bz2",
+    "signature": ".sig",
+    "license": "GPL-2.0-only",
+    "download_url": "https://sources.buildroot.net/busybox/busybox-1.38.0.tar.bz2",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2",
+    "sha512": "ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00",
+    "hash_references": [
+      "https://raw.githubusercontent.com/buildroot/buildroot/master/package/busybox/busybox.hash",
+      "https://raw.githubusercontent.com/gentoo/gentoo/master/sys-apps/busybox/Manifest"
+    ],
+    "verified": true,
+    "pgp_verified": false
+  }
+}

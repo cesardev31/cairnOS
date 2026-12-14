@@ -1,0 +1,4 @@
+export PATH=/usr/bin:/bin
+export LC_ALL=C
+export TZ=UTC
+umask 077

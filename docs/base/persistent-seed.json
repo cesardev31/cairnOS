@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "stage": "seed",
+  "uefi": false,
+  "returncode": 0,
+  "timeout": false,
+  "missing": [],
+  "failures": [],
+  "seconds": 7.22
+}

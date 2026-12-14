@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "stage": "verify",
+  "uefi": true,
+  "returncode": 0,
+  "timeout": false,
+  "missing": [],
+  "failures": [],
+  "seconds": 7.89
+}

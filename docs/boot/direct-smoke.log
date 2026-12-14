@@ -1,0 +1,10 @@
+CairnOS: PID 1 en Rust
+CAIRN_INIT_READY
+CAIRN_SMOKE_START
+Kernel: 7.3.8-cairn
+CPU: 4; MemTotal: 4046292 KiB
+Virtio: virtio0  virtio1  virtio2
+CAIRN_SMOKE_OK
+CAIRN_SHELL_EXIT_OK
+CAIRN_POWEROFF
+reboot: Power down

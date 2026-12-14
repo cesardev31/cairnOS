@@ -1,7 +1,15 @@
 #![no_std]
 #![no_main]
 
-use core::arch::{asm, global_asm};
+use core::arch::global_asm;
+use linux::call;
+mod journal;
+mod linux;
+mod process;
+mod rootfs;
+mod security;
+mod services;
+mod supervisor;
 
 // Linux entra con rsp alineado a 16; crear una llamada ABI normal a Rust.
 global_asm!(
@@ -12,22 +20,6 @@ global_asm!(
     "call cairn_start",
     "ud2",
 );
-
-unsafe fn syscall(n: usize, args: [usize; 6]) -> isize {
-    let result: isize;
-    unsafe {
-        asm!("syscall", inlateout("rax") n => result,
-             in("rdi") args[0], in("rsi") args[1], in("rdx") args[2],
-             in("r10") args[3], in("r8") args[4], in("r9") args[5],
-             lateout("rcx") _, lateout("r11") _, options(nostack));
-    }
-    result
-}
-
-fn call(n: usize, args: [usize; 6]) -> isize {
-    // Los punteros de cada llamada permanecen vivos durante el syscall.
-    unsafe { syscall(n, args) }
-}
 
 fn write(message: &[u8]) {
     let mut sent = 0;
@@ -48,6 +40,7 @@ fn write(message: &[u8]) {
         }
         sent += count as usize;
     }
+    journal::record(message);
 }
 
 fn mount(kind: &[u8], location: &[u8]) {
@@ -68,6 +61,7 @@ fn mount(kind: &[u8], location: &[u8]) {
 }
 
 fn poweroff() -> ! {
+    supervisor::shutdown();
     write(b"CAIRN_POWEROFF\n");
     drain_console();
     call(162, [0; 6]); // sync
@@ -92,7 +86,7 @@ fn fail(message: &[u8]) -> ! {
     poweroff()
 }
 
-fn test_mode() -> bool {
+fn kernel_arg(expected: &[u8]) -> bool {
     let fd = call(2, [c"/proc/cmdline".as_ptr() as usize, 0, 0, 0, 0, 0]);
     if fd < 0 {
         fail(b"CAIRN_CMDLINE_FAILED\n");
@@ -115,7 +109,7 @@ fn test_mode() -> bool {
     }
     buffer[..length as usize]
         .split(|b| *b == b' ' || *b == b'\n')
-        .any(|arg| arg == b"cairn.test=1")
+        .any(|arg| arg == expected)
 }
 
 #[unsafe(no_mangle)]
@@ -133,7 +127,10 @@ extern "C" fn cairn_start() -> ! {
     mount(b"proc\0", b"/proc\0");
     mount(b"sysfs\0", b"/sys\0");
     mount(b"tmpfs\0", b"/run\0");
-    let testing = test_mode();
+    if kernel_arg(b"cairn.root=/dev/vda") {
+        supervisor::boot();
+    }
+    let testing = kernel_arg(b"cairn.test=1");
     let child = call(57, [0; 6]); // fork
     if child < 0 {
         fail(b"CAIRN_FORK_FAILED\n");
@@ -250,4 +247,20 @@ unsafe extern "C" fn memcpy(
 #[unsafe(no_mangle)]
 extern "C" fn rust_eh_personality() -> ! {
     fail(b"CAIRN_UNWIND_UNEXPECTED\n")
+}
+
+#[unsafe(no_mangle)]
+unsafe extern "C" fn bcmp(
+    left: *const core::ffi::c_void,
+    right: *const core::ffi::c_void,
+    count: usize,
+) -> i32 {
+    for offset in 0..count {
+        let a = unsafe { left.cast::<u8>().add(offset).read_volatile() };
+        let b = unsafe { right.cast::<u8>().add(offset).read_volatile() };
+        if a != b {
+            return i32::from(a) - i32::from(b);
+        }
+    }
+    0
 }

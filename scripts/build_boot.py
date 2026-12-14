@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Construcción del kernel, initramfs y cargador UEFI; sin sudo ni discos físicos."""
+import argparse
+import concurrent.futures
+import gzip
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import tarfile
+import tomllib
+
+from bootstrap import download, digest
+
+ROOT = Path(__file__).resolve().parent.parent
+WORK = ROOT / 'build/boot'
+DOCS = ROOT / 'docs/boot'
+IMAGES = ROOT / 'images'
+TOOLS = ROOT / 'build/toolchain'
+BOOT = ROOT / 'build/boot-tools'
+TARGET = 'x86_64-cairn-linux-gnu'
+CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())
+SOURCE = ROOT / 'build/bootstrap/sources/linux-7.3.8'
+KERNEL = ROOT / 'build/kernel'
+PACKAGES = json.loads((ROOT / 'config/boot-sources.json').read_text())
+
+
+def env():
+    return {'PATH': f'{BOOT}/bin:{TOOLS}/bin:/usr/bin:/bin', 'HOME': str(WORK / 'home'),
+            'LC_ALL': 'C', 'TZ': 'UTC', 'SOURCE_DATE_EPOCH': '1767225600',
+            'CFLAGS': '-O2 -g0', 'CXXFLAGS': '-O2 -g0', 'CC': 'gcc -std=gnu17',
+            'CONFIG_SITE': '/dev/null'}
+
+
+def command(args, directory, name, extra=None):
+    log = WORK / 'logs' / (name + '.log')
+    print('Ejecutando:', ' '.join(map(str, args)), flush=True)
+    with log.open('a') as stream:
+        stream.write('\n$ ' + ' '.join(map(str, args)) + '\n')
+        stream.flush()
+        result = subprocess.run(list(map(str, args)), cwd=directory, env=extra or env(), stdout=stream, stderr=subprocess.STDOUT)
+    if result.returncode:
+        lines = log.read_text(errors='replace').splitlines()
+        print('\n'.join(lines[-18:]), flush=True)
+        raise RuntimeError(f'Falló {name}; log: {log}')
+
+
+def tools():
+    locks = {}
+    def fetch(p):
+        archive = ROOT / 'downloads' / p['url'].split('/')[-1]
+        download(p['url'], archive)
+        download(p['url'] + '.sig', Path(str(archive) + '.sig'))
+        return p, archive
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        fetched = list(pool.map(fetch, PACKAGES))
+    old = json.loads((DOCS / 'sources.lock.json').read_text()) if (DOCS / 'sources.lock.json').exists() else {}
+    for p, archive in fetched:
+        if p['name'] in old and old[p['name']]['sha256'] != digest(archive):
+            raise RuntimeError('Hash distinto al lock: ' + p['name'])
+        verification = subprocess.run(['gpg', '--homedir', str(ROOT / 'build/bootstrap/gnupg'), '--batch',
+                                      '--status-fd', '1', '--verify', str(archive) + '.sig', str(archive)],
+                                     capture_output=True, text=True)
+        (WORK / 'logs' / (p['name'] + '-signature.log')).write_text(verification.stdout + verification.stderr)
+        valid = [line.split()[2] for line in verification.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
+        if verification.returncode or not valid:
+            raise RuntimeError('Firma no válida: ' + p['name'] + '\n' + verification.stderr)
+        locks[p['name']] = {**p, 'sha256': digest(archive), 'signer_fingerprint': valid[0]}
+        source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
+        if not source.exists():
+            with tarfile.open(archive) as tar:
+                tar.extractall(WORK / 'sources', filter='data')
+        license_dir = DOCS / 'licenses' / p['name']
+        license_dir.mkdir(parents=True, exist_ok=True)
+        for f in source.glob('COPYING*'):
+            if f.is_file(): shutil.copy2(f, license_dir / f.name)
+    (DOCS / 'sources.lock.json').write_text(json.dumps(locks, indent=2) + '\n')
+    for p, _ in fetched:
+        sentinel = BOOT / 'bin' / ('bc' if p['name'] == 'bc' else 'grub-mkstandalone')
+        if sentinel.exists():
+            continue
+        source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
+        build = WORK / 'objects' / p['name']
+        build.mkdir(parents=True, exist_ok=True)
+        flags = [source / 'configure', f'--prefix={BOOT}', '--disable-nls']
+        tool_env = env()
+        if p['name'] == 'bc':
+            flags += ['--without-readline']
+        else:
+            flags += [f'--target={TARGET}', '--with-platform=efi', '--disable-werror',
+                      '--disable-device-mapper', '--disable-efiemu']
+            tool_env['TARGET_CC'] = str(TOOLS / 'bin' / (TARGET + '-gcc'))
+            tool_env['TARGET_OBJCOPY'] = str(TOOLS / 'bin' / (TARGET + '-objcopy'))
+            tool_env['TARGET_NM'] = str(TOOLS / 'bin' / (TARGET + '-nm'))
+        command(flags, build, p['name'], tool_env)
+        command(['make', f'-j{CONFIG["build"]["jobs"]}'], build, p['name'], tool_env)
+        command(['make', 'install'], build, p['name'], tool_env)
+
+
+def kernel():
+    if not (BOOT / 'bin/bc').exists():
+        raise RuntimeError('Primero construir las herramientas: build_boot.py tools')
+    # La fuente proviene del archivo ya firmado y bloqueado en el bootstrap.
+    record = json.loads((ROOT / 'docs/bootstrap/sources.lock.json').read_text())['linux']
+    assert digest(ROOT / 'downloads' / record['archive']) == record['sha256']
+    KERNEL.mkdir(exist_ok=True)
+    kernel_env = env()
+    kernel_env.pop('CC')
+    kernel_env.update({'KBUILD_BUILD_USER': 'cairn', 'KBUILD_BUILD_HOST': 'builder',
+                       'KBUILD_BUILD_TIMESTAMP': 'Thu Jan 1 00:00:00 UTC 2026',
+                       'KBUILD_BUILD_VERSION': '1', 'KCONFIG_ALLCONFIG': str(ROOT / 'config/kernel-qemu.fragment')})
+    base = ['make', '-C', SOURCE, f'O={KERNEL}', 'ARCH=x86', f'CROSS_COMPILE={TOOLS}/bin/{TARGET}-']
+    command(base + ['allnoconfig'], ROOT, 'kernel', kernel_env)
+    final_config = (KERNEL / '.config').read_text()
+    required = ['64BIT', 'SMP', 'BLK_DEV_INITRD', 'RD_GZIP', 'BINFMT_ELF', 'BINFMT_SCRIPT',
+                'SERIAL_8250_CONSOLE', 'DEVTMPFS', 'PROC_FS', 'SYSFS', 'TMPFS', 'ACPI',
+                'PCI', 'VIRTIO_PCI', 'VIRTIO_BLK', 'VIRTIO_NET', 'EFI_STUB']
+    for name in required:
+        if f'CONFIG_{name}=y\n' not in final_config:
+            raise RuntimeError('Kconfig no activó la opción requerida: ' + name)
+    shutil.copy2(KERNEL / '.config', DOCS / 'kernel.config')
+    command(base + [f'-j{CONFIG["build"]["jobs"]}', 'bzImage'], ROOT, 'kernel', kernel_env)
+    shutil.copy2(KERNEL / 'arch/x86/boot/bzImage', IMAGES / 'vmlinuz-7.3.8-cairn')
+
+
+def cpio(root, destination):
+    # newc con UID/GID 0; nodos de dispositivo sin ejecutar mknod en el host.
+    ino = 0
+    with destination.open('wb') as out:
+        def entry(name, mode, content=b'', device=(0, 0)):
+            nonlocal ino
+            ino += 1
+            encoded = name.encode() + b'\0'
+            fields = [ino, mode, 0, 0, 1, 1767225600, len(content), 0, 0, *device, len(encoded), 0]
+            header = b'070701' + ''.join(f'{value:08x}' for value in fields).encode()
+            out.write(header + encoded)
+            out.write(b'\0' * (-(len(header) + len(encoded)) % 4))
+            out.write(content)
+            out.write(b'\0' * (-len(content) % 4))
+        for p in sorted(root.rglob('*')):
+            name = str(p.relative_to(root))
+            if p.is_symlink():
+                entry(name, stat.S_IFLNK | 0o777, str(p.readlink()).encode())
+            elif p.is_dir():
+                entry(name, stat.S_IFDIR | stat.S_IMODE(p.stat().st_mode))
+            elif p.is_file():
+                entry(name, stat.S_IFREG | stat.S_IMODE(p.stat().st_mode), p.read_bytes())
+        entry('dev/console', stat.S_IFCHR | 0o600, device=(5, 1))
+        entry('dev/null', stat.S_IFCHR | 0o666, device=(1, 3))
+        entry('TRAILER!!!', 0)
+
+
+def initramfs():
+    rust_env = os.environ.copy()
+    # Aplicar el linker al binario; build.rs es una herramienta del host y usa std.
+    command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target', 'x86_64-unknown-linux-gnu',
+             '-p', 'cairn-init', '--', '-C', f'linker={TOOLS}/bin/{TARGET}-gcc'], ROOT, 'rust-init', rust_env)
+    binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release/cairn-init'
+    dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
+    program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
+    assert 'NEEDED' not in dynamic and 'INTERP' not in program
+    root = WORK / 'rootfs'
+    if root.exists(): shutil.rmtree(root)
+    for name in ['usr/bin', 'usr/lib', 'etc', 'dev', 'proc', 'sys', 'run', 'tmp', 'root']:
+        (root / name).mkdir(parents=True, exist_ok=True)
+    (root / 'tmp').chmod(0o1777)
+    (root / 'root').chmod(0o700)
+    (root / 'bin').symlink_to('usr/bin')
+    (root / 'lib').symlink_to('usr/lib')
+    (root / 'lib64').symlink_to('usr/lib')
+    shutil.copy2(binary, root / 'init')
+    binaries = ['bash', 'env', 'cat', 'echo', 'printf', 'uname', 'ls', 'mkdir', 'rm', 'cp', 'mv',
+                'seq', 'wc', 'sync', 'sleep', 'stty', 'test', 'true', 'false', 'head', 'tail',
+                'sort', 'df', 'cairn-bootstrap-check']
+    libraries = set()
+    for name in binaries:
+        source = ROOT / 'sysroot/usr/bin' / name
+        shutil.copy2(source, root / 'usr/bin' / name)
+        dynamic = subprocess.check_output(['readelf', '-d', str(source)], text=True)
+        libraries.update(re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic))
+    libraries.add('ld-linux-x86-64.so.2')
+    done = set()
+    while libraries - done:
+        name = next(iter(libraries - done))
+        source = ROOT / 'sysroot/usr/lib' / name
+        shutil.copy2(source.resolve(), root / 'usr/lib' / name)
+        dynamic = subprocess.check_output(['readelf', '-d', str(source)], text=True)
+        libraries.update(re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic))
+        done.add(name)
+    (root / 'usr/bin/sh').symlink_to('bash')
+    shutil.copy2(ROOT / 'sysroot/etc/os-release', root / 'etc/os-release')
+    release = root / 'etc/os-release'
+    release.write_text('\n'.join('BUILD_ID=rescue' if line.startswith('BUILD_ID=') else line
+                                 for line in release.read_text().splitlines()) + '\n')
+    shutil.copy2(ROOT / 'config/cairn-smoke.sh', root / 'etc/cairn-smoke.sh')
+    (root / 'etc/passwd').write_text('root:x:0:0:Cairn rescue:/root:/bin/sh\n')
+    (root / 'etc/group').write_text('root:x:0:\n')
+    (root / 'etc/profile').write_text('export PATH=/usr/bin:/bin\n')
+    archive = WORK / 'initramfs.cpio'
+    cpio(root, archive)
+    with archive.open('rb') as source, (IMAGES / 'initramfs.cpio.gz').open('wb') as out:
+        with gzip.GzipFile(fileobj=out, mode='wb', mtime=0) as compressed:
+            shutil.copyfileobj(source, compressed)
+    print('Initramfs listo:', (IMAGES / 'initramfs.cpio.gz').stat().st_size, 'bytes', flush=True)
+
+
+def efi(profile='rescue'):
+    for testing in (False, True):
+        mode = ('test' if testing else 'rescue') if profile == 'rescue' else ('base-test' if testing else 'base')
+        disk = WORK / ('efi-' + mode)
+        (disk / 'EFI/BOOT').mkdir(parents=True, exist_ok=True)
+        shutil.copy2(IMAGES / 'vmlinuz-7.3.8-cairn', disk / 'vmlinuz')
+        shutil.copy2(IMAGES / 'initramfs.cpio.gz', disk / 'initramfs.cpio.gz')
+        cfg = WORK / ('grub-' + mode + '.cfg')
+        cfg.write_text('serial --unit=0 --speed=115200\nterminal_input serial\nterminal_output serial\n'
+                       'set timeout=0\ninsmod part_gpt\ninsmod part_msdos\ninsmod fat\n'
+                       'search --file --set=root /vmlinuz\n'
+                       'linux /vmlinuz console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 '
+                       + ('cairn.root=/dev/vda ' if profile == 'base' else '')
+                       + (('cairn.selftest=base ' if profile == 'base' else 'cairn.test=1 ') if testing else '')
+                       + '\ninitrd /initramfs.cpio.gz\nboot\n')
+        command([BOOT / 'bin/grub-mkstandalone', '-O', 'x86_64-efi',
+                 '-d', BOOT / 'lib/grub/x86_64-efi', '--locales=', '--fonts=',
+                 '-o', disk / 'EFI/BOOT/BOOTX64.EFI', f'boot/grub/grub.cfg={cfg}'], ROOT, 'efi')
+        # ESP FAT real en un archivo; el directorio virtual FAT varía entre versiones de QEMU.
+        esp = IMAGES / ('efi-' + mode + '.img')
+        with esp.open('wb') as stream:
+            stream.truncate(64 * 1024**2)
+        command(['mkfs.vfat', '-F', '32', '-n', 'CAIRN_EFI', esp], ROOT, 'efi')
+        command(['mmd', '-i', esp, '::/EFI', '::/EFI/BOOT'], ROOT, 'efi')
+        for source, destination in [(disk / 'EFI/BOOT/BOOTX64.EFI', '::/EFI/BOOT/BOOTX64.EFI'),
+                                    (disk / 'vmlinuz', '::/vmlinuz'),
+                                    (disk / 'initramfs.cpio.gz', '::/initramfs.cpio.gz')]:
+            command(['mcopy', '-i', esp, source, destination], ROOT, 'efi')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['tools', 'kernel', 'initramfs', 'efi', 'build'])
+    parser.add_argument('--profile', choices=['rescue', 'base'], default='rescue')
+    args = parser.parse_args()
+    for directory in (WORK, WORK / 'home', WORK / 'logs', WORK / 'sources', DOCS, IMAGES, BOOT):
+        directory.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(ROOT).free < CONFIG['build']['minimum_host_free_gib'] * 1024**3:
+        raise RuntimeError('Espacio libre por debajo del mínimo.')
+    actions = {'tools': tools, 'kernel': kernel, 'initramfs': initramfs, 'efi': lambda: efi(args.profile)}
+    for action in (actions.values() if args.action == 'build' else [actions[args.action]]):
+        used = sum(int(subprocess.check_output(['du', '-sk', str(ROOT / name)], text=True).split()[0])
+                   for name in ('build', 'downloads', 'sysroot', 'images'))
+        if used > CONFIG['build']['workspace_budget_gib'] * 1024**2:
+            raise RuntimeError('Se excedió el presupuesto de almacenamiento configurado.')
+        action()
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (RuntimeError, subprocess.CalledProcessError) as error:
+        raise SystemExit(str(error))

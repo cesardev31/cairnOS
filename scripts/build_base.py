@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Base persistente CairnOS; genera archivos de imagen, nunca particiones físicas."""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+
+from bootstrap import download, digest, target_env
+
+ROOT = Path(__file__).resolve().parent.parent
+WORK = ROOT / 'build/base'
+DOCS = ROOT / 'docs/base'
+SYSROOT = ROOT / 'sysroot'
+TARGET = 'x86_64-cairn-linux-gnu'
+PACKAGES = json.loads((ROOT / 'config/base-sources.json').read_text())
+
+
+def run(args, cwd, name, env=None, input=None):
+    log = WORK / 'logs' / (name + '.log')
+    print('Ejecutando:', ' '.join(map(str, args)), flush=True)
+    with log.open('a') as stream:
+        stream.write('\n$ ' + ' '.join(map(str, args)) + '\n')
+        stream.flush()
+        result = subprocess.run(list(map(str, args)), cwd=cwd, env=env or target_env(), stdout=stream, stderr=subprocess.STDOUT, input=input, text=True)
+    if result.returncode:
+        print('\n'.join(log.read_text(errors='replace').splitlines()[-20:]))
+        raise RuntimeError('Falló ' + name + '; consultar ' + str(log))
+
+
+def sources():
+    gnupg = ROOT / 'build/bootstrap/gnupg'
+    keys = []
+    if any(p['name'] == 'zsh' for p in PACKAGES):
+        keys.append(('https://www.zsh.org/pub/zsh-keyring.asc', 'zsh-keyring.asc'))
+    for url, name in keys:
+        key = ROOT / 'downloads' / name
+        download(url, key)
+        run(['gpg', '--homedir', gnupg, '--batch', '--import', key], ROOT, 'signatures')
+    old = json.loads((DOCS / 'sources.lock.json').read_text()) if (DOCS / 'sources.lock.json').exists() else {}
+    records = dict(old)
+    def fetch(p):
+        archive = ROOT / 'downloads' / p['url'].split('/')[-1]
+        download(p.get('download_url', p['url']), archive)
+        if p.get('verification') != 'pinned-sha256-and-sha512':
+            download(p['url'] + p['signature'], Path(str(archive) + p['signature']))
+        return p, archive
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        packages = list(pool.map(fetch, PACKAGES))
+    for p, archive in packages:
+        sha = digest(archive)
+        if p['name'] in old and old[p['name']]['sha256'] != sha:
+            raise RuntimeError('Fuente alterada: ' + p['name'])
+        signature = Path(str(archive) + p['signature'])
+        if p.get('verification') == 'pinned-sha256-and-sha512':
+            with archive.open('rb') as stream:
+                sha512 = hashlib.file_digest(stream, 'sha512').hexdigest()
+            if sha != p['sha256'] or sha512 != p['sha512']:
+                raise RuntimeError('No coincide la doble verificación de BusyBox.')
+            records[p['name']] = {**p, 'verified': True, 'pgp_verified': False}
+            valid = ['hashes SHA-256 y SHA-512 fijados']
+        else:
+            result = subprocess.run(['gpg', '--homedir', str(gnupg), '--batch', '--status-fd', '1',
+                                 '--verify', str(signature), str(archive)], capture_output=True, text=True)
+            with (WORK / 'logs/signatures.log').open('a') as stream:
+                stream.write(result.stdout + result.stderr)
+            valid = [line.split()[2] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
+            if result.returncode or not valid:
+                raise RuntimeError('Firma no válida: ' + p['name'] + '\n' + result.stderr)
+            records[p['name']] = {**p, 'sha256': sha, 'signature_sha256': digest(signature),
+                              'signer_fingerprint': valid[0], 'verified': True}
+        source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
+        if not source.exists():
+            with tarfile.open(archive) as tar:
+                tar.extractall(WORK / 'sources', filter='data')
+        license_dir = DOCS / 'licenses' / p['name']
+        license_dir.mkdir(parents=True, exist_ok=True)
+        for pattern in ('COPYING*', 'LICENCE*', 'LICENSE*'):
+            for path in source.glob(pattern):
+                if path.is_file(): shutil.copy2(path, license_dir / path.name)
+        print('Fuente verificada:', p['name'], valid[0], flush=True)
+    (DOCS / 'sources.lock.json').write_text(json.dumps(records, indent=2) + '\n')
+
+
+def packages():
+    records = json.loads((DOCS / 'sources.lock.json').read_text())
+    for p in PACKAGES:
+        name = p['name']
+        assert digest(ROOT / 'downloads' / p['url'].split('/')[-1]) == records[name]['sha256']
+        stamp = WORK / (name + '.complete')
+        if stamp.exists(): continue
+        source = WORK / 'sources' / f'{name}-{p["version"]}'
+        build = WORK / 'objects' / name
+        build.mkdir(parents=True, exist_ok=True)
+        env = target_env()
+        env['HOME'] = str(WORK / 'home')
+        env['CFLAGS'] = '-O2 -g0 -fstack-protector-strong'
+        env['CPPFLAGS'] = '-D_FORTIFY_SOURCE=2'
+        env['LDFLAGS'] = '-Wl,-z,relro,-z,now'
+        if name == 'busybox':
+            if '\t\t\t\t\t0666);' in (source / 'sysklogd/syslogd.c').read_text():
+                run(['patch', '-N', '-p1', '-i', ROOT / 'patches/busybox-private-log-mode.patch'], source, name, env)
+            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-', 'allnoconfig'], ROOT, name, env)
+            config = (build / '.config').read_text()
+            options = ['BUSYBOX', 'DESKTOP', 'LONG_OPTS', 'SHOW_USAGE', 'FEATURE_VERBOSE_USAGE', 'LFS', 'MULTIUSER', 'PIE',
+                       'FEATURE_SHADOWPASSWDS', 'USE_BB_CRYPT', 'USE_BB_CRYPT_SHA', 'LOGIN',
+                       'FEATURE_SECURETTY', 'FEATURE_NOLOGIN', 'SYSLOGD', 'FEATURE_SYSLOG',
+                       'FEATURE_ROTATE_LOGFILE', 'KLOGD', 'LOGGER', 'IFCONFIG', 'FEATURE_IFCONFIG_STATUS',
+                       'ROUTE', 'UDHCPC', 'FEATURE_UDHCPC_ARPING', 'FEATURE_UDHCPC_SANITIZEOPT',
+                       'NTPD', 'NSLOOKUP', 'NC', 'NC_EXTRA', 'MOUNT', 'UMOUNT', 'READLINK',
+                       'TOUCH', 'KILL', 'GREP', 'FEATURE_GREP_EGREP_ALIAS', 'AWK', 'FIND', 'FEATURE_FIND_PERM']
+            for option in options:
+                config = config.replace(f'# CONFIG_{option} is not set', f'CONFIG_{option}=y')
+            (build / '.config').write_text(config)
+            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-', 'oldconfig'], ROOT, name, env, input='\n' * 10000)
+            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-', '-j4'], ROOT, name, env)
+            shutil.copy2(build / 'busybox', SYSROOT / 'usr/bin/busybox')
+            shutil.copy2(build / '.config', DOCS / 'busybox.config')
+        else:
+            flags = [source / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=x86_64-pc-linux-gnu']
+            if name == 'ncurses':
+                flags += ['--with-shared', '--without-normal', '--without-debug', '--without-ada',
+                          '--without-cxx', '--without-cxx-binding', '--enable-widec', '--without-tests',
+                          '--without-progs', '--disable-db-install']
+            else:
+                flags += ['--enable-etcdir=/etc/zsh', '--disable-dynamic', '--enable-multibyte',
+                          '--disable-gdbm', '--disable-pcre']
+                env.update({'zsh_cv_sys_fifo': 'yes', 'zsh_cv_sys_link': 'yes', 'zsh_cv_sys_killesrch': 'yes',
+                            'zsh_cv_sys_sigsuspend': 'yes', 'zsh_cv_sys_sigblocking': 'yes',
+                            'zsh_cv_sys_siglist': 'yes', 'zsh_cv_sys_tcsetpgrp': 'yes'})
+            run(flags, build, name, env)
+            run(['make', '-j4'], build, name, env)
+            run(['make', f'DESTDIR={SYSROOT}', 'install'], build, name, env)
+            if name == 'ncurses':
+                run(['tic', '-x', '-e', 'vt100,linux,xterm,xterm-256color', '-o', SYSROOT / 'usr/share/terminfo',
+                     source / 'misc/terminfo.src'], ROOT, name, os.environ.copy())
+        stamp.write_text(records[name]['sha256'] + '\n')
+
+
+def main():
+    global PACKAGES
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['sources', 'packages'])
+    parser.add_argument('--only', nargs='+', choices=['ncurses', 'zsh', 'busybox'])
+    args = parser.parse_args()
+    if args.only:
+        PACKAGES = [p for p in PACKAGES if p['name'] in args.only]
+    for directory in (WORK, WORK / 'home', WORK / 'logs', WORK / 'sources', DOCS):
+        directory.mkdir(parents=True, exist_ok=True)
+    {'sources': sources, 'packages': packages}[args.action]()
+
+
+if __name__ == '__main__':
+    try: main()
+    except (RuntimeError, subprocess.CalledProcessError) as error: raise SystemExit(str(error))

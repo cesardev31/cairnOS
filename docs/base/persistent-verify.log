@@ -1,0 +1,29 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001HBdsDxe: loading Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x5,0x0)
+BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x5,0x0)
+[H[J[1;1HCairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED syslogd
+CAIRN_SERVICE_STARTED klogd
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED ntpd
+CAIRN_BASE_READY
+CAIRN_SERVICE_RESTART syslogd
+CAIRN_SERVICE_STARTED syslogd
+CAIRN_PRIVILEGED_OK
+cairn login: cairn
+Password: 
+Login incorrect
+cairn login: cairn
+Password: 
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?2004hssh /usr/libexec/cairn-tests/security-user.sh verify && /usr/bin/network-c [Khheck; rc=$?; echo CAIRN_USER_RC=$rc; exit[?2004l
+CAIRN_USER_SECURITY_OK
+CAIRN_TCP_CONNECT_OK
+CAIRN_USER_RC=0
+CAIRN_SESSION_CLOSED
+CAIRN_SERVICES_STOPPING
+EXT4-fs (vda): re-mounted cb70b7b0-ea35-446f-949f-82ddbbdcffba ro.
+CAIRN_ROOT_READONLY
+CAIRN_POWEROFF
+ACPI: PM: Preparing to enter system sleep state S5
+reboot: Power down

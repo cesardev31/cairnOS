@@ -1,4 +1,4 @@
-.PHONY: sources bootstrap verify-bootstrap boot-tools kernel initramfs efi phase2 test-boot run run-uefi
+.PHONY: sources bootstrap verify-bootstrap boot-tools kernel initramfs efi boot-images test-boot run run-uefi run-rescue run-rescue-uefi base-sources base-packages root-image root-config base-system test-base account-password
 sources:
 	python3 scripts/bootstrap.py fetch
 
@@ -6,28 +6,56 @@ bootstrap:
 	python3 scripts/bootstrap.py build
 
 verify-bootstrap:
-	python3 scripts/verify-bootstrap.py
+	python3 scripts/verify_bootstrap.py
 
 boot-tools:
-	python3 scripts/phase2.py tools
+	python3 scripts/build_boot.py tools
 
-kernel:
-	python3 scripts/phase2.py kernel
+kernel: boot-tools
+	python3 scripts/build_boot.py kernel
 
 initramfs:
-	python3 scripts/phase2.py initramfs
+	python3 scripts/build_boot.py initramfs
 
 efi:
-	python3 scripts/phase2.py efi
+	python3 scripts/build_boot.py efi
 
-phase2:
-	python3 scripts/phase2.py build
+boot-images:
+	python3 scripts/build_boot.py build
 
 test-boot:
-	python3 scripts/qemu-phase2.py test
+	python3 scripts/qemu_boot.py test
 
 run:
-	python3 scripts/qemu-phase2.py run
+	python3 scripts/qemu_base.py run
 
 run-uefi:
-	python3 scripts/qemu-phase2.py run --uefi
+	python3 scripts/qemu_base.py run --uefi
+
+run-rescue:
+	python3 scripts/qemu_boot.py run
+
+run-rescue-uefi:
+	python3 scripts/qemu_boot.py run --uefi
+
+base-sources:
+	python3 scripts/build_base.py sources
+
+base-packages: base-sources
+	python3 scripts/build_base.py packages
+
+root-image:
+	python3 scripts/root_image.py
+
+root-config:
+	python3 scripts/root_image.py --sync-config
+
+base-system: kernel base-packages initramfs
+	python3 scripts/root_image.py
+	python3 scripts/build_boot.py efi --profile base
+
+test-base:
+	python3 scripts/qemu_base.py test
+
+account-password:
+	python3 scripts/accounts.py

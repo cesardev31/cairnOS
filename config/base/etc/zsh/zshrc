@@ -1,0 +1,6 @@
+umask 077
+PROMPT='cairn$ '
+HISTFILE=$HOME/.zsh_history
+HISTSIZE=500
+SAVEHIST=500
+setopt HIST_IGNORE_SPACE

@@ -22,7 +22,7 @@ WORK = ROOT / 'build/bootstrap'
 TOOLS = ROOT / 'build/toolchain'
 SYSROOT = ROOT / 'sysroot'
 DOWNLOADS = ROOT / 'downloads'
-DOCS = ROOT / 'docs/phase-1'
+DOCS = ROOT / 'docs/bootstrap'
 LOCK = DOCS / 'sources.lock.json'
 RESOURCES = tomllib.loads((ROOT / 'config/resources.toml').read_text())
 JOBS = RESOURCES['build']['jobs']
@@ -263,7 +263,7 @@ def coreutils(build, log):
 
 def finalize(build, log):
     (SYSROOT / 'etc/os-release').write_text('NAME="CairnOS"\nID=cairnos\n'
-                                           'PRETTY_NAME="CairnOS (bootstrap)"\nBUILD_ID=phase-1\n')
+                                           'PRETTY_NAME="CairnOS (bootstrap)"\nBUILD_ID=bootstrap\n')
     license_dir = SYSROOT / 'usr/share/licenses'
     shutil.copytree(DOCS / 'licenses', license_dir, dirs_exist_ok=True)
     metadata = SYSROOT / 'usr/share/cairnos'
