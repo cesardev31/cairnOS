@@ -104,6 +104,7 @@ pub fn run(config: Config) -> Result<(), String> {
                 .bind()
                 .map_err(|err| format!("error enlazando framebuffer winit: {err}"))?;
             draw(&state, renderer, &mut framebuffer, age, &mut damage_tracker)?
+                .0
                 .wait()
                 .map_err(|e| e.to_string())?;
         }

@@ -105,6 +105,8 @@ pub struct CairnState {
     pub frame_intervals: FrameMetricsLogger,
     pub last_presented: Option<std::time::Instant>,
     pub presented_frames: u64,
+    /// Cuadros sin daño en los que no se hizo page flip.
+    pub idle_frames: u64,
     pub frame_limit: Option<u64>,
     pub screenshot: std::cell::RefCell<Vec<(std::path::PathBuf, u64)>>,
 }
@@ -258,6 +260,7 @@ impl CairnState {
             .map_err(|e| e.to_string())?,
             last_presented: None,
             presented_frames: 0,
+            idle_frames: 0,
             frame_limit: config.frame_limit,
             screenshot: std::cell::RefCell::new(config.screenshot.clone()),
         })
@@ -279,6 +282,21 @@ impl CairnState {
             self.shutdown_requested = true;
         }
         Ok(())
+    }
+
+    /// Cuadro sin cambios en pantalla: no hubo page flip, pero cuenta para
+    /// `--frames` y las capturas. No entra en las métricas de intervalo, y el
+    /// siguiente cuadro real empieza una serie nueva.
+    pub fn idle_frame(&mut self) {
+        self.last_presented = None;
+        self.idle_frames += 1;
+        self.presented_frames += 1;
+        if self
+            .frame_limit
+            .is_some_and(|limit| self.presented_frames >= limit)
+        {
+            self.shutdown_requested = true;
+        }
     }
 
     /// Devuelve la superficie bajo el puntero y su origen lógico dentro del espacio.

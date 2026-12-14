@@ -21,7 +21,7 @@ use smithay::reexports::{
     wayland_server::Display,
 };
 use smithay::utils::{DeviceFd, Transform};
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{cell::RefCell, rc::Rc, time::{Duration, Instant}};
 
 type Surface = GbmBufferedSurface<GbmAllocator<DeviceFd>, ()>;
 struct Scanout {
@@ -30,6 +30,8 @@ struct Scanout {
     renderer: GlowRenderer,
     surface: Option<Surface>,
     damage: OutputDamageTracker,
+    /// Último cuadro sin daño; mientras dure el intervalo del modo no se vuelve a componer.
+    idle_since: Option<Instant>,
     active: bool,
     pending: bool,
     rescan: bool,
@@ -114,10 +116,16 @@ impl Scanout {
         let Some(surface) = self.surface.as_mut() else {
             return Ok(());
         };
+        let refresh = Duration::from_micros(
+            1_000_000_000 / state.output.current_mode().map_or(60_000, |m| m.refresh.max(1) as u64),
+        );
+        if self.idle_since.is_some_and(|since| since.elapsed() < refresh) {
+            return Ok(());
+        }
         state.metrics.begin_frame();
         let (mut buffer, age) = surface.next_buffer().map_err(|e| e.to_string())?;
         let mut framebuffer = self.renderer.bind(&mut buffer).map_err(|e| e.to_string())?;
-        let sync = draw(
+        let (sync, damaged) = draw(
             state,
             &mut self.renderer,
             &mut framebuffer,
@@ -125,6 +133,17 @@ impl Scanout {
             &mut self.damage,
         )?;
         drop(framebuffer);
+        if !damaged {
+            // Nada cambió: no se presenta el búfer (queda para el siguiente cuadro)
+            // y la GPU no repite el page flip. Los clientes reciben su aviso de
+            // cuadro al ritmo del modo.
+            self.idle_since = Some(Instant::now());
+            state.idle_frame();
+            state.send_frame_callbacks();
+            capture_if_due(state, &mut self.renderer);
+            return Ok(());
+        }
+        self.idle_since = None;
         if let Err(error) = surface.queue_buffer(Some(sync), None, ()) {
             if lost_master(&error) {
                 // seatd ya retiró el maestro DRM; el aviso de pausa llegará
@@ -199,6 +218,7 @@ pub fn run(config: Config) -> Result<(), String> {
         damage: OutputDamageTracker::from_output(&state.output),
         active: true,
         pending: false,
+        idle_since: None,
         rescan: false,
         error: None,
     }));
@@ -327,5 +347,9 @@ pub fn run(config: Config) -> Result<(), String> {
     }
     state.frame_intervals.flush().map_err(|e| e.to_string())?;
     state.metrics.flush().map_err(|e| e.to_string())?;
+    eprintln!(
+        "{{\"backend\":\"drm-idle\",\"frames\":{},\"idle_frames\":{}}}",
+        state.presented_frames, state.idle_frames
+    );
     Ok(())
 }
