@@ -15,6 +15,7 @@
 //!    espacios y notificaciones es portable y verificable con `cargo test` en macOS y Linux.
 
 pub mod clipboard;
+pub mod decoration;
 pub mod desktop_render;
 pub mod dock;
 pub mod icon;
@@ -30,7 +31,7 @@ pub mod tray;
 pub mod welcome;
 pub mod window;
 
-#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+#[cfg(all(target_os = "linux", feature = "fonts"))]
 pub mod text;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod wayland;

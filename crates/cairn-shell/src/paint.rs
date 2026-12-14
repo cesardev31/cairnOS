@@ -198,6 +198,23 @@ impl Canvas {
         }
     }
 
+    /// Borra (deja transparente) el interior de un rectángulo redondeado.
+    pub fn clear_rounded(&mut self, rect: Rect, radius: f32) {
+        let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
+        for y in self.clip_rows(rect.y - 1.0, rect.y + rect.h + 1.0) {
+            for x in self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0) {
+                let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, rect, radius);
+                let keep = 1.0 - (0.5 - d).clamp(0.0, 1.0);
+                if keep < 1.0 {
+                    let px = &mut self.data[y * self.width + x];
+                    for c in px.iter_mut() {
+                        *c *= keep;
+                    }
+                }
+            }
+        }
+    }
+
     /// Línea de brillo interior superior (`box-shadow: inset 0 1px 0 var(--hi)`).
     pub fn inset_highlight(&mut self, rect: Rect, radius: f32, color: Color) {
         let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
