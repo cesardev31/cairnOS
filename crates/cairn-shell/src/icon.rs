@@ -8,7 +8,7 @@ use crate::paint::{Canvas, Color, Rect};
 /// Espacio de coordenadas de lucide.
 const VIEWBOX: f32 = 24.0;
 
-type Point = (f32, f32);
+pub type Point = (f32, f32);
 
 /// Trazados del icono `name` (nombre del componente de lucide-react).
 pub fn paths(name: &str) -> Option<&'static [&'static str]> {
@@ -34,26 +34,37 @@ pub fn app_icon_name(id: &str) -> &'static str {
 /// Dibuja `name` ajustado a `rect` con trazo `stroke` (en unidades de 24).
 /// Devuelve `false` si el icono no existe.
 pub fn draw(canvas: &mut Canvas, name: &str, rect: Rect, stroke: f32, color: Color) -> bool {
-    let Some(paths) = paths(name) else {
+    let Some(polylines) = polylines(name, rect) else {
         return false;
     };
     let scale = rect.w.min(rect.h) / VIEWBOX;
-    let polylines: Vec<Vec<Point>> = paths
-        .iter()
-        .flat_map(|d| flatten(d, 0.15 / scale.max(0.01)))
-        .map(|line| {
-            line.into_iter()
-                .map(|(x, y)| (rect.x + x * scale, rect.y + y * scale))
-                .collect()
-        })
-        .collect();
-    let half = stroke * scale * 0.5;
-    let mask = stroke_mask(&polylines, half, canvas.width, canvas.height);
-    if let Some((x0, y0, w, data)) = mask {
+    stroke_lines(canvas, &polylines, stroke * scale, color);
+    true
+}
+
+/// Contornos del glifo `name` aplanados y colocados en `rect` (píxeles).
+pub fn polylines(name: &str, rect: Rect) -> Option<Vec<Vec<Point>>> {
+    let paths = paths(name)?;
+    let scale = rect.w.min(rect.h) / VIEWBOX;
+    Some(
+        paths
+            .iter()
+            .flat_map(|d| flatten(d, 0.15 / scale.max(0.01)))
+            .map(|line| {
+                line.into_iter()
+                    .map(|(x, y)| (rect.x + x * scale, rect.y + y * scale))
+                    .collect()
+            })
+            .collect(),
+    )
+}
+
+/// Traza polilíneas con extremos y uniones redondeados de `width` píxeles.
+pub fn stroke_lines(canvas: &mut Canvas, lines: &[Vec<Point>], width: f32, color: Color) {
+    if let Some((x0, y0, w, data)) = stroke_mask(lines, width * 0.5, canvas.width, canvas.height) {
         let h = data.len() / w.max(1);
         canvas.blend_mask(&data, w, h, (x0, y0), color);
     }
-    true
 }
 
 /// Máscara de cobertura del trazo: `(x0, y0, ancho, datos)`.
@@ -196,7 +207,10 @@ impl Tokens<'_> {
 
 /// Aplana un trazado SVG en polilíneas con tolerancia `tol` (unidades de 24).
 pub fn flatten(d: &str, tol: f32) -> Vec<Vec<Point>> {
-    let mut tokens = Tokens { s: d.as_bytes(), i: 0 };
+    let mut tokens = Tokens {
+        s: d.as_bytes(),
+        i: 0,
+    };
     let mut out: Vec<Vec<Point>> = Vec::new();
     let mut current: Vec<Point> = Vec::new();
     let mut pos: Point = (0.0, 0.0);
@@ -257,8 +271,14 @@ pub fn flatten(d: &str, tol: f32) -> Vec<Vec<Point>> {
                     last_quad.map_or(pos, |c| (2.0 * pos.0 - c.0, 2.0 * pos.1 - c.1))
                 };
                 let end = (base.0 + tokens.number(), base.1 + tokens.number());
-                let c1 = (pos.0 + 2.0 / 3.0 * (c.0 - pos.0), pos.1 + 2.0 / 3.0 * (c.1 - pos.1));
-                let c2 = (end.0 + 2.0 / 3.0 * (c.0 - end.0), end.1 + 2.0 / 3.0 * (c.1 - end.1));
+                let c1 = (
+                    pos.0 + 2.0 / 3.0 * (c.0 - pos.0),
+                    pos.1 + 2.0 / 3.0 * (c.1 - pos.1),
+                );
+                let c2 = (
+                    end.0 + 2.0 / 3.0 * (c.0 - end.0),
+                    end.1 + 2.0 / 3.0 * (c.1 - end.1),
+                );
                 cubic(&mut current, pos, c1, c2, end, tol);
                 quad = Some(c);
                 pos = end;
@@ -416,7 +436,19 @@ mod tests {
     #[test]
     fn trazo_cubre_la_linea() {
         let mut canvas = Canvas::new(48, 48);
-        assert!(draw(&mut canvas, "Minus", Rect::new(0.0, 0.0, 48.0, 48.0), 2.0, Color::WHITE));
-        assert!(!draw(&mut canvas, "NoExiste", Rect::new(0.0, 0.0, 48.0, 48.0), 2.0, Color::WHITE));
+        assert!(draw(
+            &mut canvas,
+            "Minus",
+            Rect::new(0.0, 0.0, 48.0, 48.0),
+            2.0,
+            Color::WHITE
+        ));
+        assert!(!draw(
+            &mut canvas,
+            "NoExiste",
+            Rect::new(0.0, 0.0, 48.0, 48.0),
+            2.0,
+            Color::WHITE
+        ));
     }
 }

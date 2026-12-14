@@ -260,7 +260,7 @@ def prebuilt_install():
 
 
 def icon_theme():
-    """Tema de iconos Cairn (PNG desde lucide) y recompresión con zlib."""
+    """Tema de iconos y cursores Cairn (PNG y Xcursor desde lucide) y recompresión con zlib."""
     import struct
     import zlib
     target = graphics.SYSROOT / 'usr/share/icons/Cairn'
@@ -269,6 +269,10 @@ def icon_theme():
         shutil.rmtree(target)
     subprocess.run(['cargo', 'run', '--quiet', '--release', '--locked', '-p', 'cairn-shell',
                     '--bin', 'cairn-icon-theme', '--target-dir', str(ROOT / 'build/cargo'), '--', str(target)],
+                   cwd=ROOT, check=True)
+    # Cursores Xcursor dentro del mismo tema.
+    subprocess.run(['cargo', 'run', '--quiet', '--release', '--locked', '-p', 'cairn-shell',
+                    '--bin', 'cairn-cursor-theme', '--target-dir', str(ROOT / 'build/cargo'), '--', str(target)],
                    cwd=ROOT, check=True)
     for png in target.rglob('*.png'):
         data = png.read_bytes()

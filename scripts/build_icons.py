@@ -47,7 +47,9 @@ def prototype_icons() -> list[str]:
 # (lugares, tipos de archivo y acciones de GTK/Thunar).
 SYSTEM_ICONS = ['ArrowUp', 'ChevronUp', 'File', 'FileArchive', 'FileAudio', 'FileImage', 'FileVideo',
                 'FileTerminal', 'FolderOpen', 'Menu', 'Network', 'Trash', 'Upload', 'Link', 'Usb',
-                'Disc', 'Server', 'History', 'Grid2x2', 'Filter', 'Download']
+                'Disc', 'Server', 'History', 'Grid2x2', 'Filter', 'Download',
+                # Cursores del tema Cairn.
+                'Pointer', 'Hand', 'Grab', 'CircleHelp', 'Ban', 'LoaderCircle']
 
 
 def num(value: str) -> float:
