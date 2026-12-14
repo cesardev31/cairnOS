@@ -27,8 +27,7 @@ def main():
     cc_args = [cc, f'--sysroot={SYSROOT}']
     assert Path(run([*cc_args, '-print-sysroot']).strip()) == SYSROOT
     source = WORK / 'hello.c'
-    source.write_text('#include <stdio.h>\n#include <gnu/libc-version.h>\n'
-                      'int main(void) { printf("CairnOS libc=%s\\n", gnu_get_libc_version()); return 0; }\n')
+    source.write_text((ROOT / 'tests/bootstrap-check.c').read_text())
     binary = SYSROOT / 'usr/bin/cairn-bootstrap-check'
     linked = run([*cc_args, '-O2', '-g0', '-Wl,-t', source, '-o', binary])
     (WORK / 'linker-trace.txt').write_text(linked)

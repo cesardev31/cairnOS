@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash bc bison build-essential bzip2 ca-certificates cpio curl file flex gawk gcc g++ \
@@ -10,3 +10,12 @@ RUN mkdir -p "$RUSTUP_HOME" "$CARGO_HOME" && chmod 755 /opt "$RUSTUP_HOME" "$CAR
     && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1
 ENV PATH=/opt/cargo/bin:$PATH
 WORKDIR /work
+# Herramientas del builder para recetas gráficas; no se instalan en el sysroot.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-venv libexpat1-dev llvm-19-dev clang-19 libclang-19-dev libclang-cpp19-dev \
+    libllvmspirvlib-19-dev spirv-tools spirv-headers && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv /opt/build-tools && /opt/build-tools/bin/pip install --no-cache-dir \
+    meson==1.12.1 ninja==1.13.2 Mako==1.4.3 MarkupSafe==3.0.4 \
+    PyYAML==6.0.4 packaging==26.4 setuptools==84.2.1
+ENV PATH=/opt/build-tools/bin:$PATH
+RUN rustup component add rust-src

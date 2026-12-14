@@ -2,6 +2,7 @@
 members = [
     "crates/cairn-init",
     "crates/cairn-compositor",
+    "crates/cairn-wayland-check",
     "crates/cairn-theme",
     "crates/cairn-shell",
     "crates/cairn-settingsd",

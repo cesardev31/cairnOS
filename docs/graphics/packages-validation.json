@@ -1,0 +1,28 @@
+{
+  "completed_at": "2026-12-14T17:50:26.160016+00:00",
+  "packages": [
+    "gperf",
+    "zlib",
+    "libffi",
+    "eudev",
+    "expat",
+    "libelf",
+    "libdrm",
+    "wayland",
+    "wayland-protocols",
+    "xkeyboard-config",
+    "libxkbcommon",
+    "mtdev",
+    "libevdev",
+    "libinput",
+    "seatd",
+    "freetype",
+    "harfbuzz",
+    "fontconfig",
+    "mesa",
+    "font-bricolage-grotesque",
+    "font-onest"
+  ],
+  "sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
+  "sysroot": "/home/cesar/orca/workspaces/cairnOS/rudd/sysroot"
+}

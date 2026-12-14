@@ -1,0 +1,2233 @@
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/configure --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+returncode=0
+configure: creating ./config.status
+config.status: creating Makefile
+=== configuring in doc (/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc)
+configure: running /bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/configure --disable-option-checking '--prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native'  --cache-file=/dev/null --srcdir=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc
+checking whether make sets $(MAKE)... yes
+checking for a BSD compatible install... /usr/bin/install -c
+configure: creating ./config.status
+config.status: creating Makefile
+
+$ make -j4
+returncode=0
+cd tests; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+cd doc; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ make install
+returncode=0
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.info /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info/gperf.info
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.1 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1/gperf.1
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc/
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.html /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc//gperf.html
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/configure --prefix=/usr --libdir=/usr/lib
+returncode=0
+Checking for fseeko... Yes.
+Checking for strerror... Yes.
+Checking for unistd.h... Yes.
+Checking for stdarg.h... Yes.
+Checking whether to use vs[n]printf() or s[n]printf()... using vs[n]printf().
+Checking for vsnprintf() in stdio.h... Yes.
+Checking for return value of vsnprintf()... Yes.
+Checking for attribute(visibility) support... Yes.
+
+$ make -j4
+returncode=0
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -shared -Wl,-soname,libz.so.1,--version-script,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.map -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fPIC -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o libz.so.1.3.1 adler32.lo crc32.lo deflate.lo infback.lo inffast.lo inflate.lo inftrees.lo trees.lo zutil.lo compress.lo uncompr.lo gzclose.lo gzlib.lo gzread.lo gzwrite.lo  -lc 
+rm -f libz.so libz.so.1
+ln -s libz.so.1.3.1 libz.so
+ln -s libz.so.1.3.1 libz.so.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o examplesh example.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o minigzipsh minigzip.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o minigzip64 minigzip64.o -L. libz.a
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o example64 example64.o -L. libz.a
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.3 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3/zlib.3
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+cp zlib.pc /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.h zconf.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libffi-3.5.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-multi-os-directory --disable-docs
+returncode=0
+config.status: creating fficonfig.h
+config.status: fficonfig.h is unchanged
+config.status: executing buildir commands
+config.status: skipping top_srcdir/Makefile - not created
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing include commands
+config.status: executing src commands
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -shared  -fPIC -DPIC  src/.libs/prep_cif.o src/.libs/types.o src/.libs/raw_api.o src/.libs/java_raw_api.o src/.libs/closures.o src/.libs/tramp.o src/x86/.libs/ffi64.o src/x86/.libs/unix64.o src/x86/.libs/ffiw64.o src/x86/.libs/win64.o    --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wl,--version-script -Wl,libffi.map   -Wl,-soname -Wl,libffi.so.8 -o .libs/libffi.so.8.2.0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ranlib .libs/libffi_convenience.a
+libtool: link: ( cd ".libs" && rm -f "libffi_convenience.la" && ln -s "../libffi_convenience.la" "libffi_convenience.la" )
+libtool: link: (cd ".libs" && rm -f "libffi.so.8" && ln -s "libffi.so.8.2.0" "libffi.so.8")
+libtool: link: (cd ".libs" && rm -f "libffi.so" && ln -s "libffi.so.8.2.0" "libffi.so")
+libtool: link: ( cd ".libs" && rm -f "libffi.la" && ln -s "../libffi.la" "libffi.la" )
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /bin/sh ./libtool   --mode=install /usr/bin/install -c   libffi.la '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib'
+libtool: install: /usr/bin/install -c .libs/libffi.so.8.2.0 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.so.8.2.0
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so.8 || { rm -f libffi.so.8 && ln -s libffi.so.8.2.0 libffi.so.8; }; })
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so || { rm -f libffi.so && ln -s libffi.so.8.2.0 libffi.so; }; })
+libtool: install: /usr/bin/install -c .libs/libffi.lai /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.la
+libtool: warning: remember to run 'libtool --finish /usr/lib'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/eudev-3.2.14/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-introspection --disable-manpages --disable-hwdb --disable-kmod --disable-selinux --enable-split-usr --with-rootprefix= --with-rootlibdir=/usr/lib --disable-blkid
+returncode=0
+	udevlibexecdir:          /usr/lib/udev
+	udevkeymapdir:           /usr/lib/udev/keymaps
+	udevkeymapforceredir:    /usr/lib/udev/keymaps/force-release
+	udevrulesdir:            /usr/lib/udev/rules.d
+
+	pkgconfiglibdir:         /usr/lib/pkgconfig
+	sharepkgconfigdir        ${datarootdir}/pkgconfig
+
+
+$ make -j4
+returncode=0
+  CC       test_libudev-test-libudev.o
+  CC       test_udev-test-udev.o
+  CCLD     test-udev
+  CCLD     test-libudev
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/expat-2.11.0/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --without-docbook --without-examples --without-tests
+returncode=0
+              getrandom: true
+  syscall SYS_getrandom: true
+           /dev/urandom: false
+
+Continue with e.g.:
+  make -j2
+  make check
+  sudo make install
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/xmlwf'
+Making all in doc
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Nothing to be done for 'install-exec-am'.
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 expat.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 cmake/autotools/expat.cmake cmake/autotools/expat-config-version.cmake cmake/autotools/expat-noconfig.cmake cmake/expat-config.cmake '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dintel=disabled -Damdgpu=enabled -Dradeon=disabled -Dnouveau=disabled -Dvmwgfx=disabled -Dvalgrind=disabled -Dtests=false -Dman-pages=disabled
+returncode=0
+    radeon        : disabled
+    sysconfdir    : /etc
+    tests         : false
+    valgrind      : disabled
+    vmwgfx        : disabled
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm -j4
+returncode=0
+[11/18] Compiling C object amdgpu/libdrm_amdgpu.so.1.134.0.p/handle_table.c.o
+[12/18] Compiling C object amdgpu/libdrm_amdgpu.so.1.134.0.p/amdgpu_vamgr.c.o
+[13/18] Compiling C object amdgpu/libdrm_amdgpu.so.1.134.0.p/amdgpu_userq.c.o
+[14/18] Compiling C object libdrm.so.2.134.0.p/xf86drmMode.c.o
+[15/18] Compiling C object libdrm.so.2.134.0.p/xf86drm.c.o
+[16/18] Linking target libdrm.so.2.134.0
+[17/18] Generating symbol file libdrm.so.2.134.0.p/libdrm.so.2.134.0.symbols
+[18/18] Linking target amdgpu/libdrm_amdgpu.so.1.134.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/amdgpu/amdgpu.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/libdrm
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm_amdgpu.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/data/amdgpu.ids to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/libdrm
+Installing symlink pointing to libdrm.so.2.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so.2
+Installing symlink pointing to libdrm.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so
+Installing symlink pointing to libdrm_amdgpu.so.1.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so.1
+Installing symlink pointing to libdrm_amdgpu.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release -Dlibraries=false -Dscanner=true -Ddocumentation=false -Dtests=false -Ddtd_validation=false
+returncode=0
+    dtd_validation: false
+    libdir        : lib
+    libraries     : false
+    prefix        : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+returncode=0
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+../../sources/wayland-1.26.0/src/scanner.c:2206:33: warning: ‘XML_GetCurrentColumnNumber’ is deprecated: please use XML_GetCurrentColumnNumber64 instead [-Wdeprecated-declarations]
+ 2206 |                                 XML_GetCurrentColumnNumber(ctx.parser),
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/expat.h:976:23: note: declared here
+  976 | XMLPARSEAPI(XML_Size) XML_GetCurrentColumnNumber(XML_Parser parser);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~~~
+[5/5] Linking target src/wayland-scanner
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+[0/1] Installing files
+Installing src/wayland-scanner to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner/meson-private/wayland-scanner.pc to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.mk to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.xml to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/aclocal
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddocumentation=false -Dtests=false
+returncode=1
+Configuring wayland-version.h using configuration
+Run-time dependency expat found: YES 2.11.0
+Found CMake: NO
+Run-time dependency libxml-2.0 found: NO  (tried pkg-config)
+
+build/graphics/sources/wayland-1.26.0/src/meson.build:36:18: ERROR: Dependency "libxml-2.0" not found (tried pkg-config)
+
+A full log can be found at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland/meson-logs/meson-log.txt
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release -Dlibraries=false -Dscanner=true -Ddocumentation=false -Dtests=false -Ddtd_validation=false
+returncode=0
+    dtd_validation: false
+    libdir        : lib
+    libraries     : false
+    prefix        : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+returncode=0
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+[0/1] Installing files
+Installing src/wayland-scanner to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner/meson-private/wayland-scanner.pc to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.mk to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.xml to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/aclocal
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddocumentation=false -Dtests=false -Dscanner=false -Ddtd_validation=false
+returncode=1
+Configuring wayland-version.h using configuration
+Found pkg-config: YES (/usr/bin/pkg-config) 3.0.11
+Build-time dependency wayland-scanner found: YES 1.26.0
+Program /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/bin/wayland-scanner found: NO
+
+build/graphics/sources/wayland-1.26.0/src/meson.build:84:29: ERROR: Program '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/bin/wayland-scanner' not found or not executable
+
+A full log can be found at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland/meson-logs/meson-log.txt
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/configure --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+returncode=0
+configure: creating ./config.status
+config.status: creating Makefile
+=== configuring in doc (/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc)
+configure: running /bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/configure --disable-option-checking '--prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native'  --cache-file=/dev/null --srcdir=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc
+checking whether make sets $(MAKE)... yes
+checking for a BSD compatible install... /usr/bin/install -c
+configure: creating ./config.status
+config.status: creating Makefile
+
+$ make -j4
+returncode=0
+cd tests; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+cd doc; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ make install
+returncode=0
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.info /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info/gperf.info
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.1 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1/gperf.1
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc/
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.html /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc//gperf.html
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/configure --prefix=/usr --libdir=/usr/lib
+returncode=0
+Checking for fseeko... Yes.
+Checking for strerror... Yes.
+Checking for unistd.h... Yes.
+Checking for stdarg.h... Yes.
+Checking whether to use vs[n]printf() or s[n]printf()... using vs[n]printf().
+Checking for vsnprintf() in stdio.h... Yes.
+Checking for return value of vsnprintf()... Yes.
+Checking for attribute(visibility) support... Yes.
+
+$ make -j4
+returncode=0
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -shared -Wl,-soname,libz.so.1,--version-script,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.map -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fPIC -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o libz.so.1.3.1 adler32.lo crc32.lo deflate.lo infback.lo inffast.lo inflate.lo inftrees.lo trees.lo zutil.lo compress.lo uncompr.lo gzclose.lo gzlib.lo gzread.lo gzwrite.lo  -lc 
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o example64 example64.o -L. libz.a
+rm -f libz.so libz.so.1
+ln -s libz.so.1.3.1 libz.so
+ln -s libz.so.1.3.1 libz.so.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o examplesh example.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o minigzipsh minigzip.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o minigzip64 minigzip64.o -L. libz.a
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.3 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3/zlib.3
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+cp zlib.pc /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.h zconf.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libffi-3.5.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-multi-os-directory --disable-docs
+returncode=0
+config.status: creating fficonfig.h
+config.status: fficonfig.h is unchanged
+config.status: executing buildir commands
+config.status: skipping top_srcdir/Makefile - not created
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing include commands
+config.status: executing src commands
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ranlib .libs/libffi_convenience.a
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -shared  -fPIC -DPIC  src/.libs/prep_cif.o src/.libs/types.o src/.libs/raw_api.o src/.libs/java_raw_api.o src/.libs/closures.o src/.libs/tramp.o src/x86/.libs/ffi64.o src/x86/.libs/unix64.o src/x86/.libs/ffiw64.o src/x86/.libs/win64.o    --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wl,--version-script -Wl,libffi.map   -Wl,-soname -Wl,libffi.so.8 -o .libs/libffi.so.8.2.0
+libtool: link: ( cd ".libs" && rm -f "libffi_convenience.la" && ln -s "../libffi_convenience.la" "libffi_convenience.la" )
+libtool: link: (cd ".libs" && rm -f "libffi.so.8" && ln -s "libffi.so.8.2.0" "libffi.so.8")
+libtool: link: (cd ".libs" && rm -f "libffi.so" && ln -s "libffi.so.8.2.0" "libffi.so")
+libtool: link: ( cd ".libs" && rm -f "libffi.la" && ln -s "../libffi.la" "libffi.la" )
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/install -c -m 644 libffi.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+libtool: install: /usr/bin/install -c .libs/libffi.so.8.2.0 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.so.8.2.0
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so.8 || { rm -f libffi.so.8 && ln -s libffi.so.8.2.0 libffi.so.8; }; })
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so || { rm -f libffi.so && ln -s libffi.so.8.2.0 libffi.so; }; })
+libtool: install: /usr/bin/install -c .libs/libffi.lai /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.la
+libtool: warning: remember to run 'libtool --finish /usr/lib'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/eudev-3.2.14/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-introspection --disable-manpages --disable-hwdb --disable-kmod --disable-selinux --enable-split-usr --with-rootprefix= --with-rootlibdir=/usr/lib --disable-blkid
+returncode=0
+	udevlibexecdir:          /usr/lib/udev
+	udevkeymapdir:           /usr/lib/udev/keymaps
+	udevkeymapforceredir:    /usr/lib/udev/keymaps/force-release
+	udevrulesdir:            /usr/lib/udev/rules.d
+
+	pkgconfiglibdir:         /usr/lib/pkgconfig
+	sharepkgconfigdir        ${datarootdir}/pkgconfig
+
+
+$ make -j4
+returncode=0
+Making all in test
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+  CCLD     test-libudev
+  CCLD     test-udev
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/expat-2.11.0/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --without-docbook --without-examples --without-tests
+returncode=0
+              getrandom: true
+  syscall SYS_getrandom: true
+           /dev/urandom: false
+
+Continue with e.g.:
+  make -j2
+  make check
+  sudo make install
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/xmlwf'
+Making all in doc
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Nothing to be done for 'install-exec-am'.
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 cmake/autotools/expat.cmake cmake/autotools/expat-config-version.cmake cmake/autotools/expat-noconfig.cmake cmake/expat-config.cmake '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+ /usr/bin/install -c -m 644 expat.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dintel=disabled -Damdgpu=enabled -Dradeon=disabled -Dnouveau=disabled -Dvmwgfx=disabled -Dvalgrind=disabled -Dtests=false -Dman-pages=disabled
+returncode=0
+    radeon        : disabled
+    sysconfdir    : /etc
+    tests         : false
+    valgrind      : disabled
+    vmwgfx        : disabled
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm -j4
+returncode=0
+    vmwgfx        : disabled
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/amdgpu/amdgpu.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/libdrm
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm_amdgpu.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/data/amdgpu.ids to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/libdrm
+Installing symlink pointing to libdrm.so.2.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so.2
+Installing symlink pointing to libdrm.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so
+Installing symlink pointing to libdrm_amdgpu.so.1.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so.1
+Installing symlink pointing to libdrm_amdgpu.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release -Dlibraries=false -Dscanner=true -Ddocumentation=false -Dtests=false -Ddtd_validation=false
+returncode=0
+    dtd_validation: false
+    libdir        : lib
+    libraries     : false
+    prefix        : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+returncode=0
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+[0/1] Installing files
+Installing src/wayland-scanner to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner/meson-private/wayland-scanner.pc to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.mk to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.xml to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/aclocal
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddocumentation=false -Dtests=false -Dscanner=false -Ddtd_validation=false
+returncode=0
+    localstatedir : /var
+    prefix        : /usr
+    scanner       : false
+    sysconfdir    : /etc
+    tests         : false
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland -j4
+returncode=0
+[18/25] Compiling C object src/libwayland-server.so.0.26.0.p/wayland-server.c.o
+[19/25] Generating symbol file src/libwayland-client.so.0.26.0.p/libwayland-client.so.0.26.0.symbols
+[20/25] Compiling C object cursor/libwayland-cursor.so.0.26.0.p/wayland-cursor.c.o
+[21/25] Linking target src/libwayland-server.so.0.26.0
+[22/25] Compiling C object egl/libwayland-egl.so.1.26.0.p/wayland-egl.c.o
+[23/25] Linking target egl/libwayland-egl.so.1.26.0
+[24/25] Compiling C object cursor/libwayland-cursor.so.0.26.0.p/xcursor.c.o
+[25/25] Linking target cursor/libwayland-cursor.so.0.26.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland install
+returncode=0
+Installing symlink pointing to libwayland-server.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-server.so.0
+Installing symlink pointing to libwayland-server.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-server.so
+Installing symlink pointing to libwayland-client.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-client.so.0
+Installing symlink pointing to libwayland-client.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-client.so
+Installing symlink pointing to libwayland-cursor.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-cursor.so.0
+Installing symlink pointing to libwayland-cursor.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-cursor.so
+Installing symlink pointing to libwayland-egl.so.1.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-egl.so.1
+Installing symlink pointing to libwayland-egl.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-egl.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dtests=false
+returncode=0
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : false
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols -j4
+returncode=0
+
+../../sources/wayland-protocols-1.50/include/wayland-protocols/../../experimental/xx-input-method/xx-input-method-v2.xml:448: warning: since version not increasing
+
+[64/66] Generating include/wayland-protocols/xx-session-management-v1-enum.h with a custom command
+[65/66] Generating include/wayland-protocols/xx-text-input-v3-enum.h with a custom command
+../../sources/wayland-protocols-1.50/include/wayland-protocols/../../experimental/xx-text-input/xx-text-input-v3.xml:448: warning: since version not increasing
+
+[66/66] Generating include/wayland-protocols/xx-zones-v1-enum.h with a custom command
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-decoration
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-foreign/xdg-foreign-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-foreign
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-foreign/xdg-foreign-unstable-v2.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-foreign
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-output/xdg-output-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-output
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-shell/xdg-shell-unstable-v5.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-shell
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-shell/xdg-shell-unstable-v6.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-shell
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xwayland-keyboard-grab/xwayland-keyboard-grab-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xwayland-keyboard-grab
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols/meson-private/wayland-protocols.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/pkgconfig
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/xkeyboard-config-2.46 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false
+returncode=0
+    debug        : false
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config -j4
+returncode=0
+[109/116] Building translation po/sl/LC_MESSAGES/xkeyboard-config-sl.mo
+[110/116] Building translation po/sr/LC_MESSAGES/xkeyboard-config-sr.mo
+[111/116] Building translation po/sv/LC_MESSAGES/xkeyboard-config-sv.mo
+[112/116] Building translation po/tr/LC_MESSAGES/xkeyboard-config-tr.mo
+[113/116] Building translation po/uk/LC_MESSAGES/xkeyboard-config-uk.mo
+[114/116] Building translation po/vi/LC_MESSAGES/xkeyboard-config-vi.mo
+[115/116] Building translation po/zh_TW/LC_MESSAGES/xkeyboard-config-zh_TW.mo
+[116/116] Building translation po/zh_CN/LC_MESSAGES/xkeyboard-config-zh_CN.mo
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/xkeyboard-config-2.46/rules/xfree98 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/base.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/base.extras.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/evdev.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/evdev.extras.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing symlink pointing to xkeyboard-config-2.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/pkgconfig/xkeyboard-config.pc
+Installing symlink pointing to xkeyboard-config-2.7 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man7/xkeyboard-config.7
+Installing symlink pointing to /usr/share/xkeyboard-config-2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/X11/xkb
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Denable-x11=false -Denable-wayland=true -Denable-docs=false -Denable-tools=false
+returncode=1
+Program scripts/map-to-def found: YES (/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/scripts/map-to-def)
+Program bison found: YES 3.8.2 3.8.2 (/usr/bin/bison)
+Found pkg-config: YES (/usr/bin/pkg-config) 3.0.11
+Run-time dependency libxml-2.0 found: NO  (tried pkg-config)
+
+build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/meson.build:541:17: ERROR: Dependency "libxml-2.0" not found (tried pkg-config)
+
+A full log can be found at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon/meson-logs/meson-log.txt
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Denable-x11=false -Denable-wayland=true -Denable-docs=false -Denable-tools=false -Denable-xkbregistry=false -Denable-tests=false -Dxkb-config-root=/usr/share/X11/xkb
+returncode=1
+Version: 1.12.1
+Source dir: /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3
+Build dir: /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon
+Build type: cross build
+
+build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/meson.build:1:0: ERROR: Unknown option: "enable-tests".
+
+A full log can be found at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon/meson-logs/meson-log.txt
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Denable-x11=false -Denable-wayland=true -Denable-docs=false -Denable-tools=false -Denable-xkbregistry=false -Dxkb-config-root=/usr/share/X11/xkb
+returncode=0
+    libdir                                : lib
+    localstatedir                         : /var
+    prefix                                : /usr
+    sysconfdir                            : /etc
+    wrap_mode                             : nofallback
+    xkb-config-root                       : /usr/share/X11/xkb
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon -j4
+returncode=0
+[283/290] Linking target bench-compile-keymap
+[284/290] Linking target bench-rulescomp
+[285/290] Linking target bench-rules
+[286/290] Linking target bench-dump-keymap
+[287/290] Linking target bench-custom-parsers
+[288/290] Linking target bench-compose
+[289/290] Linking target bench-compose-traversal
+[290/290] Linking target bench-atom
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-compat.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-compose.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-keysyms.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-names.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon/meson-private/xkbcommon.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libxkbcommon.so.0.13.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libxkbcommon.so.0
+Installing symlink pointing to libxkbcommon.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libxkbcommon.so
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mtdev-1.1.6/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var
+returncode=0
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating src/Makefile
+config.status: creating test/Makefile
+config.status: creating mtdev.pc
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+$ make -j4
+returncode=0
+  CCLD     mtdev-mapgen
+  CCLD     mtdev-matching
+  CCLD     mtdev-test
+  CCLD     mtdev-kernel
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Nothing to be done for 'install-exec-am'.
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 mtdev.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dtests=disabled -Ddocumentation=disabled
+returncode=0
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : disabled
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev -j4
+returncode=0
+[8/15] Compiling C object libevdev.so.2.3.0.p/libevdev_libevdev.c.o
+[9/15] Linking target libevdev.so.2.3.0
+[10/15] Generating symbol file libevdev.so.2.3.0.p/libevdev.so.2.3.0.symbols
+[11/15] Linking target libevdev-events
+[12/15] Linking target libevdev-list-codes
+[13/15] Linking target mouse-dpi-tool
+[14/15] Linking target touchpad-edge-detector
+[15/15] Linking target libevdev-tweak-device
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/libevdev/libevdev-uinput.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/libevdev-1.0/libevdev
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev/libevdev.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/libevdev-tweak-device.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/touchpad-edge-detector.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/mouse-dpi-tool.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev/meson-private/libevdev.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libevdev.so.2.3.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libevdev.so.2
+Installing symlink pointing to libevdev.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libevdev.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libinput-1.32.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddebug-gui=false -Ddocumentation=false -Dtests=false -Dlibwacom=false -Dlua-plugins=disabled
+returncode=0
+    localstatedir     : /var
+    lua-plugins       : disabled
+    prefix            : /usr
+    sysconfdir        : /etc
+    tests             : false
+    wrap_mode         : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput -j4
+returncode=0
+[135/142] Linking target ptraccel-debug
+[136/142] Linking target test-build-pedantic
+[137/142] Linking target test-build-std-gnuc90
+[138/142] Linking target test-build-linker
+[139/142] Linking target test-build-cxx
+[140/142] Linking target libinput-test
+[141/142] Compiling C object libinput-record.p/tools_libinput-record.c.o
+[142/142] Linking target libinput-record
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-record.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-replay.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-test.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks-list.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks-validate.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing symlink pointing to libinput.so.10.13.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libinput.so.10
+Installing symlink pointing to libinput.so.10 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libinput.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/seatd-0.9.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dlibseat-seatd=enabled -Dlibseat-builtin=enabled -Dlibseat-logind=disabled -Dserver=enabled -Dman-pages=disabled -Dexamples=disabled
+returncode=0
+    localstatedir  : /var
+    man-pages      : disabled
+    prefix         : /usr
+    server         : enabled
+    sysconfdir     : /etc
+    wrap_mode      : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd -j4
+returncode=0
+[36/43] Compiling C object connection_test.p/common_connection.c.o
+[37/43] Linking target libseat.so.1
+[38/43] Linking target seatd
+[39/43] Linking target seatd-launch
+[40/43] Linking target linked_list_test
+[41/43] Linking target connection_test
+[42/43] Compiling C object poller_test.p/seatd_poller.c.o
+[43/43] Linking target poller_test
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd'
+[0/1] Installing files
+Installing libseat.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib
+Installing seatd to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin
+Installing seatd-launch to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/seatd-0.9.3/include/libseat.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd/meson-private/libseat.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libseat.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libseat.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dharfbuzz=disabled -Dtests=disabled -Dzlib=enabled -Dbzip2=disabled -Dpng=disabled -Dbrotli=disabled
+returncode=0
+    png          : disabled
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : disabled
+    wrap_mode    : nofallback
+    zlib         : enabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype -j4
+returncode=0
+[40/47] Compiling C object libfreetype.so.6.20.7.p/src_base_fttype1.c.o
+[41/47] Compiling C object libfreetype.so.6.20.7.p/src_base_ftwinfnt.c.o
+[42/47] Compiling C object libfreetype.so.6.20.7.p/src_dlg_dlgwrap.c.o
+[43/47] Compiling C object libfreetype.so.6.20.7.p/builds_unix_ftsystem.c.o
+[44/47] Compiling C object libfreetype.so.6.20.7.p/src_base_ftdebug.c.o
+[45/47] Compiling C object libfreetype.so.6.20.7.p/src_base_ftstroke.c.o
+[46/47] Compiling C object libfreetype.so.6.20.7.p/src_psaux_psaux.c.o
+[47/47] Linking target libfreetype.so.6.20.7
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/ftstdlib.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/integer-types.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/mac-support.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/public-macros.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/builds/unix/freetype2.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype/meson-private/freetype2.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libfreetype.so.6.20.7 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfreetype.so.6
+Installing symlink pointing to libfreetype.so.6 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfreetype.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/harfbuzz-15.2.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dfreetype=enabled -Dglib=disabled -Dcairo=disabled -Dicu=disabled -Ddocs=disabled -Dtests=disabled -Dbenchmark=disabled
+returncode=0
+    libdir                    : lib
+    localstatedir             : /var
+    prefix                    : /usr
+    sysconfdir                : /etc
+    tests                     : disabled
+    wrap_mode                 : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz -j4
+returncode=0
+[122/129] Generating util/gpu/demo-shader-msl.hh with a custom command
+[123/129] Generating util/gpu/demo-shader-hlsl.hh with a custom command
+[124/129] Generating util/gpu/demo-shader-wgsl.hh with a custom command
+[125/129] Linking target util/hb-gpu-encode-all
+[126/129] Compiling C++ object src/libharfbuzz-vector.so.0.61520.0.p/hb-vector-paint-svg.cc.o
+[127/129] Compiling C++ object src/libharfbuzz-vector.so.0.61520.0.p/hb-vector-paint-pdf.cc.o
+[128/129] Compiling C++ object src/libharfbuzz-vector.so.0.61520.0.p/hb-static.cc.o
+[129/129] Linking target src/libharfbuzz-vector.so.0.61520.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz install
+returncode=0
+Installing symlink pointing to libharfbuzz-subset.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-subset.so.0
+Installing symlink pointing to libharfbuzz-subset.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-subset.so
+Installing symlink pointing to libharfbuzz-raster.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-raster.so.0
+Installing symlink pointing to libharfbuzz-raster.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-raster.so
+Installing symlink pointing to libharfbuzz-vector.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-vector.so.0
+Installing symlink pointing to libharfbuzz-vector.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-vector.so
+Installing symlink pointing to libharfbuzz-gpu.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-gpu.so.0
+Installing symlink pointing to libharfbuzz-gpu.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-gpu.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddoc=disabled -Dtests=disabled -Dnls=disabled -Dxml-backend=expat -Dtools=disabled
+returncode=0
+    prefix                     : /usr
+    sysconfdir                 : /etc
+    tests                      : disabled
+    tools                      : disabled
+    wrap_mode                  : nofallback
+    xml-backend                : expat
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig -j4
+returncode=0
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+../../sources/fontconfig-2.18.4/src/fcxml.c:736:22: warning: 'XML_GetCurrentLineNumber' is deprecated: please use XML_GetCurrentLineNumber64 instead [-Wdeprecated-declarations]
+  736 |                      (int)XML_GetCurrentLineNumber (parse->parser));
+      |                      ^
+/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/expat.h:973:23: note: declared here
+  973 | XMLPARSEAPI(XML_Size) XML_GetCurrentLineNumber(XML_Parser parser);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+[76/76] Linking static target libfontconfig.a
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig/conf.d/README to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/fonts/conf.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/its/fontconfig.its to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/gettext/its
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/its/fontconfig.loc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/gettext/its
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig/fonts.conf to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/fonts
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/fonts.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xml/fontconfig
+Installing symlink pointing to libfontconfig.so.1.17.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfontconfig.so.1
+Installing symlink pointing to libfontconfig.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfontconfig.so
+Running custom install script '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/python3 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/conf.d/link_confs.py /usr/share/fontconfig/conf.avail /etc/fonts/conf.d 10-scale-bitmap-fonts.conf 10-yes-antialias.conf 11-lcdfilter-default.conf 20-unhint-small-vera.conf 30-metric-aliases.conf 40-nonlatin.conf 45-generic.conf 45-latin.conf 48-guessfamily.conf 48-spacing.conf 49-sansserif.conf 50-user.conf 51-local.conf 60-generic.conf 60-latin.conf 65-fonts-persian.conf 65-nonlatin.conf 69-unifont.conf 80-delicious.conf 90-synthetic.conf 10-hinting-slight.conf 10-sub-pixel-none.conf 70-no-bitmaps-except-emoji.conf'
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mesa-26.3.2 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dplatforms=wayland -Dvulkan-drivers= -Dgbm=enabled -Degl=enabled -Dgles2=enabled -Dglx=disabled -Dgallium-drivers=virgl,iris,radeonsi,softpipe -Dllvm=disabled -Damd-use-llvm=false -Dvideo-codecs= -Dglvnd=disabled -Dzstd=disabled -Dlibunwind=disabled -Dbuild-tests=false
+returncode=1
+Run-time dependency libdrm found: YES 2.4.134
+Run-time dependency libdrm_amdgpu found: YES 2.4.134
+Found CMake: NO
+Run-time dependency libva found: NO  (tried pkg-config and cmake)
+
+build/graphics/sources/mesa-26.3.2/meson.build:1044:3: ERROR: Feature llvm cannot be enabled: CLC requires LLVM
+
+A full log can be found at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa/meson-logs/meson-log.txt
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/configure --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+returncode=0
+configure: creating ./config.status
+config.status: creating Makefile
+=== configuring in doc (/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc)
+configure: running /bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/configure --disable-option-checking '--prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native'  --cache-file=/dev/null --srcdir=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc
+checking whether make sets $(MAKE)... yes
+checking for a BSD compatible install... /usr/bin/install -c
+configure: creating ./config.status
+config.status: creating Makefile
+
+$ make -j4
+returncode=0
+cd tests; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+cd doc; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ make install
+returncode=0
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.info /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info/gperf.info
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.1 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1/gperf.1
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc/
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.html /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc//gperf.html
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/configure --prefix=/usr --libdir=/usr/lib
+returncode=0
+Checking for fseeko... Yes.
+Checking for strerror... Yes.
+Checking for unistd.h... Yes.
+Checking for stdarg.h... Yes.
+Checking whether to use vs[n]printf() or s[n]printf()... using vs[n]printf().
+Checking for vsnprintf() in stdio.h... Yes.
+Checking for return value of vsnprintf()... Yes.
+Checking for attribute(visibility) support... Yes.
+
+$ make -j4
+returncode=0
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o example64 example64.o -L. libz.a
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -shared -Wl,-soname,libz.so.1,--version-script,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.map -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fPIC -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o libz.so.1.3.1 adler32.lo crc32.lo deflate.lo infback.lo inffast.lo inflate.lo inftrees.lo trees.lo zutil.lo compress.lo uncompr.lo gzclose.lo gzlib.lo gzread.lo gzwrite.lo  -lc 
+rm -f libz.so libz.so.1
+ln -s libz.so.1.3.1 libz.so
+ln -s libz.so.1.3.1 libz.so.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o examplesh example.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o minigzipsh minigzip.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o minigzip64 minigzip64.o -L. libz.a
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.3 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3/zlib.3
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+cp zlib.pc /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.h zconf.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libffi-3.5.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-multi-os-directory --disable-docs
+returncode=0
+config.status: creating fficonfig.h
+config.status: fficonfig.h is unchanged
+config.status: executing buildir commands
+config.status: skipping top_srcdir/Makefile - not created
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing include commands
+config.status: executing src commands
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -shared  -fPIC -DPIC  src/.libs/prep_cif.o src/.libs/types.o src/.libs/raw_api.o src/.libs/java_raw_api.o src/.libs/closures.o src/.libs/tramp.o src/x86/.libs/ffi64.o src/x86/.libs/unix64.o src/x86/.libs/ffiw64.o src/x86/.libs/win64.o    --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wl,--version-script -Wl,libffi.map   -Wl,-soname -Wl,libffi.so.8 -o .libs/libffi.so.8.2.0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ranlib .libs/libffi_convenience.a
+libtool: link: ( cd ".libs" && rm -f "libffi_convenience.la" && ln -s "../libffi_convenience.la" "libffi_convenience.la" )
+libtool: link: (cd ".libs" && rm -f "libffi.so.8" && ln -s "libffi.so.8.2.0" "libffi.so.8")
+libtool: link: (cd ".libs" && rm -f "libffi.so" && ln -s "libffi.so.8.2.0" "libffi.so")
+libtool: link: ( cd ".libs" && rm -f "libffi.la" && ln -s "../libffi.la" "libffi.la" )
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /bin/sh ./libtool   --mode=install /usr/bin/install -c   libffi.la '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib'
+libtool: install: /usr/bin/install -c .libs/libffi.so.8.2.0 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.so.8.2.0
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so.8 || { rm -f libffi.so.8 && ln -s libffi.so.8.2.0 libffi.so.8; }; })
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so || { rm -f libffi.so && ln -s libffi.so.8.2.0 libffi.so; }; })
+libtool: install: /usr/bin/install -c .libs/libffi.lai /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.la
+libtool: warning: remember to run 'libtool --finish /usr/lib'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/eudev-3.2.14/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-introspection --disable-manpages --disable-hwdb --disable-kmod --disable-selinux --enable-split-usr --with-rootprefix= --with-rootlibdir=/usr/lib --disable-blkid
+returncode=0
+	udevlibexecdir:          /usr/lib/udev
+	udevkeymapdir:           /usr/lib/udev/keymaps
+	udevkeymapforceredir:    /usr/lib/udev/keymaps/force-release
+	udevrulesdir:            /usr/lib/udev/rules.d
+
+	pkgconfiglibdir:         /usr/lib/pkgconfig
+	sharepkgconfigdir        ${datarootdir}/pkgconfig
+
+
+$ make -j4
+returncode=0
+Making all in test
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+  CCLD     test-libudev
+  CCLD     test-udev
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/expat-2.11.0/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --without-docbook --without-examples --without-tests
+returncode=0
+              getrandom: true
+  syscall SYS_getrandom: true
+           /dev/urandom: false
+
+Continue with e.g.:
+  make -j2
+  make check
+  sudo make install
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/xmlwf'
+Making all in doc
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Nothing to be done for 'install-exec-am'.
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 cmake/autotools/expat.cmake cmake/autotools/expat-config-version.cmake cmake/autotools/expat-noconfig.cmake cmake/expat-config.cmake '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+ /usr/bin/install -c -m 644 expat.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dintel=disabled -Damdgpu=enabled -Dradeon=disabled -Dnouveau=disabled -Dvmwgfx=disabled -Dvalgrind=disabled -Dtests=false -Dman-pages=disabled
+returncode=0
+    radeon        : disabled
+    sysconfdir    : /etc
+    tests         : false
+    valgrind      : disabled
+    vmwgfx        : disabled
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm -j4
+returncode=0
+    vmwgfx        : disabled
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/amdgpu/amdgpu.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/libdrm
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm_amdgpu.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/data/amdgpu.ids to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/libdrm
+Installing symlink pointing to libdrm.so.2.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so.2
+Installing symlink pointing to libdrm.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so
+Installing symlink pointing to libdrm_amdgpu.so.1.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so.1
+Installing symlink pointing to libdrm_amdgpu.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release -Dlibraries=false -Dscanner=true -Ddocumentation=false -Dtests=false -Ddtd_validation=false
+returncode=0
+    dtd_validation: false
+    libdir        : lib
+    libraries     : false
+    prefix        : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+returncode=0
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+[0/1] Installing files
+Installing src/wayland-scanner to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner/meson-private/wayland-scanner.pc to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.mk to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.xml to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/aclocal
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddocumentation=false -Dtests=false -Dscanner=false -Ddtd_validation=false
+returncode=0
+    localstatedir : /var
+    prefix        : /usr
+    scanner       : false
+    sysconfdir    : /etc
+    tests         : false
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland -j4
+returncode=0
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland'
+[1/6] Compiling C object src/libwayland-private.a.p/connection.c.o
+[2/6] Linking static target src/libwayland-private.a
+[3/6] Linking target src/libwayland-client.so.0.26.0
+[4/6] Linking target src/libwayland-server.so.0.26.0
+[5/6] Generating symbol file src/libwayland-client.so.0.26.0.p/libwayland-client.so.0.26.0.symbols
+[6/6] Linking target cursor/libwayland-cursor.so.0.26.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland install
+returncode=0
+Installing symlink pointing to libwayland-server.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-server.so.0
+Installing symlink pointing to libwayland-server.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-server.so
+Installing symlink pointing to libwayland-client.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-client.so.0
+Installing symlink pointing to libwayland-client.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-client.so
+Installing symlink pointing to libwayland-cursor.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-cursor.so.0
+Installing symlink pointing to libwayland-cursor.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-cursor.so
+Installing symlink pointing to libwayland-egl.so.1.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-egl.so.1
+Installing symlink pointing to libwayland-egl.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-egl.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dtests=false
+returncode=0
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : false
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols -j4
+returncode=0
+    tests        : false
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-decoration
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-foreign/xdg-foreign-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-foreign
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-foreign/xdg-foreign-unstable-v2.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-foreign
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-output/xdg-output-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-output
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-shell/xdg-shell-unstable-v5.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-shell
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-shell/xdg-shell-unstable-v6.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-shell
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xwayland-keyboard-grab/xwayland-keyboard-grab-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xwayland-keyboard-grab
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols/meson-private/wayland-protocols.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/pkgconfig
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/xkeyboard-config-2.46 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false
+returncode=0
+    debug        : false
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config -j4
+returncode=0
+    sysconfdir   : /etc
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/xkeyboard-config-2.46/rules/xfree98 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/base.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/base.extras.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/evdev.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/evdev.extras.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing symlink pointing to xkeyboard-config-2.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/pkgconfig/xkeyboard-config.pc
+Installing symlink pointing to xkeyboard-config-2.7 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man7/xkeyboard-config.7
+Installing symlink pointing to /usr/share/xkeyboard-config-2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/X11/xkb
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Denable-x11=false -Denable-wayland=true -Denable-docs=false -Denable-tools=false -Denable-xkbregistry=false -Dxkb-config-root=/usr/share/X11/xkb
+returncode=0
+    libdir                                : lib
+    localstatedir                         : /var
+    prefix                                : /usr
+    sysconfdir                            : /etc
+    wrap_mode                             : nofallback
+    xkb-config-root                       : /usr/share/X11/xkb
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon -j4
+returncode=0
+    wrap_mode                             : nofallback
+    xkb-config-root                       : /usr/share/X11/xkb
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-compat.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-compose.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-keysyms.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-names.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon/meson-private/xkbcommon.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libxkbcommon.so.0.13.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libxkbcommon.so.0
+Installing symlink pointing to libxkbcommon.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libxkbcommon.so
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mtdev-1.1.6/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var
+returncode=0
+config.status: creating Makefile
+config.status: creating src/Makefile
+config.status: creating test/Makefile
+config.status: creating mtdev.pc
+config.status: creating config.h
+config.status: config.h is unchanged
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/src'
+Making all in test
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Nothing to be done for 'install-exec-am'.
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 mtdev.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dtests=disabled -Ddocumentation=disabled
+returncode=0
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : disabled
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev -j4
+returncode=0
+    tests        : disabled
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/libevdev/libevdev-uinput.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/libevdev-1.0/libevdev
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev/libevdev.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/libevdev-tweak-device.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/touchpad-edge-detector.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/mouse-dpi-tool.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev/meson-private/libevdev.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libevdev.so.2.3.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libevdev.so.2
+Installing symlink pointing to libevdev.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libevdev.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libinput-1.32.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddebug-gui=false -Ddocumentation=false -Dtests=false -Dlibwacom=false -Dlua-plugins=disabled
+returncode=0
+    localstatedir     : /var
+    lua-plugins       : disabled
+    prefix            : /usr
+    sysconfdir        : /etc
+    tests             : false
+    wrap_mode         : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput -j4
+returncode=0
+[95/102] Linking target test-builddir-lookup
+[96/102] Linking target test-build-pedantic
+[97/102] Linking target test-build-std-gnuc90
+[98/102] Linking target test-build-linker
+[99/102] Linking target test-build-cxx
+[100/102] Linking target libinput-test
+[101/102] Compiling C object libinput-record.p/tools_libinput-record.c.o
+[102/102] Linking target libinput-record
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-record.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-replay.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-test.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks-list.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks-validate.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing symlink pointing to libinput.so.10.13.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libinput.so.10
+Installing symlink pointing to libinput.so.10 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libinput.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/seatd-0.9.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dlibseat-seatd=enabled -Dlibseat-builtin=enabled -Dlibseat-logind=disabled -Dserver=enabled -Dman-pages=disabled -Dexamples=disabled
+returncode=0
+    localstatedir  : /var
+    man-pages      : disabled
+    prefix         : /usr
+    server         : enabled
+    sysconfdir     : /etc
+    wrap_mode      : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd -j4
+returncode=0
+    sysconfdir     : /etc
+    wrap_mode      : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd'
+[0/1] Installing files
+Installing libseat.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib
+Installing seatd to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin
+Installing seatd-launch to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/seatd-0.9.3/include/libseat.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd/meson-private/libseat.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libseat.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libseat.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dharfbuzz=disabled -Dtests=disabled -Dzlib=enabled -Dbzip2=disabled -Dpng=disabled -Dbrotli=disabled
+returncode=0
+    png          : disabled
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : disabled
+    wrap_mode    : nofallback
+    zlib         : enabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype -j4
+returncode=0
+    zlib         : enabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype'
+[1/2] Compiling C object libfreetype.so.6.20.7.p/src_gzip_ftgzip.c.o
+[2/2] Linking target libfreetype.so.6.20.7
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/ftstdlib.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/integer-types.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/mac-support.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/public-macros.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/builds/unix/freetype2.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype/meson-private/freetype2.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libfreetype.so.6.20.7 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfreetype.so.6
+Installing symlink pointing to libfreetype.so.6 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfreetype.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/harfbuzz-15.2.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dfreetype=enabled -Dglib=disabled -Dcairo=disabled -Dicu=disabled -Ddocs=disabled -Dtests=disabled -Dbenchmark=disabled
+returncode=0
+    libdir                    : lib
+    localstatedir             : /var
+    prefix                    : /usr
+    sysconfdir                : /etc
+    tests                     : disabled
+    wrap_mode                 : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz -j4
+returncode=0
+[3/10] Linking target src/libharfbuzz-gpu.so.0.61520.0
+[4/10] Linking target src/libharfbuzz-subset.so.0.61520.0
+[5/10] Linking target src/libharfbuzz-raster.so.0.61520.0
+[6/10] Generating symbol file src/libharfbuzz-gpu.so.0.61520.0.p/libharfbuzz-gpu.so.0.61520.0.symbols
+[7/10] Linking target util/hb-gpu-encode-all
+[8/10] Compiling C++ object src/libharfbuzz-vector.so.0.61520.0.p/hb-zlib.cc.o
+[9/10] Compiling C++ object src/libharfbuzz-vector.so.0.61520.0.p/hb-vector-paint-pdf.cc.o
+[10/10] Linking target src/libharfbuzz-vector.so.0.61520.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz install
+returncode=0
+Installing symlink pointing to libharfbuzz-subset.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-subset.so.0
+Installing symlink pointing to libharfbuzz-subset.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-subset.so
+Installing symlink pointing to libharfbuzz-raster.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-raster.so.0
+Installing symlink pointing to libharfbuzz-raster.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-raster.so
+Installing symlink pointing to libharfbuzz-vector.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-vector.so.0
+Installing symlink pointing to libharfbuzz-vector.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-vector.so
+Installing symlink pointing to libharfbuzz-gpu.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-gpu.so.0
+Installing symlink pointing to libharfbuzz-gpu.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-gpu.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddoc=disabled -Dtests=disabled -Dnls=disabled -Dxml-backend=expat -Dtools=disabled
+returncode=0
+    prefix                     : /usr
+    sysconfdir                 : /etc
+    tests                      : disabled
+    tools                      : disabled
+    wrap_mode                  : nofallback
+    xml-backend                : expat
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig -j4
+returncode=0
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+../../sources/fontconfig-2.18.4/src/fcxml.c:736:22: warning: 'XML_GetCurrentLineNumber' is deprecated: please use XML_GetCurrentLineNumber64 instead [-Wdeprecated-declarations]
+  736 |                      (int)XML_GetCurrentLineNumber (parse->parser));
+      |                      ^
+/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/expat.h:973:23: note: declared here
+  973 | XMLPARSEAPI(XML_Size) XML_GetCurrentLineNumber(XML_Parser parser);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+[10/10] Linking static target libfontconfig.a
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig/conf.d/README to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/fonts/conf.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/its/fontconfig.its to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/gettext/its
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/its/fontconfig.loc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/gettext/its
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig/fonts.conf to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/fonts
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/fonts.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xml/fontconfig
+Installing symlink pointing to libfontconfig.so.1.17.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfontconfig.so.1
+Installing symlink pointing to libfontconfig.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfontconfig.so
+Running custom install script '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/python3 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/conf.d/link_confs.py /usr/share/fontconfig/conf.avail /etc/fonts/conf.d 10-scale-bitmap-fonts.conf 10-yes-antialias.conf 11-lcdfilter-default.conf 20-unhint-small-vera.conf 30-metric-aliases.conf 40-nonlatin.conf 45-generic.conf 45-latin.conf 48-guessfamily.conf 48-spacing.conf 49-sansserif.conf 50-user.conf 51-local.conf 60-generic.conf 60-latin.conf 65-fonts-persian.conf 65-nonlatin.conf 69-unifont.conf 80-delicious.conf 90-synthetic.conf 10-hinting-slight.conf 10-sub-pixel-none.conf 70-no-bitmaps-except-emoji.conf'
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mesa-26.3.2 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release --wrap-mode=nofallback -Dplatforms= -Dgallium-drivers= -Dvulkan-drivers= -Dmesa-clc=enabled -Dinstall-mesa-clc=true -Dllvm=enabled -Dshared-llvm=enabled -Dgles1=disabled -Dgles2=disabled -Dopengl=false -Degl=disabled -Dgbm=disabled -Dglx=disabled -Dglvnd=disabled -Dvideo-codecs= -Dzstd=disabled -Dbuild-tests=false -Dmicrosoft-clc=disabled
+returncode=0
+    prefix          : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    shared-llvm     : enabled
+    video-codecs    : 
+    vulkan-drivers  : 
+    wrap_mode       : nofallback
+    zstd            : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools -j4 src/compiler/clc/mesa_clc src/compiler/spirv/vtn_bindgen2
+returncode=0
+    wrap_mode       : nofallback
+    zstd            : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools -j4 src/compiler/clc/mesa_clc src/compiler/spirv/vtn_bindgen2
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools'
+ninja: no work to do.
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mesa-26.3.2 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dplatforms=wayland -Dvulkan-drivers= -Dgbm=enabled -Degl=enabled -Dgles2=enabled -Dglx=disabled -Dgallium-drivers=virgl,iris,radeonsi,softpipe -Dllvm=disabled -Damd-use-llvm=false -Dvideo-codecs= -Dglvnd=disabled -Dzstd=disabled -Dlibunwind=disabled -Dbuild-tests=false -Dmesa-clc=system -Dprecomp-compiler=system -Dmicrosoft-clc=disabled
+returncode=1
+Run-time dependency lua-5.3 found: NO  (tried pkg-config and cmake)
+Run-time dependency lua found: NO  (tried pkg-config and cmake)
+Run-time dependency libelf found: NO  (tried pkg-config and cmake)
+Library elf found: NO
+
+build/graphics/sources/mesa-26.3.2/meson.build:2157:2: ERROR: Problem encountered: Gallium driver radeonsi requires libelf
+
+A full log can be found at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa/meson-logs/meson-log.txt
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/configure --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+returncode=0
+configure: creating ./config.status
+config.status: creating Makefile
+=== configuring in doc (/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc)
+configure: running /bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/configure --disable-option-checking '--prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native'  --cache-file=/dev/null --srcdir=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc
+checking whether make sets $(MAKE)... yes
+checking for a BSD compatible install... /usr/bin/install -c
+configure: creating ./config.status
+config.status: creating Makefile
+
+$ make -j4
+returncode=0
+cd tests; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/tests'
+cd doc; make all
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ make install
+returncode=0
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.info /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/info/gperf.info
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.1 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/man/man1/gperf.1
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/../build-aux/mkinstalldirs /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc/
+/usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gperf-3.1/doc/gperf.html /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/doc//gperf.html
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gperf/doc'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/configure --prefix=/usr --libdir=/usr/lib
+returncode=0
+Checking for fseeko... Yes.
+Checking for strerror... Yes.
+Checking for unistd.h... Yes.
+Checking for stdarg.h... Yes.
+Checking whether to use vs[n]printf() or s[n]printf()... using vs[n]printf().
+Checking for vsnprintf() in stdio.h... Yes.
+Checking for return value of vsnprintf()... Yes.
+Checking for attribute(visibility) support... Yes.
+
+$ make -j4
+returncode=0
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -shared -Wl,-soname,libz.so.1,--version-script,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.map -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fPIC -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o libz.so.1.3.1 adler32.lo crc32.lo deflate.lo infback.lo inffast.lo inflate.lo inftrees.lo trees.lo zutil.lo compress.lo uncompr.lo gzclose.lo gzlib.lo gzread.lo gzwrite.lo  -lc 
+rm -f libz.so libz.so.1
+ln -s libz.so.1.3.1 libz.so
+ln -s libz.so.1.3.1 libz.so.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o example64 example64.o -L. libz.a
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o examplesh example.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN -o minigzipsh minigzip.o  -L. libz.so.1.3.1
+/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN  -o minigzip64 minigzip64.o -L. libz.a
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.3 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3/zlib.3
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+cp zlib.pc /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/zlib.pc
+rm -f /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+cp /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/zlib-1.3.1/zlib.h zconf.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+chmod 644 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zlib.h /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/zconf.h
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libffi-3.5.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-multi-os-directory --disable-docs
+returncode=0
+config.status: creating fficonfig.h
+config.status: fficonfig.h is unchanged
+config.status: executing buildir commands
+config.status: skipping top_srcdir/Makefile - not created
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing include commands
+config.status: executing src commands
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ar cr .libs/libffi_convenience.a src/.libs/prep_cif.o src/.libs/types.o src/.libs/raw_api.o src/.libs/java_raw_api.o src/.libs/closures.o src/.libs/tramp.o src/x86/.libs/ffi64.o src/x86/.libs/unix64.o src/x86/.libs/ffiw64.o src/x86/.libs/win64.o 
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ranlib .libs/libffi_convenience.a
+libtool: link: ( cd ".libs" && rm -f "libffi_convenience.la" && ln -s "../libffi_convenience.la" "libffi_convenience.la" )
+libtool: link: (cd ".libs" && rm -f "libffi.so.8" && ln -s "libffi.so.8.2.0" "libffi.so.8")
+libtool: link: (cd ".libs" && rm -f "libffi.so" && ln -s "libffi.so.8.2.0" "libffi.so")
+libtool: link: ( cd ".libs" && rm -f "libffi.la" && ln -s "../libffi.la" "libffi.la" )
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /bin/sh ./libtool   --mode=install /usr/bin/install -c   libffi.la '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib'
+libtool: install: /usr/bin/install -c .libs/libffi.so.8.2.0 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.so.8.2.0
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so.8 || { rm -f libffi.so.8 && ln -s libffi.so.8.2.0 libffi.so.8; }; })
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libffi.so.8.2.0 libffi.so || { rm -f libffi.so && ln -s libffi.so.8.2.0 libffi.so; }; })
+libtool: install: /usr/bin/install -c .libs/libffi.lai /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libffi.la
+libtool: warning: remember to run 'libtool --finish /usr/lib'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libffi'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/eudev-3.2.14/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-introspection --disable-manpages --disable-hwdb --disable-kmod --disable-selinux --enable-split-usr --with-rootprefix= --with-rootlibdir=/usr/lib --disable-blkid
+returncode=0
+	udevlibexecdir:          /usr/lib/udev
+	udevkeymapdir:           /usr/lib/udev/keymaps
+	udevkeymapforceredir:    /usr/lib/udev/keymaps/force-release
+	udevrulesdir:            /usr/lib/udev/rules.d
+
+	pkgconfiglibdir:         /usr/lib/pkgconfig
+	sharepkgconfigdir        ${datarootdir}/pkgconfig
+
+
+$ make -j4
+returncode=0
+Making all in test
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+  CCLD     test-libudev
+  CCLD     test-udev
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev/test'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/eudev'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/expat-2.11.0/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --without-docbook --without-examples --without-tests
+returncode=0
+              getrandom: true
+  syscall SYS_getrandom: true
+           /dev/urandom: false
+
+Continue with e.g.:
+  make -j2
+  make check
+  sudo make install
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/xmlwf'
+Making all in doc
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat/doc'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[2]: Nothing to be done for 'install-exec-am'.
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 cmake/autotools/expat.cmake cmake/autotools/expat-config-version.cmake cmake/autotools/expat-noconfig.cmake cmake/expat-config.cmake '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/expat-2.11.0'
+ /usr/bin/install -c -m 644 expat.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/expat'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/elfutils-0.192/configure --prefix=/usr --libdir=/usr/lib --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-nls --disable-debuginfod --disable-libdebuginfod --disable-werror --without-bzlib --without-lzma --without-zstd
+returncode=0
+    gcov support                       : no
+    run all tests under valgrind       : no
+    gcc undefined behaviour sanitizer  : no
+    gcc address sanitizer              : no
+    clang memory sanitizer             : no
+    use rpath in tests                 : no
+    test biarch                        : no
+
+
+$ make -C lib -j4
+returncode=0
+  CC       crc32.o
+  CC       crc32_file.o
+  CC       eu-search.o
+  CC       color.o
+  CC       error.o
+  CC       printversion.o
+  AR       libeu.a
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libelf/lib'
+
+$ make -C libelf -j4
+returncode=0
+  CC       elf64_getchdr.os
+  CC       gelf_getchdr.os
+  CC       elf_compress.os
+  CC       elf_compress_gnu.os
+  AR       libelf.a
+  AR       libelf_pic.a
+  CCLD     libelf.so
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libelf/libelf'
+
+$ make -C libelf DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/elfutils-0.192/libelf/elf-knowledge.h '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/elfutils'
+ ( cd '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib' && /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ranlib libelf.a )
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libelf/libelf'
+/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/elfutils-0.192/config/install-sh -d /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib
+/usr/bin/install -c libelf.so /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libelf-0.192.so
+ln -fs libelf-0.192.so /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libelf.so.1
+ln -fs libelf.so.1 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libelf.so
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libelf/libelf'
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dintel=disabled -Damdgpu=enabled -Dradeon=disabled -Dnouveau=disabled -Dvmwgfx=disabled -Dvalgrind=disabled -Dtests=false -Dman-pages=disabled
+returncode=0
+    radeon        : disabled
+    sysconfdir    : /etc
+    tests         : false
+    valgrind      : disabled
+    vmwgfx        : disabled
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm -j4
+returncode=0
+    vmwgfx        : disabled
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/amdgpu/amdgpu.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/libdrm
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libdrm/meson-private/libdrm_amdgpu.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libdrm-2.4.134/data/amdgpu.ids to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/libdrm
+Installing symlink pointing to libdrm.so.2.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so.2
+Installing symlink pointing to libdrm.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm.so
+Installing symlink pointing to libdrm_amdgpu.so.1.134.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so.1
+Installing symlink pointing to libdrm_amdgpu.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libdrm_amdgpu.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release -Dlibraries=false -Dscanner=true -Ddocumentation=false -Dtests=false -Ddtd_validation=false
+returncode=0
+    dtd_validation: false
+    libdir        : lib
+    libraries     : false
+    prefix        : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+returncode=0
+    scanner       : true
+    tests         : false
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner'
+[0/1] Installing files
+Installing src/wayland-scanner to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-scanner/meson-private/wayland-scanner.pc to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.mk to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.xml to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/protocol/wayland.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/wayland
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0/wayland-scanner.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native/share/aclocal
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-1.26.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddocumentation=false -Dtests=false -Dscanner=false -Ddtd_validation=false
+returncode=0
+    localstatedir : /var
+    prefix        : /usr
+    scanner       : false
+    sysconfdir    : /etc
+    tests         : false
+    wrap_mode     : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland -j4
+returncode=0
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland'
+[1/6] Compiling C object src/libwayland-private.a.p/connection.c.o
+[2/6] Linking static target src/libwayland-private.a
+[3/6] Linking target src/libwayland-client.so.0.26.0
+[4/6] Linking target src/libwayland-server.so.0.26.0
+[5/6] Generating symbol file src/libwayland-client.so.0.26.0.p/libwayland-client.so.0.26.0.symbols
+[6/6] Linking target cursor/libwayland-cursor.so.0.26.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland install
+returncode=0
+Installing symlink pointing to libwayland-server.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-server.so.0
+Installing symlink pointing to libwayland-server.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-server.so
+Installing symlink pointing to libwayland-client.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-client.so.0
+Installing symlink pointing to libwayland-client.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-client.so
+Installing symlink pointing to libwayland-cursor.so.0.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-cursor.so.0
+Installing symlink pointing to libwayland-cursor.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-cursor.so
+Installing symlink pointing to libwayland-egl.so.1.26.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-egl.so.1
+Installing symlink pointing to libwayland-egl.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libwayland-egl.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dtests=false
+returncode=0
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : false
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols -j4
+returncode=0
+    tests        : false
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-decoration
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-foreign/xdg-foreign-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-foreign
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-foreign/xdg-foreign-unstable-v2.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-foreign
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-output/xdg-output-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-output
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-shell/xdg-shell-unstable-v5.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-shell
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xdg-shell/xdg-shell-unstable-v6.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xdg-shell
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/wayland-protocols-1.50/unstable/xwayland-keyboard-grab/xwayland-keyboard-grab-unstable-v1.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/wayland-protocols/unstable/xwayland-keyboard-grab
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/wayland-protocols/meson-private/wayland-protocols.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/pkgconfig
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/xkeyboard-config-2.46 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false
+returncode=0
+    debug        : false
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config -j4
+returncode=0
+    sysconfdir   : /etc
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/xkeyboard-config-2.46/rules/xfree98 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/base.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/base.extras.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/evdev.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xkeyboard-config/rules/evdev.extras.xml to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xkeyboard-config-2/rules
+Installing symlink pointing to xkeyboard-config-2.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/pkgconfig/xkeyboard-config.pc
+Installing symlink pointing to xkeyboard-config-2.7 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man7/xkeyboard-config.7
+Installing symlink pointing to /usr/share/xkeyboard-config-2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/X11/xkb
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Denable-x11=false -Denable-wayland=true -Denable-docs=false -Denable-tools=false -Denable-xkbregistry=false -Dxkb-config-root=/usr/share/X11/xkb
+returncode=0
+    libdir                                : lib
+    localstatedir                         : /var
+    prefix                                : /usr
+    sysconfdir                            : /etc
+    wrap_mode                             : nofallback
+    xkb-config-root                       : /usr/share/X11/xkb
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon -j4
+returncode=0
+    wrap_mode                             : nofallback
+    xkb-config-root                       : /usr/share/X11/xkb
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-compat.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-compose.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-keysyms.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libxkbcommon-xkbcommon-1.13.3/include/xkbcommon/xkbcommon-names.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/xkbcommon
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libxkbcommon/meson-private/xkbcommon.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libxkbcommon.so.0.13.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libxkbcommon.so.0
+Installing symlink pointing to libxkbcommon.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libxkbcommon.so
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mtdev-1.1.6/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var
+returncode=0
+config.status: creating Makefile
+config.status: creating src/Makefile
+config.status: creating test/Makefile
+config.status: creating mtdev.pc
+config.status: creating config.h
+config.status: config.h is unchanged
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/src'
+Making all in test
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev/test'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[2]: Nothing to be done for 'install-exec-am'.
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 mtdev.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mtdev'
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dtests=disabled -Ddocumentation=disabled
+returncode=0
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : disabled
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev -j4
+returncode=0
+    tests        : disabled
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/libevdev/libevdev-uinput.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/libevdev-1.0/libevdev
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev/libevdev.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man3
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/libevdev-tweak-device.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/touchpad-edge-detector.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libevdev-1.14.0/tools/mouse-dpi-tool.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libevdev/meson-private/libevdev.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libevdev.so.2.3.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libevdev.so.2
+Installing symlink pointing to libevdev.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libevdev.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libinput-1.32.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddebug-gui=false -Ddocumentation=false -Dtests=false -Dlibwacom=false -Dlua-plugins=disabled
+returncode=0
+    localstatedir     : /var
+    lua-plugins       : disabled
+    prefix            : /usr
+    sysconfdir        : /etc
+    tests             : false
+    wrap_mode         : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput -j4
+returncode=0
+[95/102] Linking target test-build-pedantic
+[96/102] Linking target ptraccel-debug
+[97/102] Linking target test-build-std-gnuc90
+[98/102] Linking target test-build-linker
+[99/102] Linking target test-build-cxx
+[100/102] Linking target libinput-test
+[101/102] Compiling C object libinput-record.p/tools_libinput-record.c.o
+[102/102] Linking target libinput-record
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-record.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-replay.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-test.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks-list.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libinput/libinput-quirks-validate.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
+Installing symlink pointing to libinput.so.10.13.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libinput.so.10
+Installing symlink pointing to libinput.so.10 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libinput.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/seatd-0.9.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dlibseat-seatd=enabled -Dlibseat-builtin=enabled -Dlibseat-logind=disabled -Dserver=enabled -Dman-pages=disabled -Dexamples=disabled
+returncode=0
+    localstatedir  : /var
+    man-pages      : disabled
+    prefix         : /usr
+    server         : enabled
+    sysconfdir     : /etc
+    wrap_mode      : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd -j4
+returncode=0
+    sysconfdir     : /etc
+    wrap_mode      : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd'
+ninja: no work to do.
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd'
+[0/1] Installing files
+Installing libseat.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib
+Installing seatd to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin
+Installing seatd-launch to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/seatd-0.9.3/include/libseat.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/seatd/meson-private/libseat.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libseat.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libseat.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dharfbuzz=disabled -Dtests=disabled -Dzlib=enabled -Dbzip2=disabled -Dpng=disabled -Dbrotli=disabled
+returncode=0
+    png          : disabled
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : disabled
+    wrap_mode    : nofallback
+    zlib         : enabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype -j4
+returncode=0
+    zlib         : enabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype'
+[1/2] Compiling C object libfreetype.so.6.20.7.p/src_gzip_ftgzip.c.o
+[2/2] Linking target libfreetype.so.6.20.7
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/ftstdlib.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/integer-types.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/mac-support.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/include/freetype/config/public-macros.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/freetype2/freetype/config
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/freetype-2.15.0/builds/unix/freetype2.m4 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/freetype/meson-private/freetype2.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libfreetype.so.6.20.7 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfreetype.so.6
+Installing symlink pointing to libfreetype.so.6 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfreetype.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/harfbuzz-15.2.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dfreetype=enabled -Dglib=disabled -Dcairo=disabled -Dicu=disabled -Ddocs=disabled -Dtests=disabled -Dbenchmark=disabled
+returncode=0
+    libdir                    : lib
+    localstatedir             : /var
+    prefix                    : /usr
+    sysconfdir                : /etc
+    tests                     : disabled
+    wrap_mode                 : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz -j4
+returncode=0
+[3/10] Linking target src/libharfbuzz-gpu.so.0.61520.0
+[4/10] Linking target src/libharfbuzz-subset.so.0.61520.0
+[5/10] Linking target src/libharfbuzz-raster.so.0.61520.0
+[6/10] Generating symbol file src/libharfbuzz-gpu.so.0.61520.0.p/libharfbuzz-gpu.so.0.61520.0.symbols
+[7/10] Linking target util/hb-gpu-encode-all
+[8/10] Compiling C++ object src/libharfbuzz-vector.so.0.61520.0.p/hb-zlib.cc.o
+[9/10] Compiling C++ object src/libharfbuzz-vector.so.0.61520.0.p/hb-vector-paint-pdf.cc.o
+[10/10] Linking target src/libharfbuzz-vector.so.0.61520.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/harfbuzz install
+returncode=0
+Installing symlink pointing to libharfbuzz-subset.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-subset.so.0
+Installing symlink pointing to libharfbuzz-subset.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-subset.so
+Installing symlink pointing to libharfbuzz-raster.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-raster.so.0
+Installing symlink pointing to libharfbuzz-raster.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-raster.so
+Installing symlink pointing to libharfbuzz-vector.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-vector.so.0
+Installing symlink pointing to libharfbuzz-vector.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-vector.so
+Installing symlink pointing to libharfbuzz-gpu.so.0.61520.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-gpu.so.0
+Installing symlink pointing to libharfbuzz-gpu.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libharfbuzz-gpu.so
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddoc=disabled -Dtests=disabled -Dnls=disabled -Dxml-backend=expat -Dtools=disabled
+returncode=0
+    prefix                     : /usr
+    sysconfdir                 : /etc
+    tests                      : disabled
+    tools                      : disabled
+    wrap_mode                  : nofallback
+    xml-backend                : expat
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig -j4
+returncode=0
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+../../sources/fontconfig-2.18.4/src/fcxml.c:736:22: warning: 'XML_GetCurrentLineNumber' is deprecated: please use XML_GetCurrentLineNumber64 instead [-Wdeprecated-declarations]
+  736 |                      (int)XML_GetCurrentLineNumber (parse->parser));
+      |                      ^
+/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/expat.h:973:23: note: declared here
+  973 | XMLPARSEAPI(XML_Size) XML_GetCurrentLineNumber(XML_Parser parser);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+[10/10] Linking static target libfontconfig.a
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig/conf.d/README to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/fonts/conf.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/its/fontconfig.its to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/gettext/its
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/its/fontconfig.loc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/gettext/its
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fontconfig/fonts.conf to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/fonts
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/fonts.dtd to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/xml/fontconfig
+Installing symlink pointing to libfontconfig.so.1.17.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfontconfig.so.1
+Installing symlink pointing to libfontconfig.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfontconfig.so
+Running custom install script '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/python3 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fontconfig-2.18.4/conf.d/link_confs.py /usr/share/fontconfig/conf.avail /etc/fonts/conf.d 10-scale-bitmap-fonts.conf 10-yes-antialias.conf 11-lcdfilter-default.conf 20-unhint-small-vera.conf 30-metric-aliases.conf 40-nonlatin.conf 45-generic.conf 45-latin.conf 48-guessfamily.conf 48-spacing.conf 49-sansserif.conf 50-user.conf 51-local.conf 60-generic.conf 60-latin.conf 65-fonts-persian.conf 65-nonlatin.conf 69-unifont.conf 80-delicious.conf 90-synthetic.conf 10-hinting-slight.conf 10-sub-pixel-none.conf 70-no-bitmaps-except-emoji.conf'
+
+$ meson setup --reconfigure /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mesa-26.3.2 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release --wrap-mode=nofallback -Dplatforms= -Dgallium-drivers= -Dvulkan-drivers= -Dmesa-clc=enabled -Dinstall-mesa-clc=true -Dllvm=enabled -Dshared-llvm=enabled -Dgles1=disabled -Dgles2=disabled -Dopengl=false -Degl=disabled -Dgbm=disabled -Dglx=disabled -Dglvnd=disabled -Dvideo-codecs= -Dzstd=disabled -Dbuild-tests=false -Dmicrosoft-clc=disabled
+returncode=0
+    prefix          : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    shared-llvm     : enabled
+    video-codecs    : 
+    vulkan-drivers  : 
+    wrap_mode       : nofallback
+    zstd            : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools -j4 src/compiler/clc/mesa_clc src/compiler/spirv/vtn_bindgen2
+returncode=0
+    wrap_mode       : nofallback
+    zstd            : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools -j4 src/compiler/clc/mesa_clc src/compiler/spirv/vtn_bindgen2
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools'
+ninja: no work to do.
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mesa-26.3.2 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dplatforms=wayland -Dvulkan-drivers= -Dgbm=enabled -Degl=enabled -Dgles2=enabled -Dglx=disabled -Dgallium-drivers=virgl,iris,radeonsi,softpipe -Dllvm=disabled -Damd-use-llvm=false -Dvideo-codecs= -Dglvnd=disabled -Dzstd=disabled -Dlibunwind=disabled -Dbuild-tests=false -Dmesa-clc=system -Dprecomp-compiler=system -Dmicrosoft-clc=disabled
+returncode=0
+    prefix          : /usr
+    sysconfdir      : /etc
+    video-codecs    : 
+    vulkan-drivers  : 
+    wrap_mode       : nofallback
+    zstd            : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa -j4
+returncode=0
+[1886/1893] Compiling C object src/egl/libEGL.so.1.0.0.p/drivers_dri2_platform_drm.c.o
+[1887/1893] Linking target src/mesa/glapi/es1api/libGLESv1_CM.so.1.1.0
+[1888/1893] Linking target src/mesa/glapi/es2api/libGLESv2.so.2.0.0
+[1889/1893] Compiling C object src/egl/libEGL.so.1.0.0.p/drivers_dri2_egl_dri2.c.o
+[1890/1893] Compiling C object src/gbm/backends/dri/dri_gbm.so.p/gbm_dri.c.o
+[1891/1893] Linking target src/gbm/backends/dri/dri_gbm.so
+[1892/1893] Compiling C object src/egl/libEGL.so.1.0.0.p/drivers_dri2_platform_wayland.c.o
+[1893/1893] Linking target src/egl/libEGL.so.1.0.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa install
+returncode=0
+Installing symlink pointing to libGLESv1_CM.so.1.1.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv1_CM.so.1
+Installing symlink pointing to libGLESv1_CM.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv1_CM.so
+Installing symlink pointing to libGLESv2.so.2.0.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv2.so.2
+Installing symlink pointing to libGLESv2.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv2.so
+Installing symlink pointing to libgbm.so.1.0.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libgbm.so.1
+Installing symlink pointing to libgbm.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libgbm.so
+Installing symlink pointing to libEGL.so.1.0.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libEGL.so.1
+Installing symlink pointing to libEGL.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libEGL.so

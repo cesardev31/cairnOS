@@ -1,0 +1,1 @@
+The upstream Cargo archive declares the license in LICENSE-DECLARATION.toml but includes no standalone license file. SPDX files are standard license templates; no copyright holder has been invented.

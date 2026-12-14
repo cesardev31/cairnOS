@@ -82,9 +82,10 @@ def fetch():
     run(gpg + ['--import', str(keyring)], ROOT, log)
     kernel_key = DOWNLOADS / 'gregkh.asc'
     if not kernel_key.exists():
-        run(gpg + ['--auto-key-locate', 'clear,wkd', '--locate-keys', 'gregkh@kernel.org'], ROOT, log)
-        kernel_key.write_bytes(subprocess.check_output(gpg + ['--armor', '--export',
-                                '647F28654894E3BD457199BE38DBBDC86092693E']))
+        download('https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x647F28654894E3BD457199BE38DBBDC86092693E', kernel_key)
+    keys = subprocess.check_output(gpg + ['--with-colons', '--show-keys', str(kernel_key)], text=True)
+    if 'fpr:::::::::647F28654894E3BD457199BE38DBBDC86092693E:' not in keys:
+        raise RuntimeError('La clave del kernel no coincide con el fingerprint fijado.')
     run(gpg + ['--import', str(kernel_key)], ROOT, log)
 
     def get(package):
@@ -179,7 +180,8 @@ def step(name, action):
         return
     if shutil.disk_usage(ROOT).free < RESOURCES['build']['minimum_host_free_gib'] * 1024**3:
         raise RuntimeError('Espacio libre por debajo del mínimo configurado.')
-    used_kib = shutil.disk_usage(ROOT).used // 1024
+    # El límite corresponde al workspace, no a todo el disco del anfitrión.
+    used_kib = int(subprocess.check_output(['du', '-sk', str(ROOT)], text=True).split()[0])
     if used_kib > RESOURCES['build']['workspace_budget_gib'] * 1024**2:
         raise RuntimeError('El trabajo excede el presupuesto de almacenamiento configurado.')
     print('Construyendo:', name, flush=True)
