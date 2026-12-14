@@ -112,3 +112,23 @@ Cada línea JSONL registra `samples`, `total_frames`, `dropped_frames` (`> 16.66
 
 - **Objetivo cuantitativo (hardware real Intel Iris Xe / AMD y banco de pruebas Linux KVM + `virgl`)**: `p50 <= 8.0 ms`, `p95 <= 14.0 ms` y `p99 <= 16.67 ms` a 1920×1080 durante la escena de estrés de vidrio.
 - **Anfitrión macOS (HVF)**: se validan las pruebas unitarias (`cargo test -p cairn-theme -p cairn-shell`), la autocomprobación (`cairn-shell --self-test`) y la integración funcional sin aceleración 3D (`llvmpipe`); las mediciones de rendimiento reales se registrarán en Linux sobre KVM + `virgl` y en hardware real.
+
+## Cursores
+
+El tema de cursores **Cairn** lo genera `cairn-cursor-theme` (`crates/cairn-shell/src/cursor_theme.rs`) dentro de `/usr/share/icons/Cairn/cursors`, en formato Xcursor.
+
+- **Contenido:** 27 cursores con los nombres CSS y `cursor-shape-v1`, y enlaces para los nombres X11 heredados (`left_ptr`, `hand2`, `xterm`, `sb_h_double_arrow`…). Vienen en 24, 32, 48 y 64 px.
+- **Estilo:**
+  - flechas y formas en el índigo oscuro de Cairn con borde blanco;
+  - manos, prohibido, ayuda y lupa con glifos lucide en blanco con trazo oscuro;
+  - sombra suave en todos;
+  - `wait` y `progress` animados, con 12 cuadros de 60 ms.
+- **Compositor:** dibuja con el mismo tema sus propios cursores (la flecha sobre las cabeceras y fuera de los clientes) y los que las aplicaciones piden por nombre con `cursor-shape-v1` (Brave, foot y el shell).
+- **Shell:** pone la mano sobre los iconos del dock y sobre la isla, y la flecha en el resto.
+- **GTK:** carga el tema mediante `XCURSOR_THEME=Cairn` y `XCURSOR_SIZE=24` (`cairn-session`), y con `gtk-cursor-theme-name` en `settings.ini`.
+
+Evidencias:
+
+- `cursors.png`: los 27 cursores a 48 px sobre fondo claro y sobre fondo oscuro. El punto rojo marca el punto activo.
+- `make test-graphics-image` pasa el puntero sobre un icono del dock y exige `cursor_pointer_on_dock`, es decir, que el compositor registre `{"cursor":"pointer"}`. `docs/graphics/drm-screen.png` muestra la mano en la salida real.
+- Tests de `cursor_theme`: todos los cursores en todos los tamaños, ida y vuelta Xcursor, nombres heredados y punta de la flecha.

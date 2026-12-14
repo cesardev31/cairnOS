@@ -198,6 +198,11 @@ def boot_pass(mode):
                         button(True)
                         button(False)
                         pointer(OUTPUT[0] // 2, OUTPUT[1] // 2)
+                        # Cursor de mano del tema Cairn sobre un icono del dock (Fotos),
+                        # visible en la captura de la salida.
+                        time.sleep(.3)
+                        pointer(OUTPUT[0] // 2 - 2 * 56, OUTPUT[1] - 47)
+                        time.sleep(1)
                         # La salida puede tardar unos cuadros en tener scanout; un fallo
                         # de captura se refleja en window_pixels_visible sin abortar la prueba.
                         for _ in range(20):
@@ -296,6 +301,7 @@ def boot_pass(mode):
         'browser_launched': any(r.get('shell') == 'launch' and r.get('app') == 'navegador' and 'pid' in r
                                 for r in records),
         'browser_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'brave-browser' for r in records),
+        'cursor_pointer_on_dock': any(r.get('cursor') == 'pointer' for r in records),
         'terminal_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal'
                                for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),

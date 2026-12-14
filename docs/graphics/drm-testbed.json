@@ -23,6 +23,7 @@
         "files_mapped": true,
         "browser_launched": true,
         "browser_mapped": true,
+        "cursor_pointer_on_dock": true,
         "terminal_mapped": true,
         "shell_mapped": true,
         "shell_glass": true,
@@ -89,7 +90,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 38.5
+      "seconds": 38.43
     },
     "scanout": {
       "passed": true,
@@ -156,7 +157,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 62.37
+      "seconds": 62.57
     }
   },
   "scope": "virtual-hardware-drm",
