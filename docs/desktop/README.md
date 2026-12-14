@@ -39,19 +39,20 @@ Primer tramo de integración: el escritorio se ve y responde dentro de CairnOS.
   Dibuja en CPU (`paint.rs`) sobre buffers `wl_shm` dobles y solo redibuja mientras un resorte se mueve. La magnificación del dock sigue al puntero, y un clic abre o cierra la isla.
 - **Fidelidad**: `desktop_render.rs` porta del prototipo el fondo «Lago alpino» (paleta, crestas con la misma semilla, sol y líneas del lago), el estilo `.app-icon` de las 9 aplicaciones de `SYSTEM_APPS` y la isla con hora y fecha en español. El reflejo del SVG no se dibuja: su máscara se aplica en el espacio ya espejado y en el prototipo no es visible.
 - **Texto**: `text.rs` usa Fontconfig y FreeType de CairnOS con Onest y Bricolage Grotesque, y fija el eje `wght` de las fuentes variables. Lee los campos públicos de `FT_FaceRec`/`FT_GlyphSlotRec` (ABI LP64) y valida un glifo al iniciar.
+- **Vidrio**: el compositor anuncia `ext-background-effect-v1` (capacidad `blur`). El shell declara como región de desenfoque el contenedor del dock y la píldora de la isla, con sus esquinas redondeadas aproximadas por bandas de filas. Debajo de las capas `Top`/`Overlay`, el compositor dibuja un recorte de la escena inferior (ventanas y capas `Bottom`/`Background`). Esa escena se compone a 1/2 de resolución, pasa por dual Kawase (bajada a 1/16 y subida a 1/4) y lleva saturación 1.9, el equivalente a `backdrop-filter: blur(38px) saturate(1.9)`. El desenfoque solo se recalcula cuando cambia algo debajo (commit o geometría); si nada cambia, el vidrio no genera daño. Con un renderer por software (llvmpipe/softpipe) el vidrio se desactiva: en softpipe costaba unos 250 ms por cuadro. Las superficies conservan entonces su relleno translúcido.
 - **Sesión**: `cairn-session` lanza el shell cuando existe el socket del compositor. Si el shell falla, la sesión sigue; `CAIRN_SHELL=0` lo desactiva.
 
 Evidencias:
 
 - `shell-render-1080p.png`: composición en CPU a 1920x1080 (`cairn-shell --render-ppm`).
-- `docs/graphics/desktop-drm.png`: captura de la GPU dentro de la imagen, con virgl en el banco de pruebas, tomada por el compositor (`--screenshot RUTA@N`). Muestra el fondo, el dock, la isla y una ventana real colocada bajo la zona exclusiva. `make test-graphics-image` la exige (`shell_mapped`, `desktop_*`).
+- `docs/graphics/desktop-drm.png`: captura de la GPU dentro de la imagen, con virgl en el banco de pruebas, tomada por el compositor (`--screenshot RUTA@N`). Muestra el fondo, el dock, la isla y una ventana real colocada bajo la zona exclusiva. `make test-graphics-image` la exige (`shell_mapped`, `shell_glass`, `desktop_*`). Con virgl, el tiempo de composición por cuadro con vidrio es p50 2,6 ms y máx. 6,2 ms (`docs/graphics/drm-testbed-accelerated.log`).
 
 `--screenshot` vuelve a componer la escena en una textura propia después de presentar, sin tocar el framebuffer en pantalla. Por eso también sirve en DRM físico, donde QEMU no puede capturar.
 
 Pendiente en esta fase:
 
 - Glifos de los iconos: ahora se muestra la inicial; faltan los iconos lucide del prototipo.
-- Desenfoque de vidrio en el compositor: el dock y la isla son translúcidos, pero sin `blur 38 px / saturate 1.9`.
+- Medir el coste del vidrio en la Iris Xe física.
 - Decoraciones de ventana, ventana de bienvenida, barra superior, widgets, espacios y notificaciones en pantalla.
 - Zona horaria: el invitado muestra UTC hasta que se configure `/etc/localtime`.
 - Comparación sistemática con las capturas de referencia y medición a 1080p (escenas del protocolo siguiente) en el banco de pruebas y en la Iris Xe física.
