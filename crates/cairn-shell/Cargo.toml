@@ -20,5 +20,5 @@ cairn-theme = { path = "../cairn-theme" }
 wayland-client = { version = "0.31", optional = true }
 wayland-protocols-wlr = { version = "0.3", features = ["client"], optional = true }
 rustix = { version = "1.1.6", features = ["fs", "event"], optional = true }
-wayland-protocols = { version = "0.32.13", features = ["client", "staging"], optional = true }
+wayland-protocols = { version = "0.32.13", features = ["client", "staging", "unstable"], optional = true }
 memmap2 = { version = "0.9.12", optional = true }
