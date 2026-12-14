@@ -5,6 +5,7 @@ members = [
     "crates/cairn-theme",
     "crates/cairn-shell",
     "crates/cairn-settingsd",
+    "crates/xdg-desktop-portal-cairn",
 ]
 resolver = "2"
 
