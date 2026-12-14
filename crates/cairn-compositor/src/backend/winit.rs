@@ -2,17 +2,17 @@
 
 use std::time::Duration;
 
+use super::render::{draw, import_dmabufs, init_dmabuf, log_renderer};
 use smithay::backend::renderer::damage::OutputDamageTracker;
 use smithay::backend::renderer::glow::GlowRenderer;
 use smithay::backend::winit::{self, WinitEvent};
-use smithay::desktop::space::render_output;
 use smithay::output::Mode;
 use smithay::reexports::calloop::EventLoop;
 use smithay::reexports::wayland_server::Display;
 use smithay::utils::{Rectangle, Transform};
 
 use crate::config::Config;
-use crate::scene::BACKGROUND_RGBA;
+
 use crate::wayland::CairnState;
 
 pub fn run(config: Config) -> Result<(), String> {
@@ -21,8 +21,16 @@ pub fn run(config: Config) -> Result<(), String> {
     let mut display: Display<CairnState> =
         Display::new().map_err(|err| format!("no se pudo crear Display Wayland: {err}"))?;
 
-    let (mut backend, mut winit_evt_loop) = winit::init::<GlowRenderer>()
+    let attributes = smithay::reexports::winit::window::WindowAttributes::default()
+        .with_title("CairnOS compositor")
+        .with_inner_size(smithay::reexports::winit::dpi::PhysicalSize::new(
+            config.output_width as u32,
+            config.output_height as u32,
+        ));
+    let (mut backend, mut winit_evt_loop) = winit::init_from_attributes::<GlowRenderer>(attributes)
         .map_err(|err| format!("error inicializando backend winit/GLES: {err}"))?;
+
+    log_renderer(backend.renderer())?;
 
     let mut state = CairnState::new(
         &mut display,
@@ -32,6 +40,7 @@ pub fn run(config: Config) -> Result<(), String> {
         "winit",
     )?;
 
+    init_dmabuf(&mut state, backend.renderer())?;
     let size = backend.window_size();
     state.output_size = (size.w, size.h).into();
     let mode = Mode {
@@ -83,31 +92,20 @@ pub fn run(config: Config) -> Result<(), String> {
             break;
         }
 
+        display
+            .dispatch_clients(&mut state)
+            .map_err(|e| e.to_string())?;
+        state.space.refresh();
+        import_dmabufs(&mut state, backend.renderer());
         state.metrics.begin_frame();
         let age = backend.buffer_age().unwrap_or(0);
         {
             let (renderer, mut framebuffer) = backend
                 .bind()
                 .map_err(|err| format!("error enlazando framebuffer winit: {err}"))?;
-            render_output::<
-                _,
-                smithay::backend::renderer::element::surface::WaylandSurfaceRenderElement<
-                    GlowRenderer,
-                >,
-                _,
-                _,
-            >(
-                &state.output,
-                renderer,
-                &mut framebuffer,
-                1.0,
-                age,
-                [&state.space],
-                &[],
-                &mut damage_tracker,
-                BACKGROUND_RGBA,
-            )
-            .map_err(|err| format!("error renderizando salida winit: {err}"))?;
+            draw(&state, renderer, &mut framebuffer, age, &mut damage_tracker)?
+                .wait()
+                .map_err(|e| e.to_string())?;
         }
         let damage = [Rectangle::from_size(backend.window_size())];
         backend
@@ -115,10 +113,9 @@ pub fn run(config: Config) -> Result<(), String> {
             .map_err(|err| format!("error presentando salida winit: {err}"))?;
         let _ = state.metrics.end_frame_and_maybe_log();
 
+        state.presented()?;
         state.send_frame_callbacks();
-        state.space.refresh();
-        let _ = display.dispatch_clients(&mut state);
-        let _ = display.flush_clients();
+        display.flush_clients().map_err(|e| e.to_string())?;
 
         if event_loop
             .dispatch(Some(Duration::from_millis(1)), &mut state)
@@ -128,6 +125,7 @@ pub fn run(config: Config) -> Result<(), String> {
         }
     }
 
+    state.frame_intervals.flush().map_err(|e| e.to_string())?;
     let _ = state.metrics.flush();
     Ok(())
 }

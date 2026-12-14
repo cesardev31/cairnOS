@@ -37,6 +37,8 @@ impl CairnState {
 
         let mut cycle_focus = false;
         let mut quit_requested = false;
+        let allow_vt_switch = self.allow_vt_switch;
+        let mut requested_vt = None;
 
         keyboard.input::<(), _>(
             self,
@@ -46,6 +48,29 @@ impl CairnState {
             time,
             |_state, modifiers, handle| {
                 let sym = handle.modified_sym();
+                if allow_vt_switch
+                    && modifiers.ctrl
+                    && modifiers.alt
+                    && key_state == smithay::backend::input::KeyState::Pressed
+                {
+                    use smithay::input::keyboard::keysyms::{
+                        KEY_XF86Switch_VT_1 as KEY_XF86_SWITCH_VT_FIRST,
+                        KEY_XF86Switch_VT_12 as KEY_XF86_SWITCH_VT_LAST,
+                    };
+                    let raw = sym.raw();
+                    let number =
+                        if (KEY_XF86_SWITCH_VT_FIRST..=KEY_XF86_SWITCH_VT_LAST).contains(&raw) {
+                            Some(raw - KEY_XF86_SWITCH_VT_FIRST + 1)
+                        } else if (Keysym::F1.raw()..=Keysym::F12.raw()).contains(&raw) {
+                            Some(raw - Keysym::F1.raw() + 1)
+                        } else {
+                            None
+                        };
+                    if let Some(number) = number {
+                        requested_vt = Some(number as i32);
+                        return FilterResult::Intercept(());
+                    }
+                }
                 if modifiers.logo && key_state == smithay::backend::input::KeyState::Pressed {
                     if sym == Keysym::q || sym == Keysym::Q {
                         quit_requested = true;
@@ -60,6 +85,7 @@ impl CairnState {
             },
         );
 
+        self.requested_vt = requested_vt.or(self.requested_vt);
         if quit_requested {
             self.shutdown_requested = true;
             self.loop_signal.stop();

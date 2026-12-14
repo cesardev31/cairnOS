@@ -60,7 +60,7 @@ def qemu_host():
     return accelerator, cpu, code, vars_file
 
 
-def qemu(mode, test):
+def qemu(mode, test, profile="rescue"):
     accelerator, cpu, code, vars_file = qemu_host()
     disk = IMAGES / 'cairn-test.qcow2'
     if not disk.exists():
@@ -82,12 +82,13 @@ def qemu(mode, test):
         variables = WORK / ('OVMF-test.fd' if test else 'OVMF-rescue.fd')
         if vars_file is not None:
             shutil.copy2(vars_file, variables)
-        efi = WORK / ('efi-test' if test else 'efi-rescue')
+        media = ('base-test' if test else 'base') if profile == 'base' else ('test' if test else 'rescue')
+        efi = WORK / ('efi-' + media)
         if not (efi / 'EFI/BOOT/BOOTX64.EFI').exists():
             raise RuntimeError('Primero construir los archivos UEFI: build_boot.py efi')
         args += ['-drive', f'if=pflash,format=raw,readonly=on,file={code}',
                  '-drive', f'if=pflash,format=raw,file={variables}',
-                 '-drive', f'file={IMAGES}/efi-{"test" if test else "rescue"}.img,format=raw,if=none,id=efi,snapshot=on',
+                 '-drive', f'file={IMAGES}/efi-{media}.img,format=raw,if=none,id=efi,snapshot=on',
                  '-device', 'virtio-blk-pci,drive=efi,bootindex=1',
                  '-qmp', f'unix:{qmp},server=on,wait=off']
     return args

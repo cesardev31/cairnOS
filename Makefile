@@ -64,8 +64,6 @@ run-rescue-uefi:
 graphics-sources:
 	python3 scripts/build_graphics.py sources
 
-graphics-packages: graphics-sources
-	python3 scripts/build_graphics.py packages
 
 desktop-sources:
 	python3 scripts/build_desktop.py sources
@@ -83,3 +81,24 @@ account-password:
 .PHONY: test-graphics
 test-graphics:
 	python3 scripts/test_graphics.py
+
+.PHONY: compiler-runtime graphics-compositor graphics-system test-graphics-image
+ifeq ($(IN_BUILDER),1)
+compiler-runtime: sources bootstrap
+	python3 scripts/build_graphics.py compiler-runtime
+
+graphics-packages: graphics-sources compiler-runtime
+	python3 scripts/build_graphics.py packages
+
+graphics-compositor: graphics-packages
+	python3 scripts/build_compositor.py
+
+graphics-system: graphics-compositor base-packages kernel initramfs
+	python3 scripts/root_image.py --output images/cairn-graphics.ext4
+else
+compiler-runtime graphics-packages graphics-compositor graphics-system:
+	./scripts/in_builder.sh make IN_BUILDER=1 $@
+endif
+
+test-graphics-image:
+	python3 scripts/testbed_graphics.py

@@ -54,6 +54,7 @@ pub struct Config {
     pub refresh_mhz: i32,
     pub xkb_layout: String,
     pub self_test: bool,
+    pub frame_limit: Option<u64>,
     pub show_help: bool,
 }
 
@@ -70,6 +71,7 @@ impl Default for Config {
             refresh_mhz: 60_000,
             xkb_layout: String::from("es"),
             self_test: false,
+            frame_limit: None,
             show_help: false,
         }
     }
@@ -88,6 +90,7 @@ impl Config {
            --size <ANCHO>x<ALTO>        Resolución inicial (por defecto: 1920x1080)\n\
            --refresh-hz <hz>            Frecuencia objetivo en Hz (por defecto: 60)\n\
            --xkb-layout <layout>        Distribución de teclado XKB (por defecto: es)\n\
+           --frames <n>                Termina tras n cuadros presentados\n\
            --self-test                  Ejecuta una autocomprobación portable de métricas y sale\n\
            -h, --help                   Muestra esta ayuda\n"
     }
@@ -159,6 +162,16 @@ impl Config {
                     }
                     config.refresh_mhz = hz * 1000;
                 }
+                "--frames" => {
+                    let raw = next_value(&mut iter, "--frames")?;
+                    let count: u64 = raw
+                        .parse()
+                        .map_err(|_| "--frames requiere un entero positivo")?;
+                    if count == 0 {
+                        return Err("--frames requiere un entero positivo".into());
+                    }
+                    config.frame_limit = Some(count);
+                }
                 "--xkb-layout" => {
                     config.xkb_layout = next_value(&mut iter, "--xkb-layout")?;
                 }
@@ -184,7 +197,9 @@ where
 
 fn parse_size(raw: &str) -> Result<(i32, i32), String> {
     let Some((w, h)) = raw.split_once('x').or_else(|| raw.split_once('X')) else {
-        return Err(format!("--size debe tener formato ANCHOxALTO, recibido '{raw}'"));
+        return Err(format!(
+            "--size debe tener formato ANCHOxALTO, recibido '{raw}'"
+        ));
     };
     let width: i32 = w
         .parse()

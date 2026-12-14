@@ -1,4 +1,6 @@
-//! Selección de backend gráfico en Linux según configuración y features habilitadas.
+#[cfg(any(feature = "backend-drm", feature = "backend-winit"))]
+mod render;
+// Selección de backend gráfico en Linux según configuración y features habilitadas.
 
 #[cfg(feature = "backend-drm")]
 pub mod drm;

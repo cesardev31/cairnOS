@@ -61,10 +61,18 @@ pub struct CairnState {
     pub display_handle: DisplayHandle,
     pub loop_signal: LoopSignal,
     pub shutdown_requested: bool,
+    pub allow_vt_switch: bool,
+    pub requested_vt: Option<i32>,
     pub clock: Clock<Monotonic>,
     pub socket_name: OsString,
 
     pub compositor_state: CompositorState,
+    pub dmabuf_state: smithay::wayland::dmabuf::DmabufState,
+    pub imported_dmabufs: u64,
+    pub dmabuf_imports: Vec<(
+        smithay::backend::allocator::dmabuf::Dmabuf,
+        smithay::wayland::dmabuf::ImportNotifier,
+    )>,
     pub xdg_shell_state: XdgShellState,
     pub shm_state: ShmState,
     pub output_manager_state: OutputManagerState,
@@ -78,8 +86,13 @@ pub struct CairnState {
 
     pub pointer_location: Point<f64, Logical>,
     pub cursor_status: CursorImageStatus,
+    pub cursor_buffer: smithay::backend::renderer::element::solid::SolidColorBuffer,
     pub window_cascade: WindowCascade,
     pub metrics: FrameMetricsLogger,
+    pub frame_intervals: FrameMetricsLogger,
+    pub last_presented: Option<std::time::Instant>,
+    pub presented_frames: u64,
+    pub frame_limit: Option<u64>,
 }
 
 impl CairnState {
@@ -179,9 +192,14 @@ impl CairnState {
             display_handle: dh,
             loop_signal,
             shutdown_requested: false,
+            allow_vt_switch: backend_label == "drm",
+            requested_vt: None,
             clock: Clock::new(),
             socket_name,
             compositor_state,
+            dmabuf_state: smithay::wayland::dmabuf::DmabufState::new(),
+            dmabuf_imports: Vec::new(),
+            imported_dmabufs: 0,
             xdg_shell_state,
             shm_state,
             output_manager_state,
@@ -197,16 +215,51 @@ impl CairnState {
             )
                 .into(),
             cursor_status: CursorImageStatus::default_named(),
+            cursor_buffer: smithay::backend::renderer::element::solid::SolidColorBuffer::new(
+                (10, 16),
+                [1.0, 1.0, 1.0, 1.0],
+            ),
             window_cascade: WindowCascade::default(),
             metrics,
+            frame_intervals: FrameMetricsLogger::new(
+                format!("{backend_label}-interval"),
+                config.metrics_window,
+                config.frame_log_every,
+                TARGET_FRAME_MS,
+                config.frame_log_path.as_deref(),
+            )
+            .map_err(|e| e.to_string())?,
+            last_presented: None,
+            presented_frames: 0,
+            frame_limit: config.frame_limit,
         })
+    }
+
+    /// Se invoca tras submit anidado o page flip confirmado en DRM.
+    pub fn presented(&mut self) -> Result<(), String> {
+        let now = std::time::Instant::now();
+        if let Some(previous) = self.last_presented.replace(now) {
+            self.frame_intervals
+                .record_duration_and_maybe_log(now.duration_since(previous))
+                .map_err(|e| e.to_string())?;
+        }
+        self.presented_frames += 1;
+        if self
+            .frame_limit
+            .is_some_and(|limit| self.presented_frames >= limit)
+        {
+            self.shutdown_requested = true;
+        }
+        Ok(())
     }
 
     /// Devuelve la superficie bajo el puntero y su origen lógico dentro del espacio.
     pub fn surface_under_pointer(&self) -> Option<(WlSurface, Point<f64, Logical>)> {
         let (window, location) = self.space.element_under(self.pointer_location)?;
-        let surface = window.toplevel()?.wl_surface().clone();
-        Some((surface, location.to_f64()))
+        let local = self.pointer_location - location.to_f64();
+        let (surface, offset) =
+            window.surface_under(local, smithay::desktop::WindowSurfaceType::ALL)?;
+        Some((surface, (location + offset).to_f64()))
     }
 
     /// Eleva una ventana y le asigna el foco del teclado.
@@ -428,3 +481,18 @@ delegate_shm!(CairnState);
 delegate_output!(CairnState);
 delegate_seat!(CairnState);
 delegate_data_device!(CairnState);
+
+impl smithay::wayland::dmabuf::DmabufHandler for CairnState {
+    fn dmabuf_state(&mut self) -> &mut smithay::wayland::dmabuf::DmabufState {
+        &mut self.dmabuf_state
+    }
+    fn dmabuf_imported(
+        &mut self,
+        _: &smithay::wayland::dmabuf::DmabufGlobal,
+        buffer: smithay::backend::allocator::dmabuf::Dmabuf,
+        notifier: smithay::wayland::dmabuf::ImportNotifier,
+    ) {
+        self.dmabuf_imports.push((buffer, notifier));
+    }
+}
+smithay::delegate_dmabuf!(CairnState);

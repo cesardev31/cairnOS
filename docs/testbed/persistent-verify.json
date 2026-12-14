@@ -3,9 +3,9 @@
   "stage": "verify",
   "uefi": true,
   "command": [
-    "/usr/local/bin/qemu-system-x86_64",
+    "/usr/bin/qemu-system-x86_64",
     "-machine",
-    "q35,accel=hvf",
+    "q35,accel=kvm",
     "-cpu",
     "host",
     "-m",
@@ -26,19 +26,19 @@
     "-device",
     "virtio-net-pci,netdev=net0",
     "-drive",
-    "file=/Volumes/CairnBuild/firefish/build/base/test-root.ext4,format=raw,if=none,id=rootfs",
+    "file=/home/cesar/orca/workspaces/cairnOS/rudd/build/base/test-root.ext4,format=raw,if=none,id=rootfs",
     "-device",
     "virtio-blk-pci,drive=rootfs",
     "-drive",
-    "if=pflash,format=raw,readonly=on,file=/Volumes/CairnBuild/firefish/build/boot/OVMF_CODE.fd",
+    "if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd",
     "-drive",
-    "if=pflash,format=raw,file=/Volumes/CairnBuild/firefish/build/boot/OVMF-test.fd",
+    "if=pflash,format=raw,file=/home/cesar/orca/workspaces/cairnOS/rudd/build/boot/OVMF-test.fd",
     "-drive",
-    "file=/Volumes/CairnBuild/firefish/images/efi-base-test.img,format=raw,if=none,id=efi,snapshot=on",
+    "file=/home/cesar/orca/workspaces/cairnOS/rudd/images/efi-base-test.img,format=raw,if=none,id=efi,snapshot=on",
     "-device",
     "virtio-blk-pci,drive=efi,bootindex=1",
     "-qmp",
-    "unix:/Volumes/CairnBuild/firefish/build/boot/qmp-test.sock,server=on,wait=off",
+    "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/boot/qmp-test.sock,server=on,wait=off",
     "-rtc",
     "base=2020-01-01T00:00:00,clock=host"
   ],
@@ -51,5 +51,5 @@
     "ntpd_clock_sync_visible_to_user": true,
     "tcp_connection_as_user": true
   },
-  "seconds": 27.51
+  "seconds": 13.17
 }
