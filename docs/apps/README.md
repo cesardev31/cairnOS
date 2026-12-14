@@ -6,7 +6,8 @@ Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independi
 | --- | --- | --- | --- |
 | Terminal | [foot](https://codeberg.org/dnkl/foot) 1.28.0 | MIT | integrada |
 | Archivos | [Thunar](https://docs.xfce.org/xfce/thunar/start) 4.20.11 (GTK3, solo Wayland) | GPL-2.0-or-later | integrada |
-| Navegador, Fotos, Código, Notas, Calculadora, Monitor, Ajustes | — | — | pendientes |
+| Navegador | [Brave](https://github.com/brave/brave-browser) 1.101.63 (binario oficial firmado) | MPL-2.0 | integrada |
+| Fotos, Código, Notas, Calculadora, Monitor, Ajustes | — | — | pendientes |
 
 ## Cómo se construyen
 
@@ -29,6 +30,11 @@ Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independi
   - `patches/thunar-wayland-sin-x11.patch` quita la exigencia de X11 del `configure` de Thunar y protege `gdkx.h`.
   - Los `.la` de libtool se borran del sysroot tras cada instalación.
 - El tema de iconos `Cairn` (`/usr/share/icons/Cairn`) lo genera `cairn-icon-theme` (`crates/cairn-shell/src/icon_theme.rs`) a partir de los glifos lucide: 994 PNG, 4,2 MB.
+
+- Navegador: **excepción a la regla de compilar desde fuentes**. Compilar Brave exige el árbol completo de Chromium (~100 GiB, por encima del techo de 40 GiB) y sus toolchains precompilados, así que se usa el zip oficial de GitHub:
+  - la firma PGP del archivo `.sha256` se comprueba contra la clave «Brave Checksums Release» `B840107020F8BED83CF7696DEDC0814C91A8144D` (publicada en brave.com/signing-keys); ese archivo fija el SHA-256 del zip, y además se fijan SHA-256 y SHA-512 en el manifiesto (`"kind": "prebuilt"`);
+  - se instala en `/opt/brave`; la licencia queda en `licenses/brave/`.
+- Bibliotecas que Brave necesita, compiladas desde fuentes con hash fijado: cliente X11 (xorgproto, xcb-proto, libXau, xtrans, libxcb, libX11, libXext, libXfixes, libXrender, libXrandr, libXdamage, libXcomposite; no hay servidor X), alsa-lib 1.2.16.1, NSPR 4.41 y NSS 3.135 (además contra el `SHA256SUMS` de Mozilla), la biblioteca cliente de CUPS 2.4.21 sin TLS y at-spi2-core completo (puente de accesibilidad).
 
 ## Lanzamiento
 
@@ -69,7 +75,22 @@ Evidencias:
 - `make test-graphics-image` pulsa Terminal y luego Archivos. Exige `files_launched` y `files_mapped` (`app_id` `thunar`).
 - `apps-drm.png`: segunda captura DRM del banco de pruebas con las dos ventanas abiertas.
 
+## Navegador
+
+- `/usr/bin/brave` lanza `/opt/brave/brave` nativo en Wayland (`--ozone-platform=wayland`) y con el idioma de `LANG` (`es-419` para español). Cada usuario puede añadir opciones en `~/.config/brave-flags.conf`.
+- El sandbox de Chromium usa user namespaces: el kernel activa `CONFIG_USER_NS`, `CONFIG_PID_NS` y `CONFIG_NET_NS`. No hay ningún binario setuid y la raíz sigue montada con `nosuid`.
+- Brave pide decoración de servidor y lleva el marco Cairn.
+
+Evidencias:
+
+- `make test-graphics-image` pulsa también Navegador y exige `browser_launched` y `browser_mapped` (`app_id` `brave-browser`). `apps-drm.png` muestra las tres ventanas.
+
 Pendiente:
+
+- En el banco de pruebas el proceso GPU de Brave no consigue un contexto ES 3.0 con virgl y dibuja por software; comprobarlo en la Iris Xe física.
+- Sin bus del sistema (`/run/dbus/system_bus_socket`) ni UPower: Brave lo avisa en `shell.log`.
+
+Pendiente en Archivos:
 
 - Miniaturas, montaje de unidades (gvfs/udisks) y papelera.
 
