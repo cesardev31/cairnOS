@@ -249,13 +249,15 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
     use smithay::backend::renderer::{Bind, ExportMem, Offscreen, TextureMapping};
     use smithay::utils::Transform;
     use smithay::utils::Rectangle;
-    let due = matches!(&*state.screenshot.borrow(), Some((_, at)) if *at <= state.presented_frames);
-    if !due {
-        return;
-    }
-    let Some((path, _)) = state.screenshot.borrow_mut().take() else {
+    let due = state
+        .screenshot
+        .borrow()
+        .iter()
+        .position(|(_, at)| *at <= state.presented_frames);
+    let Some(index) = due else {
         return;
     };
+    let (path, _) = state.screenshot.borrow_mut().remove(index);
     let Some(mode) = state.output.current_mode() else {
         return;
     };
