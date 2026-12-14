@@ -18,4 +18,8 @@ for scope in all default eth0; do
     set_value "/proc/sys/net/ipv4/conf/$scope/accept_source_route" 0
     set_value "/proc/sys/net/ipv4/conf/$scope/rp_filter" 1
 done
+mkdir -p /run/user/1000
+chmod 0755 /run/user
+chown 1000:1000 /run/user/1000
+chmod 0700 /run/user/1000
 printf 'CAIRN_HARDENING_READY\n'

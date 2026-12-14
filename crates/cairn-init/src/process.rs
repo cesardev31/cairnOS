@@ -14,6 +14,52 @@ pub(crate) fn child_exit() -> ! {
     }
 }
 
+/// Abre el TTY elegido por el kernel. /dev/console no siempre admite TIOCSCTTY.
+pub(crate) fn console_fd(flags: usize) -> isize {
+    let info = open(c"/sys/class/tty/console/active", 0, 0);
+    if info >= 0 {
+        let mut names = [0u8; 128];
+        let count = call(
+            0,
+            [
+                info as usize,
+                names.as_mut_ptr() as usize,
+                names.len(),
+                0,
+                0,
+                0,
+            ],
+        );
+        call(3, [info as usize, 0, 0, 0, 0, 0]);
+        if count > 0 {
+            let active = names[..count as usize]
+                .split(|byte| byte.is_ascii_whitespace())
+                .rfind(|name| !name.is_empty())
+                .unwrap_or(b"");
+            if active == b"tty0" {
+                return open(c"/dev/tty1", flags, 0);
+            }
+            if !active.is_empty()
+                && active.len() < 64
+                && active
+                    .iter()
+                    .all(|b| b.is_ascii_alphanumeric() || *b == b'-' || *b == b'_')
+            {
+                let mut path = [0u8; 80];
+                path[..5].copy_from_slice(b"/dev/");
+                path[5..5 + active.len()].copy_from_slice(active);
+                if let Ok(path) = CStr::from_bytes_until_nul(&path) {
+                    let tty = open(path, flags, 0);
+                    if tty >= 0 {
+                        return tty;
+                    }
+                }
+            }
+        }
+    }
+    open(c"/dev/console", flags, 0)
+}
+
 pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<u64>) -> ! {
     let console = !matches!(io, Stdio::Log);
     // Solo una sesión interactiva es dueña del TTY. Su hangup no debe borrar
@@ -22,7 +68,7 @@ pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<u64>
         call(112, [0; 6]);
     }
     let output = if console {
-        open(c"/dev/ttyS0", 2, 0)
+        console_fd(2)
     } else {
         open(c"/var/log/cairn-services.log", 0x80441, 0o640)
     };

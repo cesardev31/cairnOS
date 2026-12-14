@@ -143,7 +143,9 @@ def kernel():
     final_config = (KERNEL / '.config').read_text()
     required = ['64BIT', 'SMP', 'BLK_DEV_INITRD', 'RD_GZIP', 'BINFMT_ELF', 'BINFMT_SCRIPT',
                 'SERIAL_8250_CONSOLE', 'DEVTMPFS', 'PROC_FS', 'SYSFS', 'TMPFS', 'ACPI',
-                'PCI', 'VIRTIO_PCI', 'VIRTIO_BLK', 'VIRTIO_NET', 'EFI_STUB']
+                'PCI', 'VIRTIO_PCI', 'VIRTIO_BLK', 'VIRTIO_NET', 'EFI_STUB',
+                'DRM_I915', 'DRM_AMDGPU', 'DRM_VIRTIO_GPU', 'DRM_VIRTIO_GPU_KMS', 'INPUT_EVDEV', 'USB_HID', 'VT',
+                'INOTIFY_USER']
     for name in required:
         if f'CONFIG_{name}=y\n' not in final_config:
             raise RuntimeError('Kconfig no activó la opción requerida: ' + name)
@@ -181,6 +183,9 @@ def cpio(root, destination):
 
 
 def initramfs():
+    command([TOOLS / 'bin' / (TARGET + '-gcc'), f'--sysroot={ROOT}/sysroot',
+             '-O2', '-g0', ROOT / 'tests/bootstrap-check.c', '-o',
+             ROOT / 'sysroot/usr/bin/cairn-bootstrap-check'], ROOT, 'bootstrap-check')
     rust_env = os.environ.copy()
     rust_env['CAIRN_ROOT_UUID'] = CONFIG['root']['uuid']
     # Aplicar el linker al binario; build.rs es una herramienta del host y usa std.
@@ -276,7 +281,7 @@ def main():
         raise RuntimeError('Espacio libre por debajo del mínimo.')
     actions = {'tools': tools, 'kernel': kernel, 'initramfs': initramfs, 'efi': lambda: efi(args.profile)}
     for action in (actions.values() if args.action == 'build' else [actions[args.action]]):
-        used = shutil.disk_usage(ROOT).used // 1024
+        used = int(subprocess.check_output(['du', '-sk', str(ROOT)], text=True).split()[0])
         if used > CONFIG['build']['workspace_budget_gib'] * 1024**2:
             raise RuntimeError('Se excedió el presupuesto de almacenamiento configurado.')
         action()
