@@ -11,6 +11,9 @@ export XDG_CURRENT_DESKTOP=Cairn
 export LIBSEAT_BACKEND=seatd
 # Idioma del escritorio: español de Colombia, como los valores por omisión del prototipo.
 export LANG="${CAIRN_LANG:-es_CO.UTF-8}"
+# Tema de cursores Cairn para las apps que lo cargan por su cuenta (GTK, Xcursor).
+export XCURSOR_THEME="${XCURSOR_THEME:-Cairn}"
+export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
 if ! test -d "$XDG_RUNTIME_DIR" || ! test -O "$XDG_RUNTIME_DIR"; then
     printf '%s\n' 'Falta el directorio privado de sesión.' >&2
     exit 1
