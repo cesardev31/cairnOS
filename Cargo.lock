@@ -154,6 +154,19 @@ name = "cairn-init"
 version = "0.1.0"
 
 [[package]]
+name = "cairn-shell"
+version = "0.1.0"
+dependencies = [
+ "cairn-theme",
+ "wayland-client",
+ "wayland-protocols-wlr",
+]
+
+[[package]]
+name = "cairn-theme"
+version = "0.1.0"
+
+[[package]]
 name = "calloop"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

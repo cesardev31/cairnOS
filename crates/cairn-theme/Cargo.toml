@@ -1,0 +1,9 @@
+[package]
+name = "cairn-theme"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Tokens del contrato visual de CairnOS (colores, superficies, tipografía y movimiento)"
+
+# Sin dependencias externas para mantener el espacio de compilación acotado (PLAN.md).
+[dependencies]
