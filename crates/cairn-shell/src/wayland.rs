@@ -31,6 +31,10 @@ use wayland_protocols::ext::background_effect::v1::client::{
     ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1,
     ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
 };
+use wayland_protocols::wp::cursor_shape::v1::client::{
+    wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
+    wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
+};
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::{
     Layer, ZwlrLayerShellV1,
 };
@@ -124,6 +128,12 @@ struct App {
     text: Box<dyn TextPainter>,
     pointer_on: Option<Kind>,
     pointer: (f64, f64),
+    /// Cursores con nombre del compositor (`cursor-shape-v1`), si los ofrece.
+    cursor_shapes: Option<WpCursorShapeManagerV1>,
+    cursor_device: Option<WpCursorShapeDeviceV1>,
+    /// Serie del último `enter` y forma puesta desde entonces.
+    enter_serial: u32,
+    shape: Option<Shape>,
     last_tick: Instant,
     clock: (String, String),
     closed: bool,
@@ -205,7 +215,10 @@ impl App {
                 } else {
                     cairn_theme::surfaces::RADII.popover_px
                 };
-                (Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow)), Some((r, radius)))
+                (
+                    Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow)),
+                    Some((r, radius)),
+                )
             }
             Kind::Island => {
                 let clock = (self.clock.0.clone(), self.clock.1.clone());
@@ -356,6 +369,7 @@ impl App {
             None => return,
         };
         let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
+        let mut shape = Shape::Default;
         if self.pointer_on == Some(Kind::Dock) {
             let (ow, oh) = self.output();
             let r = self.shell.dock.container_rect(ow, oh);
@@ -367,6 +381,24 @@ impl App {
                 .dock
                 .set_pointer_axis(Some(axis), self.shell.reduced_motion);
             self.surfaces[Kind::Dock as usize].dirty = true;
+            if self.shell.dock.item_at(axis).is_some() {
+                shape = Shape::Pointer;
+            }
+        }
+        if self.pointer_on == Some(Kind::Island) {
+            shape = Shape::Pointer;
+        }
+        self.set_shape(shape);
+    }
+
+    /// Pide al compositor el cursor `shape` si cambió desde el último `enter`.
+    fn set_shape(&mut self, shape: Shape) {
+        if self.shape == Some(shape) {
+            return;
+        }
+        if let Some(device) = &self.cursor_device {
+            device.set_shape(self.enter_serial, shape);
+            self.shape = Some(shape);
         }
     }
 
@@ -423,6 +455,9 @@ pub fn run(
     let effects = globals
         .bind::<ExtBackgroundEffectManagerV1, _, _>(&qh, 1..=1, ())
         .ok();
+    let cursor_shapes = globals
+        .bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())
+        .ok();
 
     let shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
     let plan = build_layer_plan(shell.dock.mode);
@@ -471,7 +506,10 @@ pub fn run(
             s.effect = Some(manager.get_background_effect(&s.surface, &qh, ()));
         }
     }
-    eprintln!("{{\"shell\":\"glass\",\"available\":{}}}", effects.is_some());
+    eprintln!(
+        "{{\"shell\":\"glass\",\"available\":{}}}",
+        effects.is_some()
+    );
 
     let mut app = App {
         compositor,
@@ -481,6 +519,10 @@ pub fn run(
         text,
         pointer_on: None,
         pointer: (0.0, 0.0),
+        cursor_shapes,
+        cursor_device: None,
+        enter_serial: 0,
+        shape: None,
         last_tick: Instant::now(),
         clock: local_clock(),
         closed: false,
@@ -529,6 +571,12 @@ pub fn run(
             }
         }
         if let Err(error) = queue.dispatch_pending(&mut app)
+            && connection_closed(error)?
+        {
+            break;
+        }
+        // Las respuestas inmediatas (cursor) salen antes del próximo repintado.
+        if let Err(error) = queue.flush()
             && connection_closed(error)?
         {
             break;
@@ -633,7 +681,7 @@ impl Dispatch<WlBuffer, (usize, usize)> for App {
 
 impl Dispatch<WlSeat, ()> for App {
     fn event(
-        _: &mut Self,
+        app: &mut Self,
         seat: &WlSeat,
         event: wl_seat::Event,
         _: &(),
@@ -645,7 +693,10 @@ impl Dispatch<WlSeat, ()> for App {
         } = event
             && caps.contains(wl_seat::Capability::Pointer)
         {
-            seat.get_pointer(qh, ());
+            let pointer = seat.get_pointer(qh, ());
+            if let Some(manager) = &app.cursor_shapes {
+                app.cursor_device = Some(manager.get_pointer(&pointer, qh, ()));
+            }
         }
     }
 }
@@ -661,11 +712,13 @@ impl Dispatch<WlPointer, ()> for App {
     ) {
         match event {
             wl_pointer::Event::Enter {
+                serial,
                 surface,
                 surface_x,
                 surface_y,
-                ..
             } => {
+                app.enter_serial = serial;
+                app.shape = None;
                 app.pointer_on = [Kind::Wallpaper, Kind::Dock, Kind::Island]
                     .into_iter()
                     .find(|k| app.surfaces[*k as usize].surface == surface);
@@ -716,6 +769,8 @@ impl Dispatch<WlPointer, ()> for App {
 }
 
 delegate_noop!(App: WlCompositor);
+delegate_noop!(App: WpCursorShapeManagerV1);
+delegate_noop!(App: WpCursorShapeDeviceV1);
 delegate_noop!(App: WlSurface);
 delegate_noop!(App: WlRegion);
 delegate_noop!(App: WlShmPool);
