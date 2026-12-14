@@ -31,7 +31,7 @@ fn primary(check: bool) -> isize {
 }
 
 pub(crate) fn boot() -> ! {
-    crate::rootfs::activate();
+    crate::rootfs::activate(env!("CAIRN_ROOT_UUID"));
     // Ajustes mediante script raíz de solo lectura para el usuario.
     let child = call(57, [0; 6]);
     if child == 0 {
@@ -121,6 +121,11 @@ pub(crate) fn shutdown() {
         pause(100);
     }
     call(62, [usize::MAX, 9, 0, 0, 0, 0]);
+    for _ in 0..10 {
+        let mut status = 0i32;
+        while call(61, [usize::MAX, &mut status as *mut i32 as usize, 1, 0, 0, 0]) > 0 {}
+        pause(100);
+    }
     crate::journal::stop();
     call(162, [0; 6]);
     crate::rootfs::readonly();

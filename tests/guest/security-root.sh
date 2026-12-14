@@ -13,6 +13,11 @@ test "$(stat -c %u /usr/bin/zsh)" -eq 0
 test "$(stat -c %a /home/cairn)" = 700
 test "$(stat -c %u /home/cairn)" -eq 1000
 test -z "$("$bb" find /usr -perm /6000)"
+for attempt in $(seq 1 100); do
+    test -e /run/network.ready && break
+    sleep 0.1
+done
+test -e /run/network.ready
 for unit in syslogd klogd dhcp ntpd; do
     pid=$(cat "/run/cairn/$unit.pid")
     test -d "/proc/$pid"
@@ -44,6 +49,13 @@ done
 test -e /run/network.ready
 test -s /etc/resolv.conf
 year=$(date -u +%Y)
+for attempt in $(seq 1 120); do
+    year=$(date -u +%Y)
+    test "$year" -ge 2026 && break
+    sleep 0.5
+done
 test "$year" -ge 2026
+printf 'ntpd synchronized\n' > /run/ntp.synced
+chmod 0444 /run/ntp.synced
 "$bb" logger -t cairn-check 'CAIRN_PRIVILEGED_LOG_OK'
 printf 'CAIRN_PRIVILEGED_OK\n'

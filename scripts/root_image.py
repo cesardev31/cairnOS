@@ -4,11 +4,13 @@ import os
 import argparse
 from pathlib import Path
 import shutil
+import shlex
 import subprocess
 import tomllib
 
 from accounts import HASH, SECRETS, prepare, private_write, shadow
 from build_base import ROOT, SYSROOT, WORK, run
+from platform_tools import run_linux
 
 IMAGE = ROOT / 'images/cairn-root.ext4'
 
@@ -27,7 +29,7 @@ def install_shadow(image, password_hash):
     private_write(source, shadow(password_hash))
     commands = SECRETS / 'shadow.debugfs'
     private_write(commands, f'rm /etc/shadow\nwrite {source} /etc/shadow\nset_inode_field /etc/shadow uid 0\nset_inode_field /etc/shadow gid 0\nset_inode_field /etc/shadow mode 0100600\n')
-    subprocess.run(['debugfs', '-w', '-f', str(commands), str(image)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run_linux(['debugfs', '-w', '-f', str(commands), str(image)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     source.unlink(); commands.unlink()
 
 
@@ -45,7 +47,7 @@ def sync_configuration(image):
                   f'set_inode_field {destination} uid 0', f'set_inode_field {destination} gid 0',
                   f'set_inode_field {destination} mode {mode}']
     commands.write_text('\n'.join(lines) + '\n')
-    run(['debugfs', '-w', '-f', commands, image], ROOT, 'configuration', os.environ.copy())
+    run_linux(['debugfs', '-w', '-f', commands, image], cwd=ROOT, check=True)
 
 
 def build():
@@ -81,16 +83,21 @@ def build():
     (root / 'tmp').chmod(0o1777)
     (root / 'var/log/messages').touch(mode=0o640)
     for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
-    # Un namespace mapea al propietario de todos los archivos como UID/GID 0.
+    # Mantener el ownership saneado antes de crear la imagen.
     for path in root.rglob('*'):
         if path.lstat().st_uid != os.getuid(): raise RuntimeError('Propietario inesperado: ' + str(path))
     IMAGE.parent.mkdir(exist_ok=True)
-    capacity = tomllib.loads((ROOT / 'config/resources.toml').read_text())['vm']['disk_capacity_gib']
+    resource = tomllib.loads((ROOT / 'config/resources.toml').read_text())
+    capacity = resource['testbed']['disk_capacity_gib']
     temporary = IMAGE.with_suffix('.new.ext4')
     with temporary.open('wb') as stream: stream.truncate(capacity * 1024**3)
     temporary.chmod(0o600)
-    run(['unshare', '--user', '--map-root-user', 'mkfs.ext4', '-F', '-L', 'CAIRN_ROOT', '-m', '1',
-         '-N', '131072', '-J', 'size=32', '-E', 'lazy_itable_init=0,lazy_journal_init=0', '-d', root, temporary], ROOT, 'root-image', os.environ.copy())
+    mkfs = ['mkfs.ext4', '-F', '-L', 'CAIRN_ROOT', '-U', resource['root']['uuid'], '-m', '1',
+            '-N', '131072', '-J', 'size=32', '-E', 'lazy_itable_init=0,lazy_journal_init=0',
+            '-d', str(root), str(temporary)]
+    fakeroot_script = 'chown -R 0:0 "$1" && exec ' + ' '.join(shlex.quote(arg) for arg in mkfs)
+    run(['fakeroot', 'sh', '-c', fakeroot_script, 'fakeroot', str(root)], ROOT,
+        'root-image', os.environ.copy())
     commands = WORK / 'ownership.debugfs'
     commands.write_text('set_inode_field /home/cairn uid 1000\nset_inode_field /home/cairn gid 1000\n'
                         'set_inode_field /home/cairn/.zshrc uid 1000\nset_inode_field /home/cairn/.zshrc gid 1000\n')

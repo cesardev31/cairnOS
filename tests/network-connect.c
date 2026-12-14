@@ -9,6 +9,7 @@ int main(void) {
     struct addrinfo hints = { .ai_family = AF_INET, .ai_socktype = SOCK_STREAM };
     struct addrinfo *addresses = NULL;
     if (getaddrinfo("example.com", "443", &hints, &addresses) != 0) return 1;
+    puts("CAIRN_DNS_RESOLUTION_OK");
     int connected = 0;
     for (struct addrinfo *address = addresses; address; address = address->ai_next) {
         int fd = socket(address->ai_family, SOCK_STREAM | SOCK_CLOEXEC, 0);

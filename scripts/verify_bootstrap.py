@@ -24,12 +24,13 @@ def run(args, **kwargs):
 
 def main():
     cc = TOOLS / 'bin' / (TARGET + '-gcc')
-    assert Path(run([cc, '-print-sysroot']).strip()) == SYSROOT
+    cc_args = [cc, f'--sysroot={SYSROOT}']
+    assert Path(run([*cc_args, '-print-sysroot']).strip()) == SYSROOT
     source = WORK / 'hello.c'
     source.write_text('#include <stdio.h>\n#include <gnu/libc-version.h>\n'
                       'int main(void) { printf("CairnOS libc=%s\\n", gnu_get_libc_version()); return 0; }\n')
     binary = SYSROOT / 'usr/bin/cairn-bootstrap-check'
-    linked = run([cc, '-O2', '-g0', '-Wl,-t', source, '-o', binary])
+    linked = run([*cc_args, '-O2', '-g0', '-Wl,-t', source, '-o', binary])
     (WORK / 'linker-trace.txt').write_text(linked)
     # Bibliotecas y objetos de inicio deben proceder de los árboles propios.
     for line in linked.splitlines():
@@ -37,7 +38,7 @@ def main():
         if candidate.startswith('/') and ('.so' in candidate or candidate.endswith('.a') or
                                            Path(candidate).name in ('Scrt1.o', 'crt1.o', 'crti.o', 'crtn.o')):
             assert Path(candidate).is_relative_to(SYSROOT) or Path(candidate).is_relative_to(TOOLS), candidate
-    headers = subprocess.run([str(cc), '-E', '-v', '-x', 'c', '-'], input='#include <stdio.h>\n',
+    headers = subprocess.run([*map(str, cc_args), '-E', '-v', '-x', 'c', '-'], input='#include <stdio.h>\n',
                               text=True, capture_output=True, env=env, check=True).stderr
     (WORK / 'header-search.txt').write_text(headers)
     search = headers.split('#include <...> search starts here:')[1].split('End of search list.')[0]
@@ -83,11 +84,11 @@ mv /tmp/cairn-check/b /tmp/cairn-check/c
 rm -r /tmp/cairn-check
 printf 'SYSROOT_SMOKE_OK\n'
 '''
-    isolated = run(['unshare', '--user', '--map-root-user', 'chroot', SYSROOT,
+    isolated = run(['/usr/sbin/chroot', SYSROOT,
                     '/usr/bin/env', '-i', 'PATH=/usr/bin:/bin', 'LC_ALL=C', '/bin/sh', '-c', commands])
     assert 'CairnOS libc=2.42' in isolated and 'SYSROOT_SMOKE_OK' in isolated
     report = {'passed': True, 'target': TARGET, 'sysroot': str(SYSROOT),
-              'isolation': 'unprivileged user namespace + chroot; sin montar bibliotecas del host',
+              'isolation': 'chroot dentro del builder, sin montar bibliotecas del host',
               'runtime_output': isolated, 'elf_files': binaries,
               'compiler': run([cc, '--version']).splitlines()[0],
               'sources_lock_sha256': hashlib.sha256((DOCS / 'sources.lock.json').read_bytes()).hexdigest(),

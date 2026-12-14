@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Sesión autenticada y pruebas del sistema persistente en KVM."""
+"""Sesión autenticada y pruebas de la raíz persistente."""
 import argparse
 import json
 import os
 from pathlib import Path
 import secrets
+import tomllib
 import selectors
 import shutil
 import subprocess
@@ -12,9 +13,11 @@ import time
 
 from accounts import HASH, hash_password, prepare
 from root_image import IMAGE, ROOT, WORK, install_shadow
-from qemu_boot import qemu
+from testbed import qemu
+from platform_tools import run_linux
 
-DOCS = ROOT / 'docs/base'
+DOCS = ROOT / 'docs/testbed'
+ROOT_UUID = tomllib.loads((ROOT / 'config/resources.toml').read_text())['root']['uuid']
 
 
 def command(image, testing=False, uefi=False):
@@ -22,13 +25,13 @@ def command(image, testing=False, uefi=False):
     for index, value in enumerate(args):
         if value.startswith(f'file={ROOT}/images/cairn-test.qcow2,'):
             args[index] = f'file={image},format=raw,if=none,id=rootfs'
-            args[index + 1:index + 1] = ['-device', 'virtio-blk-pci,drive=rootfs,addr=0x4']
+            args[index + 1:index + 1] = ['-device', 'virtio-blk-pci,drive=rootfs']
         if 'restrict=on' in value: args[index] = value.replace(',restrict=on', '')
         if uefi and 'efi-test.img' in value: args[index] = value.replace('efi-test.img', 'efi-base-test.img')
         if uefi and 'efi-rescue.img' in value: args[index] = value.replace('efi-rescue.img', 'efi-base.img')
     if not uefi:
-        args[args.index('-append') + 1] += ' cairn.root=/dev/vda' + (' cairn.selftest=base' if testing else '')
-    args += ['-rtc', 'base=utc,clock=host']
+        args[args.index('-append') + 1] += f' cairn.rootuuid={ROOT_UUID}' + (' cairn.selftest=base' if testing else '')
+    args += ['-rtc', 'base=2020-01-01T00:00:00,clock=host' if testing else 'base=utc,clock=host']
     return args
 
 
@@ -53,7 +56,7 @@ def boot_test(image, password, stage, uefi=False):
             elif state in (1, 3) and b'Password:' in tail:
                 outgoing = (b'wrong-password\n' if state == 1 else password.encode() + b'\n'); state += 1
             elif state == 4 and b'cairn$ ' in tail:
-                outgoing = f"sh /usr/libexec/cairn-tests/security-user.sh {stage} && /usr/bin/network-check; rc=$?; echo CAIRN_USER_RC=$rc; exit\n".encode(); state = 5
+                outgoing = f"sh /usr/libexec/cairn-tests/security-user.sh {stage}; rc=$?; echo CAIRN_USER_RC=$rc; exit\n".encode(); state = 5
             if outgoing:
                 process.stdin.write(outgoing); process.stdin.flush(); pos = len(data)
         process.wait(timeout=5); data.extend(process.stdout.read())
@@ -62,14 +65,22 @@ def boot_test(image, password, stage, uefi=False):
         if process.poll() is None: process.kill(); process.wait()
     # No conservar credenciales ni siquiera si un terminal defectuoso las repite.
     transcript = data.decode(errors='replace').replace(password, '[REDACTED]')
-    (DOCS / (name + '.log')).write_text(transcript)
+    log_path = WORK / 'testbed-logs' / (name + '.log')
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(transcript)
     markers = ['CAIRN_PRIVILEGED_OK', 'Login incorrect', 'CAIRN_USER_SECURITY_OK', 'CAIRN_USER_RC=0',
-               'CAIRN_TCP_CONNECT_OK', 'CAIRN_ROOT_READONLY', 'CAIRN_POWEROFF']
+               'CAIRN_DNS_RESOLUTION_OK', 'CAIRN_NTP_SYNC_OK', 'CAIRN_TCP_CONNECT_OK',
+               'CAIRN_ROOT_READONLY', 'CAIRN_POWEROFF']
     missing = [m for m in markers if m not in transcript]
     failures = [m for m in ['CAIRN_INIT_FAILED', 'CAIRN_ROOT_REMOUNT_FAILED', 'Kernel panic', 'CAIRN_SERVICE_DISABLED'] if m in transcript]
     passed = not missing and not failures and not timeout and process.returncode == 0
-    report = {'passed': passed, 'stage': stage, 'uefi': uefi, 'returncode': process.returncode,
-              'timeout': timeout, 'missing': missing, 'failures': failures, 'seconds': round(time.monotonic() - started, 2)}
+    report = {'passed': passed, 'stage': stage, 'uefi': uefi, 'command': args,
+              'returncode': process.returncode,
+              'timeout': timeout, 'missing': missing, 'failures': failures,
+              'checks': {'dns_resolution_as_user': 'CAIRN_DNS_RESOLUTION_OK' in transcript,
+                         'ntpd_clock_sync_visible_to_user': 'CAIRN_NTP_SYNC_OK' in transcript,
+                         'tcp_connection_as_user': 'CAIRN_TCP_CONNECT_OK' in transcript},
+              'seconds': round(time.monotonic() - started, 2)}
     (DOCS / (name + '.json')).write_text(json.dumps(report, indent=2) + '\n')
     print(transcript[-5000:], flush=True)
     if not passed: raise RuntimeError('Falló ' + name + '; consulta ' + str(DOCS / (name + '.json')))
@@ -79,15 +90,16 @@ def test():
     prepare(); DOCS.mkdir(exist_ok=True)
     image = WORK / 'test-root.ext4'
     if image.exists(): image.unlink()
-    subprocess.run(['cp', '--reflink=auto', '--sparse=always', str(IMAGE), str(image)], check=True)
+    run_linux(['cp', '--reflink=auto', '--sparse=always', str(IMAGE), str(image)], check=True)
     image.chmod(0o600)
     password = secrets.token_urlsafe(24)
     install_shadow(image, hash_password(password))
     network = WORK / 'network-check'
-    subprocess.run([str(ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-gcc'), '-O2', '-g0',
-                    '-Wl,-z,relro,-z,now', str(ROOT / 'tests/network-connect.c'), '-o', str(network)], check=True)
-    subprocess.run(['debugfs', '-w', '-R', f'write {network} /usr/bin/network-check', str(image)],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    run_linux([str(ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-gcc'),
+               f'--sysroot={ROOT / "sysroot"}', '-O2', '-g0',
+               '-Wl,-z,relro,-z,now', str(ROOT / 'tests/network-connect.c'), '-o', str(network)], check=True)
+    run_linux(['debugfs', '-w', '-R', f'write {network} /usr/bin/network-check', str(image)],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     commands = WORK / 'selftest.debugfs'
     lines = ['mkdir /usr/libexec/cairn-tests']
     for source in sorted((ROOT / 'tests/guest').glob('*.sh')):
@@ -95,11 +107,11 @@ def test():
         lines += [f'write {source} {destination}', f'set_inode_field {destination} uid 0',
                   f'set_inode_field {destination} gid 0', f'set_inode_field {destination} mode 0100755']
     commands.write_text('\n'.join(lines) + '\n')
-    subprocess.run(['debugfs', '-w', '-f', str(commands), str(image)],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    run_linux(['debugfs', '-w', '-f', str(commands), str(image)],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     boot_test(image, password, 'seed')
     boot_test(image, password, 'verify', uefi=True)
-    result = subprocess.run(['e2fsck', '-fn', str(image)], capture_output=True, text=True)
+    result = run_linux(['e2fsck', '-fn', str(image)], capture_output=True, text=True)
     (DOCS / 'filesystem-check.txt').write_text(result.stdout + result.stderr)
     if result.returncode: raise RuntimeError('El sistema de archivos no pasó la comprobación offline.')
     print('Autenticación, permisos, persistencia y sistema de archivos: correctos.')

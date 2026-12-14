@@ -1,0 +1,28 @@
+{
+  "completed_at": "2026-12-14T12:58:31Z",
+  "kernel": "7.3.8-cairn",
+  "builder": "Debian x86_64 en Colima",
+  "testbed": {
+    "emulator": "QEMU 11.1.3",
+    "accelerator": "HVF",
+    "memory_mib": 4096,
+    "vcpus": 4
+  },
+  "boot_tests_passed": [
+    "direct-smoke",
+    "direct-interactive",
+    "uefi-smoke",
+    "uefi-interactive"
+  ],
+  "base_tests_passed": [
+    "persistent-seed",
+    "persistent-verify",
+    "dns-resolution-as-unprivileged-user",
+    "ntpd-clock-sync-visible-to-unprivileged-user",
+    "ext4-offline-check"
+  ],
+  "results": {
+    "boot": "docs/testbed/direct-smoke.json, direct-interactive.json, uefi-smoke.json, uefi-interactive.json",
+    "base": "docs/testbed/persistent-seed.json, persistent-verify.json, filesystem-check.txt"
+  }
+}

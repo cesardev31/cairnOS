@@ -1,9 +1,0 @@
-CairnOS: PID 1 en Rust
-CAIRN_INIT_READY
-cairn# printf 'CAIRN_INTERACTIVE_OK\n'; uname -r; exit
-CAIRN_INTERACTIVE_OK
-7.3.8-cairn
-exit
-CAIRN_SHELL_EXIT_OK
-CAIRN_POWEROFF
-reboot: Power down

@@ -4091,7 +4091,7 @@ function MobileHome({ p, set, reset }) {
 function App({ boot }) {
   const [prefs, setPrefs] = useState({ ...DEFAULTS, ...boot.prefs });
   const [step, setStep] = useState(boot.step ?? START_STEP);
-  const [phase, setPhase] = useState(boot.phase ?? "setup"); // "setup" | "desktop"
+  const [screen, setScreen] = useState(boot.screen ?? "setup"); // "setup" | "desktop"
   const [device, setDevice] = useState(boot.device ?? "pc"); // "pc" | "phone"
   const [brand, setBrand] = useState(false);
   const [run, setRun] = useState(0);
@@ -4106,11 +4106,11 @@ function App({ boot }) {
   const compact = size.w < 768;
   const dark = prefs.mode === "dark" || (prefs.mode === "auto" && systemDark);
   const set = (key, value) => setPrefs((prev) => ({ ...prev, [key]: value }));
-  const reset = () => { fs.reset(); setPrefs(DEFAULTS); setStep(0); setPhase("setup"); setBrand(false); setRun((n) => n + 1); };
+  const reset = () => { fs.reset(); setPrefs(DEFAULTS); setStep(0); setScreen("setup"); setBrand(false); setRun((n) => n + 1); };
   const ctx = { compact, framed, canFrame, device, setDevice, fs, launch, setLaunch, openBrand: () => setBrand(true) };
 
   const snap = useRef();
-  snap.current = { prefs, step, phase, device };
+  snap.current = { prefs, step, screen, device };
   useEffect(() => { window.claude?.hot?.snapshot?.(() => snap.current); }, []);
 
   return (
@@ -4124,9 +4124,9 @@ function App({ boot }) {
               <div ref={screenRef} className="@container relative w-full h-full overflow-hidden" style={{ borderRadius: framed ? 42 : 0, "--safe-top": framed ? "46px" : "0px" }}>
                 <Wallpaper id={prefs.wallpaper} portrait={compact} className="absolute inset-0 w-full h-full" />
                 <AnimatePresence mode="wait" initial={false}>
-                  {phase === "setup" ? (
+                  {screen === "setup" ? (
                     <motion.div key={`setup-${run}`} className="absolute inset-0 grid place-items-center p-2.5 @sm:p-6 @lg:p-8" style={compact ? { paddingTop: "calc(var(--safe-top) + 10px)" } : undefined} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                      <SetupWindow p={prefs} set={set} setPrefs={setPrefs} step={step} setStep={setStep} enter={() => setPhase("desktop")} reset={reset} />
+                      <SetupWindow p={prefs} set={set} setPrefs={setPrefs} step={step} setStep={setStep} enter={() => setScreen("desktop")} reset={reset} />
                     </motion.div>
                   ) : compact ? (
                     <MobileHome key="mobile" p={prefs} set={set} reset={reset} />

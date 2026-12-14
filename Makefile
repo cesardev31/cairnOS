@@ -1,12 +1,30 @@
-.PHONY: sources bootstrap verify-bootstrap boot-tools kernel initramfs efi boot-images test-boot run run-uefi run-rescue run-rescue-uefi base-sources base-packages root-image root-config base-system test-base account-password
+.PHONY: builder sources bootstrap verify-bootstrap boot-tools kernel initramfs efi boot-images test-boot run run-uefi run-rescue run-rescue-uefi base-sources base-packages root-image root-config base-system test-base account-password
+
+builder:
+	./scripts/in_builder.sh /bin/sh
+
+ifeq ($(IN_BUILDER),1)
 sources:
 	python3 scripts/bootstrap.py fetch
-
 bootstrap:
 	python3 scripts/bootstrap.py build
-
 verify-bootstrap:
 	python3 scripts/verify_bootstrap.py
+base-sources:
+	python3 scripts/build_base.py sources
+base-packages: base-sources
+	python3 scripts/build_base.py packages
+root-image:
+	python3 scripts/root_image.py
+base-system: kernel base-packages initramfs
+	python3 scripts/root_image.py
+	python3 scripts/build_boot.py efi --profile base
+else
+sources bootstrap base-sources base-packages root-image base-system:
+	./scripts/in_builder.sh make IN_BUILDER=1 $@
+verify-bootstrap:
+	./scripts/in_builder.sh --root make IN_BUILDER=1 verify-bootstrap
+endif
 
 boot-tools:
 	python3 scripts/build_boot.py tools
@@ -20,42 +38,34 @@ initramfs:
 efi:
 	python3 scripts/build_boot.py efi
 
+ifeq ($(IN_BUILDER),1)
 boot-images:
 	python3 scripts/build_boot.py build
+else
+boot-images:
+	./scripts/in_builder.sh make IN_BUILDER=1 boot-images
+endif
 
 test-boot:
-	python3 scripts/qemu_boot.py test
+	python3 scripts/testbed.py boot test
 
 run:
-	python3 scripts/qemu_base.py run
+	python3 scripts/testbed.py base run
 
 run-uefi:
-	python3 scripts/qemu_base.py run --uefi
+	python3 scripts/testbed.py base run --uefi
 
 run-rescue:
-	python3 scripts/qemu_boot.py run
+	python3 scripts/testbed.py boot run
 
 run-rescue-uefi:
-	python3 scripts/qemu_boot.py run --uefi
-
-base-sources:
-	python3 scripts/build_base.py sources
-
-base-packages: base-sources
-	python3 scripts/build_base.py packages
-
-root-image:
-	python3 scripts/root_image.py
+	python3 scripts/testbed.py boot run --uefi
 
 root-config:
 	python3 scripts/root_image.py --sync-config
 
-base-system: kernel base-packages initramfs
-	python3 scripts/root_image.py
-	python3 scripts/build_boot.py efi --profile base
-
 test-base:
-	python3 scripts/qemu_base.py test
+	python3 scripts/testbed.py base test
 
 account-password:
 	python3 scripts/accounts.py

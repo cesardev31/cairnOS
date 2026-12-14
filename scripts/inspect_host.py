@@ -18,13 +18,13 @@ def run(*args):
 
 
 root = Path(__file__).resolve().parent.parent
-tools = "rustc cargo rustup qemu-system-x86_64 qemu-img node npm python3 cc gcc clang make cmake ninja pkg-config ld bison flex cpio zsh sh gpg xz patch bc meson firefox".split()
+tools = "rustc cargo rustup node npm python3 cc gcc clang make cmake ninja pkg-config ld bison flex cpio zsh sh gpg xz patch bc meson firefox".split()
 report = {
     "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "workspace": str(root),
     "tools": {tool: shutil.which(tool) for tool in tools},
     "versions": {tool: run(tool, "--version") for tool in
-                 ("rustc", "cargo", "qemu-system-x86_64", "node", "python3")},
+                 ("rustc", "cargo", "node", "python3")},
     "cpu": run("lscpu", "-J"),
     "memory": run("free", "-b"),
     "pci": run("lspci", "-nnk"),
@@ -34,8 +34,6 @@ report = {
     "drm_device_nodes": sorted(str(p) for p in Path("/dev/dri").glob("*")),
     "iommu_groups_visible": sorted(p.name for p in Path("/sys/kernel/iommu_groups").glob("*")),
     "kvm": {"device_visible": Path("/dev/kvm").exists()},
-    "qemu_accelerators": run("qemu-system-x86_64", "-accel", "help"),
-    "qemu_displays": run("qemu-system-x86_64", "-display", "help"),
     "graphics_libraries": run("pkg-config", "--modversion", "wayland-client", "wayland-server", "egl", "gbm", "libinput", "libudev", "xkbcommon"),
     "rust_toolchains": run("rustup", "show"),
 }
