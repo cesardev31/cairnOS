@@ -172,7 +172,7 @@ pub fn app_hue(id: &str) -> Color {
     })
 }
 
-/// Mosaico `.app-icon`: degradado 165°, brillo superior e inicial del nombre.
+/// Mosaico `.app-icon`: degradado 165°, brillo superior y glifo lucide.
 pub fn draw_app_icon(
     canvas: &mut Canvas,
     rect: Rect,
@@ -202,21 +202,23 @@ pub fn draw_app_icon(
         Color::WHITE.with_alpha(0.35 * (1.0 - (t / 0.48)).clamp(0.0, 1.0))
     });
     canvas.inset_highlight(rect, radius, Color::WHITE.with_alpha(0.55));
-    let initial: String = label.chars().take(1).collect();
-    let style = TextStyle {
-        size_px: rect.w * 0.46,
-        weight: 700.0,
-        display: true,
-        color: Color::WHITE,
-    };
-    let width = text.measure(&initial, style);
-    text.draw(
-        canvas,
-        rect.x + (rect.w - width) * 0.5,
-        rect.y + rect.h * 0.67,
-        &initial,
-        style,
-    );
+    // `.app-glyph`: lucide a 52 % con trazo 2 y `drop-shadow(0 1px 1px rgba(0,0,0,.25))`.
+    let side = rect.w * 0.52;
+    let glyph = Rect::new(rect.x + (rect.w - side) * 0.5, rect.y + (rect.h - side) * 0.5, side, side);
+    let name = crate::icon::app_icon_name(id);
+    let shadow = Rect::new(glyph.x, glyph.y + 1.0, glyph.w, glyph.h);
+    crate::icon::draw(canvas, name, shadow, 2.0, Color::BLACK.with_alpha(0.25));
+    if !crate::icon::draw(canvas, name, glyph, 2.0, Color::WHITE) {
+        let initial: String = label.chars().take(1).collect();
+        let style = TextStyle {
+            size_px: rect.w * 0.46,
+            weight: 700.0,
+            display: true,
+            color: Color::WHITE,
+        };
+        let width = text.measure(&initial, style);
+        text.draw(canvas, rect.x + (rect.w - width) * 0.5, rect.y + rect.h * 0.67, &initial, style);
+    }
 }
 
 /// Dibuja el dock en un lienzo que cubre toda la salida (o su franja inferior).
