@@ -85,6 +85,7 @@ pub struct CairnState {
     pub xdg_shell_state: XdgShellState,
     pub xdg_decoration_state: smithay::wayland::shell::xdg::decoration::XdgDecorationState,
     pub decorations: decoration::DecorationState,
+    pub kde_decoration_state: smithay::wayland::shell::kde::decoration::KdeDecorationState,
     pub layer_shell_state: WlrLayerShellState,
     pub shm_state: ShmState,
     pub output_manager_state: OutputManagerState,
@@ -105,7 +106,7 @@ pub struct CairnState {
     pub last_presented: Option<std::time::Instant>,
     pub presented_frames: u64,
     pub frame_limit: Option<u64>,
-    pub screenshot: std::cell::RefCell<Option<(std::path::PathBuf, u64)>>,
+    pub screenshot: std::cell::RefCell<Vec<(std::path::PathBuf, u64)>>,
 }
 
 impl CairnState {
@@ -120,6 +121,11 @@ impl CairnState {
 
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
+        let kde_decoration_state =
+            smithay::wayland::shell::kde::decoration::KdeDecorationState::new::<Self>(
+                &dh,
+                smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration_manager::Mode::Server,
+            );
         let xdg_decoration_state =
             smithay::wayland::shell::xdg::decoration::XdgDecorationState::new::<Self>(&dh);
         let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
@@ -220,6 +226,7 @@ impl CairnState {
             xdg_shell_state,
             xdg_decoration_state,
             decorations: decoration::DecorationState::default(),
+            kde_decoration_state,
             layer_shell_state,
             shm_state,
             output_manager_state,

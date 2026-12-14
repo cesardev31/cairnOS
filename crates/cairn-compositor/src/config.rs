@@ -56,7 +56,8 @@ pub struct Config {
     pub self_test: bool,
     pub frame_limit: Option<u64>,
     /// Captura PPM del framebuffer presentado en el cuadro indicado.
-    pub screenshot: Option<(PathBuf, u64)>,
+    /// Capturas pedidas (`--screenshot` se puede repetir).
+    pub screenshot: Vec<(PathBuf, u64)>,
     pub show_help: bool,
 }
 
@@ -74,7 +75,7 @@ impl Default for Config {
             xkb_layout: String::from("es"),
             self_test: false,
             frame_limit: None,
-            screenshot: None,
+            screenshot: Vec::new(),
             show_help: false,
         }
     }
@@ -95,7 +96,7 @@ impl Config {
            --xkb-layout <layout>        Distribución de teclado XKB (por defecto: es)\n\
            --frames <n>                Termina tras n cuadros presentados\n\
            --self-test                  Ejecuta una autocomprobación portable de métricas y sale\n\
-           --screenshot RUTA[@N]        Guarda un PPM del cuadro N presentado (por defecto 120)\n\
+           --screenshot RUTA[@N]        Guarda un PPM del cuadro N presentado (por defecto 120; repetible)\n\
            -h, --help                   Muestra esta ayuda\n"
     }
 
@@ -187,7 +188,7 @@ impl Config {
                         ),
                         None => (value, 120),
                     };
-                    config.screenshot = Some((PathBuf::from(path), frame));
+                    config.screenshot.push((PathBuf::from(path), frame));
                 }
                 "--xkb-layout" => {
                     config.xkb_layout = next_value(&mut iter, "--xkb-layout")?;

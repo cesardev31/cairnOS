@@ -353,3 +353,26 @@ impl XdgDecorationHandler for CairnState {
 }
 
 delegate_xdg_decoration!(CairnState);
+
+/// `org_kde_kwin_server_decoration`: el protocolo de decoración que entiende
+/// GTK3. Por omisión y ante cualquier petición, el marco lo pone el servidor.
+impl smithay::wayland::shell::kde::decoration::KdeDecorationHandler for CairnState {
+    fn kde_decoration_state(&self) -> &smithay::wayland::shell::kde::decoration::KdeDecorationState {
+        &self.kde_decoration_state
+    }
+
+    fn request_mode(
+        &mut self,
+        _surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+        decoration: &KdeDecoration,
+        _mode: smithay::reexports::wayland_server::WEnum<KdeMode>,
+    ) {
+        decoration.mode(KdeMode::Server);
+    }
+}
+
+use smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::{
+    Mode as KdeMode, OrgKdeKwinServerDecoration as KdeDecoration,
+};
+
+smithay::delegate_kde_decoration!(CairnState);
