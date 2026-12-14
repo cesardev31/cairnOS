@@ -1,0 +1,200 @@
+{
+  "expat": {
+    "name": "expat",
+    "version": "2.11.0",
+    "archive": "expat-2.11.0.tar.xz",
+    "url": "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa",
+    "sha512": "9a820eba2d2fc966d891e60e38c832a1477e16aa2f35c2f0e9cec36b10a70cccbf6b94dd2750b74925b74210543c57acb22b344ce522b7d03bfdadeeacbcca03",
+    "build_system": "autotools",
+    "configure_options": [
+      "--without-docbook",
+      "--without-examples",
+      "--without-tests"
+    ],
+    "size_bytes": 559812,
+    "verified": true,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "dbus": {
+    "name": "dbus",
+    "version": "1.16.6",
+    "archive": "dbus-1.16.6.tar.xz",
+    "url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz",
+    "signature": ".asc",
+    "signature_url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz.asc",
+    "license": "AFL-2.1 OR GPL-2.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a",
+    "sha512": "9cba4fa22f58736e2c783b1a7b67f0515ebc2d63fab10ce11a324d5843553a9e6a19022de91e4714754377abb12be7d2c101e35a1564f964fa0e23f51e18e48c",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dsystemd=disabled",
+      "-Duser_session=true",
+      "-Dxml_docs=disabled",
+      "-Ddoxygen_docs=disabled",
+      "-Dmodular_tests=disabled"
+    ],
+    "size_bytes": 1126320,
+    "verified": true,
+    "license_files": [
+      "COPYING"
+    ],
+    "signature_sha256": "d0a6e4cbeaef381d8b56f78aa942679d63b3f3c4051d1c48fde2557fe60c818d"
+  },
+  "json-c": {
+    "name": "json-c",
+    "version": "0.19-20260627",
+    "archive": "json-c-0.19-20260627.tar.gz",
+    "url": "https://github.com/json-c/json-c/archive/refs/tags/json-c-0.19-20260627.tar.gz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "f17a6d7d265cf840dfd8f0f46a606d98c6b5b26dc7cfe27275d1546a213086c8",
+    "sha512": "3be9058351acb3d9a66c7ae850391ebaa80472b42ee3f013f8b655743eb41b55513e0546c6798399af98ed049b80d11c93286ea3f5af26dc5f199905a28c4db1",
+    "build_system": "cmake",
+    "size_bytes": 436010,
+    "verified": true,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "lua": {
+    "name": "lua",
+    "version": "5.4.8",
+    "archive": "lua-5.4.8.tar.gz",
+    "url": "https://www.lua.org/ftp/lua-5.4.8.tar.gz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae",
+    "sha512": "875ad1f6df3ba63722b5069564c9d3a4057b4c3564c691061bb49cf6cdf5d2e303f05762bd46797b444aaf992c03021f423df142123eebf86751fd77edaf8060",
+    "build_system": "make",
+    "size_bytes": 374332,
+    "verified": true,
+    "license_files": [
+      "README"
+    ]
+  },
+  "alsa-lib": {
+    "name": "alsa-lib",
+    "version": "1.2.15.3",
+    "archive": "alsa-lib-1.2.15.3.tar.bz2",
+    "url": "https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.15.3.tar.bz2",
+    "license": "LGPL-2.1-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "7b079d614d582cade7ab8db2364e65271d0877a37df8757ac4ac0c8970be861e",
+    "sha512": "7fc0fa8a5ae02d3404d2c262c6a14fcbb8b08e25993eac86b9e89b8419ed4d293b422da77b3eb7a1930f26c316b638e5aa7bdba78b0ada9908b0362d132a0cc0",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-python",
+      "--disable-old-symbols"
+    ],
+    "size_bytes": 1126411,
+    "verified": true,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "pipewire": {
+    "name": "pipewire",
+    "version": "1.6.12",
+    "archive": "pipewire-1.6.12.tar.bz2",
+    "url": "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.12/pipewire-1.6.12.tar.bz2",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "21f8e48f8cd0eaf9ade514c5088c267317d2e99c947277841a8480e721147e23",
+    "sha512": "c8596bbc7654803ff9fcde73cc0094ff58420b82ddd6760f8ce7571441edfabb4e233b703dd8d2f61205cc83caddc697051520d5894cecda08b9870344fb7cc0",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dsession-managers=[]",
+      "-Dsystemd=disabled",
+      "-Dtests=disabled",
+      "-Dexamples=disabled",
+      "-Ddocs=disabled",
+      "-Dman=disabled",
+      "-Dpipewire-alsa=enabled",
+      "-Dpipewire-jack=disabled"
+    ],
+    "size_bytes": 2074152,
+    "verified": true,
+    "license_files": [
+      "COPYING",
+      "LICENSE"
+    ]
+  },
+  "wireplumber": {
+    "name": "wireplumber",
+    "version": "0.5.21",
+    "archive": "wireplumber-0.5.21.tar.bz2",
+    "url": "https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/0.5.21/wireplumber-0.5.21.tar.bz2",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "b5da3bbcd2c4f5cbb2527533718403b4414fd4c3e7a334cc2e4f5f5da3ee97aa",
+    "sha512": "323c4dbd47fdd511278ce2d766cba902fe1de615a1e150a1affb1ebf74870751db3192f230aa753f06d5f2fe7c271f48a7fe75506de965b9e49177591de244c6",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dsystem-lua=true",
+      "-Dsystemd=disabled",
+      "-Ddoc=disabled",
+      "-Dtests=false"
+    ],
+    "size_bytes": 560916,
+    "verified": true,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  "bluez": {
+    "name": "bluez",
+    "version": "5.88",
+    "archive": "bluez-5.88.tar.xz",
+    "url": "https://www.kernel.org/pub/linux/bluetooth/bluez-5.88.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/bluetooth/bluez-5.88.tar.sign",
+    "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "6952c39eb5f8b0ee712cc50ab3bcff03be17c410dd97ca640f4849d9a1653ba3",
+    "sha512": "5ec4442c78b788b1ea319df90752a1031776b937197859108a01fbda80e24a6c7d9c8203315fdf6191cdb762b6410bce837bf9a56b89bfc1e496c319149358e0",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-systemd",
+      "--disable-manpages",
+      "--enable-library",
+      "--enable-tools"
+    ],
+    "size_bytes": 2486116,
+    "verified": true,
+    "license_files": [
+      "COPYING",
+      "COPYING.LIB"
+    ],
+    "signature_sha256": "2e0fc80bd2ea016301645ed5e1b320a59defe47ab7672063d17de363ac310afc"
+  },
+  "xdg-desktop-portal": {
+    "name": "xdg-desktop-portal",
+    "version": "1.22.1",
+    "archive": "xdg-desktop-portal-1.22.1.tar.xz",
+    "url": "https://github.com/flatpak/xdg-desktop-portal/releases/download/1.22.1/xdg-desktop-portal-1.22.1.tar.xz",
+    "license": "LGPL-2.1-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "d4879ddb3d65ff1a8f19187497e6f13dc5d267bcac404a5d501218be355753d3",
+    "sha512": "c37319e84d8830e19e1fe4dd21d909c2fd9d7a9deb2720d3f83d33bbe00bac4c22e49018c1c8be0d0c4c038a9a236748ba03c73d2f1351de7bf9ad4fbffee4c8",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dsystemd=disabled",
+      "-Ddocumentation=disabled",
+      "-Dman-pages=disabled",
+      "-Dtests=disabled",
+      "-Dgeoclue=disabled",
+      "-Dflatpak-interfaces=disabled"
+    ],
+    "size_bytes": 1264992,
+    "verified": true,
+    "license_files": [
+      "COPYING"
+    ]
+  }
+}

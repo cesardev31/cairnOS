@@ -1,0 +1,152 @@
+//! Despacho de entrada (teclado y ratón) desde winit o libinput hacia el seat Wayland.
+
+use smithay::backend::input::{
+    AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, InputBackend, InputEvent,
+    KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent, PointerMotionEvent,
+};
+use smithay::input::keyboard::{FilterResult, Keysym};
+use smithay::input::pointer::{AxisFrame, ButtonEvent, MotionEvent};
+use smithay::utils::SERIAL_COUNTER;
+
+use super::CairnState;
+
+impl CairnState {
+    /// Procesa un evento de entrada genérico (winit o libinput).
+    pub fn handle_input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
+        match event {
+            InputEvent::Keyboard { event } => self.on_keyboard_key::<B>(event),
+            InputEvent::PointerMotion { event } => self.on_pointer_motion::<B>(event),
+            InputEvent::PointerMotionAbsolute { event } => {
+                self.on_pointer_motion_absolute::<B>(event)
+            }
+            InputEvent::PointerButton { event } => self.on_pointer_button::<B>(event),
+            InputEvent::PointerAxis { event } => self.on_pointer_axis::<B>(event),
+            _ => {}
+        }
+    }
+
+    fn on_keyboard_key<B: InputBackend>(&mut self, event: B::KeyboardKeyEvent) {
+        let serial = SERIAL_COUNTER.next_serial();
+        let time = Event::time_msec(&event);
+        let key_code = event.key_code();
+        let key_state = event.state();
+
+        let Some(keyboard) = self.seat.get_keyboard() else {
+            return;
+        };
+
+        let mut cycle_focus = false;
+        let mut quit_requested = false;
+
+        keyboard.input::<(), _>(
+            self,
+            key_code,
+            key_state,
+            serial,
+            time,
+            |_state, modifiers, handle| {
+                let sym = handle.modified_sym();
+                if modifiers.logo && key_state == smithay::backend::input::KeyState::Pressed {
+                    if sym == Keysym::q || sym == Keysym::Q {
+                        quit_requested = true;
+                        return FilterResult::Intercept(());
+                    }
+                    if sym == Keysym::Tab {
+                        cycle_focus = true;
+                        return FilterResult::Intercept(());
+                    }
+                }
+                FilterResult::Forward
+            },
+        );
+
+        if quit_requested {
+            self.loop_signal.stop();
+        } else if cycle_focus {
+            self.cycle_window_focus(serial);
+        }
+    }
+
+    fn on_pointer_motion<B: InputBackend>(&mut self, event: B::PointerMotionEvent) {
+        let delta = event.delta();
+        self.pointer_location.x = (self.pointer_location.x + delta.x)
+            .clamp(0.0, (self.output_size.w - 1).max(0) as f64);
+        self.pointer_location.y = (self.pointer_location.y + delta.y)
+            .clamp(0.0, (self.output_size.h - 1).max(0) as f64);
+        self.dispatch_pointer_motion(Event::time_msec(&event));
+    }
+
+    fn on_pointer_motion_absolute<B: InputBackend>(
+        &mut self,
+        event: B::PointerMotionAbsoluteEvent,
+    ) {
+        let pos = event.position_transformed(self.output_size);
+        self.pointer_location = pos;
+        self.dispatch_pointer_motion(Event::time_msec(&event));
+    }
+
+    fn dispatch_pointer_motion(&mut self, time: u32) {
+        let serial = SERIAL_COUNTER.next_serial();
+        let under = self.surface_under_pointer();
+        if let Some(pointer) = self.seat.get_pointer() {
+            pointer.motion(
+                self,
+                under,
+                &MotionEvent {
+                    location: self.pointer_location,
+                    serial,
+                    time,
+                },
+            );
+            pointer.frame(self);
+        }
+    }
+
+    fn on_pointer_button<B: InputBackend>(&mut self, event: B::PointerButtonEvent) {
+        let serial = SERIAL_COUNTER.next_serial();
+        let button = event.button_code();
+        let button_state = event.state();
+
+        if button_state == ButtonState::Pressed
+            && let Some((window, _)) = self.space.element_under(self.pointer_location)
+        {
+            let window = window.clone();
+            self.focus_window(&window, serial);
+        }
+
+        if let Some(pointer) = self.seat.get_pointer() {
+            pointer.button(
+                self,
+                &ButtonEvent {
+                    button,
+                    state: button_state,
+                    serial,
+                    time: Event::time_msec(&event),
+                },
+            );
+            pointer.frame(self);
+        }
+    }
+
+    fn on_pointer_axis<B: InputBackend>(&mut self, event: B::PointerAxisEvent) {
+        let source = event.source();
+        let mut frame = AxisFrame::new(Event::time_msec(&event)).source(source);
+
+        for axis in [Axis::Horizontal, Axis::Vertical] {
+            if let Some(amount) = event.amount(axis) {
+                frame = frame.value(axis, amount);
+            }
+            if let Some(v120) = event.amount_v120(axis) {
+                frame = frame.v120(axis, v120 as i32);
+            }
+            if source == AxisSource::Finger && event.amount(axis) == Some(0.0) {
+                frame = frame.stop(axis);
+            }
+        }
+
+        if let Some(pointer) = self.seat.get_pointer() {
+            pointer.axis(self, frame);
+            pointer.frame(self);
+        }
+    }
+}
