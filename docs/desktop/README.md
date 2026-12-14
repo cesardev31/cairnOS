@@ -26,6 +26,36 @@ Se opta por implementar `cairn-shell` como un **cliente Wayland de capa (`wlr-la
 2. **Separación de responsabilidades**: `cairn-compositor` se centra en DRM/KMS, entrada y gestión `xdg-shell`; `cairn-shell` consume `cairn-theme` y declara sus superficies (`cairn-dock` con zona exclusiva y `cairn-island` centrada en capa `Top`).
 3. **Pruebas rápidas y portables**: el modelo de estado, la geometría y las animaciones compilan y pasan pruebas unitarias en macOS y Linux sin dependencias de GPU; la conexión `wlr-layer-shell` vive detrás de `#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]`.
 
+## Escritorio sobre el compositor
+
+Primer tramo de integración: el escritorio se ve y responde dentro de CairnOS.
+
+- **Compositor**: implementa `wlr-layer-shell`. Las capas `Top`/`Overlay` tapan las ventanas, y `Bottom`/`Background` quedan debajo, en el hit test y al dibujar. Las ventanas se colocan y maximizan dentro de la zona no exclusiva. Los clics sobre el dock o la isla no roban el foco de la ventana de debajo. Las capas reciben callbacks de cuadro.
+- **Shell** (`cairn-shell --features wayland-layer-shell`): cliente con tres superficies.
+  - `cairn-wallpaper`: capa `Background`.
+  - `cairn-dock`: capa `Top`, zona exclusiva de 92 px y región de entrada limitada al contenedor.
+  - `cairn-island`: capa `Top`, zona exclusiva de 48 px.
+
+  Dibuja en CPU (`paint.rs`) sobre buffers `wl_shm` dobles y solo redibuja mientras un resorte se mueve. La magnificación del dock sigue al puntero, y un clic abre o cierra la isla.
+- **Fidelidad**: `desktop_render.rs` porta del prototipo el fondo «Lago alpino» (paleta, crestas con la misma semilla, sol y líneas del lago), el estilo `.app-icon` de las 9 aplicaciones de `SYSTEM_APPS` y la isla con hora y fecha en español. El reflejo del SVG no se dibuja: su máscara se aplica en el espacio ya espejado y en el prototipo no es visible.
+- **Texto**: `text.rs` usa Fontconfig y FreeType de CairnOS con Onest y Bricolage Grotesque, y fija el eje `wght` de las fuentes variables. Lee los campos públicos de `FT_FaceRec`/`FT_GlyphSlotRec` (ABI LP64) y valida un glifo al iniciar.
+- **Sesión**: `cairn-session` lanza el shell cuando existe el socket del compositor. Si el shell falla, la sesión sigue; `CAIRN_SHELL=0` lo desactiva.
+
+Evidencias:
+
+- `shell-render-1080p.png`: composición en CPU a 1920x1080 (`cairn-shell --render-ppm`).
+- `docs/graphics/desktop-drm.png`: captura de la GPU dentro de la imagen, con virgl en el banco de pruebas, tomada por el compositor (`--screenshot RUTA@N`). Muestra el fondo, el dock, la isla y una ventana real colocada bajo la zona exclusiva. `make test-graphics-image` la exige (`shell_mapped`, `desktop_*`).
+
+`--screenshot` vuelve a componer la escena en una textura propia después de presentar, sin tocar el framebuffer en pantalla. Por eso también sirve en DRM físico, donde QEMU no puede capturar.
+
+Pendiente en esta fase:
+
+- Glifos de los iconos: ahora se muestra la inicial; faltan los iconos lucide del prototipo.
+- Desenfoque de vidrio en el compositor: el dock y la isla son translúcidos, pero sin `blur 38 px / saturate 1.9`.
+- Decoraciones de ventana, ventana de bienvenida, barra superior, widgets, espacios y notificaciones en pantalla.
+- Zona horaria: el invitado muestra UTC hasta que se configure `/etc/localtime`.
+- Comparación sistemática con las capturas de referencia y medición a 1080p (escenas del protocolo siguiente) en el banco de pruebas y en la Iris Xe física.
+
 ## Comparativa de renderizadores
 
 | Criterio | Smithay GLES directo | Rust 2D nativo (`tiny-skia` / `vello`) en `wlr-layer-shell` | Mantener React en WebView (WebKitGTK / Chromium) |

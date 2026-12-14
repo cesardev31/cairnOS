@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "2495c62c355c3d18d80e4ee118df61f8c033f1011f64cd073196b3f89ebbedc0",
+      "sha256": "abd5e36952745e5e41de492f854afb7339ec542c19ed92481c4daff8c824c477",
       "needed": [
         "libgbm.so.1",
         "libseat.so.1",
@@ -27,6 +27,18 @@
         "libc.so.6",
         "ld-linux-x86-64.so.2"
       ]
+    },
+    {
+      "file": "usr/bin/cairn-shell",
+      "sha256": "5b946d97f1c8daa30da33545ea840bcb1fe29cf529bdf217e6090c7082aea7a8",
+      "needed": [
+        "libfontconfig.so.1",
+        "libfreetype.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -35,7 +47,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "97c1e53ebad1adf9cf7d0c7d79f9f68762ae2227923d8f8831f78f94bb5c631a",
+  "cargo_lock_sha256": "83ded20ac109b817edfab1f05a577e52e972fbc2ec0878f9110a7d97fef02439",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"

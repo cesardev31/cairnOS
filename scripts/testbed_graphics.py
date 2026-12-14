@@ -46,6 +46,27 @@ PASS_CHECKS = {
 }
 
 
+def read_ppm(path):
+    magic, size, maximum, pixels = path.read_bytes().split(b'\n', 3)
+    width, height = map(int, size.split())
+    if magic != b'P6' or maximum != b'255' or len(pixels) != width * height * 3:
+        raise RuntimeError(f'Captura PPM inválida: {path}')
+    return width, height, pixels
+
+
+def count_color(pixels, rgb):
+    target = bytes(rgb)
+    return sum(pixels[i:i + 3] == target for i in range(0, len(pixels), 3))
+
+
+def to_png(width, height, pixels):
+    def chunk(kind, content):
+        return struct.pack('>I', len(content)) + kind + content + struct.pack('>I', zlib.crc32(kind + content))
+    rows = b''.join(b'\0' + pixels[y * width * 3:(y + 1) * width * 3] for y in range(height))
+    png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0))
+    return png + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
+
+
 def boot_pass(mode):
     accelerated = mode == 'accelerated' and platform.system() == 'Linux'
     WORK.mkdir(parents=True, exist_ok=True)
@@ -97,13 +118,15 @@ def boot_pass(mode):
             elif stage == 2 and b'cairn$ ' in tail:
                 # La espera del socket y la duración están acotadas; fallo != éxito.
                 outgoing = ("export XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_rc=$?; "
-                            "cairn-session --socket cairn-check --frames 1200 >/tmp/drm.log 2>&1 & compositor=$!; "
-                            "n=0; while ! test -S /run/user/1000/cairn-check; do "
-                            "sleep 0.1; n=$((n+1)); test $n -lt 100 || break; done; "
+                            "cairn-session --socket cairn-check --frames 1200 "
+                            "--screenshot $HOME/.local/state/cairn/desktop.ppm@420 >/tmp/drm.log 2>&1 & compositor=$!; "
+                            # El escritorio se mapea antes que la ventana, como en una sesión real.
+                            "n=0; while ! busybox grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do "
+                            "sleep 0.1; n=$((n+1)); test $n -lt 150 || break; done; "
                             "WAYLAND_DISPLAY=cairn-check cairn-wayland-check 600 >/tmp/client.log 2>&1 & checker=$!; "
                             "sleep 2; echo CAIRN_GRAPHICS_INPUT_READY; wait $checker; client_rc=$?; "
                             "wait $compositor; compositor_rc=$?; "
-                            "cat /tmp/drm.log /tmp/client.log; "
+                            "cat /tmp/drm.log /tmp/client.log $HOME/.local/state/cairn/shell.log; "
                             "echo CAIRN_GRAPHICS_CLIENT_RC=$client_rc; echo CAIRN_GRAPHICS_COMPOSITOR_RC=$compositor_rc; "
                             "echo CAIRN_GRAPHICS_FONT_RC=$font_rc; "
                             "cat $HOME/.local/state/cairn/frames.jsonl; echo CAIRN_GRAPHICS_DONE; "
@@ -169,18 +192,32 @@ def boot_pass(mode):
     screenshot = WORK / 'screen.ppm'
     blue_pixels = 0
     if screenshot.exists():
-        magic, size, maximum, pixels = screenshot.read_bytes().split(b'\n', 3)
-        width, height = map(int, size.split())
-        if magic != b'P6' or maximum != b'255' or len(pixels) != width*height*3:
-            raise RuntimeError('Captura PPM inválida')
-        blue_pixels = sum(pixels[i:i+3] == bytes((66, 117, 245)) for i in range(0, len(pixels), 3))
-        def chunk(kind, content):
-            return struct.pack('>I', len(content)) + kind + content + struct.pack('>I', zlib.crc32(kind + content))
-        rows = b''.join(b'\0' + pixels[y*width*3:(y+1)*width*3] for y in range(height))
-        png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0))
-        png += chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
+        width, height, pixels = read_ppm(screenshot)
+        blue_pixels = count_color(pixels, (66, 117, 245))
         if mode == 'scanout':
-            (DOCS / 'drm-screen.png').write_bytes(png)
+            (DOCS / 'drm-screen.png').write_bytes(to_png(width, height, pixels))
+    # Captura del propio compositor (GPU), guardada en el disco del invitado.
+    desktop = WORK / 'desktop.ppm'
+    desktop.unlink(missing_ok=True)
+    run_linux(['debugfs', '-R', f'dump /home/cairn/.local/state/cairn/desktop.ppm {desktop}', image],
+              capture_output=True)
+    desktop_checks = {}
+    if mode == 'accelerated':
+        desktop_checks = {'desktop_capture': False, 'desktop_window_visible': False,
+                          'desktop_island_visible': False, 'desktop_wallpaper_visible': False}
+        if desktop.exists() and desktop.stat().st_size > 0:
+            width, height, pixels = read_ppm(desktop)
+            at = lambda x, y: pixels[(y * width + x) * 3:(y * width + x) * 3 + 3]
+            # Borde interior izquierdo de la isla cerrada (190 px): fuera del texto del reloj.
+            island, sky = at((width - 190) // 2 + 8, 24), at(24, 24)
+            desktop_checks = {
+                'desktop_capture': True,
+                'desktop_window_visible': count_color(pixels, (66, 117, 245)) > 1000,
+                # Píldora oscura de la isla centrada arriba sobre un cielo índigo.
+                'desktop_island_visible': sum(island) < 90 and sky[2] > sky[0] and sky[2] > 60,
+                'desktop_wallpaper_visible': sky[2] > 60 and at(width // 2, height // 2) != island,
+            }
+            (DOCS / 'desktop-drm.png').write_bytes(to_png(width, height, pixels))
     checks = {
         'font_shaping': transcript.count('CAIRN_FONT_SHAPING_OK family=') == 2 and 'CAIRN_GRAPHICS_FONT_RC=0' in transcript,
         'compositor_exit_success': 'CAIRN_GRAPHICS_COMPOSITOR_RC=0' in transcript,
@@ -193,6 +230,8 @@ def boot_pass(mode):
         'session_reactivated': any(r.get('session') == 'active' for r in records),
         'clean_shutdown': 'CAIRN_ROOT_READONLY' in transcript,
         'transcript_complete': 'CAIRN_GRAPHICS_DONE\r\n' in transcript,
+        'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
+        **desktop_checks,
     }
     renderer = next((r for r in records if 'renderer' in r), None)
     checks['renderer_identified'] = renderer is not None
