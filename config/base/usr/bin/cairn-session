@@ -15,4 +15,22 @@ if ! test -d "$XDG_RUNTIME_DIR" || ! test -O "$XDG_RUNTIME_DIR"; then
 fi
 umask 077
 mkdir -p "$HOME/.local/state/cairn"
-exec /usr/bin/cairn-compositor --backend drm --frame-log "$HOME/.local/state/cairn/frames.jsonl" "$@"
+# El socket se puede elegir con --socket; el último valor es el que usa el compositor.
+socket=cairn-0
+previous=
+for arg in "$@"; do
+    if test "$previous" = --socket; then socket=$arg; fi
+    previous=$arg
+done
+/usr/bin/cairn-compositor --backend drm --socket "$socket" \
+    --frame-log "$HOME/.local/state/cairn/frames.jsonl" "$@" &
+compositor=$!
+# El escritorio (fondo, dock e isla) es un cliente aparte: si falla, la sesión sigue.
+if test "${CAIRN_SHELL:-1}" != 0 && test -x /usr/bin/cairn-shell; then
+    n=0
+    while ! test -S "$XDG_RUNTIME_DIR/$socket" && kill -0 "$compositor" 2>/dev/null; do
+        sleep 0.1; n=$((n + 1)); test "$n" -lt 100 || break
+    done
+    WAYLAND_DISPLAY=$socket /usr/bin/cairn-shell 2>>"$HOME/.local/state/cairn/shell.log" &
+fi
+wait "$compositor"
