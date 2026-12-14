@@ -121,9 +121,9 @@ def boot_pass(mode):
             elif stage == 2 and b'cairn$ ' in tail:
                 # La espera del socket y la duración están acotadas; fallo != éxito.
                 outgoing = ("export XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_rc=$?; "
-                            "cairn-session --socket cairn-check --frames 1200 "
+                            "cairn-session --socket cairn-check --frames 2100 "
                             "--screenshot $HOME/.local/state/cairn/desktop.ppm@420 "
-                            "--screenshot $HOME/.local/state/cairn/apps.ppm@1100 >/tmp/drm.log 2>&1 & compositor=$!; "
+                            "--screenshot $HOME/.local/state/cairn/apps.ppm@1800 >/tmp/drm.log 2>&1 & compositor=$!; "
                             # El escritorio se mapea antes que la ventana, como en una sesión real.
                             "n=0; while ! busybox grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do "
                             "sleep 0.1; n=$((n+1)); test $n -lt 150 || break; done; "
@@ -190,6 +190,11 @@ def boot_pass(mode):
                         # Archivos: primer icono (cuatro pasos de 56 px a la izquierda).
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2 - 4 * 56, OUTPUT[1] - 47)
+                        button(True)
+                        button(False)
+                        # Navegador: segundo icono.
+                        time.sleep(.3)
+                        pointer(OUTPUT[0] // 2 - 3 * 56, OUTPUT[1] - 47)
                         button(True)
                         button(False)
                         pointer(OUTPUT[0] // 2, OUTPUT[1] // 2)
@@ -287,6 +292,9 @@ def boot_pass(mode):
         'files_launched': any(r.get('shell') == 'launch' and r.get('app') == 'archivos' and 'pid' in r
                               for r in records),
         'files_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'thunar' for r in records),
+        'browser_launched': any(r.get('shell') == 'launch' and r.get('app') == 'navegador' and 'pid' in r
+                                for r in records),
+        'browser_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'brave-browser' for r in records),
         'terminal_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal'
                                for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
