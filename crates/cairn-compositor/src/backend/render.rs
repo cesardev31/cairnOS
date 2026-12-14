@@ -196,7 +196,7 @@ pub fn draw(
     framebuffer: &mut smithay::backend::renderer::gles::GlesTarget<'_>,
     age: usize,
     damage: &mut OutputDamageTracker,
-) -> Result<SyncPoint, String> {
+) -> Result<(SyncPoint, bool), String> {
     use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
     let location = (
         state.pointer_location.x as i32,
@@ -235,7 +235,7 @@ pub fn draw(
     let elements = scene_elements(renderer, state, cursors)?;
     damage
         .render_output(renderer, framebuffer, age, &elements, BACKGROUND_RGBA)
-        .map(|result| result.sync)
+        .map(|result| (result.sync, result.damage.is_some()))
         .map_err(|e| format!("{e:?}"))
 }
 
