@@ -8,6 +8,7 @@
         "compositor_exit_success": true,
         "client_exit_success": true,
         "client_600_frames": true,
+        "idle_frames_skipped": true,
         "drm_flip_metrics": true,
         "keyboard": true,
         "pointer": true,
@@ -88,7 +89,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 38.24
+      "seconds": 38.5
     },
     "scanout": {
       "passed": true,
@@ -155,7 +156,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 58.56
+      "seconds": 62.37
     }
   },
   "scope": "virtual-hardware-drm",

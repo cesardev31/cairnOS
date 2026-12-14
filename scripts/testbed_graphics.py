@@ -276,6 +276,7 @@ def boot_pass(mode):
         'compositor_exit_success': 'CAIRN_GRAPHICS_COMPOSITOR_RC=0' in transcript,
         'client_exit_success': 'CAIRN_GRAPHICS_CLIENT_RC=0' in transcript,
         'client_600_frames': any(r.get('event') == 'complete' and r.get('frames', 0) >= 600 for r in records),
+        'idle_frames_skipped': any(r.get('backend') == 'drm-idle' and r.get('idle_frames', 0) > 0 for r in records),
         'drm_flip_metrics': any(r.get('backend') == 'drm-interval' and r.get('total_frames', 0) >= 600 for r in records),
         'keyboard': any(r.get('event') == 'key' and r.get('code') == 30 for r in records),
         'pointer': any(r.get('event') == 'button' for r in records),

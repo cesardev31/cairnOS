@@ -64,3 +64,9 @@ El banco de pruebas usa una copia temporal del disco, contraseña efímera, KVM 
 Los resultados anidados están en `nested-validation.json`, `nested-build.log`, `nested-session.log`, `nested-client.log` y `nested-frames.jsonl`. La compilación Linux con ambas features se registra en `linux-check.log`. Los resultados de la imagen corresponden a `drm-testbed.json`, `drm-testbed-accelerated.log`, `drm-testbed-scanout.log` y `drm-screen.png` cuando se ejecuta esa prueba; los fallos se conservan como fallos.
 
 La validación directa en PC requiere una sesión TTY libre y acceso al seat: ejecutar `cairn-session`, conectar el cliente y guardar el renderer y los intervalos de page flip. No sustituir esa prueba por la anidada o por virgl. El único equipo disponible en esta sesión tiene Intel Iris Xe; no hay un equipo AMD disponible y no se declara validación física AMD.
+
+## Cuadros sin daño
+
+En DRM el compositor solo presenta un búfer cuando el rastreador de daño detecta cambios. Si la escena no cambió, no hay page flip ni se repite la composición hasta que pase el intervalo del modo. Los clientes siguen recibiendo sus avisos de cuadro a ese ritmo, y esos cuadros cuentan para `--frames` y para las capturas. Al salir se registra `{"backend":"drm-idle","frames":…,"idle_frames":…}`.
+
+`make test-graphics-image` exige `idle_frames_skipped`. En la pasada acelerada, 1642 de 2100 cuadros fueron cuadros sin daño (`drm-testbed-accelerated.log`). El tiempo de composición de los cuadros reales sigue en p50 2,7 ms y p99 4,2 ms.

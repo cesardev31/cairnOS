@@ -11,47 +11,46 @@ CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 cairn login: cairn
 Password: 
-udevd[98]: specified group 'dialout' unknown
-udevd[98]: specified group 'kmem' unknown
-udevd[98]: specified group 'sgx' unknown
-udevd[98]: specified group 'audio' unknown
-udevd[98]: specified group 'lp' unknown
-udevd[98]: specified group 'disk' unknown
-udevd[98]: specified group 'cdrom' unknown
-udevd[98]: specified group 'tape' unknown
-udevd[98]: specified group 'kvm' unknown
+udevd[96]: specified group 'dialout' unknown
+udevd[96]: specified group 'kmem' unknown
+udevd[96]: specified group 'sgx' unknown
+udevd[96]: specified group 'audio' unknown
+udevd[96]: specified group 'lp' unknown
+udevd[96]: specified group 'disk' unknown
+udevd[96]: specified group 'cdrom' unknown
+udevd[96]: specified group 'tape' unknown
+udevd[96]: specified group 'kvm' unknown
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?2004heexport XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_ [Krrc=$?; cairn-session --socket cairn-check --frames 2100 --screenshot $HOME/.loca [Kll/state/cairn/desktop.ppm@420 --screenshot $HOME/.local/state/cairn/apps.ppm@180 [K00 >/tmp/drm.log 2>&1 & compositor=$!; n=0; while ! busybox grep -q mapped $HOME/ [K..local/state/cairn/shell.log 2>/dev/null; do sleep 0.1; n=$((n+1)); test $n -lt  [K1150 || break; done; WAYLAND_DISPLAY=cairn-check cairn-wayland-check 600 >/tmp/cl [Kiient.log 2>&1 & checker=$!; sleep 2; echo CAIRN_GRAPHICS_INPUT_READY; wait $chec [Kkker; client_rc=$?; wait $compositor; compositor_rc=$?; cat /tmp/drm.log /tmp/cli [Keent.log $HOME/.local/state/cairn/shell.log; echo CAIRN_GRAPHICS_CLIENT_RC=$clien [Ktt_rc; echo CAIRN_GRAPHICS_COMPOSITOR_RC=$compositor_rc; echo CAIRN_GRAPHICS_FONT [K__RC=$font_rc; cat $HOME/.local/state/cairn/frames.jsonl; echo CAIRN_GRAPHICS_DON [KEE; sleep 2; exit[?2004l
 CAIRN_FONT_SHAPING_OK family=Onest glyphs=7
 CAIRN_FONT_SHAPING_OK family=Bricolage Grotesque glyphs=7
-[1] 122
-[2] 134
+[1] 123
+[2] 135
 CAIRN_GRAPHICS_INPUT_READY
-udevd[98]: specified group 'dialout' unknown
-udevd[98]: specified group 'kmem' unknown
-udevd[98]: specified group 'sgx' unknown
-udevd[98]: specified group 'audio' unknown
-udevd[98]: specified group 'lp' unknown
-udevd[98]: specified group 'disk' unknown
-udevd[98]: specified group 'cdrom' unknown
-udevd[98]: specified group 'tape' unknown
-udevd[98]: specified group 'kvm' unknown
+udevd[96]: specified group 'dialout' unknown
+udevd[96]: specified group 'kmem' unknown
+udevd[96]: specified group 'sgx' unknown
+udevd[96]: specified group 'audio' unknown
+udevd[96]: specified group 'lp' unknown
+udevd[96]: specified group 'disk' unknown
+udevd[96]: specified group 'cdrom' unknown
+udevd[96]: specified group 'tape' unknown
+udevd[96]: specified group 'kvm' unknown
 [2]  + done       WAYLAND_DISPLAY=cairn-check cairn-wayland-check 600 > /tmp/client.log 2>&1
 [1]  + done       cairn-session --socket cairn-check --frames 2100 --screenshot  --screenshot  
 {"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
 cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-check
 {"window":"map","title":"CairnOS Wayland check","app_id":"org.cairnos.WaylandCheck"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 98ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-23ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-36ms), your system is too slow
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 90ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-30ms), your system is too slow
 {"window":"move","x":172,"y":256,"w":640,"h":400}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-64ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-61ms), your system is too slow
 {"window":"maximize","x":0,"y":92,"w":1280,"h":616}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-78ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-28ms), your system is too slow
-libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-56ms), your system is too slow
 {"window":"map","title":"","app_id":"org.cairnos.Terminal"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 67ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-222ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-172ms), your system is too slow
+libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
 {"window":"map","title":"Thunar","app_id":"thunar"}
 {"session":"paused"}
 {"window":"map","title":"Sin título - Brave","app_id":"brave-browser"}
@@ -59,6 +58,7 @@ libinput error: event1  - QEMU Virtio Tablet: client bug: event processing laggi
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
 {"screenshot":"/home/cairn/.local/state/cairn/desktop.ppm","size":[1280,800]}
 {"screenshot":"/home/cairn/.local/state/cairn/apps.ppm","size":[1280,800]}
+{"backend":"drm-idle","frames":2100,"idle_frames":1642}
 {"event":"configured"}
 {"event":"button","code":272,"state":1}
 {"event":"button","code":272,"state":0}
@@ -69,88 +69,60 @@ cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) mod
 {"shell":"glass","available":true}
 {"shell":"started","surfaces":3}
 {"shell":"mapped","output":[1280,800]}
-{"shell":"launch","app":"terminal","pid":136}
+{"shell":"launch","app":"terminal","pid":139}
 warn: wayland.c:1871: compositor does not implement the primary selection interface
 warn: wayland.c:1874: compositor does not implement XDG activation, bell.urgent will fall back to coloring the window margins red
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1883: compositor does not implement server-side cursors, falling back to client-side cursors
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
-{"shell":"launch","app":"archivos","pid":148}
-{"shell":"launch","app":"navegador","pid":163}
-[163:186:1214/210850.613258:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+{"shell":"launch","app":"archivos","pid":150}
+{"shell":"launch","app":"navegador","pid":164}
+[164:187:1214/211336.675994:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
 
-(thunar:148): thunar-WARNING **: 21:08:50.769: ThunarThumbnailer: Failed to retrieve supported types: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.thumbnails.Thumbnailer1 was not provided by any .service files
+(thunar:150): thunar-WARNING **: 21:13:36.680: ThunarThumbnailer: Failed to retrieve supported types: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.thumbnails.Thumbnailer1 was not provided by any .service files
 Fontconfig warning: We will not regenerate the cache because some cache files were generated by a newer version (0x2012004) of Fontconfig. Please regenerate the cache with the latest version of Fontconfig to avoid any unexpected behavior. (current version: 0x2012003)
-[163:186:1214/210850.932535:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[163:186:1214/210850.932575:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[163:186:1214/210850.932594:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[207:207:1214/210850.975933:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[207:207:1214/210850.976007:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[207:207:1214/210850.976816:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[207:207:1214/210850.976844:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[207:207:1214/210850.976863:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[207:207:1214/210850.976874:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[207:207:1214/210850.976887:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[207:207:1214/210850.977824:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
-[163:186:1214/210851.065712:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[163:186:1214/210851.065759:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[163:163:1214/210851.074045:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
-[284:284:1214/210851.095487:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[284:284:1214/210851.095593:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[284:284:1214/210851.096585:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[284:284:1214/210851.096651:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[284:284:1214/210851.096694:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[284:284:1214/210851.096713:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[284:284:1214/210851.096732:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[284:284:1214/210851.097913:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
- err: Io error: wayland.c:1769: failed to read events from the Wayland socketBroken pipe: Broken pipe (os error 
-32)
+[164:187:1214/211337.154824:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[164:187:1214/211337.155240:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[164:187:1214/211337.155256:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[210:210:1214/211337.208472:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[210:210:1214/211337.208637:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[210:210:1214/211337.209744:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[210:210:1214/211337.209796:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[210:210:1214/211337.209826:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[210:210:1214/211337.209848:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[210:210:1214/211337.209873:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[210:210:1214/211337.210912:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[164:187:1214/211337.302868:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[164:187:1214/211337.302913:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[164:164:1214/211337.314632:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[282:282:1214/211337.339370:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[282:282:1214/211337.339474:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[282:282:1214/211337.340492:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[282:282:1214/211337.340548:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[282:282:1214/211337.341388:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[282:282:1214/211337.341434:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[282:282:1214/211337.341464:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[282:282:1214/211337.343347:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+Io error: Broken pipe (os error 32)
 {"shell":"compositor-closed"}
+Gdk-Message: 21:14:25.301: Error reading events from display: Tubería rota
+ err: wayland.c:1769: failed to read events from the Wayland socket: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
-Gdk-Message: 21:09:35.501: Error reading events from display: Tubería rota
  err: wayland.c:2442: failed to flush wayland socket: Broken pipe
 CAIRN_GRAPHICS_CLIENT_RC=0
 CAIRN_GRAPHICS_COMPOSITOR_RC=0
 CAIRN_GRAPHICS_FONT_RC=0
-{"ts_ms":1797282536248,"backend":"drm","samples":120,"total_frames":120,"dropped_frames":118,"min_ms":0.037,"p50_ms":38.396,"p95_ms":198.671,"p99_ms":359.209,"max_ms":453.741,"mean_ms":78.919}
-{"ts_ms":1797282536389,"backend":"drm-interval","samples":120,"total_frames":120,"dropped_frames":118,"min_ms":13.290,"p50_ms":40.074,"p95_ms":200.685,"p99_ms":296.577,"max_ms":373.325,"mean_ms":81.890}
-{"ts_ms":1797282544387,"backend":"drm","samples":240,"total_frames":240,"dropped_frames":238,"min_ms":0.037,"p50_ms":62.129,"p95_ms":153.999,"p99_ms":283.258,"max_ms":453.741,"mean_ms":70.921}
-{"ts_ms":1797282544523,"backend":"drm-interval","samples":240,"total_frames":240,"dropped_frames":238,"min_ms":13.290,"p50_ms":66.667,"p95_ms":160.042,"p99_ms":248.155,"max_ms":373.325,"mean_ms":74.836}
-{"ts_ms":1797282551858,"backend":"drm","samples":360,"total_frames":360,"dropped_frames":341,"min_ms":0.037,"p50_ms":62.128,"p95_ms":147.654,"p99_ms":245.364,"max_ms":453.741,"mean_ms":66.142}
-{"ts_ms":1797282551897,"backend":"drm-interval","samples":360,"total_frames":360,"dropped_frames":339,"min_ms":13.184,"p50_ms":66.659,"p95_ms":159.990,"p99_ms":245.478,"max_ms":373.325,"mean_ms":70.374}
-{"ts_ms":1797282553671,"backend":"drm","samples":480,"total_frames":480,"dropped_frames":341,"min_ms":0.037,"p50_ms":60.426,"p95_ms":133.944,"p99_ms":239.780,"max_ms":453.741,"mean_ms":49.672}
-{"ts_ms":1797282553711,"backend":"drm-interval","samples":480,"total_frames":480,"dropped_frames":340,"min_ms":7.221,"p50_ms":66.591,"p95_ms":146.672,"p99_ms":239.935,"max_ms":373.325,"mean_ms":56.559}
-{"ts_ms":1797282555271,"backend":"drm","samples":600,"total_frames":600,"dropped_frames":341,"min_ms":0.037,"p50_ms":36.736,"p95_ms":120.815,"p99_ms":230.712,"max_ms":453.741,"mean_ms":39.797}
-{"ts_ms":1797282555311,"backend":"drm-interval","samples":600,"total_frames":600,"dropped_frames":340,"min_ms":7.221,"p50_ms":40.025,"p95_ms":133.178,"p99_ms":232.773,"max_ms":373.325,"mean_ms":47.914}
-{"ts_ms":1797282556871,"backend":"drm","samples":600,"total_frames":720,"dropped_frames":341,"min_ms":0.096,"p50_ms":0.231,"p95_ms":64.126,"p99_ms":69.765,"max_ms":244.040,"mean_ms":24.077}
-{"ts_ms":1797282556911,"backend":"drm-interval","samples":600,"total_frames":720,"dropped_frames":340,"min_ms":7.221,"p50_ms":13.376,"p95_ms":66.779,"p99_ms":80.109,"max_ms":253.410,"mean_ms":34.203}
-{"ts_ms":1797282558472,"backend":"drm","samples":600,"total_frames":840,"dropped_frames":341,"min_ms":0.087,"p50_ms":0.206,"p95_ms":63.420,"p99_ms":66.379,"max_ms":244.040,"mean_ms":11.552}
-{"ts_ms":1797282558511,"backend":"drm-interval","samples":600,"total_frames":840,"dropped_frames":340,"min_ms":7.221,"p50_ms":13.350,"p95_ms":66.719,"p99_ms":66.917,"max_ms":253.410,"mean_ms":23.313}
-{"ts_ms":1797282560072,"backend":"drm","samples":600,"total_frames":960,"dropped_frames":341,"min_ms":0.087,"p50_ms":0.203,"p95_ms":1.293,"p99_ms":2.124,"max_ms":2.782,"mean_ms":0.293}
-{"ts_ms":1797282560111,"backend":"drm-interval","samples":600,"total_frames":960,"dropped_frames":340,"min_ms":7.221,"p50_ms":13.336,"p95_ms":13.445,"p99_ms":13.502,"max_ms":232.701,"mean_ms":13.690}
-{"ts_ms":1797282561672,"backend":"drm","samples":600,"total_frames":1080,"dropped_frames":341,"min_ms":0.087,"p50_ms":0.205,"p95_ms":1.371,"p99_ms":2.124,"max_ms":2.782,"mean_ms":0.300}
-{"ts_ms":1797282561712,"backend":"drm-interval","samples":600,"total_frames":1080,"dropped_frames":340,"min_ms":13.090,"p50_ms":13.336,"p95_ms":13.447,"p99_ms":13.500,"max_ms":13.570,"mean_ms":13.334}
-{"ts_ms":1797282563272,"backend":"drm","samples":600,"total_frames":1200,"dropped_frames":341,"min_ms":0.087,"p50_ms":0.205,"p95_ms":1.371,"p99_ms":1.969,"max_ms":2.782,"mean_ms":0.301}
-{"ts_ms":1797282563312,"backend":"drm-interval","samples":600,"total_frames":1200,"dropped_frames":340,"min_ms":13.096,"p50_ms":13.336,"p95_ms":13.451,"p99_ms":13.502,"max_ms":13.570,"mean_ms":13.334}
-{"ts_ms":1797282564872,"backend":"drm","samples":600,"total_frames":1320,"dropped_frames":341,"min_ms":0.082,"p50_ms":0.204,"p95_ms":0.578,"p99_ms":1.927,"max_ms":2.782,"mean_ms":0.275}
-{"ts_ms":1797282564912,"backend":"drm-interval","samples":600,"total_frames":1320,"dropped_frames":340,"min_ms":13.096,"p50_ms":13.336,"p95_ms":13.447,"p99_ms":13.502,"max_ms":13.570,"mean_ms":13.334}
-{"ts_ms":1797282566472,"backend":"drm","samples":600,"total_frames":1440,"dropped_frames":341,"min_ms":0.070,"p50_ms":0.200,"p95_ms":0.578,"p99_ms":1.900,"max_ms":2.782,"mean_ms":0.253}
-{"ts_ms":1797282566512,"backend":"drm-interval","samples":600,"total_frames":1440,"dropped_frames":340,"min_ms":12.593,"p50_ms":13.334,"p95_ms":13.454,"p99_ms":13.502,"max_ms":13.966,"mean_ms":13.334}
-{"ts_ms":1797282568072,"backend":"drm","samples":600,"total_frames":1560,"dropped_frames":341,"min_ms":0.070,"p50_ms":0.193,"p95_ms":0.570,"p99_ms":1.883,"max_ms":2.706,"mean_ms":0.244}
-{"ts_ms":1797282568112,"backend":"drm-interval","samples":600,"total_frames":1560,"dropped_frames":340,"min_ms":11.852,"p50_ms":13.335,"p95_ms":13.451,"p99_ms":13.538,"max_ms":14.851,"mean_ms":13.335}
-{"ts_ms":1797282569673,"backend":"drm","samples":600,"total_frames":1680,"dropped_frames":341,"min_ms":0.070,"p50_ms":0.190,"p95_ms":0.570,"p99_ms":1.922,"max_ms":2.706,"mean_ms":0.240}
-{"ts_ms":1797282569712,"backend":"drm-interval","samples":600,"total_frames":1680,"dropped_frames":340,"min_ms":11.852,"p50_ms":13.336,"p95_ms":13.443,"p99_ms":13.516,"max_ms":14.851,"mean_ms":13.334}
-{"ts_ms":1797282571273,"backend":"drm","samples":600,"total_frames":1800,"dropped_frames":341,"min_ms":0.070,"p50_ms":0.189,"p95_ms":0.570,"p99_ms":1.922,"max_ms":2.706,"mean_ms":0.237}
-{"ts_ms":1797282571526,"backend":"drm-interval","samples":600,"total_frames":1800,"dropped_frames":341,"min_ms":11.345,"p50_ms":13.335,"p95_ms":13.443,"p99_ms":13.538,"max_ms":228.664,"mean_ms":13.690}
-{"ts_ms":1797282573086,"backend":"drm","samples":600,"total_frames":1920,"dropped_frames":341,"min_ms":0.070,"p50_ms":0.195,"p95_ms":0.651,"p99_ms":1.955,"max_ms":2.706,"mean_ms":0.259}
-{"ts_ms":1797282573126,"backend":"drm-interval","samples":600,"total_frames":1920,"dropped_frames":341,"min_ms":11.345,"p50_ms":13.336,"p95_ms":13.443,"p99_ms":13.505,"max_ms":228.664,"mean_ms":13.690}
-{"ts_ms":1797282574686,"backend":"drm","samples":600,"total_frames":2040,"dropped_frames":341,"min_ms":0.081,"p50_ms":0.200,"p95_ms":0.775,"p99_ms":1.987,"max_ms":2.821,"mean_ms":0.278}
-{"ts_ms":1797282574726,"backend":"drm-interval","samples":600,"total_frames":2040,"dropped_frames":341,"min_ms":11.345,"p50_ms":13.336,"p95_ms":13.438,"p99_ms":13.485,"max_ms":228.664,"mean_ms":13.690}
-{"ts_ms":1797282575499,"backend":"drm-interval","samples":600,"total_frames":2098,"dropped_frames":341,"min_ms":11.345,"p50_ms":13.335,"p95_ms":13.435,"p99_ms":13.459,"max_ms":228.664,"mean_ms":13.690}
-{"ts_ms":1797282575500,"backend":"drm","samples":600,"total_frames":2100,"dropped_frames":341,"min_ms":0.083,"p50_ms":0.202,"p95_ms":1.382,"p99_ms":2.105,"max_ms":2.821,"mean_ms":0.293}
+{"ts_ms":1797282821643,"backend":"drm","samples":120,"total_frames":120,"dropped_frames":120,"min_ms":32.498,"p50_ms":45.532,"p95_ms":224.018,"p99_ms":341.539,"max_ms":390.476,"mean_ms":75.780}
+{"ts_ms":1797282821842,"backend":"drm-interval","samples":120,"total_frames":120,"dropped_frames":120,"min_ms":39.915,"p50_ms":53.344,"p95_ms":214.008,"p99_ms":339.692,"max_ms":400.020,"mean_ms":78.430}
+{"ts_ms":1797282829484,"backend":"drm","samples":240,"total_frames":240,"dropped_frames":240,"min_ms":32.498,"p50_ms":54.968,"p95_ms":129.588,"p99_ms":296.652,"max_ms":390.476,"mean_ms":65.575}
+{"ts_ms":1797282829696,"backend":"drm-interval","samples":240,"total_frames":240,"dropped_frames":240,"min_ms":39.915,"p50_ms":66.650,"p95_ms":133.272,"p99_ms":299.215,"max_ms":400.020,"mean_ms":71.940}
+{"ts_ms":1797282840365,"backend":"drm","samples":360,"total_frames":360,"dropped_frames":342,"min_ms":0.610,"p50_ms":55.334,"p95_ms":118.911,"p99_ms":261.058,"max_ms":390.476,"mean_ms":60.488}
+{"ts_ms":1797282846377,"backend":"drm-interval","samples":360,"total_frames":360,"dropped_frames":338,"min_ms":13.156,"p50_ms":66.657,"p95_ms":120.013,"p99_ms":258.742,"max_ms":400.020,"mean_ms":67.628}
+{"ts_ms":1797282865300,"backend":"drm-interval","samples":397,"total_frames":397,"dropped_frames":338,"min_ms":13.156,"p50_ms":66.643,"p95_ms":120.009,"p99_ms":253.748,"max_ms":400.020,"mean_ms":62.568}
+{"ts_ms":1797282865300,"backend":"drm","samples":458,"total_frames":458,"dropped_frames":342,"min_ms":0.559,"p50_ms":54.298,"p95_ms":109.549,"p99_ms":248.347,"max_ms":390.476,"mean_ms":47.895}
 CAIRN_GRAPHICS_DONE
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
