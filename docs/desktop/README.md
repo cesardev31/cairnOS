@@ -41,19 +41,25 @@ Primer tramo de integración: el escritorio se ve y responde dentro de CairnOS.
 - **Iconos**: los glifos de `.app-icon` son los de lucide, como en el prototipo. `scripts/build_icons.py` descarga `lucide-react` 0.460.0 (la versión del lockfile del prototipo) y verifica su integridad SHA-512 de npm y su SHA-256. Después genera `crates/cairn-shell/src/lucide.rs` con los 110 iconos que importa el prototipo, con cada elemento SVG reescrito como trazado. `icon.rs` aplana los trazados (líneas, Bézier y arcos) y los dibuja con trazo 2 sobre 24, extremos y uniones redondeados, a un 52 % del mosaico y con la sombra `0 1px 1px rgba(0,0,0,.25)`. El manifiesto está en `icons.json` y la licencia ISC en `licenses/lucide-react/`.
 - **Texto**: `text.rs` usa Fontconfig y FreeType de CairnOS con Onest y Bricolage Grotesque, y fija el eje `wght` de las fuentes variables. Lee los campos públicos de `FT_FaceRec`/`FT_GlyphSlotRec` (ABI LP64) y valida un glifo al iniciar.
 - **Vidrio**: el compositor anuncia `ext-background-effect-v1` (capacidad `blur`). El shell declara como región de desenfoque el contenedor del dock y la píldora de la isla, con sus esquinas redondeadas aproximadas por bandas de filas. Debajo de las capas `Top`/`Overlay`, el compositor dibuja un recorte de la escena inferior (ventanas y capas `Bottom`/`Background`). Esa escena se compone a 1/2 de resolución, pasa por dual Kawase (bajada a 1/16 y subida a 1/4) y lleva saturación 1.9, el equivalente a `backdrop-filter: blur(38px) saturate(1.9)`. El desenfoque solo se recalcula cuando cambia algo debajo (commit o geometría); si nada cambia, el vidrio no genera daño. Con un renderer por software (llvmpipe/softpipe) el vidrio se desactiva: en softpipe costaba unos 250 ms por cuadro. Las superficies conservan entonces su relleno translúcido.
+- **Marco de ventana**: el compositor anuncia `xdg-decoration` y decora todas las ventanas en el servidor (`ServerSide`).
+  - Aspecto: `cairn_shell::decoration` dibuja en CPU el `.glass.window` del prototipo. Cabecera de 44 px con línea fina inferior, semáforo cerrar/minimizar/maximizar (13 px, con los glifos lucide x, − y + al pasar el puntero) y título de 13 px seminegrita centrado y recortado con «…». Vidrio con borde y brillo, radio 26 px (12 px maximizada) y las dos sombras de ventana. Sin foco, el semáforo y el título se apagan.
+  - Rendimiento: el marco se sube como `MemoryRenderBuffer` y solo se redibuja cuando cambian el título, el foco, el realce o el tamaño.
+  - Interacción: arrastrar la cabecera mueve la ventana (también ante `xdg_toplevel.move`). El doble clic o el botón verde maximizan al área útil bajo la cabecera y restauran la geometría previa; el botón rojo envía `close`.
+  - La posición de la ventana en el `Space` es la de su contenido; la cabecera queda encima y cuenta para colocar ventanas en cascada.
 - **Sesión**: `cairn-session` lanza el shell cuando existe el socket del compositor. Si el shell falla, la sesión sigue; `CAIRN_SHELL=0` lo desactiva.
 
 Evidencias:
 
 - `shell-render-1080p.png`: composición en CPU a 1920x1080 (`cairn-shell --render-ppm`).
-- `docs/graphics/desktop-drm.png`: captura de la GPU dentro de la imagen, con virgl en el banco de pruebas, tomada por el compositor (`--screenshot RUTA@N`). Muestra el fondo, el dock, la isla y una ventana real colocada bajo la zona exclusiva. `make test-graphics-image` la exige (`shell_mapped`, `shell_glass`, `desktop_*`). Con virgl, el tiempo de composición por cuadro con vidrio es p50 2,6 ms y máx. 6,2 ms (`docs/graphics/drm-testbed-accelerated.log`).
+- `docs/graphics/desktop-drm.png`: captura de la GPU dentro de la imagen, con virgl en el banco de pruebas, tomada por el compositor (`--screenshot RUTA@N`). Muestra el fondo, el dock, la isla y una ventana real colocada bajo la zona exclusiva. `make test-graphics-image` la exige (`shell_mapped`, `shell_glass`, `desktop_*`). La prueba también arrastra la cabecera 100 px por QMP y pulsa el botón verde. El compositor registra la geometría resultante (`window_moved`: contenido en 172,256; `window_maximized`: 0,92 y 1280 de ancho a 1280x800). Con virgl, el tiempo de composición por cuadro con vidrio es p50 2,6 ms y máx. 6,2 ms (`docs/graphics/drm-testbed-accelerated.log`).
 
 `--screenshot` vuelve a componer la escena en una textura propia después de presentar, sin tocar el framebuffer en pantalla. Por eso también sirve en DRM físico, donde QEMU no puede capturar.
 
 Pendiente en esta fase:
 
 - Medir el coste del vidrio en la Iris Xe física.
-- Decoraciones de ventana, ventana de bienvenida, barra superior, widgets, espacios y notificaciones en pantalla.
+- Marco de ventana: esquinas inferiores redondeadas sobre el contenido del cliente (hace falta recortarlo con un shader), vidrio desenfocado en la cabecera, minimizar (falta dónde recuperar la ventana), redimensionar por los bordes y menú de acoplamiento.
+- Ventana de bienvenida, barra superior, widgets, espacios y notificaciones en pantalla.
 - Zona horaria: el invitado muestra UTC hasta que se configure `/etc/localtime`.
 - Comparación sistemática con las capturas de referencia y medición a 1080p (escenas del protocolo siguiente) en el banco de pruebas y en la Iris Xe física.
 

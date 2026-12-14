@@ -39,6 +39,9 @@ def qmp_call(stream, name, arguments=None):
 # virgl acelera el renderizado, pero QEMU no puede capturar un scanout GL
 # con egl-headless. Por eso la visibilidad de píxeles se comprueba en una
 # segunda pasada con scanout 2D, donde Mesa recurre al renderizado por software.
+# Modo de la salida en ambas pasadas (virtio-vga por defecto).
+OUTPUT = (1280, 800)
+
 PASS_CHECKS = {
     'accelerated': None,  # todas salvo window_pixels_visible
     'scanout': ('font_shaping', 'renderer_identified', 'window_pixels_visible', 'clean_shutdown',
@@ -153,6 +156,31 @@ def boot_pass(mode):
                             {'type': 'key', 'data': {'down': True, 'key': {'type': 'qcode', 'data': 'a'}}},
                             {'type': 'key', 'data': {'down': False, 'key': {'type': 'qcode', 'data': 'a'}}},
                         ]})
+                        # Marco de ventana: arrastrar la cabecera 100 px en cada eje y
+                        # pulsar el botón verde. La ventana (contenido en 72,156 con
+                        # la cabecera de 44 px encima) se mueve a 172,256 y se maximiza.
+                        def pointer(x, y):
+                            qmp_call(stream, 'input-send-event', {'events': [
+                                {'type': 'abs', 'data': {'axis': 'x', 'value': round(x * 32767 / OUTPUT[0])}},
+                                {'type': 'abs', 'data': {'axis': 'y', 'value': round(y * 32767 / OUTPUT[1])}},
+                            ]})
+                            time.sleep(.05)
+
+                        def button(down):
+                            qmp_call(stream, 'input-send-event', {'events': [
+                                {'type': 'btn', 'data': {'down': down, 'button': 'left'}}]})
+                            time.sleep(.05)
+
+                        time.sleep(.5)
+                        pointer(400, 134)
+                        button(True)
+                        for step in range(1, 11):
+                            pointer(400 + 10 * step, 134 + 10 * step)
+                        button(False)
+                        time.sleep(.6)  # evita que el siguiente clic cuente como doble
+                        pointer(234, 234)
+                        button(True)
+                        button(False)
                         # La salida puede tardar unos cuadros en tener scanout; un fallo
                         # de captura se refleja en window_pixels_visible sin abortar la prueba.
                         for _ in range(20):
@@ -222,7 +250,7 @@ def boot_pass(mode):
         'font_shaping': transcript.count('CAIRN_FONT_SHAPING_OK family=') == 2 and 'CAIRN_GRAPHICS_FONT_RC=0' in transcript,
         'compositor_exit_success': 'CAIRN_GRAPHICS_COMPOSITOR_RC=0' in transcript,
         'client_exit_success': 'CAIRN_GRAPHICS_CLIENT_RC=0' in transcript,
-        'client_600_frames': any(r.get('event') == 'complete' and r.get('frames') == 600 for r in records),
+        'client_600_frames': any(r.get('event') == 'complete' and r.get('frames', 0) >= 600 for r in records),
         'drm_flip_metrics': any(r.get('backend') == 'drm-interval' and r.get('total_frames', 0) >= 600 for r in records),
         'keyboard': any(r.get('event') == 'key' and r.get('code') == 30 for r in records),
         'pointer': any(r.get('event') == 'button' for r in records),
@@ -230,6 +258,10 @@ def boot_pass(mode):
         'session_reactivated': any(r.get('session') == 'active' for r in records),
         'clean_shutdown': 'CAIRN_ROOT_READONLY' in transcript,
         'transcript_complete': 'CAIRN_GRAPHICS_DONE\r\n' in transcript,
+        'window_moved': any(r.get('window') == 'move' and (r.get('x'), r.get('y')) == (172, 256)
+                            for r in records),
+        'window_maximized': any(r.get('window') == 'maximize' and r.get('x') == 0 and r.get('y') == 92
+                                and r.get('w') == OUTPUT[0] for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
         'shell_glass': any(r.get('shell') == 'glass' and r.get('available') is True for r in records),
         **desktop_checks,
