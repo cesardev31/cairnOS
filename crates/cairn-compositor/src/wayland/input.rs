@@ -61,6 +61,7 @@ impl CairnState {
         );
 
         if quit_requested {
+            self.shutdown_requested = true;
             self.loop_signal.stop();
         } else if cycle_focus {
             self.cycle_window_focus(serial);
@@ -69,10 +70,10 @@ impl CairnState {
 
     fn on_pointer_motion<B: InputBackend>(&mut self, event: B::PointerMotionEvent) {
         let delta = event.delta();
-        self.pointer_location.x = (self.pointer_location.x + delta.x)
-            .clamp(0.0, (self.output_size.w - 1).max(0) as f64);
-        self.pointer_location.y = (self.pointer_location.y + delta.y)
-            .clamp(0.0, (self.output_size.h - 1).max(0) as f64);
+        self.pointer_location.x =
+            (self.pointer_location.x + delta.x).clamp(0.0, (self.output_size.w - 1).max(0) as f64);
+        self.pointer_location.y =
+            (self.pointer_location.y + delta.y).clamp(0.0, (self.output_size.h - 1).max(0) as f64);
         self.dispatch_pointer_motion(Event::time_msec(&event));
     }
 

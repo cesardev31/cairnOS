@@ -94,3 +94,19 @@ La validación con aceleración 3D real se realizará en el anfitrión Linux (In
 1. **Prueba anidada**: lanzar `cairn-compositor --backend winit` dentro de la sesión gráfica Linux, conectar clientes Wayland reales (`WAYLAND_DISPLAY=cairn-0`) y confirmar ventanas `xdg-shell`, foco por clic, teclado XKB, ratón y métricas `p50/p95/p99`.
 2. **Prueba en banco de pruebas QEMU con KVM + `virgl`**: arrancar la imagen de CairnOS con KVM, CPU `host` y `virtio-gpu-gl-pci` con contexto OpenGL del anfitrión (`virgl`), ejecutar `cairn-compositor --backend drm` bajo `seatd`, comprobar el renderizador acelerado en el invitado y registrar percentiles de tiempos de cuadro en `docs/graphics/`.
 3. **Validación en hardware real**: ejecutar el mismo binario `cairn-compositor --backend drm` sobre Intel Iris Xe (`i915`) o GPU AMD (`amdgpu`) directamente en PC real sin cambios de código ni configuración específica de VM.
+
+## Validación Linux del compositor anidado
+
+`make test-graphics` ejecuta las pruebas Rust, construye el compositor y conecta el cliente EGL Wayland `es2gears_wayland` durante ocho segundos. Requiere una sesión gráfica Linux y ese cliente instalado como herramienta del anfitrión. Usa un directorio de sockets temporal privado y termina únicamente los procesos que crea. No instala herramientas ni copia binarios a la imagen de CairnOS.
+
+El resultado queda en `nested-validation.json`; `nested-build.log`, `nested-session.log`, `nested-client.log` y `nested-frames.jsonl` conservan compilación, protocolo y métricas. La prueba exige un toplevel, buffers adjuntos y liberados, callbacks y procesos vivos. No comprueba visualmente los píxeles ni inyecta teclado o ratón. Las métricas miden el tiempo de renderizado y submit del compositor anidado; no son una certificación de 60 FPS ni identifican por sí solas el renderizador acelerado.
+
+El backend DRM todavía es un esqueleto: abre dispositivos y procesa eventos, pero faltan conectores, modos, buffers de salida, presentación y hotplug. Sus callbacks actuales no constituyen evidencia de cuadros presentados. No debe usarse para declarar validado DRM/KMS.
+
+Para comprobar ambas features en este anfitrión se construyó libseat 0.9.3 desde el archivo verificado por `scripts/build_graphics.py sources --only seatd`, con instalación privada en `build/graphics/host/install`. Comando de comprobación:
+
+```sh
+PKG_CONFIG_PATH="$PWD/build/graphics/host/install/lib/pkgconfig" cargo check -p cairn-compositor --all-features
+```
+
+Salida en `linux-check.log`. Esta compilación usa bibliotecas de desarrollo del anfitrión y no sustituye la construcción cruzada hacia el sysroot.
