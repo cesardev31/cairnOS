@@ -118,9 +118,23 @@ impl CairnState {
     fn dispatch_pointer_motion(&mut self, time: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         self.update_drag();
+        let resizing = self.update_resize();
         self.update_decoration_hover();
-        let under = self.surface_under_pointer();
-        if under.is_none() {
+        // Borde de una ventana: cursor de redimensionar y sin foco de cliente.
+        let edge = if resizing || self.pointer_over_top_layer()
+            || self.seat.get_pointer().is_some_and(|p| p.is_grabbed()) {
+            None
+        } else {
+            self.resize_edge_at(self.pointer_location)
+        };
+        let under = if resizing || edge.is_some() {
+            None
+        } else {
+            self.surface_under_pointer()
+        };
+        if let Some((_, edges)) = edge {
+            self.cursor_status = smithay::input::pointer::CursorImageStatus::Named(edges.cursor());
+        } else if under.is_none() && !resizing {
             // Fuera de los clientes (marcos del compositor): la flecha del tema.
             self.cursor_status = smithay::input::pointer::CursorImageStatus::default_named();
         }
@@ -139,14 +153,26 @@ impl CairnState {
     }
 
     fn on_pointer_button<B: InputBackend>(&mut self, event: B::PointerButtonEvent) {
+        // Una capa puede cambiar su región de entrada sin mover el ratón
+        // (por ejemplo al cerrar un menú). Actualiza el destino antes del clic.
+        self.dispatch_pointer_motion(Event::time_msec(&event));
         let serial = SERIAL_COUNTER.next_serial();
         let button = event.button_code();
         let button_state = event.state();
 
-        if button_state == ButtonState::Released {
+        if button_state == ButtonState::Released && button == BTN_LEFT {
             self.end_drag();
+            self.end_resize();
         }
         if button_state == ButtonState::Pressed
+            && button == BTN_LEFT
+            && !self.seat.get_pointer().is_some_and(|p| p.is_grabbed())
+            && !self.pointer_over_top_layer()
+            && let Some((window, edges)) = self.resize_edge_at(self.pointer_location)
+        {
+            self.focus_window(&window, serial);
+            self.start_resize(window, edges);
+        } else if button_state == ButtonState::Pressed
             && !self.pointer_over_top_layer()
             && let Some((window, hit)) = self.window_under(self.pointer_location)
         {

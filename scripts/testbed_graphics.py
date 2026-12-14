@@ -45,7 +45,7 @@ OUTPUT = (1280, 800)
 PASS_CHECKS = {
     'accelerated': None,  # todas salvo window_pixels_visible
     'scanout': ('font_shaping', 'renderer_identified', 'window_pixels_visible', 'clean_shutdown',
-                'transcript_complete'),
+                'transcript_complete', 'shell_menu_pixels_visible'),
 }
 
 
@@ -120,14 +120,18 @@ def boot_pass(mode):
                 outgoing = password + '\n'; stage = 2
             elif stage == 2 and b'cairn$ ' in tail:
                 # La espera del socket y la duración están acotadas; fallo != éxito.
+                # Scanout solo valida píxeles con softpipe; la pasada acelerada
+                # conserva 600 callbacks y las capturas completas del escritorio.
+                client_frames = 600 if mode == 'accelerated' else 300
+                compositor_frames = 2100 if mode == 'accelerated' else 900
                 outgoing = ("export XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_rc=$?; "
-                            "cairn-session --socket cairn-check --frames 2100 "
+                            f"cairn-session --socket cairn-check --frames {compositor_frames} "
                             "--screenshot $HOME/.local/state/cairn/desktop.ppm@420 "
                             "--screenshot $HOME/.local/state/cairn/apps.ppm@1800 >/tmp/drm.log 2>&1 & compositor=$!; "
                             # El escritorio se mapea antes que la ventana, como en una sesión real.
                             "n=0; while ! busybox grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do "
                             "sleep 0.1; n=$((n+1)); test $n -lt 150 || break; done; "
-                            "WAYLAND_DISPLAY=cairn-check cairn-wayland-check 600 >/tmp/client.log 2>&1 & checker=$!; "
+                            f"WAYLAND_DISPLAY=cairn-check cairn-wayland-check {client_frames} >/tmp/client.log 2>&1 & checker=$!; "
                             "sleep 2; echo CAIRN_GRAPHICS_INPUT_READY; wait $checker; client_rc=$?; "
                             "wait $compositor; compositor_rc=$?; "
                             "cat /tmp/drm.log /tmp/client.log $HOME/.local/state/cairn/shell.log; "
@@ -173,6 +177,15 @@ def boot_pass(mode):
                             time.sleep(.05)
 
                         time.sleep(.5)
+                        # Redimensionar desde el borde derecho (contenido 72..712):
+                        # +60 px y vuelta al ancho original.
+                        for start, end in ((716, 776), (776, 716)):
+                            pointer(start, 356)
+                            button(True)
+                            for step in range(1, 7):
+                                pointer(start + (end - start) * step // 6, 356)
+                            button(False)
+                            time.sleep(.3)
                         pointer(400, 134)
                         button(True)
                         for step in range(1, 11):
@@ -182,9 +195,40 @@ def boot_pass(mode):
                         pointer(234, 234)
                         button(True)
                         button(False)
-                        # Terminal: quinto de los nueve iconos, en el centro del dock.
+                        # Menú del escritorio: abre en el fondo y descarta con clic fuera.
+                        pointer(20, OUTPUT[1] - 20)
+                        button(True, 'right')
+                        button(False, 'right')
+                        time.sleep(.4)
+                        if mode == 'scanout':
+                            # El renderer por software puede ir detrás de los eventos
+                            # QMP. Esperar píxeles del menú, no solo la entrega del clic.
+                            for _ in range(20):
+                                capture = WORK / 'context-menu.ppm'
+                                qmp_call(stream, 'screendump', {'filename': str(capture),
+                                                              'device': 'video0', 'head': 0})
+                                width, height, pixels = read_ppm(capture)
+                                at = lambda x, y: pixels[(y * width + x) * 3:(y * width + x) * 3 + 3]
+                                if abs(sum(at(10, height - 100)) - sum(at(30, height - 100))) > 20:
+                                    break
+                                time.sleep(.5)
+                        pointer(OUTPUT[0] - 20, OUTPUT[1] - 20)
+                        button(True)
+                        button(False)
+                        # Escape descarta otro menú y devuelve el teclado a la ventana.
+                        pointer(20, OUTPUT[1] - 20)
+                        button(True, 'right')
+                        button(False, 'right')
+                        time.sleep(.3)
+                        qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': 'esc'}], 'hold-time': 100})
+                        time.sleep(.3)
+                        # Terminal desde el menú contextual de su icono en el dock.
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
+                        button(True, 'right')
+                        button(False, 'right')
+                        time.sleep(.4)
+                        pointer(OUTPUT[0] // 2 + 30, OUTPUT[1] - 56)
                         button(True)
                         button(False)
                         # Archivos: primer icono (cuatro pasos de 56 px a la izquierda).
@@ -293,7 +337,15 @@ def boot_pass(mode):
     if mode == 'accelerated' and apps.exists() and apps.stat().st_size > 0:
         width, height, pixels = read_ppm(apps)
         (ROOT / 'docs/apps/apps-drm.png').write_bytes(to_png(width, height, pixels))
+    menu_capture = WORK / 'context-menu.ppm'
+    menu_visible = False
+    if mode == 'scanout' and menu_capture.exists():
+        width, height, pixels = read_ppm(menu_capture)
+        (ROOT / 'docs/desktop/context-menu.png').write_bytes(to_png(width, height, pixels))
+        at = lambda x, y: pixels[(y * width + x) * 3:(y * width + x) * 3 + 3]
+        menu_visible = abs(sum(at(10, height - 100)) - sum(at(30, height - 100))) > 20
     checks = {
+        'shell_menu_pixels_visible': menu_visible,
         'font_shaping': transcript.count('CAIRN_FONT_SHAPING_OK family=') == 2 and 'CAIRN_GRAPHICS_FONT_RC=0' in transcript,
         'compositor_exit_success': 'CAIRN_GRAPHICS_COMPOSITOR_RC=0' in transcript,
         'client_exit_success': 'CAIRN_GRAPHICS_CLIENT_RC=0' in transcript,
@@ -322,6 +374,13 @@ def boot_pass(mode):
         'context_menu_popup': any(r.get('popup') == 'new' for r in records),
         'context_menu_grab': any(r.get('popup') == 'grab' for r in records),
         'context_menu_closed': any(r.get('popup') == 'closed' for r in records),
+        'window_resized': any(r.get('window') == 'resize' and r.get('w') == 700 for r in records)
+                          and any(r.get('event') == 'resized' and r.get('w') == 700 for r in records),
+        'desktop_context_menu': any(r.get('shell') == 'context-menu' and r.get('source') == 'Wallpaper' for r in records),
+        'shell_menu_escape': any(r.get('shell') == 'context-menu-closed' and r.get('reason') == 'escape' for r in records),
+        'dock_context_menu': any(r.get('shell') == 'context-menu' and r.get('source') == 'Dock' for r in records),
+        'shell_context_menu_closed': sum(r.get('shell') == 'context-menu-closed' for r in records) >= 2,
+        'resize_cursor': any(r.get('cursor') == 'ew-resize' for r in records),
         'terminal_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal'
                                for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
@@ -333,6 +392,7 @@ def boot_pass(mode):
     checks['window_pixels_visible'] = blue_pixels > 1000
     if mode == 'accelerated':
         checks.pop('window_pixels_visible')
+        checks.pop('shell_menu_pixels_visible')
         if platform.system() == 'Linux':
             checks['accelerated_renderer'] = renderer is not None and renderer['software'] is False
     else:

@@ -38,9 +38,11 @@ def main():
             env.pop('WAYLAND_DISPLAY', None)
         elif os.environ.get('WAYLAND_DISPLAY'):
             env['WAYLAND_DISPLAY'] = str(Path(host_runtime) / os.environ['WAYLAND_DISPLAY'])
+        # Los repintados del compositor y los callbacks del cliente no son 1:1.
+        # Reserva margen para configuraciones y arranque bajo carga.
         command = [str(ROOT / 'build/cargo/debug/cairn-compositor'), '--backend',
                    'winit', '--socket', 'cairn-validation', '--frame-log',
-                   str(frames), '--log-every', '30', '--frames', '960' if args.egl_client else '660']
+                   str(frames), '--log-every', '30', '--frames', '1500' if args.egl_client else '1200']
         commands.append(command)
         with (DOCS / 'nested-session.log').open('w') as log:
             compositor = subprocess.Popen(command, env=env, stdout=log, stderr=log)
@@ -77,7 +79,7 @@ def main():
                                     egl.wait(timeout=5)
                                 except subprocess.TimeoutExpired:
                                     egl.kill(); egl.wait()
-                    compositor.wait(timeout=5)
+                    compositor.wait(timeout=20)
                     alive = alive and compositor.returncode == 0
             finally:
                 for process in (client, compositor):

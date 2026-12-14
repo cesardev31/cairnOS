@@ -17,17 +17,72 @@ mod client {
         shm: Option<wl_shm::WlShm>,
         surface: Option<wl_surface::WlSurface>,
         buffers: Vec<wl_buffer::WlBuffer>,
+        size: (i32, i32),
+        callback_pending: bool,
         frames: u32,
         limit: u32,
         done: bool,
     }
     impl Check {
-        fn paint(&self, qh: &QueueHandle<Self>) {
+        fn paint(&mut self, qh: &QueueHandle<Self>) {
             let surface = self.surface.as_ref().unwrap();
             surface.attach(Some(&self.buffers[self.frames as usize % 2]), 0, 0);
-            surface.damage(0, 0, 640, 400);
-            surface.frame(qh, ());
+            surface.damage(0, 0, self.size.0, self.size.1);
+            if !self.callback_pending {
+                surface.frame(qh, ());
+                self.callback_pending = true;
+            }
             surface.commit();
+        }
+
+        fn resize_buffers(&mut self, width: i32, height: i32, qh: &QueueHandle<Self>) {
+            let size = (
+                if width > 0 { width } else { self.size.0 },
+                if height > 0 { height } else { self.size.1 },
+            );
+            if size == self.size && !self.buffers.is_empty() {
+                return;
+            }
+            let (w, h) = size;
+            let bytes = w
+                .checked_mul(h)
+                .and_then(|n| n.checked_mul(4))
+                .expect("tamaño SHM");
+            let fd =
+                rustix::fs::memfd_create("cairn-wayland-check", rustix::fs::MemfdFlags::CLOEXEC)
+                    .unwrap();
+            rustix::fs::ftruncate(&fd, bytes as u64 * 2).unwrap();
+            let mut memory = unsafe {
+                memmap2::MmapOptions::new()
+                    .len(bytes as usize * 2)
+                    .map_mut(&fd)
+                    .unwrap()
+            };
+            for (i, pixel) in memory.chunks_exact_mut(4).enumerate() {
+                let value: u32 = if ((i % w as usize) / 40 + (i / w as usize) / 40) % 2 == 0 {
+                    0xff4275f5
+                } else {
+                    0xff0d0f26
+                };
+                pixel.copy_from_slice(&value.to_ne_bytes());
+            }
+            let pool = self
+                .shm
+                .as_ref()
+                .unwrap()
+                .create_pool(fd.as_fd(), bytes * 2, qh, ());
+            let buffers = (0..2)
+                .map(|i| {
+                    pool.create_buffer(i * bytes, w, h, w * 4, wl_shm::Format::Xrgb8888, qh, ())
+                })
+                .collect();
+            pool.destroy();
+            for old in self.buffers.drain(..) {
+                old.destroy();
+            }
+            self.buffers = buffers;
+            self.size = size;
+            println!("{{\"event\":\"resized\",\"w\":{w},\"h\":{h}}}");
         }
     }
     impl Dispatch<wl_registry::WlRegistry, ()> for Check {
@@ -118,10 +173,14 @@ mod client {
             event: xdg_toplevel::Event,
             _: &(),
             _: &Connection,
-            _: &QueueHandle<Self>,
+            qh: &QueueHandle<Self>,
         ) {
-            if let xdg_toplevel::Event::Close = event {
-                state.done = true;
+            match event {
+                xdg_toplevel::Event::Close => state.done = true,
+                xdg_toplevel::Event::Configure { width, height, .. } => {
+                    state.resize_buffers(width, height, qh)
+                }
+                _ => {}
             }
         }
     }
@@ -135,6 +194,7 @@ mod client {
             qh: &QueueHandle<Self>,
         ) {
             if let wl_callback::Event::Done { .. } = event {
+                state.callback_pending = false;
                 state.frames += 1;
                 if state.frames >= state.limit {
                     state.done = true;
@@ -195,6 +255,7 @@ mod client {
         let qh = queue.handle();
         conn.display().get_registry(&qh, ());
         let mut state = Check {
+            size: (640, 400),
             limit: std::env::args().nth(1).unwrap_or("600".into()).parse()?,
             ..Default::default()
         };
@@ -215,41 +276,7 @@ mod client {
         let top = xdg.get_toplevel(&qh, ());
         top.set_title("CairnOS Wayland check".into());
         top.set_app_id("org.cairnos.WaylandCheck".into());
-        let fd = rustix::fs::memfd_create("cairn-wayland-check", rustix::fs::MemfdFlags::CLOEXEC)?;
-        rustix::fs::ftruncate(&fd, 640 * 400 * 4 * 2)?;
-        let mut memory = unsafe {
-            memmap2::MmapOptions::new()
-                .len(640 * 400 * 4 * 2)
-                .map_mut(&fd)?
-        };
-        for (i, pixel) in memory.chunks_exact_mut(4).enumerate() {
-            let value: u32 = if ((i % 640) / 40 + (i / 640) / 40) % 2 == 0 {
-                0xff4275f5
-            } else {
-                0xff0d0f26
-            };
-            pixel.copy_from_slice(&value.to_ne_bytes());
-        }
-        let pool = state.shm.as_ref().ok_or("falta wl_shm")?.create_pool(
-            fd.as_fd(),
-            640 * 400 * 4 * 2,
-            &qh,
-            (),
-        );
-        state.buffers = (0..2)
-            .map(|i| {
-                pool.create_buffer(
-                    i * 640 * 400 * 4,
-                    640,
-                    400,
-                    640 * 4,
-                    wl_shm::Format::Xrgb8888,
-                    &qh,
-                    (),
-                )
-            })
-            .collect();
-        pool.destroy();
+        state.resize_buffers(640, 400, &qh);
         state.surface = Some(surface.clone());
         surface.commit();
         while !state.done {
@@ -269,7 +296,11 @@ fn main() {
     #[cfg(target_os = "linux")]
     if let Err(error) = {
         #[cfg(feature = "font-check")]
-        if std::env::args().nth(1).as_deref() == Some("--fonts") { fonts::run() } else { client::run() }
+        if std::env::args().nth(1).as_deref() == Some("--fonts") {
+            fonts::run()
+        } else {
+            client::run()
+        }
         #[cfg(not(feature = "font-check"))]
         client::run()
     } {

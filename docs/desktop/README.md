@@ -51,7 +51,7 @@ Primer tramo de integración: el escritorio se ve y responde dentro de CairnOS.
 Evidencias:
 
 - `shell-render-1080p.png`: composición en CPU a 1920x1080 (`cairn-shell --render-ppm`).
-- `docs/graphics/desktop-drm.png`: captura de la GPU dentro de la imagen, con virgl en el banco de pruebas, tomada por el compositor (`--screenshot RUTA@N`). Muestra el fondo, el dock, la isla y una ventana real colocada bajo la zona exclusiva. `make test-graphics-image` la exige (`shell_mapped`, `shell_glass`, `desktop_*`). La prueba también arrastra la cabecera 100 px por QMP y pulsa el botón verde. El compositor registra la geometría resultante (`window_moved`: contenido en 172,256; `window_maximized`: 0,92 y 1280 de ancho a 1280x800). Con virgl, el tiempo de composición por cuadro con vidrio es p50 2,6 ms y máx. 6,2 ms (`docs/graphics/drm-testbed-accelerated.log`).
+- `docs/graphics/desktop-drm.png`: captura de la GPU dentro de la imagen, con virgl en el banco de pruebas, tomada por el compositor (`--screenshot RUTA@N`). Muestra el fondo, el dock, la isla y una ventana real colocada bajo la zona exclusiva. `make test-graphics-image` la exige (`shell_mapped`, `shell_glass`, `desktop_*`). La prueba también arrastra la cabecera 100 px por QMP y pulsa el botón verde. El compositor registra la geometría resultante (`window_moved`: contenido en 172,256; `window_maximized`: 0,92 y 1280 de ancho a 1280x800). Los tiempos de composición de cada ejecución quedan en `docs/graphics/drm-testbed-accelerated.log`; esta prueba funcional a 1280×800 no cierra el objetivo de rendimiento a 1080p.
 
 `--screenshot` vuelve a componer la escena en una textura propia después de presentar, sin tocar el framebuffer en pantalla. Por eso también sirve en DRM físico, donde QEMU no puede capturar.
 
@@ -132,3 +132,42 @@ Evidencias:
 - `cursors.png`: los 27 cursores a 48 px sobre fondo claro y sobre fondo oscuro. El punto rojo marca el punto activo.
 - `make test-graphics-image` pasa el puntero sobre un icono del dock y exige `cursor_pointer_on_dock`, es decir, que el compositor registre `{"cursor":"pointer"}`. `docs/graphics/drm-screen.png` muestra la mano en la salida real.
 - Tests de `cursor_theme`: todos los cursores en todos los tamaños, ida y vuelta Xcursor, nombres heredados y punta de la flecha.
+
+## Ratón, menús contextuales y tamaño de ventana
+
+El compositor entrega movimiento, botones y rueda a la superficie de la app,
+incluidos sus `xdg_popup`. Brave y Thunar dibujan sus propios menús; el grab de
+Thunar mantiene la entrada en el menú y consume el clic que lo cierra. Cada app
+elige su cursor de texto, enlace o arrastre; Cairn dibuja el tema solicitado.
+
+El clic derecho en el fondo ofrece **Abrir Archivos**, **Abrir Terminal** y
+**Cancelar**. En un icono instalado del dock ofrece **Abrir aplicación** y
+**Cancelar**. El menú permanece dentro de la salida, muestra la mano sobre sus
+acciones y se cierra con un clic fuera o Escape. Mientras está abierto recibe
+el teclado; al cerrar devuelve el foco anterior. No se ofrecen ajustes ni
+acciones de aplicaciones que aún no están instaladas.
+
+Una franja exterior de 8 px permite redimensionar ventanas por los cuatro
+bordes y las cuatro esquinas, con el cursor de dirección correspondiente.
+Las ventanas maximizadas no se redimensionan. Se respetan los límites de tamaño
+de la app; sin límites se aplica un mínimo de contenido de 320×160. Las
+peticiones `xdg_toplevel.resize` requieren el seat y el serial del clic de la
+superficie. Soltar otro botón no termina el arrastre del botón izquierdo.
+
+Comprobación reproducible:
+
+```sh
+cargo test -p cairn-compositor -p cairn-shell --features cairn-shell/wayland-layer-shell
+python3 scripts/build_compositor.py
+# Construir una imagen nueva; root_image.py preserva una imagen existente.
+python3 scripts/root_image.py --output images/cairn-graphics.ext4
+make test-graphics-image
+```
+
+`input-unit-tests.json` y `input-unit-tests.log` conservan las 43 pruebas del
+compositor y el shell. `docs/graphics/drm-testbed.json` registra el cambio real del cliente de 640 a
+700 px, la vuelta al tamaño inicial, mover y maximizar, menús de las apps,
+menús del fondo y dock, cierre con Escape y lanzamiento de Terminal desde el
+menú del dock. `context-menu.png` conserva la captura del menú del fondo en el
+banco de pruebas con scanout 2D. Esta comprobación no demuestra todos los
+cursores dentro de cada app ni sustituye las pruebas físicas.

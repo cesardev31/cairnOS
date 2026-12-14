@@ -43,7 +43,7 @@
       "--log-every",
       "30",
       "--frames",
-      "660"
+      "1200"
     ],
     [
       "/home/cesar/orca/workspaces/cairnOS/rudd/build/cargo/debug/cairn-wayland-check",
