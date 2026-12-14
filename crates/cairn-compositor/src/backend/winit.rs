@@ -96,6 +96,7 @@ pub fn run(config: Config) -> Result<(), String> {
             .dispatch_clients(&mut state)
             .map_err(|e| e.to_string())?;
         state.space.refresh();
+        state.popups.cleanup();
         import_dmabufs(&mut state, backend.renderer());
         state.metrics.begin_frame();
         let age = backend.buffer_age().unwrap_or(0);
