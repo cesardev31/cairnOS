@@ -120,6 +120,10 @@ impl CairnState {
         self.update_drag();
         self.update_decoration_hover();
         let under = self.surface_under_pointer();
+        if under.is_none() {
+            // Fuera de los clientes (marcos del compositor): la flecha del tema.
+            self.cursor_status = smithay::input::pointer::CursorImageStatus::default_named();
+        }
         if let Some(pointer) = self.seat.get_pointer() {
             pointer.motion(
                 self,
