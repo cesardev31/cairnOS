@@ -38,6 +38,7 @@ Primer tramo de integración: el escritorio se ve y responde dentro de CairnOS.
 
   Dibuja en CPU (`paint.rs`) sobre buffers `wl_shm` dobles y solo redibuja mientras un resorte se mueve. La magnificación del dock sigue al puntero, y un clic abre o cierra la isla.
 - **Fidelidad**: `desktop_render.rs` porta del prototipo el fondo «Lago alpino» (paleta, crestas con la misma semilla, sol y líneas del lago), el estilo `.app-icon` de las 9 aplicaciones de `SYSTEM_APPS` y la isla con hora y fecha en español. El reflejo del SVG no se dibuja: su máscara se aplica en el espacio ya espejado y en el prototipo no es visible.
+- **Iconos**: los glifos de `.app-icon` son los de lucide, como en el prototipo. `scripts/build_icons.py` descarga `lucide-react` 0.460.0 (la versión del lockfile del prototipo) y verifica su integridad SHA-512 de npm y su SHA-256. Después genera `crates/cairn-shell/src/lucide.rs` con los 110 iconos que importa el prototipo, con cada elemento SVG reescrito como trazado. `icon.rs` aplana los trazados (líneas, Bézier y arcos) y los dibuja con trazo 2 sobre 24, extremos y uniones redondeados, a un 52 % del mosaico y con la sombra `0 1px 1px rgba(0,0,0,.25)`. El manifiesto está en `icons.json` y la licencia ISC en `licenses/lucide-react/`.
 - **Texto**: `text.rs` usa Fontconfig y FreeType de CairnOS con Onest y Bricolage Grotesque, y fija el eje `wght` de las fuentes variables. Lee los campos públicos de `FT_FaceRec`/`FT_GlyphSlotRec` (ABI LP64) y valida un glifo al iniciar.
 - **Vidrio**: el compositor anuncia `ext-background-effect-v1` (capacidad `blur`). El shell declara como región de desenfoque el contenedor del dock y la píldora de la isla, con sus esquinas redondeadas aproximadas por bandas de filas. Debajo de las capas `Top`/`Overlay`, el compositor dibuja un recorte de la escena inferior (ventanas y capas `Bottom`/`Background`). Esa escena se compone a 1/2 de resolución, pasa por dual Kawase (bajada a 1/16 y subida a 1/4) y lleva saturación 1.9, el equivalente a `backdrop-filter: blur(38px) saturate(1.9)`. El desenfoque solo se recalcula cuando cambia algo debajo (commit o geometría); si nada cambia, el vidrio no genera daño. Con un renderer por software (llvmpipe/softpipe) el vidrio se desactiva: en softpipe costaba unos 250 ms por cuadro. Las superficies conservan entonces su relleno translúcido.
 - **Sesión**: `cairn-session` lanza el shell cuando existe el socket del compositor. Si el shell falla, la sesión sigue; `CAIRN_SHELL=0` lo desactiva.
@@ -51,7 +52,6 @@ Evidencias:
 
 Pendiente en esta fase:
 
-- Glifos de los iconos: ahora se muestra la inicial; faltan los iconos lucide del prototipo.
 - Medir el coste del vidrio en la Iris Xe física.
 - Decoraciones de ventana, ventana de bienvenida, barra superior, widgets, espacios y notificaciones en pantalla.
 - Zona horaria: el invitado muestra UTC hasta que se configure `/etc/localtime`.

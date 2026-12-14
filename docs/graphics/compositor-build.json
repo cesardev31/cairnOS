@@ -30,7 +30,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "2eac4e8adae374b90339ea843a7d384f4b7c79416e5566db842d0b7920580d00",
+      "sha256": "0d7fe974840e7b034f21eb4eea4e20859dff53608d512712552e319813b8dcd2",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
