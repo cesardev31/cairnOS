@@ -301,12 +301,14 @@
     "build_system": "meson",
     "sha256sum_url": "https://download.gnome.org/sources/at-spi2-core/2.62/at-spi2-core-2.62.2.sha256sum",
     "meson_options": [
-      "-Datk_only=true",
+      "-Datk_only=false",
       "-Dx11=disabled",
       "-Dintrospection=disabled",
       "-Ddocs=false",
       "-Duse_systemd=false",
-      "-Dgtk2_atk_adaptor=false"
+      "-Dgtk2_atk_adaptor=false",
+      "-Ddefault_bus=dbus-daemon",
+      "-Ddbus_daemon=/usr/bin/dbus-daemon"
     ]
   },
   {
@@ -497,5 +499,256 @@
     "patches": [
       "thunar-wayland-sin-x11.patch"
     ]
+  },
+  {
+    "name": "xorgproto",
+    "version": "2026.1",
+    "archive": "xorgproto-2026.1.tar.xz",
+    "url": "https://www.x.org/releases/individual/proto/xorgproto-2026.1.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "f9bfe4a9ed8c8ab9d2a3b0d49797f046052dadd06b7a8b45dbffaffb137e8290",
+    "sha512": "5d89ffd23edb3c57cbc33d3572b20b356f83ca0cef5c82e66c9073734fb1962c9a28b3169c9517a4d960256883dfd553078a47fd1149e91e86189d58c5079aea",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dlegacy=false"
+    ]
+  },
+  {
+    "name": "xcb-proto",
+    "version": "1.17.0",
+    "archive": "xcb-proto-1.17.0.tar.xz",
+    "url": "https://www.x.org/releases/individual/proto/xcb-proto-1.17.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "2c1bacd2110f4799f74de6ebb714b94cf6f80fb112316b1219480fd22562148c",
+    "sha512": "34c3795e5a48a66d89b72ee1777fb0bede489d5ec07018e6c9ef3c13bdd60b0358fc2c04a1f0ed0acb5b681aeeb92033db579036e4f5edd967fe56714c03acdf",
+    "build_system": "autotools"
+  },
+  {
+    "name": "libXau",
+    "version": "1.0.12",
+    "archive": "libXau-1.0.12.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXau-1.0.12.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "74d0e4dfa3d39ad8939e99bda37f5967aba528211076828464d2777d477fc0fb",
+    "sha512": "4bbe8796f4a14340499d5f75046955905531ea2948944dfc3d6069f8b86c1710042bfc7918d459320557883e6631359d48e6173c69c62ff572314e864ff97c5e",
+    "build_system": "autotools"
+  },
+  {
+    "name": "xtrans",
+    "version": "1.6.0",
+    "archive": "xtrans-1.6.0.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/xtrans-1.6.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "faafea166bf2451a173d9d593352940ec6404145c5d1da5c213423ce4d359e92",
+    "sha512": "e0ac4a2df0eeacdf23cedd74fee063a8eea81d05c4c4c9a9a113b9b4238db7cacb3c831973ac647fe1a5b06426dcdf0b2f8be5ac27862700333269880e25725b",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-docs"
+    ]
+  },
+  {
+    "name": "libxcb",
+    "version": "1.17.0",
+    "archive": "libxcb-1.17.0.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libxcb-1.17.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "599ebf9996710fea71622e6e184f3a8ad5b43d0e5fa8c4e407123c88a59a6d55",
+    "sha512": "945b1f28e8b407a4d0ebf88c99ef3cbef763fd75e6eaa8e971946e44ce8dbe9b478c56ae85aaaadab7fdb25987e88570d9d4fb9ad2febd6d6bf21d644a0e10d0",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-devel-docs",
+      "--without-doxygen",
+      "--without-launchd"
+    ]
+  },
+  {
+    "name": "libX11",
+    "version": "1.8.14",
+    "archive": "libX11-1.8.14.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libX11-1.8.14.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "bbc78c46217174655c2b32b138ad119f3ac15f50808b4d0b3a2677a4b1afc950",
+    "sha512": "4d61596d06235791d6afab823d0457dc42d2769717eb80d4c7e5bc825bb08db6fae46a75561547c679b5f892f24ebd0e1129b60bd4a574f7d1edb3cbfc91df0c",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-specs",
+      "--disable-docs",
+      "--disable-xf86bigfont",
+      "--enable-malloc0returnsnull",
+      "--without-xmlto",
+      "--without-fop",
+      "--enable-xkb"
+    ]
+  },
+  {
+    "name": "libXext",
+    "version": "1.3.7",
+    "archive": "libXext-1.3.7.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXext-1.3.7.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "6c643c7035cdacf67afd68f25d01b90ef889d546c9fcd7c0adf7c2cf91e3a32d",
+    "sha512": "09cd230da472e87e4fdbc9b0f83a9181cc44af04c06fa4a7d8aa405e0f8551d3ac3a4b379249c44d97e1025b60d1c52f8ca13817eed0206e2bf3d66a55d89701",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-specs",
+      "--disable-docs",
+      "--enable-malloc0returnsnull",
+      "--without-xmlto",
+      "--without-fop"
+    ]
+  },
+  {
+    "name": "libXfixes",
+    "version": "6.0.2",
+    "archive": "libXfixes-6.0.2.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXfixes-6.0.2.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "39f115d72d9c5f8111e4684164d3d68cc1fd21f9b27ff2401b08fddfc0f409ba",
+    "sha512": "87542927ba9839fdd83282b0fba1bd2afae853ffe4e0f5f548915de22432bbc34a064578ba8527ba6041a993ee27390ba6ee2f1a957cb961717d45026e40ec75",
+    "build_system": "autotools"
+  },
+  {
+    "name": "libXrender",
+    "version": "0.9.13",
+    "archive": "libXrender-0.9.13.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXrender-0.9.13.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "3fe88c609df6782e1e7af2e4de36b2563d70cd70ff7dcb1cda561ad64912bb64",
+    "sha512": "c7428584a4bf5258ee95b8b1dafa14eb9e735ad6d3f16f356c0b5023e2d1023f61698b12f055df0bde761b2798b7bf42121007f3fe935ea6ac56cd1a6d5ece44",
+    "build_system": "autotools",
+    "configure_options": [
+      "--enable-malloc0returnsnull"
+    ]
+  },
+  {
+    "name": "libXrandr",
+    "version": "1.5.5",
+    "archive": "libXrandr-1.5.5.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXrandr-1.5.5.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "72b922c2e765434e9e9f0960148070bd4504b288263e2868a4ccce1b7cf2767a",
+    "sha512": "3cae1d2eb425dd3d3bd89f514a8e4bd9c696170ab6f3882f6db1936c30674b48277f2e485a8e3e47b3093fb1d9a32d2b054b064bd781db039e833b397aeeda9b",
+    "build_system": "autotools",
+    "configure_options": [
+      "--enable-malloc0returnsnull"
+    ]
+  },
+  {
+    "name": "libXdamage",
+    "version": "1.1.7",
+    "archive": "libXdamage-1.1.7.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXdamage-1.1.7.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "127067f521d3ee467b97bcb145aeba1078e2454d448e8748eb984d5b397bde24",
+    "sha512": "9406e39cbc426d7fa3c66bf1eec202fdb5af5db99a0ff49c2be995b1ff7326a6c1fb395c46391e1c32f5a6569a5d6e02bdd5b79fc79dd468fc3ebd698496bbc2",
+    "build_system": "autotools"
+  },
+  {
+    "name": "libXcomposite",
+    "version": "0.4.7",
+    "archive": "libXcomposite-0.4.7.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXcomposite-0.4.7.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "8bdf310967f484503fa51714cf97bff0723d9b673e0eecbf92b3f97c060c8ccb",
+    "sha512": "24a03e3242f22b113aa6a3f9341858c072730f0f0073a1a7b9d36b982cd5b77223151aad32b61d1a38bbcb9f8ffedaf67b882dcb95f197d80ece9dbc99332c36",
+    "build_system": "autotools",
+    "configure_options": [
+      "--without-xmlto"
+    ]
+  },
+  {
+    "name": "alsa-lib",
+    "version": "1.2.16.1",
+    "archive": "alsa-lib-1.2.16.1.tar.bz2",
+    "url": "https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.16.1.tar.bz2",
+    "license": "LGPL-2.1-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "f740db7f488255944ffd4428416ee3390a96742856916433df468c281436480e",
+    "sha512": "2ddc5eef7fafe73ba6d8e4f79640a5aaa6e27aac2c77075fda9ee8ae61727bddfcda661e257057d8cf2f1647897d33153703f9ba913574ae7f1fbec53db3fa22",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-python",
+      "--disable-topology",
+      "--disable-alisp",
+      "--disable-aload",
+      "--without-debug"
+    ]
+  },
+  {
+    "name": "nspr",
+    "version": "4.41",
+    "archive": "nspr-4.41.tar.gz",
+    "url": "https://ftp.mozilla.org/pub/nspr/releases/v4.41/src/nspr-4.41.tar.gz",
+    "license": "MPL-2.0",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "c562b8ddfe93704b7dc077be013f01448fdc6c124b1821c0f10471a71cb2e9e6",
+    "sha512": "c4b622b1045e7089a58657fcf6f230f8fdb8e0b8c6f73c7200fac6d1c80bd18d348f09a8df9f3fed7867de77070e783675e865b3b5746b916e749ff8d8b2c86f",
+    "build_system": "nspr",
+    "sha256sum_url": "https://ftp.mozilla.org/pub/nspr/releases/v4.41/src/SHA256SUMS"
+  },
+  {
+    "name": "nss",
+    "version": "3.135",
+    "archive": "nss-3.135.tar.gz",
+    "url": "https://ftp.mozilla.org/pub/security/nss/releases/NSS_3_135_RTM/src/nss-3.135.tar.gz",
+    "license": "MPL-2.0",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "47d7eee0f01d71180545ab3f20b55bbfafca7420ae764b2e0ef3cf5fbf93f819",
+    "sha512": "ae1cce026c0052595b851992c012437206ad40e719b6f0b67fb6f8a74eb0aaf60dbfa9d1cbea1ed7828fa211f27edc74018b78049b40e388fe574d415edc89fd",
+    "build_system": "nss",
+    "sha256sum_url": "https://ftp.mozilla.org/pub/security/nss/releases/NSS_3_135_RTM/src/SHA256SUMS"
+  },
+  {
+    "name": "cups",
+    "version": "2.4.21",
+    "archive": "cups-2.4.21-source.tar.gz",
+    "url": "https://github.com/OpenPrinting/cups/releases/download/v2.4.21/cups-2.4.21-source.tar.gz",
+    "license": "Apache-2.0",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "7ec48cf2a818266a31f8c38cb4c986c689f7776605de83b352a55e7281bea70f",
+    "sha512": "146968ec9c9c6c281c796a949f6520ec03d16f823c368f0b4c4fb0877a3d8bc8fb1ccd053dcf266a9c0dcd441af355e62a87f3c0f576962628e224a823de026a",
+    "build_system": "libcups",
+    "configure_options": [
+      "--with-tls=no",
+      "--disable-gssapi",
+      "--disable-pam",
+      "--disable-dbus",
+      "--with-dnssd=no",
+      "--disable-libusb",
+      "--disable-libpaper",
+      "--disable-systemd",
+      "--without-rcdir"
+    ]
+  },
+  {
+    "name": "brave",
+    "version": "1.101.63",
+    "kind": "prebuilt",
+    "archive": "brave-browser-1.101.63-linux-amd64.zip",
+    "url": "https://github.com/brave/brave-browser/releases/download/v1.101.63/brave-browser-1.101.63-linux-amd64.zip",
+    "license": "MPL-2.0",
+    "verification": "pgp-signed-sha256-file",
+    "sha256": "4c0803ed1ef38a8a15d5bf06e2cace6ef27d4eb0456968910e20266b0e6509f4",
+    "sha512": "cf2c21d5e5a19e11aa45a286062a676218c0410420bf35230f81636a4989a2a58c389ab57fed81ef400463f6668d6c0ba8e2bc8bb9c2294e0a8c69cb9a5f57ec",
+    "sha256_file_url": "https://github.com/brave/brave-browser/releases/download/v1.101.63/brave-browser-1.101.63-linux-amd64.zip.sha256",
+    "signature_url": "https://github.com/brave/brave-browser/releases/download/v1.101.63/brave-browser-1.101.63-linux-amd64.zip.sha256.asc",
+    "signature": ".sha256.asc",
+    "signs": "sha256_file",
+    "signing_key": "brave-github-checksums-release.asc",
+    "signing_key_url": "https://brave-browser-downloads.s3.brave.com/keys/github-checksums-release.asc",
+    "signer_fingerprint": "B840107020F8BED83CF7696DEDC0814C91A8144D",
+    "exception": "Binario oficial firmado: compilar Brave exige el árbol de Chromium (~100 GiB) y toolchains precompilados."
   }
 ]

@@ -27,6 +27,8 @@ DOWNLOADS = ROOT / 'downloads'
 SYSROOT = ROOT / 'sysroot'
 TARGET = 'x86_64-cairn-linux-gnu'
 PACKAGES = json.loads((ROOT / 'config/graphics-sources.json').read_text())
+# Recetas con sistema de compilación propio que registran otros scripts (p. ej. NSS).
+CUSTOM_BUILDS = {}
 
 LICENSE_NAMES = (
     'COPYING',
@@ -487,6 +489,8 @@ pkg_config_libdir = ['{WORK}/native/lib/pkgconfig', '/usr/lib/pkgconfig', '/usr/
             run(['make', '-C', 'lib', '-j4'], build, name, env)
             run(['make', '-C', 'libelf', '-j4'], build, name, env)
             run(['make', '-C', 'libelf', f'DESTDIR={SYSROOT}', 'install'], build, name, env)
+        elif build_system in CUSTOM_BUILDS:
+            CUSTOM_BUILDS[build_system](p, source, build, env)
         else:
             raise RuntimeError(f'Sistema de compilación no soportado: {build_system}')
 
