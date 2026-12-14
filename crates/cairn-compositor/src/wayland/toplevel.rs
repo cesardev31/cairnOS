@@ -1,0 +1,249 @@
+//! Inventario y control de ventanas para el dock mediante el protocolo estándar
+//! `wlr-foreign-toplevel-management-v1` (versión 1).
+use super::CairnState;
+use smithay::desktop::Window;
+use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
+use smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::{
+    zwlr_foreign_toplevel_handle_v1::{self as handle, ZwlrForeignToplevelHandleV1 as Handle},
+    zwlr_foreign_toplevel_manager_v1::{self as manager, ZwlrForeignToplevelManagerV1 as Manager},
+};
+use smithay::reexports::wayland_server::{
+    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
+};
+use smithay::utils::{IsAlive, Logical, Point, SERIAL_COUNTER};
+use smithay::wayland::compositor::with_states;
+use smithay::wayland::shell::xdg::XdgToplevelSurfaceData;
+
+#[derive(Default)]
+pub struct Toplevels {
+    pub minimized: Vec<(Window, Point<i32, Logical>)>,
+    managers: Vec<Manager>,
+    handles: Vec<(Manager, Window, Handle, Snapshot)>,
+}
+
+#[derive(Default, PartialEq, Eq)]
+struct Snapshot {
+    title: String,
+    app_id: String,
+    states: Vec<u8>,
+}
+
+impl CairnState {
+    pub fn minimize_window(&mut self, window: &Window) {
+        let Some(location) = self.space.element_location(window) else {
+            return;
+        };
+        self.space.unmap_elem(window);
+        self.toplevels.minimized.push((window.clone(), location));
+        self.decorations.drag = None;
+        self.resize = None;
+        let next = self.space.elements().next_back().cloned();
+        if let Some(next) = next {
+            self.focus_window(&next, SERIAL_COUNTER.next_serial());
+        } else if let Some(keyboard) = self.seat.get_keyboard() {
+            keyboard.set_focus(self, None, SERIAL_COUNTER.next_serial());
+        }
+        eprintln!("{{\"window\":\"minimize\"}}");
+    }
+
+    pub fn restore_window(&mut self, window: &Window, activate: bool) {
+        if let Some(index) = self
+            .toplevels
+            .minimized
+            .iter()
+            .position(|(w, _)| w == window)
+        {
+            let (window, location) = self.toplevels.minimized.remove(index);
+            self.space.map_element(window, location, false);
+            eprintln!("{{\"window\":\"unminimize\"}}");
+        }
+        if activate {
+            self.focus_window(window, SERIAL_COUNTER.next_serial());
+        }
+    }
+
+    fn snapshot(&self, window: &Window) -> Snapshot {
+        let Some(top) = window.toplevel() else {
+            return Snapshot::default();
+        };
+        let (title, app_id) = with_states(top.wl_surface(), |states| {
+            let data = states
+                .data_map
+                .get::<XdgToplevelSurfaceData>()
+                .unwrap()
+                .lock()
+                .unwrap();
+            (
+                data.title.clone().unwrap_or_default(),
+                data.app_id.clone().unwrap_or_default(),
+            )
+        });
+        let mut flags = Vec::new();
+        if top.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Maximized)) {
+            flags.push(0u32);
+        }
+        if self.toplevels.minimized.iter().any(|(w, _)| w == window) {
+            flags.push(1);
+        }
+        if self
+            .seat
+            .get_keyboard()
+            .and_then(|k| k.current_focus())
+            .as_ref()
+            == Some(top.wl_surface())
+        {
+            flags.push(2);
+        }
+        Snapshot {
+            title,
+            app_id,
+            states: flags.into_iter().flat_map(u32::to_ne_bytes).collect(),
+        }
+    }
+
+    /// Publica solo cambios; un dock que se reconecta recibe también las ocultas.
+    pub fn sync_toplevels(&mut self) {
+        self.toplevels
+            .minimized
+            .retain(|(window, _)| window.alive());
+        let windows: Vec<_> = self
+            .space
+            .elements()
+            .cloned()
+            .chain(self.toplevels.minimized.iter().map(|(w, _)| w.clone()))
+            .filter(|w| w.alive() && w.geometry().size.w > 0)
+            .collect();
+        self.toplevels.managers.retain(Resource::is_alive);
+        let mut handles = std::mem::take(&mut self.toplevels.handles);
+        handles.retain(|(manager, window, handle, _)| {
+            if !windows.contains(window) {
+                if handle.is_alive() {
+                    handle.closed();
+                }
+                false
+            } else {
+                // Un handle destruido por el cliente queda como marca: no se
+                // vuelve a anunciar esa ventana al mismo manager.
+                handle.is_alive() || manager.is_alive()
+            }
+        });
+        for manager in &self.toplevels.managers {
+            let Some(client) = manager.client() else {
+                continue;
+            };
+            for window in &windows {
+                if !handles
+                    .iter()
+                    .any(|(m, w, _, _)| m == manager && w == window)
+                {
+                    if let Ok(handle) = client.create_resource::<Handle, _, Self>(
+                        &self.display_handle,
+                        1,
+                        window.clone(),
+                    ) {
+                        manager.toplevel(&handle);
+                        let snapshot = self.snapshot(window);
+                        handle.title(snapshot.title.clone());
+                        handle.app_id(snapshot.app_id.clone());
+                        handle.state(snapshot.states.clone());
+                        handle.done();
+                        handles.push((manager.clone(), window.clone(), handle, snapshot));
+                    }
+                }
+            }
+        }
+        for (_, window, handle, previous) in &mut handles {
+            if !handle.is_alive() { continue; }
+            let next = self.snapshot(window);
+            if *previous != next {
+                if previous.title != next.title {
+                    handle.title(next.title.clone());
+                }
+                if previous.app_id != next.app_id {
+                    handle.app_id(next.app_id.clone());
+                }
+                if previous.states != next.states {
+                    handle.state(next.states.clone());
+                }
+                handle.done();
+                *previous = next;
+            }
+        }
+        self.toplevels.handles = handles;
+    }
+}
+
+impl GlobalDispatch<Manager, ()> for CairnState {
+    fn bind(
+        state: &mut Self,
+        _: &DisplayHandle,
+        _: &Client,
+        resource: New<Manager>,
+        _: &(),
+        init: &mut DataInit<'_, Self>,
+    ) {
+        state.toplevels.managers.push(init.init(resource, ()));
+        state.sync_toplevels();
+    }
+}
+impl Dispatch<Manager, ()> for CairnState {
+    fn request(
+        state: &mut Self,
+        _: &Client,
+        resource: &Manager,
+        request: manager::Request,
+        _: &(),
+        _: &DisplayHandle,
+        _: &mut DataInit<'_, Self>,
+    ) {
+        if let manager::Request::Stop = request {
+            state.toplevels.managers.retain(|m| m != resource);
+            resource.finished();
+        }
+    }
+}
+impl Dispatch<Handle, Window> for CairnState {
+    fn request(
+        state: &mut Self,
+        _: &Client,
+        resource: &Handle,
+        request: handle::Request,
+        window: &Window,
+        _: &DisplayHandle,
+        _: &mut DataInit<'_, Self>,
+    ) {
+        if !window.alive() {
+            return;
+        }
+        match request {
+            handle::Request::SetMinimized => state.minimize_window(window),
+            handle::Request::UnsetMinimized => state.restore_window(window, false),
+            handle::Request::Activate { seat } => {
+                if smithay::input::Seat::<Self>::from_resource(&seat).as_ref() == Some(&state.seat)
+                {
+                    state.restore_window(window, true);
+                }
+            }
+            handle::Request::Close => {
+                if let Some(top) = window.toplevel() {
+                    top.send_close();
+                }
+            }
+            handle::Request::SetMaximized => {
+                state.restore_window(window, false);
+                if let Some(top) = window.toplevel() {
+                    state.maximize(top);
+                }
+            }
+            handle::Request::UnsetMaximized => {
+                if let Some(top) = window.toplevel() {
+                    state.unmaximize(top);
+                }
+            }
+            handle::Request::SetRectangle { width, height, .. } if width < 0 || height < 0 => {
+                resource.post_error(handle::Error::InvalidRectangle, "dimensiones negativas");
+            }
+            _ => {}
+        }
+    }
+}

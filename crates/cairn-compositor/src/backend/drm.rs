@@ -332,6 +332,7 @@ pub fn run(config: Config) -> Result<(), String> {
             .dispatch_clients(&mut state)
             .map_err(|e| e.to_string())?;
         state.space.refresh();
+        state.sync_toplevels();
         state.popups.cleanup();
         if let Some(vt) = state.requested_vt.take() {
             if let Err(error) = session.change_vt(vt) {

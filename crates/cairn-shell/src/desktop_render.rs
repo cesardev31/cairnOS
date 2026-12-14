@@ -278,6 +278,8 @@ pub fn draw_dock(
                     1.5,
                     dot,
                 );
+            } else if item.minimized {
+                canvas.fill_rounded(Rect::new(icon.x + size * 0.5 - 5.0, icon.y + size + 5.0, 10.0, 3.0), 1.5, dot);
             } else {
                 canvas.fill_circle(icon.x + size * 0.5, icon.y + size + 7.0, 2.0, dot);
             }

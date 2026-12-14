@@ -96,6 +96,7 @@ pub fn run(config: Config) -> Result<(), String> {
             .dispatch_clients(&mut state)
             .map_err(|e| e.to_string())?;
         state.space.refresh();
+        state.sync_toplevels();
         state.popups.cleanup();
         import_dmabufs(&mut state, backend.renderer());
         state.metrics.begin_frame();

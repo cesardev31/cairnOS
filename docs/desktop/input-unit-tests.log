@@ -1,14 +1,14 @@
    Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
-    Finished `test` profile [unoptimized] target(s) in 2.36s
+    Finished `test` profile [unoptimized] target(s) in 2.02s
      Running unittests src/lib.rs (build/cargo/debug/build/cairn-compositor/0aa1531762465dd4/out/cairn_compositor-0aa1531762465dd4)
 
 running 8 tests
-test config::tests::rejects_invalid_backend_and_zero_window ... ok
 test config::tests::parses_valid_cli_options ... ok
-test metrics::tests::computes_exact_percentiles_and_dropped_frames ... ok
 test metrics::tests::evicts_old_samples_from_rolling_window ... ok
-test wayland::resize::tests::bordes_y_esquinas ... ok
+test config::tests::rejects_invalid_backend_and_zero_window ... ok
+test metrics::tests::computes_exact_percentiles_and_dropped_frames ... ok
 test scene::tests::cascades_windows_and_wraps_inside_output ... ok
+test wayland::resize::tests::bordes_y_esquinas ... ok
 test wayland::resize::tests::cursores_por_borde ... ok
 test metrics::tests::writes_jsonl_to_log_file ... ok
 
@@ -23,19 +23,19 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running unittests src/lib.rs (build/cargo/debug/build/cairn-shell/7c8c6753fa9fc909/out/cairn_shell-7c8c6753fa9fc909)
 
 running 35 tests
-test clipboard::tests::sorts_pinned_first_filters_and_preserves_pinned_on_clear ... ok
 test cursor_theme::tests::nombres_heredados ... ok
+test clipboard::tests::sorts_pinned_first_filters_and_preserves_pinned_on_clear ... ok
 test decoration::tests::zonas_de_la_cabecera ... ok
 test desktop_render::tests::clock_uses_spanish_abbreviations ... ok
-test cursor_theme::tests::punta_de_la_flecha_opaca ... ok
 test desktop_render::tests::ridges_match_the_prototype_generator ... ok
 test dock::tests::dock_magnifies_under_pointer_and_disables_under_reduced_motion ... ok
 test dock::tests::icono_bajo_el_puntero ... ok
 test icon::tests::banderas_de_arco_pegadas ... ok
 test icon::tests::circulo_por_arcos ... ok
 test files::tests::navigates_creates_and_deletes_entries_on_filesystem ... ok
-test icon_theme::tests::crc_y_adler_conocidos ... ok
+test cursor_theme::tests::punta_de_la_flecha_opaca ... ok
 test icon::tests::trazo_cubre_la_linea ... ok
+test icon_theme::tests::crc_y_adler_conocidos ... ok
 test icon_theme::tests::todos_los_glifos_existen ... ok
 test island::tests::island_expands_and_collapses_matching_jsx_geometry ... ok
 test island::tests::timer_done_switches_tab_to_timer ... ok
@@ -43,14 +43,14 @@ test launch::tests::exec_sin_codigos_de_campo ... ok
 test launch::tests::todas_las_apps_tienen_identificador ... ok
 test notifications::tests::banners_auto_dismiss_pause_on_hover_and_support_swipe ... ok
 test paint::tests::gradient_and_mix_follow_css_semantics ... ok
+test icon::tests::todos_los_iconos_se_aplanan ... ok
 test paint::tests::polygon_coverage_is_partial_on_diagonal_edges ... ok
 test paint::tests::rounded_bands_cover_the_shape_and_merge_straight_rows ... ok
 test paint::tests::rounded_rect_is_opaque_inside_and_clear_at_corners ... ok
 test scene::tests::vertical_prototype_emits_window_dock_island_and_banner ... ok
-test icon::tests::todos_los_iconos_se_aplanan ... ok
-test spaces::tests::manages_spaces_window_migration_and_switch_animation ... ok
 test tray::tests::toggles_tray_popovers_with_contract_widths ... ok
 test welcome::tests::walks_all_eight_welcome_steps ... ok
+test spaces::tests::manages_spaces_window_migration_and_switch_animation ... ok
 test window::tests::window_enter_animation_respects_reduced_motion ... ok
 test paint::tests::shadow_fades_with_distance ... ok
 test settings_panel::tests::settings_panel_controls_all_subsystems_over_unix_socket ... ok
@@ -59,7 +59,7 @@ test cursor_theme::tests::xcursor_ida_y_vuelta ... ok
 test desktop_render::tests::desktop_render_places_dock_and_island_over_wallpaper ... ok
 test cursor_theme::tests::todos_los_cursores_se_dibujan_en_todos_los_tamanos ... ok
 
-test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
      Running unittests src/bin/cairn-cursor-theme.rs (build/cargo/debug/build/cairn-shell/89f1f61027207a5d/out/cairn_cursor_theme-89f1f61027207a5d)
 

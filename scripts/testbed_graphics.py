@@ -123,11 +123,11 @@ def boot_pass(mode):
                 # Scanout solo valida píxeles con softpipe; la pasada acelerada
                 # conserva 600 callbacks y las capturas completas del escritorio.
                 client_frames = 600 if mode == 'accelerated' else 300
-                compositor_frames = 2100 if mode == 'accelerated' else 900
+                compositor_frames = 2700 if mode == 'accelerated' else 900
                 outgoing = ("export XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_rc=$?; "
                             f"cairn-session --socket cairn-check --frames {compositor_frames} "
                             "--screenshot $HOME/.local/state/cairn/desktop.ppm@420 "
-                            "--screenshot $HOME/.local/state/cairn/apps.ppm@1800 >/tmp/drm.log 2>&1 & compositor=$!; "
+                            "--screenshot $HOME/.local/state/cairn/apps.ppm@2200 >/tmp/drm.log 2>&1 & compositor=$!; "
                             # El escritorio se mapea antes que la ventana, como en una sesión real.
                             "n=0; while ! busybox grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do "
                             "sleep 0.1; n=$((n+1)); test $n -lt 150 || break; done; "
@@ -231,6 +231,30 @@ def boot_pass(mode):
                         pointer(OUTPUT[0] // 2 + 30, OUTPUT[1] - 56)
                         button(True)
                         button(False)
+                        if mode == 'accelerated':
+                            # Terminal en el segundo lugar de la cascada: botón amarillo.
+                            time.sleep(.8)
+                            pointer(149, 166)
+                            button(True)
+                            button(False)
+                            time.sleep(.4)
+                            # Restaurar desde el dock y volver a pulsar: no crea otra instancia.
+                            pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
+                            button(True)
+                            button(False)
+                            time.sleep(.4)
+                            button(True)
+                            button(False)
+                            time.sleep(.3)
+                            # Cerrar con el semáforo; el indicador debe apagarse.
+                            pointer(128, 166)
+                            button(True)
+                            button(False)
+                            time.sleep(.4)
+                            pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
+                            button(True)
+                            button(False)
+                            time.sleep(.5)
                         # Archivos: primer icono (cuatro pasos de 56 px a la izquierda).
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2 - 4 * 56, OUTPUT[1] - 47)
@@ -381,6 +405,14 @@ def boot_pass(mode):
         'dock_context_menu': any(r.get('shell') == 'context-menu' and r.get('source') == 'Dock' for r in records),
         'shell_context_menu_closed': sum(r.get('shell') == 'context-menu-closed' for r in records) >= 2,
         'resize_cursor': any(r.get('cursor') == 'ew-resize' for r in records),
+        'window_minimized': any(r.get('window') == 'minimize' for r in records),
+        'window_unminimized': any(r.get('window') == 'unminimize' for r in records),
+        'dock_tracks_minimized': any(r.get('shell') == 'dock-state' and r.get('app') == 'terminal'
+                                      and r.get('running') is True and r.get('minimized') is True for r in records),
+        'dock_tracks_closed': any(r.get('shell') == 'dock-state' and r.get('app') == 'terminal'
+                                   and r.get('running') is False for r in records),
+        'dock_activates_existing': sum(r.get('shell') == 'activate' and r.get('app') == 'terminal' for r in records) >= 2,
+        'terminal_instances': sum(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal' for r in records) == 2,
         'terminal_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal'
                                for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
