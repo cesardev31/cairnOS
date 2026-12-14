@@ -1,11 +1,11 @@
 {
   "passed": true,
   "mode": "direct",
-  "interactive": false,
+  "interactive": true,
   "command": [
-    "qemu-system-x86_64",
+    "/usr/local/bin/qemu-system-x86_64",
     "-machine",
-    "q35,accel=kvm",
+    "q35,accel=hvf",
     "-cpu",
     "host",
     "-m",
@@ -26,18 +26,18 @@
     "-device",
     "virtio-net-pci,netdev=net0",
     "-drive",
-    "file=/home/cesar/Documentos/proyectos/cairnOS/images/cairn-test.qcow2,format=qcow2,if=virtio",
+    "file=/Volumes/CairnBuild/firefish/images/cairn-test.qcow2,format=qcow2,if=virtio",
     "-kernel",
-    "/home/cesar/Documentos/proyectos/cairnOS/images/vmlinuz-7.3.8-cairn",
+    "/Volumes/CairnBuild/firefish/images/vmlinuz-7.3.8-cairn",
     "-initrd",
-    "/home/cesar/Documentos/proyectos/cairnOS/images/initramfs.cpio.gz",
+    "/Volumes/CairnBuild/firefish/images/initramfs.cpio.gz",
     "-append",
-    "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 cairn.test=1"
+    "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1"
   ],
   "returncode": 0,
   "timeout": false,
   "missing_markers": [],
   "failures": [],
-  "seconds": 0.69,
-  "captured_at": "2026-12-14T03:32:44.121650+00:00"
+  "seconds": 8.21,
+  "captured_at": "2026-12-14T12:54:09.837943+00:00"
 }

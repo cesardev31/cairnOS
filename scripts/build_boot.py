@@ -5,11 +5,13 @@ import concurrent.futures
 import gzip
 import json
 import os
-from pathlib import Path
+import posixpath
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 import tomllib
 
@@ -29,7 +31,7 @@ PACKAGES = json.loads((ROOT / 'config/boot-sources.json').read_text())
 
 
 def env():
-    return {'PATH': f'{BOOT}/bin:{TOOLS}/bin:/usr/bin:/bin', 'HOME': str(WORK / 'home'),
+    return {'PATH': f'{BOOT}/bin:{TOOLS}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': str(WORK / 'home'),
             'LC_ALL': 'C', 'TZ': 'UTC', 'SOURCE_DATE_EPOCH': '1767225600',
             'CFLAGS': '-O2 -g0', 'CXXFLAGS': '-O2 -g0', 'CC': 'gcc -std=gnu17',
             'CONFIG_SITE': '/dev/null'}
@@ -72,7 +74,25 @@ def tools():
         source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
         if not source.exists():
             with tarfile.open(archive) as tar:
-                tar.extractall(WORK / 'sources', filter='data')
+                destination = WORK / 'sources'
+                if sys.version_info >= (3, 12):
+                    tar.extractall(destination, filter='data')
+                else:
+                    for member in tar.getmembers():
+                        member_path = PurePosixPath(member.name)
+                        if member_path.is_absolute() or '..' in member_path.parts:
+                            raise RuntimeError(f'Miembro fuera de fuentes: {member.name}')
+                        if member.issym() or member.islnk():
+                            link = PurePosixPath(member.linkname)
+                            if link.is_absolute():
+                                raise RuntimeError(f'Enlace fuera de fuentes: {member.name}')
+                            resolved = (posixpath.normpath(posixpath.join(
+                                posixpath.dirname(member.name), member.linkname)) if member.issym()
+                                else posixpath.normpath(member.linkname))
+                            root = member.name.split('/', 1)[0]
+                            if resolved != root and not resolved.startswith(root + '/'):
+                                raise RuntimeError(f'Enlace fuera de fuentes: {member.name}')
+                    tar.extractall(destination)
         license_dir = DOCS / 'licenses' / p['name']
         license_dir.mkdir(parents=True, exist_ok=True)
         for f in source.glob('COPYING*'):
@@ -107,11 +127,17 @@ def kernel():
     record = json.loads((ROOT / 'docs/bootstrap/sources.lock.json').read_text())['linux']
     assert digest(ROOT / 'downloads' / record['archive']) == record['sha256']
     KERNEL.mkdir(exist_ok=True)
+    config_stamp = KERNEL / '.platform-fragment.sha256'
+    fragment_hash = digest(ROOT / 'config/kernel-platform.fragment')
+    kernel_image = IMAGES / 'vmlinuz-7.3.8-cairn'
+    if kernel_image.exists() and config_stamp.exists() and config_stamp.read_text().strip() == fragment_hash:
+        print('Kernel vigente para la configuración de plataforma.', flush=True)
+        return
     kernel_env = env()
     kernel_env.pop('CC')
     kernel_env.update({'KBUILD_BUILD_USER': 'cairn', 'KBUILD_BUILD_HOST': 'builder',
                        'KBUILD_BUILD_TIMESTAMP': 'Thu Jan 1 00:00:00 UTC 2026',
-                       'KBUILD_BUILD_VERSION': '1', 'KCONFIG_ALLCONFIG': str(ROOT / 'config/kernel-qemu.fragment')})
+                       'KBUILD_BUILD_VERSION': '1', 'KCONFIG_ALLCONFIG': str(ROOT / 'config/kernel-platform.fragment')})
     base = ['make', '-C', SOURCE, f'O={KERNEL}', 'ARCH=x86', f'CROSS_COMPILE={TOOLS}/bin/{TARGET}-']
     command(base + ['allnoconfig'], ROOT, 'kernel', kernel_env)
     final_config = (KERNEL / '.config').read_text()
@@ -123,7 +149,8 @@ def kernel():
             raise RuntimeError('Kconfig no activó la opción requerida: ' + name)
     shutil.copy2(KERNEL / '.config', DOCS / 'kernel.config')
     command(base + [f'-j{CONFIG["build"]["jobs"]}', 'bzImage'], ROOT, 'kernel', kernel_env)
-    shutil.copy2(KERNEL / 'arch/x86/boot/bzImage', IMAGES / 'vmlinuz-7.3.8-cairn')
+    shutil.copy2(KERNEL / 'arch/x86/boot/bzImage', kernel_image)
+    config_stamp.write_text(fragment_hash + '\n')
 
 
 def cpio(root, destination):
@@ -155,6 +182,7 @@ def cpio(root, destination):
 
 def initramfs():
     rust_env = os.environ.copy()
+    rust_env['CAIRN_ROOT_UUID'] = CONFIG['root']['uuid']
     # Aplicar el linker al binario; build.rs es una herramienta del host y usa std.
     command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target', 'x86_64-unknown-linux-gnu',
              '-p', 'cairn-init', '--', '-C', f'linker={TOOLS}/bin/{TARGET}-gcc'], ROOT, 'rust-init', rust_env)
@@ -219,13 +247,13 @@ def efi(profile='rescue'):
                        'set timeout=0\ninsmod part_gpt\ninsmod part_msdos\ninsmod fat\n'
                        'search --file --set=root /vmlinuz\n'
                        'linux /vmlinuz console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 '
-                       + ('cairn.root=/dev/vda ' if profile == 'base' else '')
+                       + (f'cairn.rootuuid={CONFIG["root"]["uuid"]} ' if profile == 'base' else '')
                        + (('cairn.selftest=base ' if profile == 'base' else 'cairn.test=1 ') if testing else '')
                        + '\ninitrd /initramfs.cpio.gz\nboot\n')
         command([BOOT / 'bin/grub-mkstandalone', '-O', 'x86_64-efi',
                  '-d', BOOT / 'lib/grub/x86_64-efi', '--locales=', '--fonts=',
                  '-o', disk / 'EFI/BOOT/BOOTX64.EFI', f'boot/grub/grub.cfg={cfg}'], ROOT, 'efi')
-        # ESP FAT real en un archivo; el directorio virtual FAT varía entre versiones de QEMU.
+        # ESP FAT real en un archivo para mantener la estructura EFI uniforme.
         esp = IMAGES / ('efi-' + mode + '.img')
         with esp.open('wb') as stream:
             stream.truncate(64 * 1024**2)
@@ -248,8 +276,7 @@ def main():
         raise RuntimeError('Espacio libre por debajo del mínimo.')
     actions = {'tools': tools, 'kernel': kernel, 'initramfs': initramfs, 'efi': lambda: efi(args.profile)}
     for action in (actions.values() if args.action == 'build' else [actions[args.action]]):
-        used = sum(int(subprocess.check_output(['du', '-sk', str(ROOT / name)], text=True).split()[0])
-                   for name in ('build', 'downloads', 'sysroot', 'images'))
+        used = shutil.disk_usage(ROOT).used // 1024
         if used > CONFIG['build']['workspace_budget_gib'] * 1024**2:
             raise RuntimeError('Se excedió el presupuesto de almacenamiento configurado.')
         action()

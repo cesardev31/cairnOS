@@ -7,9 +7,11 @@ import hashlib
 import json
 import lzma
 import os
-from pathlib import Path
+import posixpath
+from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
+import sys
 import tarfile
 import time
 import tomllib
@@ -137,7 +139,27 @@ def extract(name):
     if not dest.exists():
         print('Extrayendo:', name, flush=True)
         with tarfile.open(archive) as tar:
-            tar.extractall(WORK / 'sources', filter='data')
+            if sys.version_info >= (3, 12):
+                tar.extractall(WORK / 'sources', filter='data')
+            else:
+                destination = WORK / 'sources'
+                for member in tar.getmembers():
+                    member_path = PurePosixPath(member.name)
+                    if member_path.is_absolute() or '..' in member_path.parts:
+                        raise RuntimeError(f'Miembro fuera de fuentes: {member.name}')
+                    if member.issym() or member.islnk():
+                        link = PurePosixPath(member.linkname)
+                        if link.is_absolute():
+                            raise RuntimeError(f'Enlace fuera de fuentes: {member.name}')
+                        if member.issym():
+                            resolved_link = posixpath.normpath(posixpath.join(
+                                posixpath.dirname(member.name), member.linkname))
+                        else:
+                            resolved_link = posixpath.normpath(member.linkname)
+                        archive_root = member.name.split('/', 1)[0]
+                        if resolved_link != archive_root and not resolved_link.startswith(archive_root + '/'):
+                            raise RuntimeError(f'Enlace fuera de fuentes: {member.name}')
+                tar.extractall(destination)
     licenses = DOCS / 'licenses' / name
     licenses.mkdir(parents=True, exist_ok=True)
     for pattern in ('COPYING*', 'LICENSE*', 'COPYRIGHT*'):
@@ -157,8 +179,7 @@ def step(name, action):
         return
     if shutil.disk_usage(ROOT).free < RESOURCES['build']['minimum_host_free_gib'] * 1024**3:
         raise RuntimeError('Espacio libre por debajo del mínimo configurado.')
-    used_kib = sum(int(subprocess.check_output(['du', '-sk', str(ROOT / directory)], text=True).split()[0])
-                   for directory in ('build', 'downloads', 'sysroot'))
+    used_kib = shutil.disk_usage(ROOT).used // 1024
     if used_kib > RESOURCES['build']['workspace_budget_gib'] * 1024**2:
         raise RuntimeError('El trabajo excede el presupuesto de almacenamiento configurado.')
     print('Construyendo:', name, flush=True)
@@ -215,7 +236,9 @@ def headers(build, log):
 def target_env():
     env = environment()
     env.update({key: str(TOOLS / 'bin' / f'{TARGET}-{value}') for key, value in
-                (('CC', 'gcc'), ('AR', 'ar'), ('RANLIB', 'ranlib'), ('STRIP', 'strip'))})
+                (('AR', 'ar'), ('RANLIB', 'ranlib'), ('STRIP', 'strip'))})
+    env['CC'] = f'{TOOLS}/bin/{TARGET}-gcc --sysroot={SYSROOT}'
+    env['CFLAGS'] = f'-O2 -g0 --sysroot={SYSROOT}'
     env['CXX'] = 'false'
     env['PKG_CONFIG_LIBDIR'] = str(SYSROOT / 'usr/lib/pkgconfig')
     env['PKG_CONFIG_SYSROOT_DIR'] = str(SYSROOT)
@@ -242,6 +265,7 @@ def bash(build, log):
     env['bash_cv_strtold_broken'] = 'no'
     run([src / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=' +
          subprocess.check_output(['sh', str(src / 'support/config.guess')], text=True).strip(),
+         f'CC={env["CC"]}', f'CFLAGS={env["CFLAGS"]}',
          '--without-bash-malloc', '--disable-nls', '--disable-readline'], build, log, env)
     run(['make'], build, log, env)
     run(['make', f'DESTDIR={SYSROOT}', 'install'], build, log, env)
@@ -255,6 +279,7 @@ def coreutils(build, log):
     env = target_env()
     run([src / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=' +
          subprocess.check_output(['sh', str(src / 'build-aux/config.guess')], text=True).strip(),
+         f'CC={env["CC"]}', f'CFLAGS={env["CFLAGS"]}',
          '--disable-nls', '--without-gmp', '--without-libcap', '--without-libacl', '--without-selinux',
          '--enable-no-install-program=kill,uptime'], build, log, env)
     run(['make'], build, log, env)

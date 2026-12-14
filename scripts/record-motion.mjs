@@ -30,7 +30,7 @@ try {
     await page.waitForTimeout(1200);
   }
   mark('apariencia: selector de tema y dock');
-  await scene({ phase: 'setup', step: 2, prefs: { mode: 'dark' } });
+  await scene({ screen: 'setup', step: 2, prefs: { mode: 'dark' } });
   for (const label of ['Claro', 'Oscuro']) {
     await page.getByRole('radio', { name: label, exact: true }).click();
     await page.waitForTimeout(900);
@@ -40,14 +40,14 @@ try {
     await page.waitForTimeout(900);
   }
   mark('privacidad: interruptor');
-  await scene({ phase: 'setup', step: 6, prefs: { mode: 'dark' } });
+  await scene({ screen: 'setup', step: 6, prefs: { mode: 'dark' } });
   const toggle = page.getByRole('switch').first();
   await toggle.click();
   await page.waitForTimeout(800);
   await toggle.click();
   await page.waitForTimeout(800);
   mark('escritorio: magnificación del dock');
-  await scene({ phase: 'desktop', prefs: { mode: 'dark' } });
+  await scene({ screen: 'desktop', prefs: { mode: 'dark' } });
   const dock = page.locator('[data-dock-id]');
   for (let i = 0; i < await dock.count(); i++) {
     await dock.nth(i).hover();

@@ -10,13 +10,18 @@ rootfs_and_images_budget_gib = 10
 reports_and_margin_budget_gib = 2
 # Las toolchains Rust ya instaladas fuera del proyecto no cuentan en los 40 GiB.
 
-[vm]
+[root]
+uuid = "64183087-7912-45cd-9c90-fbd85f64f313"
+
+[testbed]
 memory_mib = 4096
 vcpus = 4
 disk_capacity_gib = 24
 disk_format = "qcow2"
-accelerator = "kvm"
-cpu = "host"
+accelerator_linux = "kvm"
+accelerator_macos = "hvf"
+cpu_linux = "host"
+cpu_macos = "host"
 gpu = "virtio-gpu-gl-pci"
 # No recurrir silenciosamente a TCG si KVM no está disponible.
 

@@ -37,10 +37,22 @@ def sources():
     keys = []
     if any(p['name'] == 'zsh' for p in PACKAGES):
         keys.append(('https://www.zsh.org/pub/zsh-keyring.asc', 'zsh-keyring.asc'))
+    for socket in gnupg.glob('S.*'):
+        if socket.is_socket():
+            socket.unlink()
+    gpg_env = {**target_env(), 'GNUPGHOME': str(gnupg)}
     for url, name in keys:
         key = ROOT / 'downloads' / name
         download(url, key)
-        run(['gpg', '--homedir', gnupg, '--batch', '--import', key], ROOT, 'signatures')
+        log = WORK / 'logs/signatures.log'
+        with log.open('a') as stream:
+            stream.write('\n$ gpg --homedir ' + str(gnupg) + ' --batch --import ' + str(key) + '\n')
+            result = subprocess.run(['gpg', '--homedir', str(gnupg), '--batch', '--import', str(key)],
+                                    cwd=ROOT, env=gpg_env, stdout=stream, stderr=subprocess.STDOUT)
+        if result.returncode:
+            # Una clave auxiliar moderna del keyring puede no ser legible por
+            # GPG antiguo; la verificación de cada firma abajo sigue siendo obligatoria.
+            print('Aviso: el importador rechazó entradas auxiliares del keyring; se verificará cada firma.', flush=True)
     old = json.loads((DOCS / 'sources.lock.json').read_text()) if (DOCS / 'sources.lock.json').exists() else {}
     records = dict(old)
     def fetch(p):
@@ -104,7 +116,9 @@ def packages():
         if name == 'busybox':
             if '\t\t\t\t\t0666);' in (source / 'sysklogd/syslogd.c').read_text():
                 run(['patch', '-N', '-p1', '-i', ROOT / 'patches/busybox-private-log-mode.patch'], source, name, env)
-            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-', 'allnoconfig'], ROOT, name, env)
+            target_cc = f'{ROOT}/build/toolchain/bin/{TARGET}-gcc --sysroot={SYSROOT}'
+            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
+                 f'CC={target_cc}', 'allnoconfig'], ROOT, name, env)
             config = (build / '.config').read_text()
             options = ['BUSYBOX', 'DESKTOP', 'LONG_OPTS', 'SHOW_USAGE', 'FEATURE_VERBOSE_USAGE', 'LFS', 'MULTIUSER', 'PIE',
                        'FEATURE_SHADOWPASSWDS', 'USE_BB_CRYPT', 'USE_BB_CRYPT_SHA', 'LOGIN',
@@ -116,8 +130,10 @@ def packages():
             for option in options:
                 config = config.replace(f'# CONFIG_{option} is not set', f'CONFIG_{option}=y')
             (build / '.config').write_text(config)
-            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-', 'oldconfig'], ROOT, name, env, input='\n' * 10000)
-            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-', '-j4'], ROOT, name, env)
+            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
+                 f'CC={target_cc}', 'oldconfig'], ROOT, name, env, input='\n' * 10000)
+            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
+                 f'CC={target_cc}', '-j4'], ROOT, name, env)
             shutil.copy2(build / 'busybox', SYSROOT / 'usr/bin/busybox')
             shutil.copy2(build / '.config', DOCS / 'busybox.config')
         else:

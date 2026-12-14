@@ -1,6 +1,6 @@
 # Arquitectura de CairnOS
 
-Los componentes se nombran por responsabilidad. La numeración de hitos pertenece únicamente a PLAN.md; no determina módulos, comandos, parámetros de arranque ni nombres de archivos del sistema.
+Los componentes se nombran por responsabilidad. La organización de PLAN.md no determina módulos, comandos, parámetros de arranque ni nombres de archivos del sistema.
 
 ## Init
 
@@ -30,7 +30,7 @@ flowchart TD
   journal --> linux
 ```
 
-Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa tabla, sin añadir casos al bucle de eventos. Unidades persistentes, sesiones de usuario y tareas de comprobación tienen ciclos de vida distintos. En el futuro podrán añadirse dependencias, notificaciones de disponibilidad y cgroups sin introducir módulos llamados por etapas del proyecto.
+Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa tabla, sin añadir casos al bucle de eventos. Unidades persistentes, sesiones de usuario y tareas de comprobación tienen ciclos de vida distintos. En el futuro podrán añadirse dependencias, notificaciones de disponibilidad y cgroups sin introducir módulos nombrados según la organización del plan.
 
 ## Construcción y pruebas
 
@@ -41,8 +41,9 @@ Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa t
 | build_base.py | Fuentes verificadas y paquetes de la base |
 | root_image.py | Empaquetado ext4 y actualización offline de credenciales |
 | accounts.py | Contraseñas locales, hashes y almacenamiento privado |
-| qemu_boot.py | Rescate y pruebas del arranque mínimo |
-| qemu_base.py | Sesión autenticada, persistencia y pruebas de seguridad |
+| in_builder.sh | Builder Linux x86_64 en Colima y montaje del worktree |
+| testbed.py / testbed_base.py | Arranque, sesión autenticada, persistencia y pruebas de seguridad |
+| platform_tools.py | Utilidades ext4 y compilador cruzado en el builder Linux |
 | inspect_host.py | Inventario del equipo anfitrión |
 | prepare_references.py / record_reference_motion.py | Referencias del diseño original |
 
@@ -51,7 +52,7 @@ Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa t
 ## Contratos actuales
 
 - El sistema de rescate es temporal. El perfil base monta una raíz ext4 persistente y usa autenticación; ambos comparten kernel e init.
-- La raíz de desarrollo es el primer dispositivo virtio, con dirección PCI fija en las pruebas. La selección por UUID para instalaciones físicas será una extensión del arranque, no un nuevo módulo numerado.
+- La raíz se localiza por el UUID ext4 declarado en `config/resources.toml`; PID 1 busca entre dispositivos SATA, virtio, NVMe y MMC.
 - Las imágenes existentes se conservan. Actualizar paquetes en sysroot no reescribe un disco con datos del usuario; la instalación transaccional y el repositorio tendrán su propio componente.
 - Los servicios reciben capacidades declaradas, no permisos globales del supervisor. Seccomp y Landlock están disponibles en el kernel, pero no se afirma que haya políticas completas para todas las aplicaciones.
 - El escritorio futuro usará Wayland y respetará el contrato visual de docs/design; no se mezclan sus dependencias con el PID 1.

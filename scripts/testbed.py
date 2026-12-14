@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Arranque KVM y pruebas del sistema de rescate. Solo discos y firmware copiados al proyecto."""
+"""Banco de pruebas de arranque y sistema persistente."""
 import argparse
 import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,17 +15,58 @@ import tomllib
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / 'build/boot'
 IMAGES = ROOT / 'images'
-DOCS = ROOT / 'docs/boot'
-CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())['vm']
+DOCS = ROOT / 'docs/testbed'
+CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())['testbed']
+
+
+def qemu_binary(name):
+    preferred = Path('/usr/local/bin') / name
+    return str(preferred if preferred.exists() else (shutil.which(name) or preferred))
+
+
+def qemu_host():
+    if shutil.which('uname') and subprocess.check_output(['uname', '-s'], text=True).strip() == 'Darwin':
+        accelerator, cpu = CONFIG['accelerator_macos'], CONFIG['cpu_macos']
+        firmware = Path('/usr/local/share/qemu')
+        code = firmware / 'edk2-x86_64-code.fd'
+        if not code.exists():
+            code = Path('/opt/homebrew/share/qemu/edk2-x86_64-code.fd')
+        if not code.exists():
+            raise RuntimeError('No se encontró firmware UEFI x86_64 de QEMU en la instalación local.')
+        source_code = code
+        source_vars = code.parent / 'edk2-i386-vars.fd'
+        if not source_vars.exists():
+            raise RuntimeError('No se encontró el almacén de variables UEFI de QEMU.')
+        copied = WORK / 'OVMF_CODE.fd'
+        copied_vars = WORK / 'OVMF_VARS.fd'
+        if not copied.exists():
+            shutil.copy2(code, copied)
+        if not copied_vars.exists():
+            shutil.copy2(source_vars, copied_vars)
+        DOCS.mkdir(exist_ok=True)
+        version = subprocess.check_output([qemu_binary('qemu-system-x86_64'), '--version'], text=True).splitlines()[0]
+        firmware_record = {'code_source': str(source_code), 'code_copy': str(copied),
+                           'code_sha256': hashlib.sha256(copied.read_bytes()).hexdigest(),
+                           'variables_source': str(source_vars), 'variables_copy': str(copied_vars),
+                           'variables_sha256': hashlib.sha256(copied_vars.read_bytes()).hexdigest(),
+                           'qemu': version, 'accelerator': accelerator}
+        (DOCS / 'firmware.json').write_text(json.dumps(firmware_record, indent=2) + '\n')
+        code, vars_file = copied, copied_vars
+    else:
+        accelerator, cpu = CONFIG['accelerator_linux'], CONFIG['cpu_linux']
+        if not os.access('/dev/kvm', os.R_OK | os.W_OK):
+            raise RuntimeError('KVM no está accesible. No se recurrirá a emulación TCG.')
+        code, vars_file = Path('/usr/share/edk2/x64/OVMF_CODE.4m.fd'), Path('/usr/share/edk2/x64/OVMF_VARS.4m.fd')
+    return accelerator, cpu, code, vars_file
 
 
 def qemu(mode, test):
-    if not os.access('/dev/kvm', os.R_OK | os.W_OK):
-        raise RuntimeError('KVM no está accesible. No se recurrirá a emulación TCG.')
+    accelerator, cpu, code, vars_file = qemu_host()
     disk = IMAGES / 'cairn-test.qcow2'
     if not disk.exists():
-        subprocess.run(['qemu-img', 'create', '-f', 'qcow2', str(disk), f'{CONFIG["disk_capacity_gib"]}G'], check=True)
-    args = ['qemu-system-x86_64', '-machine', 'q35,accel=kvm', '-cpu', CONFIG['cpu'],
+        qemu_img = qemu_binary('qemu-img')
+        subprocess.run([qemu_img, 'create', '-f', 'qcow2', str(disk), f'{CONFIG["disk_capacity_gib"]}G'], check=True)
+    args = [qemu_binary('qemu-system-x86_64'), '-machine', f'q35,accel={accelerator}', '-cpu', cpu,
             '-m', str(CONFIG['memory_mib']), '-smp', str(CONFIG['vcpus']),
             '-display', 'none', '-serial', 'stdio', '-monitor', 'none', '-no-reboot',
             '-device', 'virtio-rng-pci', '-netdev', 'user,id=net0,restrict=on',
@@ -38,11 +80,12 @@ def qemu(mode, test):
         qmp = WORK / ('qmp-test.sock' if test else 'qmp-rescue.sock')
         qmp.unlink(missing_ok=True)
         variables = WORK / ('OVMF-test.fd' if test else 'OVMF-rescue.fd')
-        shutil.copy2('/usr/share/edk2/x64/OVMF_VARS.4m.fd', variables)
+        if vars_file is not None:
+            shutil.copy2(vars_file, variables)
         efi = WORK / ('efi-test' if test else 'efi-rescue')
         if not (efi / 'EFI/BOOT/BOOTX64.EFI').exists():
             raise RuntimeError('Primero construir los archivos UEFI: build_boot.py efi')
-        args += ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd',
+        args += ['-drive', f'if=pflash,format=raw,readonly=on,file={code}',
                  '-drive', f'if=pflash,format=raw,file={variables}',
                  '-drive', f'file={IMAGES}/efi-{"test" if test else "rescue"}.img,format=raw,if=none,id=efi,snapshot=on',
                  '-device', 'virtio-blk-pci,drive=efi,bootindex=1',
@@ -59,7 +102,8 @@ def check(mode, interactive=False):
     selector.register(process.stdout, selectors.EVENT_READ)
     started = time.monotonic()
     data = bytearray()
-    log_path = DOCS / (name + '.log')
+    log_path = WORK / 'testbed-logs' / (name + '.log')
+    log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_bytes(b'')
     sent = False
     timed_out = False
@@ -91,7 +135,7 @@ def check(mode, interactive=False):
             process.kill()
             process.wait()
     transcript = data.decode(errors='replace')
-    (DOCS / (name + '.log')).write_text(transcript)
+    log_path.write_text(transcript)
     markers = ['CairnOS: PID 1 en Rust', 'CAIRN_INIT_READY', 'CAIRN_SHELL_EXIT_OK', 'CAIRN_POWEROFF',
                'CAIRN_INTERACTIVE_OK' if interactive else 'CAIRN_SMOKE_OK']
     missing = [marker for marker in markers if marker not in transcript]
@@ -111,9 +155,16 @@ def check(mode, interactive=False):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument('suite', nargs='?', choices=['boot', 'base'], default='boot')
     parser.add_argument('action', choices=['test', 'run'])
     parser.add_argument('--uefi', action='store_true')
     args = parser.parse_args()
+    if args.suite == 'base':
+        import sys
+        sys.argv = ['testbed.py', args.action] + (['--uefi'] if args.uefi else [])
+        from testbed_base import main as base_main
+        base_main()
+        return
     DOCS.mkdir(exist_ok=True)
     if args.action == 'test':
         if not args.uefi:

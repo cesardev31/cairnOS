@@ -1,0 +1,13 @@
+sha256:d6f31eda0f521508e64f99d383d1c04caf9d01feee7e8ce120f46735c0a34e3f
+Warning: skipping journal recovery because doing a read-only filesystem check.
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+CAIRN_ROOT: 5322/132096 files (0.1% non-contiguous), 52182/6291456 blocks
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+e2fsck 1.47.0 (5-Feb-2023)

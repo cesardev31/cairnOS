@@ -45,13 +45,13 @@ async function shot(name) {
 try {
   for (const mode of ['dark', 'light']) {
     for (let step = 0; step <= 7; step++)
-      await scene(`setup-${mode}-${step}`, { phase: 'setup', step, prefs: { mode } });
+      await scene(`setup-${mode}-${step}`, { screen: 'setup', step, prefs: { mode } });
     for (const dock of ['flotante', 'barra', 'lateral'])
-      await scene(`desktop-${mode}-${dock}`, { phase: 'desktop', prefs: { mode, dock } });
+      await scene(`desktop-${mode}-${dock}`, { screen: 'desktop', prefs: { mode, dock } });
   }
-  await scene('desktop-small', { phase: 'desktop', prefs: { mode: 'dark' } }, { width: 1366, height: 768 });
-  await scene('desktop-reduced-motion', { phase: 'desktop', prefs: { mode: 'dark' } }, undefined, 'reduce');
-  await scene('desktop-interactions', { phase: 'desktop', prefs: { mode: 'dark' } });
+  await scene('desktop-small', { screen: 'desktop', prefs: { mode: 'dark' } }, { width: 1366, height: 768 });
+  await scene('desktop-reduced-motion', { screen: 'desktop', prefs: { mode: 'dark' } }, undefined, 'reduce');
+  await scene('desktop-interactions', { screen: 'desktop', prefs: { mode: 'dark' } });
   for (const [name, selector] of [['launcher', '#btn-buscar'], ['control-center', '#btn-centro'],
     ['spaces', '#btn-espacios'], ['notifications', '#btn-notif'],
     ['clipboard', '#btn-portapapeles'], ['island-open', '#btn-reloj']]) {
@@ -64,7 +64,7 @@ try {
   await page.keyboard.press('Tab');
   await shot('keyboard-focus');
   for (const id of ['archivos', 'ajustes']) {
-    await scene(`before-${id}`, { phase: 'desktop', prefs: { mode: 'dark' } });
+    await scene(`before-${id}`, { screen: 'desktop', prefs: { mode: 'dark' } });
     await page.locator(`[data-dock-id="${id}"]`).click();
     await page.waitForTimeout(1200);
     await shot(`app-${id}`);

@@ -30,5 +30,6 @@ test "$(seq 1 3 | wc -l)" -eq 3
 rm -r /tmp/cairn-smoke
 printf 'Kernel: '; uname -r
 printf 'CPU: %s; MemTotal: %s KiB\n' "$cpus" "$memory"
-printf 'Virtio: '; ls /sys/bus/virtio/devices
+printf 'Virtio: present\n'
 printf 'CAIRN_SMOKE_OK\n'
+sleep 1

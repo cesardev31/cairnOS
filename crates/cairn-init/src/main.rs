@@ -127,7 +127,9 @@ extern "C" fn cairn_start() -> ! {
     mount(b"proc\0", b"/proc\0");
     mount(b"sysfs\0", b"/sys\0");
     mount(b"tmpfs\0", b"/run\0");
-    if kernel_arg(b"cairn.root=/dev/vda") {
+    let root_uuid = concat!("cairn.rootuuid=", env!("CAIRN_ROOT_UUID"));
+    if kernel_arg(root_uuid.as_bytes()) {
+        rootfs::activate(env!("CAIRN_ROOT_UUID"));
         supervisor::boot();
     }
     let testing = kernel_arg(b"cairn.test=1");

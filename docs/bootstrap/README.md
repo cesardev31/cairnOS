@@ -1,14 +1,14 @@
-# Fase 1 — bootstrap independiente
+# Bootstrap independiente
 
-Estado: fase 1 completada para el bootstrap C inicial. No hay aún un sistema arrancable; la imagen de kernel y el primer arranque corresponden a fase 2.
+Estado: construcción inicial del bootstrap C completada. El kernel y el arranque mínimo se documentan en `docs/boot/README.md`.
 
 ## Resultado verificado
 
 Binutils 2.45, GCC cruzado 15.2.0, cabeceras Linux 7.3.8, glibc 2.42, Bash 5.3 y Coreutils 9.8 construidos e instalados en las rutas del proyecto. /bin/sh apunta al Bash construido. La raíz incorpora os-release, metadatos de fuentes y textos de licencia.
 
-La auditoría de 449 archivos ELF pasó: dependencias disponibles dentro del sysroot e intérpretes propios. Los únicos RUNPATH aceptados son relativos a $ORIGIN, necesarios para bibliotecas hermanas de los módulos gconv; no son rutas a bibliotecas del host. La búsqueda de cabeceras y la traza de enlace del programa de prueba solo usan la toolchain y el sysroot propios para bibliotecas y objetos de inicio.
+La auditoría de 456 archivos ELF pasó: dependencias disponibles dentro del sysroot e intérpretes propios. Los únicos RUNPATH aceptados son relativos a $ORIGIN, necesarios para bibliotecas hermanas de los módulos gconv; no son rutas a bibliotecas del host. La búsqueda de cabeceras y la traza de enlace del programa de prueba solo usan la toolchain y el sysroot propios para bibliotecas y objetos de inicio.
 
-La ejecución en namespace de usuario y chroot produjo `CairnOS libc=2.42` y `SYSROOT_SMOKE_OK`. Se probaron shell, creación de directorios, lectura, copia, movimiento, borrado y una tubería seq/wc. validation.json conserva el informe. sysroot-manifest.json registra hashes y enlaces del árbol instalado; build-report.json conserva etapas y consumo. El sysroot ocupa aproximadamente 84 MiB.
+La ejecución en namespace de usuario y chroot produjo `CairnOS libc=2.42` y `SYSROOT_SMOKE_OK`. Se probaron shell, creación de directorios, lectura, copia, movimiento, borrado y una tubería seq/wc. validation.json conserva el informe. sysroot-manifest.json registra hashes y enlaces del árbol instalado; build-report.json conserva los pasos y el consumo. El sysroot ocupa aproximadamente 84 MiB.
 
 No se instalaron paquetes del host ni se usó sudo. Rust todavía no se compiló. Se conservaron fuentes comprimidas, objetos y logs para reconstrucción y diagnóstico.
 
@@ -16,9 +16,9 @@ No se instalaron paquetes del host ni se usó sudo. Rust todavía no se compiló
 
 Toolchain cruzada C, cabeceras Linux, glibc y utilidades iniciales construidas desde fuentes upstream. Las herramientas del host sirven para el bootstrap; el resultado objetivo enlaza con bibliotecas del sysroot y libgcc estática propia. No se copian binarios de CachyOS al sistema objetivo. Un compilador nativo del invitado y la reconstrucción de componentes con él quedan para una ampliación posterior; no son equivalentes al cross-compilador actual.
 
-El bootstrap inicial usa libgcc estática y no incluye libgcc_s compartida ni libstdc++. Antes de integrar binarios Rust con std/unwinding o aplicaciones C++ habrá que construir los runtimes que requieran; un PID 1 Rust sin std puede evitar esa dependencia. No se ha validado aún cancelación de hilos ni unwinding. Esta fase entrega la base C inicial, no una toolchain nativa completa del futuro escritorio.
+El bootstrap inicial usa libgcc estática y no incluye libgcc_s compartida ni libstdc++. Antes de integrar binarios Rust con std/unwinding o aplicaciones C++ habrá que construir los runtimes que requieran; un PID 1 Rust sin std puede evitar esa dependencia. No se ha validado aún cancelación de hilos ni unwinding. Este resultado entrega la base C inicial, no una toolchain nativa completa del futuro escritorio.
 
-Kernel fijado: Linux 7.3.8, verificado mediante releases.json de kernel.org al iniciar esta fase. Aquí solo se instalan cabeceras de API; la imagen de kernel se construirá en fase 2. Las demás versiones son una selección fijada para el bootstrap, no una promesa de usar la última versión de cada paquete.
+Kernel fijado: Linux 7.3.8, verificado mediante releases.json de kernel.org al iniciar el bootstrap. Aquí solo se instalan cabeceras de API; la compilación de la imagen se documenta en `docs/boot/README.md`. Las demás versiones son una selección fijada para el bootstrap, no una promesa de usar la última versión de cada paquete.
 
 ## Comandos y rutas
 
@@ -31,14 +31,14 @@ make verify-bootstrap
 - config/bootstrap-sources.json: versiones, URLs y licencias orientativas.
 - downloads/: archivos originales y firmas.
 - docs/bootstrap/sources.lock.json: SHA-256 y huellas de firmantes verificados.
-- build/bootstrap/: fuentes extraídas, objetos, logs y marcas de etapas completadas.
+- build/bootstrap/: fuentes extraídas, objetos, logs y marcas de pasos completados.
 - build/toolchain/: compilador cruzado x86_64-cairn-linux-gnu y Binutils; ejecutables para el host.
 - sysroot/: bibliotecas, cabeceras, shell y utilidades del futuro sistema.
 - docs/bootstrap/licenses/: textos de licencia conservados de las fuentes.
 
-Las recetas están en scripts/bootstrap.py. Una etapa fallida conserva su directorio y logs; una etapa completada se omite en la siguiente ejecución. Si se cambian recetas o versiones, revisar e invalidar explícitamente las marcas afectadas antes de reconstruir. Todavía no hay un motor de dependencias que lo haga automáticamente.
+Las recetas están en scripts/bootstrap.py. Un paso fallido conserva su directorio y logs; un paso completado se omite en la siguiente ejecución. Si se cambian recetas o versiones, revisar e invalidar explícitamente las marcas afectadas antes de reconstruir. Todavía no hay un motor de dependencias que lo haga automáticamente.
 
-Se usan cuatro trabajos, optimización O2 y símbolos desactivados para reducir tamaño. Se verifica un mínimo de 20 GiB libres antes de cada etapa; el presupuesto de 40 GiB aún no es una cuota del sistema de archivos.
+Se usan cuatro trabajos, optimización O2 y símbolos desactivados para reducir tamaño. Se verifica un mínimo de 20 GiB libres antes de cada paso; el presupuesto de 40 GiB aún no es una cuota del sistema de archivos.
 
 El host usa GCC 16.2.1. Para construir GCC 15.2.0 se fija `CXX='g++ -std=gnu++17'`; esto permite que libcody seleccione C++11 mediante su propio configure. Poner el estándar en CXXFLAGS impediría esa selección. Los dos intentos iniciales fallidos quedan registrados en logs, y sus objetos se eliminaron antes de reconstruir con la receta corregida.
 
@@ -56,7 +56,7 @@ Las etiquetas de licencia resumen las principales licencias de cada proyecto; lo
 
 Compilar un programa con el compilador cruzado; auditar rutas de cabeceras y objetos de enlace; inspeccionar intérpretes ELF, NEEDED y RPATH de los archivos ELF objetivo; ejecutar shell, libc y utilidades en un chroot dentro de un namespace de usuario sin privilegios. El root del invitado no monta bibliotecas del host.
 
-Esto verifica funcionalidad e independencia del enlace de esta base. No se ejecutan las suites upstream completas ni se afirma reproducibilidad bit a bit. La imagen arrancable, firmware, servicios, zsh y el escritorio pertenecen a fases posteriores.
+Esto verifica funcionalidad e independencia del enlace de esta base. No se ejecutan las suites upstream completas ni se afirma reproducibilidad bit a bit. El firmware, los servicios, zsh y el escritorio son trabajo posterior.
 
 ## Referencias
 

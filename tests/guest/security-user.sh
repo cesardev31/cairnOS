@@ -12,7 +12,10 @@ test "$("$bb" awk '/^NoNewPrivs:/ {print $2}' /proc/self/status)" -eq 1
 test "$(ulimit -u)" -eq 256
 test -n "$('/usr/bin/zsh' -c 'print -r -- $ZSH_VERSION')"
 test "$(sh -c 'printf sh-ok')" = sh-ok
-"$bb" nslookup example.com > "$HOME/dns-check.txt"
+/usr/bin/network-check
+test "$(cat /run/ntp.synced)" = 'ntpd synchronized'
+test "$(date -u +%Y)" -ge 2026
+printf 'CAIRN_NTP_SYNC_OK utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 "$bb" logger -t cairn-user 'CAIRN_USER_LOG_OK'
 if test "$1" = seed; then
     printf 'persistente\n' > "$HOME/persistence-proof"

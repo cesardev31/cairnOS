@@ -2,7 +2,7 @@
 
 ## Objetivo y decisiones iniciales
 
-Distribución Linux independiente, construida desde fuentes upstream, con escritorio Wayland propio e identidad visual tomada de `cairn-desktop-src/cairn`. CachyOS será la máquina de construcción, no la base ni el repositorio de paquetes del sistema resultante.
+Distribución Linux independiente, construida desde fuentes upstream, con escritorio Wayland propio e identidad visual tomada de `cairn-desktop-src/cairn`. En macOS Intel, la construcción se ejecuta en Debian x86_64 mediante Colima; Linux puede usar el mismo contenedor. El anfitrión no es la base ni el repositorio de paquetes del sistema resultante.
 
 Rust será el lenguaje preferido para componentes propios. Linux, libc, Mesa, firmware y otras piezas externas conservarán sus lenguajes originales. No se pretende reescribir todo el ecosistema.
 
@@ -15,13 +15,13 @@ Kernel: usar la última versión estable de kernel.org al iniciar la construcci�
 | Fase | Hitos | Condición para cerrar |
 | --- | --- | --- |
 | 0. Diseño y recursos | Inventariar CPU, GPU, KVM, RAM y disco; verificar herramientas instaladas; catalogar pantallas, tokens y animaciones; guardar capturas y referencias de movimiento; elegir presupuesto de almacenamiento. | Inventario y contrato visual documentados; arquitectura y límites de construcción definidos. |
-| 1. Construcción independiente | Preparar toolchain de bootstrap y sysroot aislado; recetas versionadas, descargas verificadas y registro de licencias; compilar libc y utilidades base sin copiar binarios de CachyOS. | Construcción final sin enlaces accidentales a bibliotecas del host; receta repetible desde un árbol limpio. |
-| 2. Primer arranque | Compilar kernel estable mínimo con virtio; preparar initramfs, PID 1 mínimo y consola de rescate con sh; arranque inicial directo en QEMU y después UEFI con cargador. | Arranque, consola y apagado limpios en QEMU con 4096 MiB. |
+| 1. Construcción independiente | Preparar toolchain de bootstrap y sysroot aislado; recetas versionadas, descargas verificadas y registro de licencias; compilar libc y utilidades base sin copiar binarios del anfitrión. | Construcción final sin enlaces accidentales a bibliotecas del host; receta repetible desde un árbol limpio. |
+| 2. Primer arranque | Compilar un kernel estable con controladores genéricos y específicos de las plataformas objetivo; preparar initramfs, PID 1 mínimo y consola de rescate con sh; validar directo y UEFI en el banco de pruebas. | Arranque, consola y apagado limpios con 4096 MiB en el testbed. |
 | 3. Sistema base persistente | Imagen de disco, raíz persistente, usuarios y permisos; /proc, /sys, /dev y /run; supervisión de servicios, registros, red, DNS y reloj; instalar zsh junto a sh. | Inicio sin root para uso normal, conectividad y persistencia tras reiniciar; scripts compatibles con sh y sesión interactiva zsh. |
-| 4. Wayland y aceleración | Integrar Mesa, entrada, fuentes y gestión de sesión; compositor Rust basado en Smithay; probar primero anidado y luego DRM/KMS; usar virtio-gpu con aceleración del host en QEMU. | Ventanas Wayland reales, teclado y ratón funcionales; verificar renderizador acelerado y medir tiempos de cuadro. |
+| 4. Wayland y aceleración | Integrar Mesa, entrada, fuentes y gestión de sesión; compositor Rust basado en Smithay; probar primero anidado y luego DRM/KMS en Intel y AMD; validar controladores de gráficos virtuales solo en el testbed. | Ventanas Wayland reales, teclado y ratón funcionales; verificar renderizador acelerado y medir tiempos de cuadro. |
 | 5. Escritorio Cairn | Prototipo vertical de una ventana, dock e isla; elegir renderizador tras comparar fidelidad y rendimiento; trasladar temas, transparencias, sombras, tipografías, animaciones, espacios y notificaciones. | Comparación visual con las referencias; objetivo inicial de 60 FPS a 1080p en el hardware de prueba, con percentiles de tiempos de cuadro y consumo registrados. |
 | 6. Experiencia cotidiana | Conectar ajustes reales de red, audio, Bluetooth, energía y almacenamiento mediante servicios y autorización; archivos, terminal opcional y bienvenida; integrar portales, portapapeles y soporte de aplicaciones. | Completar tareas básicas desde la interfaz sin terminal; sh y zsh disponibles para quien los quiera. |
-| 7. Paquetes y actualizaciones | Definir paquetes, dependencias y repositorio propio firmado; instalación y eliminación transaccionales; actualización del sistema y kernel con recuperación; tienda conectada al backend real. | Instalar, actualizar y revertir una actualización fallida sin dejar el sistema inutilizable. |
+| 7. Paquetes y actualizaciones | Usar pacman y un repositorio propio firmado compatible con Arch; instalación y eliminación transaccionales; actualización del sistema y kernel con recuperación; tienda conectada al backend real. | Instalar, actualizar y revertir una actualización fallida sin dejar el sistema inutilizable. |
 | 8. Imagen instalable y hardware | Crear imagen live e instalador con previsualización de cambios; probar exclusivamente sobre discos virtuales primero; integrar firmware y drivers del equipo objetivo; evaluar passthrough tras inventariar IOMMU y GPUs. | Instalación completa en VM; prueba live en hardware; instalación física solamente cuando se autorice expresamente. |
 | 9. Primera versión | Revisar seguridad, accesibilidad, suspensión y recuperación; probar actualizaciones desde la versión anterior; publicar fuentes, licencias, manifiestos y sumas de verificación. | Imagen candidata reproducible mediante recetas, pruebas documentadas y problemas conocidos publicados. |
 
@@ -37,22 +37,26 @@ Kernel: usar la última versión estable de kernel.org al iniciar la construcci�
 
 ## QEMU y hardware real
 
-CPU: KVM y modelo host, con número de vCPU elegido tras el inventario. Continúa siendo una VM aunque ejecute instrucciones mediante la CPU física.
+CPU del testbed: KVM y modelo host en Linux; HVF y modelo host en macOS. La aceleración es obligatoria; nunca recurrir a TCG. Continúa siendo una VM aunque ejecute instrucciones mediante la CPU física.
 
-GPU inicial: virtio-gpu con virgl y contexto OpenGL del host cuando esté disponible. Utiliza aceleración de la GPU real mediante un dispositivo virtual; verificar soporte en QEMU, Mesa y el invitado.
+El kernel debe incluir i915 para Intel y los controladores DRM de AMD aplicables al equipo objetivo. El compositor y sus servicios detectarán capacidades DRM/KMS reales; no asumirán GPU virtio ni una GPU virtual.
 
 GPU directa: VFIO/passthrough requiere IOMMU, grupos adecuados y una GPU que pueda dedicarse al invitado. No asumir que la GPU del escritorio anfitrión puede compartirse por este método. Evaluarlo después, sin cambiar el arranque del PC durante la planificación.
 
 ## Referencias
 
 - Kernel estable: https://www.kernel.org/
-- QEMU virtio-gpu: https://www.qemu.org/docs/master/system/devices/virtio/virtio-gpu.html
+- Detalles del testbed: `docs/testbed/README.md`.
 - Referencia visual local: `cairn-desktop-src/cairn/src/App.jsx`, `styles.css`, `brand.mjs` e `islands/`.
 
 ## Alcance inmediato
 
-Fase 0 completada: inventario, contrato visual y presupuesto documentados en `docs/design/README.md`. KVM accesible (API 12), aceleración Iris Xe del host verificada, 36 capturas y vídeo de movimiento de 36.16 segundos guardados sin errores JavaScript informados. Vídeo decodificado íntegramente sin errores. Node se resuelve automáticamente mediante NVM para los scripts. Rendimiento del escritorio nativo y aceleración del invitado pendientes de sus fases correspondientes.
+Fase 0 completada: inventario histórico de CachyOS, contrato visual y presupuesto documentados en `docs/design/README.md`. Ese inventario verificó KVM e Iris Xe; también se conservan 36 capturas y vídeo de movimiento de 36.16 segundos. El equipo actual es macOS Intel; Colima ofrece el builder Linux y QEMU nativo usa HVF. Rendimiento del escritorio nativo pendiente.
 
-Fase 1 completada para el bootstrap C inicial: Binutils, GCC cruzado, cabeceras Linux 7.3.8, glibc, sh/Bash y Coreutils construidos desde fuentes con firmas verificadas. Auditoría de 449 ELF y pruebas funcionales dentro del sysroot aislado correctas. Recetas y manifiestos en `docs/bootstrap/README.md`. Runtimes para Rust std/C++ y toolchain nativa del invitado pendientes de su integración posterior.
+Fase 1 completada para el bootstrap C inicial: Binutils, GCC cruzado, cabeceras Linux 7.3.8, glibc, sh/Bash y Coreutils construidos desde fuentes con firmas verificadas. Auditoría de 456 ELF y pruebas funcionales dentro del sysroot aislado correctas. Recetas y manifiestos en `docs/bootstrap/README.md`. Runtimes para Rust std/C++ y toolchain nativa del invitado pendientes de su integración posterior.
 
-Fase 2 completada: Linux 7.3.8-cairn, PID 1 en Rust sin std, initramfs propio y GRUB EFI desde fuentes. Cuatro pruebas correctas con KVM, CPU host, 4096 MiB y cuatro vCPU: directo/UEFI, automático/interactivo, con apagado limpio. Cargo ocupa aproximadamente 1.25 MiB y el trabajo acumulado 6.22 GiB. Evidencia y comandos en `docs/boot/README.md`. La fase 3 todavía no comenzó.
+Fase 2 completada: Linux 7.3.8-cairn, PID 1 en Rust sin std, initramfs propio y GRUB EFI desde fuentes. Las pruebas directas y UEFI pasaron con 4096 MiB y cuatro vCPU; aceleradores y evidencias del testbed están en `docs/testbed/README.md`. El sistema mantiene virtio como un conjunto de controladores entre SATA, NVMe, red y gráficos Intel/AMD reales.
+
+Fase 3 completada: raíz ext4 localizada por UUID, userspace persistente con ncurses, zsh y BusyBox, permisos y aislamiento, registro, DHCP, DNS, ntpd y apagado de solo lectura. `make test-base` pasó seed y verify; ambas ejecuciones probaron resolución DNS, conexión TCP y reloj UTC para el usuario sin root, y preservación de datos entre reinicios. Comandos y resultados están en `docs/base/README.md` y `docs/testbed/`.
+
+Entorno de construcción actual: macOS Intel, Core i5-1135G7, 32 GiB de memoria y aproximadamente 70 GiB libres al iniciar. Colima usa perfil `default`, arquitectura x86_64, cuatro CPU y 10 GiB para compilar; el trabajo del proyecto conserva un máximo de 40 GiB. El testbed usa 4096 MiB y cuatro vCPU.
