@@ -50,6 +50,41 @@ def sync_configuration(image):
     run_linux(['debugfs', '-w', '-f', commands, image], cwd=ROOT, check=True)
 
 
+# Idiomas que lleva la imagen: traducciones, locales de Brave y páginas de ayuda.
+LANGUAGES = ('es', 'en')
+STRIP = ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-strip'
+
+
+def trim(root):
+    """Quita de la raíz lo que el sysroot necesita para compilar pero el sistema no
+    usa al ejecutarse: documentación, bibliotecas estáticas, símbolos y traducciones
+    de otros idiomas. El sysroot no se toca."""
+    for directory in ('usr/share/doc', 'usr/share/info', 'usr/share/gtk-doc'):
+        shutil.rmtree(root / directory, ignore_errors=True)
+    for archive in (root / 'usr/lib').glob('*.a'):
+        archive.unlink()
+    locale = root / 'usr/share/locale'
+    if locale.exists():
+        for entry in locale.iterdir():
+            if entry.is_dir() and entry.name.split('_')[0].split('@')[0] not in LANGUAGES:
+                shutil.rmtree(entry)
+    brave = root / 'opt/brave/locales'
+    if brave.exists():
+        for pak in brave.iterdir():
+            if pak.name.split('.')[0].split('-')[0] not in LANGUAGES:
+                pak.unlink()
+    elf = []
+    for path in (root / 'usr').rglob('*'):
+        if path.is_file() and not path.is_symlink() and path.stat().st_mode & 0o111 or path.name.endswith('.so') or '.so.' in path.name:
+            if path.is_file() and not path.is_symlink():
+                with path.open('rb') as stream:
+                    if stream.read(4) == b'\x7fELF':
+                        elf.append(str(path))
+    for start in range(0, len(elf), 200):
+        subprocess.run([str(STRIP), '--strip-unneeded', *elf[start:start + 200]],
+                       check=True, capture_output=True)
+
+
 def build(image=IMAGE):
     if image.exists():
         print('Imagen existente preservada:', image)
@@ -62,6 +97,7 @@ def build(image=IMAGE):
     if root.exists(): shutil.rmtree(root)
     shutil.copytree(SYSROOT, root, symlinks=True)
     shutil.copytree(ROOT / 'config/base', root, dirs_exist_ok=True)
+    trim(root)
     for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'home/cairn', 'etc/zsh', 'etc/cairn'):
         (root / directory).mkdir(parents=True, exist_ok=True)
     (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n')

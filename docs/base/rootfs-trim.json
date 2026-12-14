@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "command": "python3 scripts/root_image.py --output images/cairn-graphics.ext4",
+  "rootfs_mib_before": 829,
+  "rootfs_mib_after": 660,
+  "image_blocks_used_mib_after": 696,
+  "removed": [
+    "usr/share/doc, usr/share/info, usr/share/gtk-doc",
+    "usr/lib/*.a",
+    "traducciones de usr/share/locale salvo es* y en*",
+    "locales de /opt/brave salvo es, es-419 y en-*",
+    "símbolos de los ELF de /usr (strip --strip-unneeded)"
+  ],
+  "kept": ["usr/include", "usr/share/man", "sysroot sin cambios"],
+  "checks": {
+    "testbed_graphics": "passed (accelerated y scanout; Terminal, Archivos y Navegador mapean)",
+    "testbed_base": "Autenticación, permisos, persistencia y sistema de archivos: correctos."
+  }
+}
