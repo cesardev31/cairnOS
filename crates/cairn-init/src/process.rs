@@ -60,7 +60,7 @@ pub(crate) fn console_fd(flags: usize) -> isize {
     open(c"/dev/console", flags, 0)
 }
 
-pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<u64>) -> ! {
+pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<(u64, u64)>) -> ! {
     let console = !matches!(io, Stdio::Log);
     // Solo una sesión interactiva es dueña del TTY. Su hangup no debe borrar
     // la salida pendiente de tareas de arranque de corta duración.
@@ -95,8 +95,8 @@ pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<u64>
         call(33, [from as usize, to, 0, 0, 0, 0]);
     }
     call(436, [3, u32::MAX as usize, 0, 0, 0, 0]); // close_range: no heredar descriptores del init
-    if let Some(keep) = caps {
-        if !crate::security::restrict(keep) {
+    if let Some((keep, file_limit)) = caps {
+        if !crate::security::restrict(keep, file_limit) {
             child_exit();
         }
     } else if call(157, [38, 1, 0, 0, 0, 0]) < 0 {

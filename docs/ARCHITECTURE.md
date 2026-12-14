@@ -32,6 +32,25 @@ flowchart TD
 
 Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa tabla, sin añadir casos al bucle de eventos. Unidades persistentes, sesiones de usuario y tareas de comprobación tienen ciclos de vida distintos. En el futuro podrán añadirse dependencias, notificaciones de disponibilidad y cgroups sin introducir módulos nombrados según la organización del plan.
 
+## Instalación
+
+`crates/cairn-installer` separa el plan de instalación de la interfaz. El plan
+comprueba el disco, calcula las posiciones y tamaños de la EFI y la raíz y
+publica un token que liga la confirmación al diseño revisado. El servicio solo
+se inicia cuando el medio contiene un manifiesto de instalación; escucha en un
+socket propio con permisos de grupo `seat` y comprueba el UID del cliente.
+
+`cairn-onboarding` es el cliente Wayland del asistente. No simula operaciones:
+lista los discos reales, pide la cuenta y las preferencias, muestra el progreso
+del servicio y finaliza con el UUID de la raíz instalada. La escritura incluye
+GPT primaria y de respaldo, EFI FAT32, raíz ext4 con UUID nuevo, `fstab`,
+cargador EFI y `cairn.cfg`. El contenido del instalador no forma parte de la
+raíz instalada y el servicio elimina su entrada de escritorio.
+
+La validación usa solo discos virtuales. El disco instalado arranca por UEFI sin
+el medio original, y la raíz se localiza por UUID. Las recetas, comprobaciones y
+límites están en `docs/install/`.
+
 ## Construcción y pruebas
 
 | Herramienta | Responsabilidad |
@@ -41,6 +60,9 @@ Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa t
 | build_base.py | Fuentes verificadas y paquetes de la base |
 | root_image.py | Empaquetado ext4 y actualización offline de credenciales |
 | accounts.py | Contraseñas locales, hashes y almacenamiento privado |
+| build_installer_tools.py | Herramientas ext4 y FAT del instalador desde fuentes verificadas |
+| build_install_media.py | Contenido del instalador con manifiesto y medio live |
+| testbed_install.py / run_installed.py | Instalación sobre discos virtuales y arranque UEFI del disco instalado |
 | in_builder.sh | Builder Linux x86_64 en Colima y montaje del worktree |
 | testbed.py / testbed_base.py | Arranque, sesión autenticada, persistencia y pruebas de seguridad |
 | platform_tools.py | Utilidades ext4 y compilador cruzado en el builder Linux |
@@ -52,7 +74,7 @@ Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa t
 ## Contratos actuales
 
 - El sistema de rescate es temporal. El perfil base monta una raíz ext4 persistente y usa autenticación; ambos comparten kernel e init.
-- La raíz se localiza por el UUID ext4 declarado en `config/resources.toml`; PID 1 busca entre dispositivos SATA, virtio, NVMe y MMC.
+- La raíz se elige por el UUID que el cargador pasa en `cairn.rootuuid`; PID 1 busca entre dispositivos SATA, virtio, NVMe y MMC. `config/resources.toml` conserva el UUID de las imágenes de desarrollo, no el de cada instalación.
 - Las imágenes existentes se conservan. Actualizar paquetes en sysroot no reescribe un disco con datos del usuario; la instalación transaccional y el repositorio tendrán su propio componente.
 - Los servicios reciben capacidades declaradas, no permisos globales del supervisor. Seccomp y Landlock están disponibles en el kernel, pero no se afirma que haya políticas completas para todas las aplicaciones.
 - El escritorio futuro usará Wayland y respetará el contrato visual de docs/design; no se mezclan sus dependencias con el PID 1.

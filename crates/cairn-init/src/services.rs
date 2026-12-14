@@ -11,6 +11,7 @@ pub(crate) struct Unit {
     pub condition: Option<&'static CStr>,
     pub args: &'static [&'static CStr],
     pub capabilities: u64,
+    pub file_limit: u64,
     pub restart_limit: u8,
     pub restart_delay_ms: i64,
     /// Espacio de montaje propio con /sys escribible (udev escribe en uevent).
@@ -30,6 +31,18 @@ const CAP_SYSLOG: u64 = 1 << 34;
 
 pub(crate) const UNITS: &[Unit] = &[
     Unit {
+        name: b"installer",
+        pid_file: c"/run/cairn/installer.pid",
+        program: c"/usr/bin/cairn-installer",
+        condition: Some(c"/usr/share/cairnos/installer/manifest.json"),
+        args: &[c"cairn-installer"],
+        capabilities: CAP_SYS_ADMIN | CAP_DAC_OVERRIDE | CAP_CHOWN | CAP_FOWNER,
+        file_limit: 64 * 1024 * 1024,
+        restart_limit: 2,
+        restart_delay_ms: 500,
+        writable_sysfs: false,
+    },
+    Unit {
         name: b"syslogd",
         pid_file: c"/run/cairn/syslogd.pid",
         program: c"/usr/bin/busybox",
@@ -46,6 +59,7 @@ pub(crate) const UNITS: &[Unit] = &[
             c"2",
         ],
         capabilities: 0,
+        file_limit: 1024 * 1024,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -57,6 +71,7 @@ pub(crate) const UNITS: &[Unit] = &[
         condition: None,
         args: &[c"busybox", c"klogd", c"-n"],
         capabilities: CAP_SYSLOG,
+        file_limit: 1024 * 1024,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -80,6 +95,7 @@ pub(crate) const UNITS: &[Unit] = &[
             c"2",
         ],
         capabilities: CAP_NET_ADMIN | CAP_NET_RAW,
+        file_limit: 1024 * 1024,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -91,6 +107,7 @@ pub(crate) const UNITS: &[Unit] = &[
         condition: None,
         args: &[c"busybox", c"ntpd", c"-n", c"-p", c"time.cloudflare.com"],
         capabilities: CAP_SYS_TIME,
+        file_limit: 1024 * 1024,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -108,6 +125,7 @@ pub(crate) const UNITS: &[Unit] = &[
             | CAP_SYS_ADMIN
             | CAP_MKNOD
             | CAP_NET_ADMIN,
+        file_limit: 1024 * 1024,
         restart_limit: 3,
         restart_delay_ms: 500,
         writable_sysfs: true,
@@ -123,6 +141,7 @@ pub(crate) const UNITS: &[Unit] = &[
             | CAP_FOWNER
             | CAP_SYS_ADMIN
             | CAP_SYS_TTY_CONFIG,
+        file_limit: 1024 * 1024,
         restart_limit: 3,
         restart_delay_ms: 500,
         writable_sysfs: false,
@@ -185,7 +204,7 @@ pub(crate) fn start(index: usize) -> isize {
             unit.program,
             &args,
             process::Stdio::Log,
-            Some(unit.capabilities),
+            Some((unit.capabilities, unit.file_limit)),
         );
     }
     if pid < 0 {

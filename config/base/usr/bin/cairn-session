@@ -35,7 +35,15 @@ for arg in "$@"; do
     if test "$previous" = --socket; then socket=$arg; fi
     previous=$arg
 done
-/usr/bin/cairn-compositor --backend drm --socket "$socket" \
+keyboard=es
+if test -r "$HOME/.config/cairn/desktop.conf"; then
+    while IFS='=' read -r key value; do
+        if test "$key" = keyboard; then
+            case "$value" in latam|es|us) keyboard=$value ;; esac
+        fi
+    done < "$HOME/.config/cairn/desktop.conf"
+fi
+/usr/bin/cairn-compositor --backend drm --socket "$socket" --xkb-layout "$keyboard" \
     --frame-log "$HOME/.local/state/cairn/frames.jsonl" "$@" &
 compositor=$!
 # El escritorio (fondo, dock e isla) es un cliente aparte: si falla, la sesión sigue.
@@ -45,6 +53,9 @@ if test "${CAIRN_SHELL:-1}" != 0 && test -x /usr/bin/cairn-shell; then
         sleep 0.1; n=$((n + 1)); test "$n" -lt 100 || break
     done
     WAYLAND_DISPLAY=$socket /usr/bin/cairn-shell 2>>"$HOME/.local/state/cairn/shell.log" &
+fi
+if test -f /usr/share/cairnos/installer/manifest.json && test "${CAIRN_ONBOARDING:-1}" != 0; then
+    WAYLAND_DISPLAY=$socket /usr/bin/cairn-onboarding 2>>"$HOME/.local/state/cairn/onboarding.log" &
 fi
 status=0
 wait "$compositor" || status=$?

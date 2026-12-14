@@ -85,7 +85,7 @@ def trim(root):
                        check=True, capture_output=True)
 
 
-def build(image=IMAGE):
+def build(image=IMAGE, installer_payload=None):
     if image.exists():
         print('Imagen existente preservada:', image)
         return
@@ -97,6 +97,8 @@ def build(image=IMAGE):
     if root.exists(): shutil.rmtree(root)
     shutil.copytree(SYSROOT, root, symlinks=True)
     shutil.copytree(ROOT / 'config/base', root, dirs_exist_ok=True)
+    if installer_payload is not None:
+        shutil.copytree(installer_payload, root / 'usr/share/cairnos/installer', dirs_exist_ok=True)
     trim(root)
     for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'home/cairn', 'etc/zsh', 'etc/cairn'):
         (root / directory).mkdir(parents=True, exist_ok=True)

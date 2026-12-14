@@ -12,6 +12,7 @@ const APPLICATIONS: &str = "/usr/share/applications";
 pub fn desktop_id(app: &str) -> Option<&'static str> {
     Some(match app {
         "archivos" => "org.cairnos.Files",
+        "instalar" => "org.cairnos.Installer",
         "navegador" => "org.cairnos.Browser",
         "fotos" => "org.cairnos.Photos",
         "codigo" => "org.cairnos.Code",

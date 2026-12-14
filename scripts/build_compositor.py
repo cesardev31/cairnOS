@@ -26,7 +26,7 @@ def run(command, env=None):
 
 def cargo_sources(env):
     command = ['cargo', 'tree', '--locked', '-p', 'cairn-compositor', '-p', 'cairn-wayland-check',
-               '-p', 'cairn-shell', '--no-default-features',
+               '-p', 'cairn-shell', '-p', 'cairn-installer', '--no-default-features',
                '--features', 'cairn-compositor/backend-drm,cairn-shell/wayland-layer-shell',
                '--target', RUST_TARGET, '--edges', 'normal,build', '--prefix', 'none', '--format', '{p}']
     tree = subprocess.check_output(command, cwd=ROOT, env=env, text=True)
@@ -126,10 +126,10 @@ def main():
     run(['cargo', 'build', '--locked', '--release', '--target', RUST_TARGET,
          '-Zbuild-std=std,panic_abort', '--no-default-features', '--features',
          'cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell',
-         '-p', 'cairn-compositor', '-p', 'cairn-wayland-check', '-p', 'cairn-shell'], env)
+         '-p', 'cairn-compositor', '-p', 'cairn-wayland-check', '-p', 'cairn-shell', '-p', 'cairn-installer'], env)
     cargo_sources(env)
     installed = []
-    for name in ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell'):
+    for name in ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-installer'):
         binary = ROOT / 'build/cargo' / RUST_TARGET / 'release' / name
         dynamic = subprocess.check_output(['readelf', '-d', binary], text=True)
         if re.search(r'\((?:RPATH|RUNPATH)\)', dynamic):

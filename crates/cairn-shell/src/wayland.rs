@@ -546,6 +546,9 @@ impl App {
             }
             _ => return,
         };
+        if kind == Kind::Wallpaper && std::path::Path::new("/usr/share/cairnos/installer/manifest.json").exists() {
+            items.push(("Instalar CairnOS".into(), MenuAction::Launch("instalar".into())));
+        }
         items.push(("Cancelar".into(), MenuAction::Cancel));
         let height = items.len() as f32 * 34.0 + 12.0;
         self.menu = Some(ContextMenu {
@@ -691,7 +694,10 @@ pub fn run(
         .bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())
         .ok();
 
-    let shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
+    let preferences = crate::preferences::load();
+    let reduced_motion = reduced_motion || preferences.as_ref().is_some_and(|p|p.reduced_motion);
+    let mut shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
+    if let Some(p) = &preferences { shell.theme = crate::preferences::theme(p); }
     let plan = build_layer_plan(shell.dock.mode);
     let sizes = [
         (0, 0),
@@ -869,6 +875,7 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                     if (app.shell.output_width, app.shell.output_height) != (w, h) {
                         let reduced = app.shell.reduced_motion;
                         app.shell = DesktopShell::new(w, h, reduced);
+                        if let Some(p) = crate::preferences::load() { app.shell.theme = crate::preferences::theme(&p); }
                         for s in &mut app.surfaces {
                             s.dirty = true;
                         }

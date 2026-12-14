@@ -1,5 +1,5 @@
 umask 077
-PROMPT='cairn$ '
+PROMPT='%n$ '
 HISTFILE=$HOME/.zsh_history
 HISTSIZE=500
 SAVEHIST=500

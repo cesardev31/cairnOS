@@ -1,0 +1,305 @@
+//! Plan de instalación GPT, independiente de la interfaz y del hardware.
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+pub const MIB: u64 = 1024 * 1024;
+pub const GIB: u64 = 1024 * MIB;
+pub const SOCKET: &str = "/run/cairn-installer/control.sock";
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Disk {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    pub bytes: u64,
+    pub partitions: Vec<String>,
+    pub blocked: Option<String>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Plan {
+    pub disk_id: String,
+    pub path: String,
+    pub disk_bytes: u64,
+    pub esp_mib: u64,
+    pub root_gib: u64,
+    pub esp_start: u64,
+    pub esp_sectors: u64,
+    pub root_start: u64,
+    pub root_sectors: u64,
+    pub token: String,
+}
+impl Plan {
+    pub fn new(disk: &Disk, esp_mib: u64, root_gib: u64) -> Result<Self, String> {
+        if let Some(reason) = &disk.blocked {
+            return Err(reason.clone());
+        }
+        if ![256, 512, 1024].contains(&esp_mib) {
+            return Err("EFI debe tener 256, 512 o 1024 MiB".into());
+        }
+        let sectors = disk.bytes / 512;
+        let esp_start = 2048;
+        let esp_sectors = esp_mib * 2048;
+        let root_start = esp_start + esp_sectors;
+        let available = sectors
+            .checked_sub(root_start + 34)
+            .ok_or("Disco demasiado pequeño")?
+            / 2048
+            * 2048;
+        let root_sectors = if root_gib == 0 {
+            available
+        } else {
+            root_gib.checked_mul(GIB / 512).ok_or("Tamaño inválido")?
+        };
+        if root_sectors > available || root_sectors < 8 * GIB / 512 {
+            return Err("La raíz necesita al menos 8 GiB y debe caber en el disco".into());
+        }
+        let mut p = Self {
+            disk_id: disk.id.clone(),
+            path: disk.path.clone(),
+            disk_bytes: disk.bytes,
+            esp_mib,
+            root_gib,
+            esp_start,
+            esp_sectors,
+            root_start,
+            root_sectors,
+            token: String::new(),
+        };
+        p.token = format!("{:x}", Sha256::digest(serde_json::to_vec(&p).unwrap()));
+        Ok(p)
+    }
+}
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Account {
+    pub username: String,
+    pub display_name: String,
+    pub dark: bool,
+    pub accent: String,
+    pub reduced_motion: bool,
+    pub keyboard: String,
+}
+impl Default for Account {
+    fn default() -> Self {
+        Self {
+            username: "cairn".into(),
+            display_name: String::new(),
+            dark: true,
+            accent: "indigo".into(),
+            reduced_motion: false,
+            keyboard: "latam".into(),
+        }
+    }
+}
+impl Account {
+    pub fn validate(&self, password: &str) -> Result<(), String> {
+        let u = self.username.as_bytes();
+        if u.is_empty()
+            || u.len() > 32
+            || !u[0].is_ascii_lowercase()
+            || !u
+                .iter()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_-".contains(b))
+            || ["root", "daemon", "nobody"].contains(&self.username.as_str())
+        {
+            return Err(
+                "Usuario: letra minúscula inicial, letras, números, _ o -; máximo 32".into(),
+            );
+        }
+        if password.chars().count() < 12
+            || password.len() > 128
+            || password.chars().any(char::is_control)
+        {
+            return Err("La contraseña necesita al menos 12 caracteres, máximo 128 bytes y ningún carácter de control".into());
+        }
+        if self.display_name.len() > 80
+            || self
+                .display_name
+                .chars()
+                .any(|c| c.is_control() || c == ':')
+        {
+            return Err("Nombre de cuenta inválido".into());
+        }
+        if !["indigo", "violeta", "azul", "turquesa", "rosa", "cobre"]
+            .contains(&self.accent.as_str())
+            || !["latam", "us", "es"].contains(&self.keyboard.as_str())
+        {
+            return Err("Preferencia inválida".into());
+        }
+        Ok(())
+    }
+}
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "command", rename_all = "snake_case")]
+pub enum Request {
+    List,
+    Plan {
+        disk_id: String,
+        esp_mib: u64,
+        root_gib: u64,
+    },
+    Install {
+        plan: Plan,
+        account: Account,
+        password: String,
+        confirmation: String,
+    },
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "event", rename_all = "snake_case")]
+pub enum Reply {
+    Disks { disks: Vec<Disk> },
+    Plan { plan: Plan },
+    Progress { percent: u8, message: String },
+    Done { root_uuid: String },
+    Error { message: String },
+}
+
+pub fn crc32(data: &[u8]) -> u32 {
+    let mut c = !0u32;
+    for b in data {
+        c ^= *b as u32;
+        for _ in 0..8 {
+            c = (c >> 1) ^ if c & 1 != 0 { 0xedb88320 } else { 0 };
+        }
+    }
+    !c
+}
+fn set64(b: &mut [u8], at: usize, v: u64) {
+    b[at..at + 8].copy_from_slice(&v.to_le_bytes())
+}
+fn set32(b: &mut [u8], at: usize, v: u32) {
+    b[at..at + 4].copy_from_slice(&v.to_le_bytes())
+}
+/// Tabla primaria y copia de respaldo; sectores lógicos de 512 bytes.
+pub fn gpt(plan: &Plan, guids: [[u8; 16]; 3]) -> Vec<(u64, Vec<u8>)> {
+    let last = plan.disk_bytes / 512 - 1;
+    let mut entries = vec![0u8; 128 * 128];
+    let kinds = [
+        [
+            0x28, 0x73, 0x2a, 0xc1, 0x1f, 0xf8, 0xd2, 0x11, 0xba, 0x4b, 0, 0xa0, 0xc9, 0x3e, 0xc9,
+            0x3b,
+        ],
+        [
+            0xaf, 0x3d, 0xc6, 0x0f, 0x83, 0x84, 0x72, 0x47, 0x8e, 0x79, 0x3d, 0x69, 0xd8, 0x47,
+            0x7d, 0xe4,
+        ],
+    ];
+    for (i, (start, len, label)) in [
+        (plan.esp_start, plan.esp_sectors, "Cairn EFI"),
+        (plan.root_start, plan.root_sectors, "CairnOS"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let e = &mut entries[i * 128..(i + 1) * 128];
+        e[..16].copy_from_slice(&kinds[i]);
+        e[16..32].copy_from_slice(&guids[i + 1]);
+        set64(e, 32, start);
+        set64(e, 40, start + len - 1);
+        for (j, c) in label.encode_utf16().enumerate() {
+            e[56 + j * 2..58 + j * 2].copy_from_slice(&c.to_le_bytes())
+        }
+    }
+    let header = |lba, other, table| {
+        let mut b = vec![0u8; 512];
+        b[..8].copy_from_slice(b"EFI PART");
+        set32(&mut b, 8, 0x10000);
+        set32(&mut b, 12, 92);
+        set64(&mut b, 24, lba);
+        set64(&mut b, 32, other);
+        set64(&mut b, 40, 34);
+        set64(&mut b, 48, last - 33);
+        b[56..72].copy_from_slice(&guids[0]);
+        set64(&mut b, 72, table);
+        set32(&mut b, 80, 128);
+        set32(&mut b, 84, 128);
+        set32(&mut b, 88, crc32(&entries));
+        let crc = crc32(&b[..92]);
+        set32(&mut b, 16, crc);
+        b
+    };
+    let mut mbr = vec![0u8; 512];
+    mbr[450] = 0xee;
+    set32(&mut mbr, 454, 1);
+    set32(&mut mbr, 458, last.min(u32::MAX as u64) as u32);
+    mbr[510] = 0x55;
+    mbr[511] = 0xaa;
+    vec![
+        (0, mbr),
+        (512, header(1, last, 2)),
+        (1024, entries.clone()),
+        ((last - 32) * 512, entries.clone()),
+        (last * 512, header(last, 1, last - 32)),
+    ]
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn disk() -> Disk {
+        Disk {
+            id: "disk".into(),
+            name: "Disco".into(),
+            path: "/dev/example".into(),
+            bytes: 32 * GIB,
+            partitions: vec![],
+            blocked: None,
+        }
+    }
+    #[test]
+    fn geometry_and_backup() {
+        let p = Plan::new(&disk(), 512, 0).unwrap();
+        assert_eq!(p.root_start % 2048, 0);
+        assert!(p.root_start + p.root_sectors <= p.disk_bytes / 512 - 34);
+        let blocks = gpt(&p, [[1; 16]; 3]);
+        for (_, h) in [&blocks[1], &blocks[4]] {
+            assert_eq!(&h[..8], b"EFI PART");
+            let mut data = h[..92].to_vec();
+            let crc = u32::from_le_bytes(data[16..20].try_into().unwrap());
+            data[16..20].fill(0);
+            assert_eq!(crc32(&data), crc);
+        }
+        assert_eq!(blocks[2].1, blocks[3].1);
+    }
+    #[test]
+    fn rejects_protected_and_invalid_layout() {
+        let mut d = disk();
+        d.blocked = Some("En uso".into());
+        assert!(Plan::new(&d, 512, 0).is_err());
+        d.blocked = None;
+        for (e, r) in [(1, 0), (512, 33), (512, 1), (u64::MAX, u64::MAX)] {
+            assert!(Plan::new(&d, e, r).is_err())
+        }
+        assert!(Plan::new(&d, 1024, 16).is_ok());
+    }
+    #[test]
+    fn credentials_validation() {
+        let mut a = Account::default();
+        assert!(a.validate("una frase privada larga").is_ok());
+        a.username = "root".into();
+        assert!(a.validate("una frase privada larga").is_err());
+        a.username = "eva".into();
+        assert!(a.validate("corta").is_err());
+        a.display_name = "Eva:root".into();
+        assert!(a.validate("una frase privada larga").is_err());
+    }
+}
+
+#[cfg(unix)]
+pub fn exchange(request: &Request, mut receive: impl FnMut(Reply)) -> Result<(), String> {
+    use std::io::{BufRead, Write};
+    let mut stream = std::os::unix::net::UnixStream::connect(SOCKET)
+        .map_err(|e| format!("No se puede conectar con el instalador: {e}"))?;
+    serde_json::to_writer(&mut stream, request).map_err(|e| e.to_string())?;
+    stream.write_all(b"\n").map_err(|e| e.to_string())?;
+    for line in std::io::BufReader::new(stream).lines() {
+        let value: Reply =
+            serde_json::from_str(&line.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let end = matches!(
+            value,
+            Reply::Done { .. } | Reply::Error { .. } | Reply::Disks { .. } | Reply::Plan { .. }
+        );
+        receive(value);
+        if end {
+            return Ok(());
+        }
+    }
+    Err("El instalador cerró la conexión antes de terminar".into())
+}
