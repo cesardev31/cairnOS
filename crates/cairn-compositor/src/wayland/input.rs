@@ -10,6 +10,9 @@ use smithay::utils::SERIAL_COUNTER;
 
 use super::CairnState;
 
+/// Botón izquierdo (`BTN_LEFT` de linux/input-event-codes.h).
+const BTN_LEFT: u32 = 0x110;
+
 impl CairnState {
     /// Procesa un evento de entrada genérico (winit o libinput).
     pub fn handle_input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
@@ -114,6 +117,8 @@ impl CairnState {
 
     fn dispatch_pointer_motion(&mut self, time: u32) {
         let serial = SERIAL_COUNTER.next_serial();
+        self.update_drag();
+        self.update_decoration_hover();
         let under = self.surface_under_pointer();
         if let Some(pointer) = self.seat.get_pointer() {
             pointer.motion(
@@ -134,12 +139,17 @@ impl CairnState {
         let button = event.button_code();
         let button_state = event.state();
 
+        if button_state == ButtonState::Released {
+            self.end_drag();
+        }
         if button_state == ButtonState::Pressed
             && !self.pointer_over_top_layer()
-            && let Some((window, _)) = self.space.element_under(self.pointer_location)
+            && let Some((window, hit)) = self.window_under(self.pointer_location)
         {
-            let window = window.clone();
-            self.focus_window(&window, serial);
+            match hit {
+                Some(hit) if button == BTN_LEFT => self.decoration_press(window, hit, serial),
+                _ => self.focus_window(&window, serial),
+            }
         }
 
         if let Some(pointer) = self.seat.get_pointer() {

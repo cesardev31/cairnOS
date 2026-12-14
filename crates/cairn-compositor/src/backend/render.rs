@@ -4,6 +4,8 @@ use smithay::backend::renderer::{
     damage::OutputDamageTracker,
     element::{
         Kind, render_elements,
+        memory::MemoryRenderBufferRenderElement,
+        AsRenderElements,
         solid::SolidColorRenderElement,
         surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
     },
@@ -21,7 +23,15 @@ use super::blur::Blur;
 use crate::wayland::background_effect;
 
 render_elements! {
+    /// Contenido de ventanas y capas inferiores, con los marcos de servidor.
+    pub WindowElement<=GlowRenderer>;
+    Surface=WaylandSurfaceRenderElement<GlowRenderer>,
+    Decoration=MemoryRenderBufferRenderElement<GlowRenderer>,
+}
+
+render_elements! {
     CursorElement<=GlowRenderer>;
+    Window=WindowElement,
     Surface=WaylandSurfaceRenderElement<GlowRenderer>,
     Fallback=SolidColorRenderElement,
     Glass=TextureShaderElement,
@@ -83,6 +93,32 @@ fn glass_rects(state: &CairnState) -> Vec<Rectangle<i32, Logical>> {
     rects
 }
 
+/// Ventanas de delante hacia atrás; cada una seguida de su marco.
+fn window_elements(
+    renderer: &mut GlowRenderer,
+    state: &CairnState,
+    scale: f64,
+) -> Vec<WindowElement> {
+    let mut out = Vec::new();
+    for window in state.space.elements().rev() {
+        let Some(location) = state.space.element_location(window) else {
+            continue;
+        };
+        let origin = (location - window.geometry().loc).to_physical_precise_round(scale);
+        out.extend(
+            AsRenderElements::<GlowRenderer>::render_elements::<WaylandSurfaceRenderElement<GlowRenderer>>(
+                window, renderer, origin, scale.into(), 1.0,
+            )
+            .into_iter()
+            .map(WindowElement::from),
+        );
+        if let Some(frame) = state.decoration_element(renderer, window, scale) {
+            out.push(WindowElement::from(frame));
+        }
+    }
+    out
+}
+
 /// Escena completa: `front` (cursores), capas superiores, vidrio, ventanas y
 /// capas inferiores.
 fn scene_elements(
@@ -102,16 +138,23 @@ fn scene_elements(
         .map(|mode| mode.size)
         .unwrap_or_default();
     let area = Rectangle::from_size(output_size.to_logical(1));
-    let mut below: Vec<WaylandSurfaceRenderElement<GlowRenderer>> =
-        state.space.render_elements_for_region(renderer, &area, 1.0, 1.0);
-    below.extend(layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 1.0));
+    let _ = area;
+    let mut below = window_elements(renderer, state, 1.0);
+    below.extend(
+        layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 1.0)
+            .into_iter()
+            .map(WindowElement::from),
+    );
     let rects = glass_rects(state);
     if !SOFTWARE.with(Cell::get) && !rects.is_empty() && output_size.w > 1 && output_size.h > 1 {
         // El vidrio parte de la escena a media resolución: el desenfoque borra
         // ese detalle y el coste de componerla baja a la cuarta parte.
-        let mut half: Vec<WaylandSurfaceRenderElement<GlowRenderer>> =
-            state.space.render_elements_for_region(renderer, &area, 0.5, 1.0);
-        half.extend(layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 0.5));
+        let mut half = window_elements(renderer, state, 0.5);
+        half.extend(
+            layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 0.5)
+                .into_iter()
+                .map(WindowElement::from),
+        );
         let glass = BLUR.with(|cell| -> Result<Vec<TextureShaderElement>, String> {
             let mut slot = cell.borrow_mut();
             if slot.is_none() {
