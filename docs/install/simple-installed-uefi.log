@@ -18,15 +18,15 @@ CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
-cairn login: udevd[98]: specified group 'dialout' unknown
-udevd[98]: specified group 'kmem' unknown
-udevd[98]: specified group 'sgx' unknown
-udevd[98]: specified group 'audio' unknown
-udevd[98]: specified group 'lp' unknown
-udevd[98]: specified group 'disk' unknown
-udevd[98]: specified group 'cdrom' unknown
-udevd[98]: specified group 'tape' unknown
-udevd[98]: specified group 'kvm' unknown
+cairn login: udevd[100]: specified group 'dialout' unknown
+udevd[100]: specified group 'kmem' unknown
+udevd[100]: specified group 'sgx' unknown
+udevd[100]: specified group 'audio' unknown
+udevd[100]: specified group 'lp' unknown
+udevd[100]: specified group 'disk' unknown
+udevd[100]: specified group 'cdrom' unknown
+udevd[100]: specified group 'tape' unknown
+udevd[100]: specified group 'kvm' unknown
 cairnuser
 Password: 
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairnuser$ [K[?2004hiid; test "$HOME" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f  [K//etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairn [Koos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/in [Ksstalled; cat $HOME/.config/cairn/desktop.conf; cairn-session --frames 360 >/tmp/ [Kddesktop.log 2>&1; rc=$?; echo CAIRN_INSTALLED_DESKTOP_RC=$rc; cat $HOME/.local/s [Kttate/cairn/shell.log; sleep 2; echo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; e [Kxxit[?2004l
@@ -34,7 +34,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),28(render),30(sea
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=440c28ff-0d46-4554-b684-4f7e6b30af68
+root_uuid=6788210a-6349-416c-ba5b-94fad8bd2ee1
 dark=false
 accent=azul
 reduced_motion=true
