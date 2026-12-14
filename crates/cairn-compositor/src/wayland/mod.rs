@@ -4,14 +4,14 @@ pub mod background_effect;
 pub mod cursor;
 pub mod decoration;
 pub mod input;
+pub mod popup;
 
 use std::ffi::OsString;
 use std::sync::Arc;
 
 use smithay::backend::renderer::utils::on_commit_buffer_handler;
 use smithay::desktop::{
-    LayerSurface, Space, Window, WindowSurfaceType, find_popup_root_surface,
-    get_popup_toplevel_coords, layer_map_for_output,
+    LayerSurface, Space, Window, WindowSurfaceType, layer_map_for_output,
 };
 use smithay::input::keyboard::XkbConfig;
 use smithay::input::pointer::CursorImageStatus;
@@ -96,6 +96,7 @@ pub struct CairnState {
     pub data_device_state: DataDeviceState,
 
     pub space: Space<Window>,
+    pub popups: smithay::desktop::PopupManager,
     pub seat: Seat<Self>,
     pub output: Output,
     pub output_size: Size<i32, Logical>,
@@ -242,6 +243,7 @@ impl CairnState {
             seat_state,
             data_device_state,
             space,
+            popups: smithay::desktop::PopupManager::default(),
             seat,
             output,
             output_size: (config.output_width, config.output_height).into(),
@@ -428,6 +430,7 @@ impl CompositorHandler for CairnState {
         on_commit_buffer_handler::<Self>(surface);
         background_effect::commit(surface);
         self.commit_layer(surface);
+        self.popup_commit(surface);
         if !is_sync_subsurface(surface) {
             let mut root = surface.clone();
             while let Some(parent) = get_parent(&root) {
@@ -537,11 +540,17 @@ impl XdgShellHandler for CairnState {
         self.focus_window(&window, serial);
     }
 
-    fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState) {
-        let _ = find_popup_root_surface(&surface.into());
+    fn new_popup(&mut self, surface: PopupSurface, positioner: PositionerState) {
+        self.popup_created(surface, positioner);
     }
 
-    fn grab(&mut self, _surface: PopupSurface, _seat: WlSeat, _serial: Serial) {}
+    fn grab(&mut self, surface: PopupSurface, seat: WlSeat, serial: Serial) {
+        self.popup_grab(surface, seat, serial);
+    }
+
+    fn popup_destroyed(&mut self, _surface: PopupSurface) {
+        eprintln!("{{\"popup\":\"closed\"}}");
+    }
 
     fn reposition_request(
         &mut self,
@@ -549,12 +558,7 @@ impl XdgShellHandler for CairnState {
         positioner: PositionerState,
         token: u32,
     ) {
-        let _ = get_popup_toplevel_coords(&surface.clone().into());
-        surface.with_pending_state(|state| {
-            state.geometry = positioner.get_geometry();
-            state.positioner = positioner;
-        });
-        surface.send_repositioned(token);
+        self.popup_repositioned(surface, positioner, token);
     }
 
     fn maximize_request(&mut self, surface: ToplevelSurface) {
