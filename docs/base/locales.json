@@ -1,0 +1,8 @@
+{
+  "locales": [
+    "C.UTF-8",
+    "es_CO.UTF-8"
+  ],
+  "path": "/usr/lib/locale",
+  "source": "glibc-2.42/localedata"
+}

@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import tarfile
 
-from bootstrap import download, digest, target_env
+from bootstrap import download, digest, environment, target_env
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / 'build/base'
@@ -157,17 +157,41 @@ def packages():
         stamp.write_text(records[name]['sha256'] + '\n')
 
 
+# Locales UTF-8 del sistema: neutro y el idioma por omisión del escritorio
+# (español de Colombia, como `DEFAULTS` del prototipo).
+LOCALES = (('C', 'C.UTF-8'), ('es_CO', 'es_CO.UTF-8'))
+
+
+def locales():
+    """Compila los locales con el `localedef` del sysroot y las fuentes de glibc verificadas."""
+    glibc = ROOT / 'build/bootstrap/sources/glibc-2.42/localedata'
+    if not (glibc / 'locales').is_dir():
+        raise RuntimeError('Faltan las fuentes de glibc; ejecutar primero el bootstrap')
+    output = SYSROOT / 'usr/lib/locale'
+    output.mkdir(parents=True, exist_ok=True)
+    env = {**environment(), 'I18NPATH': str(glibc)}
+    for source, name in LOCALES:
+        run([SYSROOT / 'usr/lib/ld-linux-x86-64.so.2', '--library-path', SYSROOT / 'usr/lib',
+             SYSROOT / 'usr/bin/localedef', '--no-archive', '-i', glibc / 'locales' / source,
+             '-f', glibc / 'charmaps/UTF-8', output / name], ROOT, 'locales', env)
+    (DOCS / 'locales.json').write_text(json.dumps({
+        'locales': [name for _, name in LOCALES],
+        'path': '/usr/lib/locale',
+        'source': 'glibc-2.42/localedata',
+    }, indent=2) + '\n')
+
+
 def main():
     global PACKAGES
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['sources', 'packages'])
+    parser.add_argument('action', choices=['sources', 'packages', 'locales'])
     parser.add_argument('--only', nargs='+', choices=['ncurses', 'zsh', 'busybox'])
     args = parser.parse_args()
     if args.only:
         PACKAGES = [p for p in PACKAGES if p['name'] in args.only]
     for directory in (WORK, WORK / 'home', WORK / 'logs', WORK / 'sources', DOCS):
         directory.mkdir(parents=True, exist_ok=True)
-    {'sources': sources, 'packages': packages}[args.action]()
+    {'sources': sources, 'packages': packages, 'locales': locales}[args.action]()
 
 
 if __name__ == '__main__':
