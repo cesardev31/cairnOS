@@ -1,0 +1,146 @@
+{
+  "pixman": {
+    "name": "pixman",
+    "version": "0.46.4",
+    "archive": "pixman-0.46.4.tar.gz",
+    "url": "https://www.cairographics.org/releases/pixman-0.46.4.tar.gz",
+    "sha512sum_url": "https://www.cairographics.org/releases/pixman-0.46.4.tar.gz.sha512",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c",
+    "sha512": "10ddb88b51f5456c440d77a7b4230600b099e818378a9b55f715bbe5ec3d9f1e9da2124d28a2bd3377f1ab20af87e0ec4fa9dadaa20a2f1f880dd2dc7f27ca6c",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dgtk=disabled",
+      "-Dlibpng=disabled",
+      "-Dtests=disabled",
+      "-Ddemos=disabled",
+      "-Dopenmp=disabled",
+      "-Dtimers=false",
+      "-Dgnuplot=false"
+    ],
+    "size_bytes": 827198,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ],
+    "upstream_sha512_verified": true
+  },
+  "tllist": {
+    "name": "tllist",
+    "version": "1.1.0",
+    "archive": "tllist-1.1.0.tar.gz",
+    "url": "https://codeberg.org/dnkl/tllist/releases/download/1.1.0/tllist-1.1.0.tar.gz",
+    "signature": ".sig",
+    "signature_url": "https://codeberg.org/dnkl/tllist/releases/download/1.1.0/tllist-1.1.0.tar.gz.sig",
+    "signing_key": "dnkl.asc",
+    "signing_key_url": "https://keys.openpgp.org/vks/v1/by-fingerprint/B19964FBBA09664CC81027ED5BBD4992C116573F",
+    "signer_fingerprint": "B19964FBBA09664CC81027ED5BBD4992C116573F",
+    "license": "MIT",
+    "verification": "pgp-and-pinned-sha256-sha512",
+    "sha256": "a1f0ce0dc4fcb4ce59c37202a1d914c853a8bd2d7c5d57d623b15a8dd9778767",
+    "sha512": "8675203674f7517f66f99a158d190f80ea6d1a4e587d053ebd61cfabc17e890b417b761083de4931f95e2403b2bab40e12f8b5cd168fc35097a9194442c23d51",
+    "build_system": "meson",
+    "meson_options": [],
+    "size_bytes": 7671,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": true,
+    "license_files": [
+      "LICENSE"
+    ],
+    "signature_sha256": "3797486500266a9fc3fb9d374cff4c96fdb6447e472f2d071da50d19ed6f2d2c",
+    "upstream_sha512_verified": false
+  },
+  "fcft": {
+    "name": "fcft",
+    "version": "3.3.3",
+    "archive": "fcft-3.3.3.tar.gz",
+    "url": "https://codeberg.org/dnkl/fcft/releases/download/3.3.3/fcft-3.3.3.tar.gz",
+    "signature": ".sig",
+    "signature_url": "https://codeberg.org/dnkl/fcft/releases/download/3.3.3/fcft-3.3.3.tar.gz.sig",
+    "signing_key": "dnkl.asc",
+    "signing_key_url": "https://keys.openpgp.org/vks/v1/by-fingerprint/B19964FBBA09664CC81027ED5BBD4992C116573F",
+    "signer_fingerprint": "B19964FBBA09664CC81027ED5BBD4992C116573F",
+    "license": "MIT",
+    "verification": "pgp-and-pinned-sha256-sha512",
+    "sha256": "bb298772d625e7d917373d541456f34f1957a9e22b16f17f64158b2c3816563c",
+    "sha512": "b1d0264d490ba95872301a949e8a79da947f77e3196c8299bfddb01e9931cce4100ebcd53930e73c9fa830cc3b52f04ff555777fc17d7bbdd0445a2c924d8c20",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dgrapheme-shaping=enabled",
+      "-Drun-shaping=disabled",
+      "-Dsvg-backend=nanosvg",
+      "-Ddocs=disabled",
+      "-Dtest-text-shaping=false",
+      "-Dexamples=false"
+    ],
+    "size_bytes": 741107,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": true,
+    "license_files": [
+      "LICENSE"
+    ],
+    "signature_sha256": "40a5481536aa98d5afd0d78b3e278de52aa422fc3bdd9ea56d97decc26da7be6",
+    "upstream_sha512_verified": false
+  },
+  "foot": {
+    "name": "foot",
+    "version": "1.28.0",
+    "archive": "foot-1.28.0.tar.gz",
+    "url": "https://codeberg.org/dnkl/foot/releases/download/1.28.0/foot-1.28.0.tar.gz",
+    "signature": ".sig",
+    "signature_url": "https://codeberg.org/dnkl/foot/releases/download/1.28.0/foot-1.28.0.tar.gz.sig",
+    "signing_key": "dnkl.asc",
+    "signing_key_url": "https://keys.openpgp.org/vks/v1/by-fingerprint/B19964FBBA09664CC81027ED5BBD4992C116573F",
+    "signer_fingerprint": "B19964FBBA09664CC81027ED5BBD4992C116573F",
+    "license": "MIT",
+    "verification": "pgp-and-pinned-sha256-sha512",
+    "sha256": "ee73c292a4b457004b38c2df178eac025ab0b849fdd9e13253c1f8b5cf110710",
+    "sha512": "7ca9cf5a980d728f3fe4a37a56ba12bdbc0373598ba30ffad1b93041514621c4d4e3fb44837ea120fde9685b33130bbcba8d151b44389d776f08cc4c12fafbe7",
+    "build_system": "meson",
+    "meson_options": [
+      "-Ddocs=disabled",
+      "-Dthemes=false",
+      "-Dime=true",
+      "-Dgrapheme-clustering=disabled",
+      "-Dtests=false",
+      "-Dterminfo=disabled",
+      "-Ddefault-terminfo=xterm-256color",
+      "-Dutmp-backend=none"
+    ],
+    "size_bytes": 1202880,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": true,
+    "license_files": [
+      "LICENSE"
+    ],
+    "signature_sha256": "5d4fecdcf103b40d1097483442ad56c1d018446fb2d6edd539ae64b1738d9c3e",
+    "upstream_sha512_verified": false
+  },
+  "font-jetbrains-mono": {
+    "name": "font-jetbrains-mono",
+    "version": "google-fonts-97b86ff6",
+    "kind": "font",
+    "archive": "JetBrainsMono-variable.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/jetbrainsmono/OFL.txt",
+    "license_sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+    "sha512": "ab86200329c5226484c00dd79ac49b8994c91f75fa7c4ca146b30d4c9b9b2589af44a6d1a61040d14bb624ab7f16dd0f967dae15ce3b24e59158f794ee857f54",
+    "size_bytes": 187208,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "OFL.txt"
+    ],
+    "upstream_sha512_verified": false
+  }
+}

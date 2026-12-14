@@ -1,0 +1,143 @@
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pixman-0.46.4 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dgtk=disabled -Dlibpng=disabled -Dtests=disabled -Ddemos=disabled -Dopenmp=disabled -Dtimers=false -Dgnuplot=false
+returncode=1
+Project name: pixman
+Project version: 0.46.4
+C compiler for the host machine: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc (gcc 15.2.0 "x86_64-cairn-linux-gnu-gcc (GCC) 15.2.0")
+C linker for the host machine: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc ld.bfd 2.45
+
+build/graphics/sources/pixman-0.46.4/meson.build:21:0: ERROR: Unknown linker(s): [['/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ar']]
+
+A full log can be found at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman/meson-logs/meson-log.txt
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pixman-0.46.4 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dgtk=disabled -Dlibpng=disabled -Dtests=disabled -Ddemos=disabled -Dopenmp=disabled -Dtimers=false -Dgnuplot=false
+returncode=0
+    openmp       : disabled
+    prefix       : /usr
+    sysconfdir   : /etc
+    tests        : disabled
+    timers       : false
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman -j4
+returncode=0
+[32/39] Compiling C object pixman/libpixman-1.so.0.46.4.p/pixman-timer.c.o
+[33/39] Compiling C object pixman/libpixman-1.so.0.46.4.p/pixman-region32.c.o
+[34/39] Compiling C object pixman/libpixman-1.so.0.46.4.p/pixman-region64f.c.o
+[35/39] Compiling C object pixman/libpixman-1.so.0.46.4.p/pixman-x86.c.o
+[36/39] Compiling C object pixman/libpixman-1.so.0.46.4.p/pixman-utils.c.o
+[37/39] Compiling C object pixman/libpixman-1.so.0.46.4.p/pixman-trap.c.o
+[38/39] Compiling C object pixman/libpixman-1.so.0.46.4.p/pixman-fast-path.c.o
+[39/39] Linking target pixman/libpixman-1.so.0.46.4
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman install
+returncode=0
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman'
+[0/1] Installing files
+Installing pixman/libpixman-1.so.0.46.4 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pixman-0.46.4/pixman/pixman.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/pixman-1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman/pixman/pixman-version.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/pixman-1
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pixman/meson-private/pixman-1.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libpixman-1.so.0.46.4 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libpixman-1.so.0
+Installing symlink pointing to libpixman-1.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libpixman-1.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/tllist-1.1.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false
+returncode=0
+    debug        : false
+    libdir       : lib
+    localstatedir: /var
+    prefix       : /usr
+    sysconfdir   : /etc
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist -j4
+returncode=0
+    wrap_mode    : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist -j4
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist'
+[1/2] Compiling C object unittest.p/test.c.o
+[2/2] Linking target unittest
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist install
+returncode=0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist install
+ninja: Entering directory `/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist'
+[0/1] Installing files
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/tllist-1.1.0/tllist.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/tllist/meson-private/tllist.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/tllist-1.1.0/LICENSE to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/doc/tllist
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/tllist-1.1.0/README.md to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/doc/tllist
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fcft /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fcft-3.3.3 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dgrapheme-shaping=enabled -Drun-shaping=disabled -Dsvg-backend=nanosvg -Ddocs=disabled -Dtest-text-shaping=false -Dexamples=false
+returncode=0
+    prefix           : /usr
+    run-shaping      : disabled
+    svg-backend      : nanosvg
+    sysconfdir       : /etc
+    test-text-shaping: false
+    wrap_mode        : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fcft -j4
+returncode=0
+[2/9] Generating unicode-data with a custom command
+[3/9] Generating emoji-data with a custom command
+[4/9] Compiling C object libfcft.so.4.3.3.p/log.c.o
+[5/9] Compiling C object libfcft.so.4.3.3.p/svg-backend-nanosvg.c.o
+[6/9] Compiling C object libfcft.so.4.3.3.p/nanosvgrast.c.o
+[7/9] Compiling C object libfcft.so.4.3.3.p/fcft.c.o
+[8/9] Compiling C object libfcft.so.4.3.3.p/nanosvg.c.o
+[9/9] Linking target libfcft.so.4.3.3
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fcft install
+returncode=0
+[1/4] Generating generate_version with a custom command
+[1/2] Installing files
+Installing libfcft.so.4.3.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fcft-3.3.3/fcft/fcft.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/fcft
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/fcft-3.3.3/fcft/stride.h to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/fcft
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/fcft/meson-private/fcft.pc to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig
+Installing symlink pointing to libfcft.so.4.3.3 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfcft.so.4
+Installing symlink pointing to libfcft.so.4 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libfcft.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/foot /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddocs=disabled -Dthemes=false -Dime=true -Dgrapheme-clustering=disabled -Dtests=false -Dterminfo=disabled -Ddefault-terminfo=xterm-256color -Dutmp-backend=none
+returncode=0
+    sysconfdir               : /etc
+    terminfo                 : disabled
+    tests                    : false
+    themes                   : false
+    utmp-backend             : none
+    wrap_mode                : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/foot -j4
+returncode=0
+[140/147] Compiling C object foot.p/url-mode.c.o
+[141/147] Linking static target libtokenizelib.a
+[142/147] Linking target footclient
+[143/147] Compiling C object utils/xtgettcap.p/xtgettcap.c.o
+[144/147] Linking target utils/xtgettcap
+[145/147] Compiling C object foot.p/wayland.c.o
+[146/147] Compiling C object foot.p/render.c.o
+[147/147] Linking target foot
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/foot install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/footclient.desktop to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/applications
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/foot.ini to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/xdg/foot
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/zsh/_foot to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/zsh/site-functions
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/zsh/_footclient to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/zsh/site-functions
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/fish/foot.fish to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/fish/vendor_completions.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/fish/footclient.fish to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/fish/vendor_completions.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/bash/foot to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/bash-completion/completions
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/bash/footclient to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/bash-completion/completions

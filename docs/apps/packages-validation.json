@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "completed_at": "2026-12-14T20:00:00.984926+00:00",
+  "packages": [
+    "font-jetbrains-mono",
+    "pixman",
+    "tllist",
+    "fcft",
+    "foot"
+  ],
+  "sources_lock_sha256": "a55b0b7dbc114a3d895effbea0d82c2dbb10910ff50078e59e2b85b4868255fb",
+  "sysroot": "/home/cesar/orca/workspaces/cairnOS/rudd/sysroot"
+}
