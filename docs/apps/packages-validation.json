@@ -1,13 +1,31 @@
 {
   "passed": true,
-  "completed_at": "2026-12-14T20:00:00.984926+00:00",
+  "completed_at": "2026-12-14T20:28:38.339277+00:00",
   "packages": [
     "font-jetbrains-mono",
     "pixman",
     "tllist",
     "fcft",
-    "foot"
+    "foot",
+    "pcre2",
+    "glib",
+    "libpng",
+    "cairo",
+    "fribidi",
+    "pango",
+    "gdk-pixbuf",
+    "libxml2",
+    "at-spi2-core",
+    "libepoxy",
+    "gtk3",
+    "hicolor-icon-theme",
+    "dbus",
+    "libxfce4util",
+    "xfconf",
+    "libxfce4ui",
+    "exo",
+    "thunar"
   ],
-  "sources_lock_sha256": "a55b0b7dbc114a3d895effbea0d82c2dbb10910ff50078e59e2b85b4868255fb",
+  "sources_lock_sha256": "954d2a13e640229439a8b70bf245c79c99911aea36985bbb0851745d378a280f",
   "sysroot": "/home/cesar/orca/workspaces/cairnOS/rudd/sysroot"
 }

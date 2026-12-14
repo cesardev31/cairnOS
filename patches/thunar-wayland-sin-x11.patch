@@ -1,0 +1,27 @@
+--- a/thunar-4.20.11/configure	2026-12-11 11:28:20.000000000 -0500
++++ b/thunar-4.20.11/configure	2026-12-14 15:23:35.505391614 -0500
+@@ -19409,9 +19409,9 @@
+ 
+ 
+ 
+-  if test x"$no_x" = x"yes"; then
+-    as_fn_error $? "X Window system libraries and header files are required" "$LINENO" 5
+-  fi
++  # CairnOS: sesión solo Wayland; el código X11 de Thunar ya depende de
++  # GDK_WINDOWING_X11 y no se enlaza contra libX11.
++  :
+ 
+ 
+ 
+--- a/thunar-4.20.11/thunar/thunar-session-client.c	2026-12-11 11:25:55.000000000 -0500
++++ b/thunar-4.20.11/thunar/thunar-session-client.c	2026-12-14 15:24:07.403699764 -0500
+@@ -42,7 +42,9 @@
+ #include "thunar/thunar-private.h"
+ #include "thunar/thunar-session-client.h"
+ 
++#ifdef GDK_WINDOWING_X11
+ #include <gdk/gdkx.h>
++#endif
+ #include <glib/gstdio.h>
+ 
+ 
