@@ -33,3 +33,7 @@ La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció
 - [Prueba persistente inicial](../testbed/persistent-seed.json) y [persistencia en el siguiente arranque](../testbed/persistent-verify.json)
 - [Salida de e2fsck](../testbed/filesystem-check.txt)
 - [Registro completo de comandos y resultados](../testbed/README.md)
+
+## Recorte de la raíz
+
+`scripts/root_image.py` copia el sysroot y, antes de crear el ext4, quita lo que solo sirve para compilar: documentación, bibliotecas estáticas y símbolos de depuración (`strip --strip-unneeded` en los ELF de `/usr`). También quita las traducciones de idiomas distintos de español e inglés, incluidas las de Brave. El sysroot no cambia. La raíz baja de 829 MiB a 660 MiB y los bancos de pruebas base y gráfico siguen pasando (`rootfs-trim.json`).
