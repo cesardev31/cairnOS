@@ -1,0 +1,39 @@
+[GNUPG:] NEWSIG daniel@ekloef.se
+[GNUPG:] KEY_CONSIDERED B19964FBBA09664CC81027ED5BBD4992C116573F 0
+[GNUPG:] SIG_ID hzisRgWx/h8tQb88N4TWEk2wxcg 2024-03-02 1709360714
+[GNUPG:] GOODSIG 5BBD4992C116573F Daniel Eklöf (Git signing) <daniel@ekloef.se>
+[GNUPG:] VALIDSIG B19964FBBA09664CC81027ED5BBD4992C116573F 2024-03-02 1709360714 0 4 0 1 8 00 B19964FBBA09664CC81027ED5BBD4992C116573F
+[GNUPG:] TRUST_UNDEFINED 0 pgp daniel@ekloef.se
+gpg: Firmado el sáb 02 mar 2024 01:25:14 -05
+gpg:                usando RSA clave B19964FBBA09664CC81027ED5BBD4992C116573F
+gpg:                emisor "daniel@ekloef.se"
+gpg: Firma correcta de "Daniel Eklöf (Git signing) <daniel@ekloef.se>" [desconocido]
+gpg: WARNING: The key's User ID is not certified with a trusted signature!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: B199 64FB BA09 664C C810  27ED 5BBD 4992 C116 573F
+[GNUPG:] NEWSIG daniel@ekloef.se
+[GNUPG:] KEY_CONSIDERED B19964FBBA09664CC81027ED5BBD4992C116573F 0
+[GNUPG:] SIG_ID 7z1HAAWip9GL/2hUpPTsaPrgh1A 2025-12-27 1766835140
+[GNUPG:] GOODSIG 5BBD4992C116573F Daniel Eklöf (Git signing) <daniel@ekloef.se>
+[GNUPG:] VALIDSIG B19964FBBA09664CC81027ED5BBD4992C116573F 2025-12-27 1766835140 0 4 0 1 10 00 B19964FBBA09664CC81027ED5BBD4992C116573F
+[GNUPG:] TRUST_UNDEFINED 0 pgp daniel@ekloef.se
+gpg: Firmado el sáb 27 dic 2025 06:32:20 -05
+gpg:                usando RSA clave B19964FBBA09664CC81027ED5BBD4992C116573F
+gpg:                emisor "daniel@ekloef.se"
+gpg: Firma correcta de "Daniel Eklöf (Git signing) <daniel@ekloef.se>" [desconocido]
+gpg: WARNING: The key's User ID is not certified with a trusted signature!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: B199 64FB BA09 664C C810  27ED 5BBD 4992 C116 573F
+[GNUPG:] NEWSIG daniel@ekloef.se
+[GNUPG:] KEY_CONSIDERED B19964FBBA09664CC81027ED5BBD4992C116573F 0
+[GNUPG:] SIG_ID Lm5Hol7nYzjmKflZ0S47MZBhRKM 2026-09-02 1788348971
+[GNUPG:] GOODSIG 5BBD4992C116573F Daniel Eklöf (Git signing) <daniel@ekloef.se>
+[GNUPG:] VALIDSIG B19964FBBA09664CC81027ED5BBD4992C116573F 2026-09-02 1788348971 0 4 0 1 10 00 B19964FBBA09664CC81027ED5BBD4992C116573F
+[GNUPG:] TRUST_UNDEFINED 0 pgp daniel@ekloef.se
+gpg: Firmado el mié 02 sep 2026 06:36:11 -05
+gpg:                usando RSA clave B19964FBBA09664CC81027ED5BBD4992C116573F
+gpg:                emisor "daniel@ekloef.se"
+gpg: Firma correcta de "Daniel Eklöf (Git signing) <daniel@ekloef.se>" [desconocido]
+gpg: WARNING: The key's User ID is not certified with a trusted signature!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: B199 64FB BA09 664C C810  27ED 5BBD 4992 C116 573F
