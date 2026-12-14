@@ -4,6 +4,7 @@ members = [
     "crates/cairn-compositor",
     "crates/cairn-theme",
     "crates/cairn-shell",
+    "crates/cairn-settingsd",
 ]
 resolver = "2"
 

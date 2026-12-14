@@ -154,9 +154,14 @@ name = "cairn-init"
 version = "0.1.0"
 
 [[package]]
+name = "cairn-settingsd"
+version = "0.1.0"
+
+[[package]]
 name = "cairn-shell"
 version = "0.1.0"
 dependencies = [
+ "cairn-settingsd",
  "cairn-theme",
  "wayland-client",
  "wayland-protocols-wlr",

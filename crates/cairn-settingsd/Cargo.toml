@@ -1,0 +1,9 @@
+[package]
+name = "cairn-settingsd"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Servicio local de ajustes del sistema CairnOS (red, audio, Bluetooth, energía y almacenamiento)"
+
+# Sin dependencias externas para mantener el espacio de compilación acotado (PLAN.md).
+[dependencies]
