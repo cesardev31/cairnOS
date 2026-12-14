@@ -15,6 +15,8 @@
         "session_reactivated": true,
         "clean_shutdown": true,
         "transcript_complete": true,
+        "window_moved": true,
+        "window_maximized": true,
         "shell_mapped": true,
         "shell_glass": true,
         "desktop_capture": true,
@@ -80,7 +82,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 25.15
+      "seconds": 25.26
     },
     "scanout": {
       "passed": true,
@@ -147,7 +149,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 46.09
+      "seconds": 36.98
     }
   },
   "scope": "virtual-hardware-drm",
