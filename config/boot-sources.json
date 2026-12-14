@@ -1,0 +1,4 @@
+[
+  {"name":"bc","version":"1.08.2","url":"https://ftp.gnu.org/gnu/bc/bc-1.08.2.tar.gz","license":"GPL-3.0-or-later"},
+  {"name":"grub","version":"2.14","url":"https://ftp.gnu.org/gnu/grub/grub-2.14.tar.xz","license":"GPL-3.0-or-later"}
+]

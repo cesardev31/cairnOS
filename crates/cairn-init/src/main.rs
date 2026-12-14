@@ -1,0 +1,242 @@
+#![no_std]
+#![no_main]
+
+use core::arch::{asm, global_asm};
+
+// Linux entra con rsp alineado a 16; crear una llamada ABI normal a Rust.
+global_asm!(
+    ".global _start",
+    "_start:",
+    "xor rbp, rbp",
+    "and rsp, -16",
+    "call cairn_start",
+    "ud2",
+);
+
+unsafe fn syscall(n: usize, args: [usize; 6]) -> isize {
+    let result: isize;
+    unsafe {
+        asm!("syscall", inlateout("rax") n => result,
+             in("rdi") args[0], in("rsi") args[1], in("rdx") args[2],
+             in("r10") args[3], in("r8") args[4], in("r9") args[5],
+             lateout("rcx") _, lateout("r11") _, options(nostack));
+    }
+    result
+}
+
+fn call(n: usize, args: [usize; 6]) -> isize {
+    // Los punteros de cada llamada permanecen vivos durante el syscall.
+    unsafe { syscall(n, args) }
+}
+
+fn write(message: &[u8]) {
+    let mut sent = 0;
+    while sent < message.len() {
+        let count = call(
+            1,
+            [
+                1,
+                message[sent..].as_ptr() as usize,
+                message.len() - sent,
+                0,
+                0,
+                0,
+            ],
+        );
+        if count <= 0 {
+            break;
+        }
+        sent += count as usize;
+    }
+}
+
+fn mount(kind: &[u8], location: &[u8]) {
+    let result = call(
+        165,
+        [
+            kind.as_ptr() as usize,
+            location.as_ptr() as usize,
+            kind.as_ptr() as usize,
+            0,
+            0,
+            0,
+        ],
+    );
+    if result < 0 {
+        fail(b"CAIRN_INIT_MOUNT_FAILED\n");
+    }
+}
+
+fn poweroff() -> ! {
+    write(b"CAIRN_POWEROFF\n");
+    call(162, [0; 6]); // sync
+    call(169, [0xfee1dead, 0x28121969, 0x4321fedc, 0, 0, 0]);
+    loop {
+        call(34, [0; 6]);
+    }
+}
+
+fn fail(message: &[u8]) -> ! {
+    write(message);
+    write(b"CAIRN_INIT_FAILED\n");
+    poweroff()
+}
+
+fn test_mode() -> bool {
+    let fd = call(2, [c"/proc/cmdline".as_ptr() as usize, 0, 0, 0, 0, 0]);
+    if fd < 0 {
+        fail(b"CAIRN_CMDLINE_FAILED\n");
+    }
+    let mut buffer = [0u8; 2048];
+    let length = call(
+        0,
+        [
+            fd as usize,
+            buffer.as_mut_ptr() as usize,
+            buffer.len(),
+            0,
+            0,
+            0,
+        ],
+    );
+    call(3, [fd as usize, 0, 0, 0, 0, 0]);
+    if length <= 0 {
+        fail(b"CAIRN_CMDLINE_READ_FAILED\n");
+    }
+    buffer[..length as usize]
+        .split(|b| *b == b' ' || *b == b'\n')
+        .any(|arg| arg == b"cairn.test=1")
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn cairn_start() -> ! {
+    // No montar ni reiniciar el host si alguien ejecuta este binario por accidente.
+    if call(39, [0; 6]) != 1 {
+        write(b"cairn-init debe ejecutarse como PID 1.\n");
+        call(60, [1, 0, 0, 0, 0, 0]);
+        loop {
+            core::hint::spin_loop();
+        }
+    }
+    write(b"CairnOS: PID 1 en Rust\n");
+    mount(b"devtmpfs\0", b"/dev\0");
+    mount(b"proc\0", b"/proc\0");
+    mount(b"sysfs\0", b"/sys\0");
+    mount(b"tmpfs\0", b"/run\0");
+    let testing = test_mode();
+    let child = call(57, [0; 6]); // fork
+    if child < 0 {
+        fail(b"CAIRN_FORK_FAILED\n");
+    }
+    if child == 0 {
+        call(112, [0; 6]); // setsid
+        let mut fd = call(2, [c"/dev/ttyS0".as_ptr() as usize, 2, 0, 0, 0, 0]);
+        if fd < 0 {
+            fd = call(2, [c"/dev/console".as_ptr() as usize, 2, 0, 0, 0, 0]);
+        }
+        if fd < 0 {
+            call(60, [126, 0, 0, 0, 0, 0]);
+        }
+        call(16, [fd as usize, 0x540e, 0, 0, 0, 0]); // TIOCSCTTY
+        for to in 0..3 {
+            call(33, [fd as usize, to, 0, 0, 0, 0]);
+        }
+        if fd > 2 {
+            call(3, [fd as usize, 0, 0, 0, 0, 0]);
+        }
+        let argv = [
+            c"sh".as_ptr(),
+            if testing {
+                c"/etc/cairn-smoke.sh".as_ptr()
+            } else {
+                c"-i".as_ptr()
+            },
+            core::ptr::null(),
+        ];
+        let env = [
+            c"PATH=/usr/bin:/bin".as_ptr(),
+            c"HOME=/root".as_ptr(),
+            c"TERM=vt100".as_ptr(),
+            c"LC_ALL=C".as_ptr(),
+            c"PS1=cairn# ".as_ptr(),
+            core::ptr::null(),
+        ];
+        call(
+            59,
+            [
+                c"/bin/sh".as_ptr() as usize,
+                argv.as_ptr() as usize,
+                env.as_ptr() as usize,
+                0,
+                0,
+                0,
+            ],
+        );
+        write(b"CAIRN_EXEC_FAILED\n");
+        call(60, [127, 0, 0, 0, 0, 0]);
+        loop {
+            core::hint::spin_loop();
+        }
+    }
+    write(b"CAIRN_INIT_READY\n");
+    // Recolectar también descendientes huérfanos mientras vive el shell.
+    loop {
+        let mut status = 0i32;
+        let result = call(
+            61,
+            [usize::MAX, &mut status as *mut i32 as usize, 0, 0, 0, 0],
+        );
+        if result == child {
+            if status != 0 {
+                fail(b"CAIRN_SHELL_FAILED\n");
+            }
+            write(b"CAIRN_SHELL_EXIT_OK\n");
+            poweroff();
+        }
+        if result < 0 && result != -4 {
+            fail(b"CAIRN_WAIT_FAILED\n");
+        }
+    }
+}
+
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    fail(b"CAIRN_INIT_PANIC\n")
+}
+
+// Intrínsecos que LLVM puede emitir sin necesidad de libc ni allocator.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn memset(
+    dest: *mut core::ffi::c_void,
+    value: i32,
+    count: usize,
+) -> *mut core::ffi::c_void {
+    for offset in 0..count {
+        unsafe {
+            dest.cast::<u8>().add(offset).write_volatile(value as u8);
+        }
+    }
+    dest
+}
+
+#[unsafe(no_mangle)]
+unsafe extern "C" fn memcpy(
+    dest: *mut core::ffi::c_void,
+    source: *const core::ffi::c_void,
+    count: usize,
+) -> *mut core::ffi::c_void {
+    for offset in 0..count {
+        unsafe {
+            dest.cast::<u8>()
+                .add(offset)
+                .write_volatile(source.cast::<u8>().add(offset).read_volatile());
+        }
+    }
+    dest
+}
+
+// libcore precompilada conserva esta referencia, aunque panic=abort no desenrolla.
+#[unsafe(no_mangle)]
+extern "C" fn rust_eh_personality() -> ! {
+    fail(b"CAIRN_UNWIND_UNEXPECTED\n")
+}
