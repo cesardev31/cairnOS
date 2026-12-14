@@ -1,0 +1,5 @@
+{
+  "method": "Claves upstream obtenidas por HTTPS (TOFU); fingerprints y SHA-256 fijados en sources.lock.json.",
+  "gnu_keyring_sha256": "4ca09b53f83528ed6b73d2e212f03f659fedc7e16da6369f0ae7b6da5c0acf82",
+  "kernel_primary_fingerprint": "647F28654894E3BD457199BE38DBBDC86092693E"
+}

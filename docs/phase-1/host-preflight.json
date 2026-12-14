@@ -1,0 +1,58 @@
+{
+  "captured_at": "2026-12-14T02:17:17.868230+00:00",
+  "commands": {
+    "gcc --version": {
+      "exit_code": 0,
+      "stdout": [
+        "gcc (GCC) 16.2.1 20261122",
+        "Copyright (C) 2026 Free Software Foundation, Inc."
+      ],
+      "stderr": ""
+    },
+    "g++ --version": {
+      "exit_code": 0,
+      "stdout": [
+        "g++ (GCC) 16.2.1 20261122",
+        "Copyright (C) 2026 Free Software Foundation, Inc."
+      ],
+      "stderr": ""
+    },
+    "ld --version": {
+      "exit_code": 0,
+      "stdout": [
+        "GNU ld (GNU Binutils) 2.47",
+        "Copyright (C) 2026 Free Software Foundation, Inc."
+      ],
+      "stderr": ""
+    },
+    "make --version": {
+      "exit_code": 0,
+      "stdout": [
+        "GNU Make 4.4.1",
+        "Built for x86_64-pc-linux-gnu"
+      ],
+      "stderr": ""
+    },
+    "bison --version": {
+      "exit_code": 0,
+      "stdout": [
+        "bison (GNU Bison) 3.8.2",
+        "Written by Robert Corbett and Richard Stallman."
+      ],
+      "stderr": ""
+    },
+    "gawk --version": {
+      "exit_code": 0,
+      "stdout": [
+        "GNU Awk 5.4.1, API 4.1, PMA Avon 8-g1, (GNU MPFR 4.2.2, GNU MP 6.3.0)",
+        "Copyright (C) 1989, 1991-2026 Free Software Foundation."
+      ],
+      "stderr": ""
+    },
+    "unshare --user --map-root-user true": {
+      "exit_code": 0,
+      "stdout": [],
+      "stderr": ""
+    }
+  }
+}

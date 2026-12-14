@@ -1,0 +1,8 @@
+/build/
+/downloads/
+/images/
+/sysroot/
+**/target/
+**/node_modules/
+**/dist/
+__pycache__/

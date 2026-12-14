@@ -1,0 +1,28 @@
+# Presupuestos de trabajo, no reservas ni límites impuestos por el sistema.
+[build]
+jobs = 4
+workspace_budget_gib = 40
+minimum_host_free_gib = 20
+downloads_budget_gib = 4
+cargo_artifacts_budget_gib = 6
+toolchain_and_kernel_budget_gib = 18
+rootfs_and_images_budget_gib = 10
+reports_and_margin_budget_gib = 2
+# Las toolchains Rust ya instaladas fuera del proyecto no cuentan en los 40 GiB.
+
+[vm]
+memory_mib = 4096
+vcpus = 4
+disk_capacity_gib = 24
+disk_format = "qcow2"
+accelerator = "kvm"
+cpu = "host"
+gpu = "virtio-gpu-gl-pci"
+# No recurrir silenciosamente a TCG si KVM no está disponible.
+
+[visual]
+reference_width = 1920
+reference_height = 1080
+target_fps = 60
+# Objetivos por validar, no mediciones existentes.
+frame_budget_ms = 16.67

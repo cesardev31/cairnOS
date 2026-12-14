@@ -1,0 +1,116 @@
+{
+  "captured_at": "2026-12-14T01:54:11.140087+00:00",
+  "workspace": "/home/cesar/Documentos/proyectos/cairnOS",
+  "tools": {
+    "rustc": "/home/cesar/.cargo/bin/rustc",
+    "cargo": "/home/cesar/.cargo/bin/cargo",
+    "rustup": "/home/cesar/.cargo/bin/rustup",
+    "qemu-system-x86_64": "/usr/bin/qemu-system-x86_64",
+    "qemu-img": "/usr/bin/qemu-img",
+    "node": null,
+    "npm": null,
+    "python3": "/usr/bin/python3",
+    "cc": "/usr/bin/cc",
+    "gcc": "/usr/bin/gcc",
+    "clang": "/usr/bin/clang",
+    "make": "/usr/bin/make",
+    "cmake": null,
+    "ninja": null,
+    "pkg-config": "/usr/bin/pkg-config",
+    "ld": "/usr/bin/ld",
+    "bison": "/usr/bin/bison",
+    "flex": "/usr/bin/flex",
+    "cpio": "/usr/bin/cpio",
+    "zsh": "/usr/bin/zsh",
+    "sh": "/usr/bin/sh",
+    "gpg": "/usr/bin/gpg",
+    "xz": "/usr/bin/xz",
+    "patch": "/usr/bin/patch",
+    "bc": null,
+    "meson": null,
+    "firefox": "/usr/bin/firefox"
+  },
+  "versions": {
+    "rustc": {
+      "exit_code": 0,
+      "stdout": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "stderr": ""
+    },
+    "cargo": {
+      "exit_code": 0,
+      "stdout": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "stderr": ""
+    },
+    "qemu-system-x86_64": {
+      "exit_code": 0,
+      "stdout": "QEMU emulator version 11.1.4\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers",
+      "stderr": ""
+    },
+    "node": {
+      "error": "[Errno 2] No such file or directory: 'node'"
+    },
+    "python3": {
+      "exit_code": 0,
+      "stdout": "Python 3.14.10",
+      "stderr": ""
+    }
+  },
+  "cpu": {
+    "exit_code": 0,
+    "stdout": "{\n   \"lscpu\": [\n      {\n         \"field\": \"Arquitectura:\",\n         \"data\": \"x86_64\"\n      },{\n         \"field\": \"modo(s) de operación de las CPUs:\",\n         \"data\": \"32-bit, 64-bit\"\n      },{\n         \"field\": \"Tamaños de las direcciones:\",\n         \"data\": \"39 bits physical, 48 bits virtual\"\n      },{\n         \"field\": \"Orden de los bytes:\",\n         \"data\": \"Little Endian\"\n      },{\n         \"field\": \"CPU(s):\",\n         \"data\": \"8\"\n      },{\n         \"field\": \"Lista de la(s) CPU(s) en línea:\",\n         \"data\": \"0-7\"\n      },{\n         \"field\": \"ID de fabricante:\",\n         \"data\": \"GenuineIntel\"\n      },{\n         \"field\": \"Nombre del modelo:\",\n         \"data\": \"11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz\"\n      },{\n         \"field\": \"Familia de CPU:\",\n         \"data\": \"6\"\n      },{\n         \"field\": \"Modelo:\",\n         \"data\": \"140\"\n      },{\n         \"field\": \"Hilo(s) de procesamiento por núcleo:\",\n         \"data\": \"2\"\n      },{\n         \"field\": \"Núcleo(s) por «socket»:\",\n         \"data\": \"4\"\n      },{\n         \"field\": \"«Socket(s)»:\",\n         \"data\": \"1\"\n      },{\n         \"field\": \"Revisión:\",\n         \"data\": \"1\"\n      },{\n         \"field\": \"Microcode version:\",\n         \"data\": \"0xbe\"\n      },{\n         \"field\": \"CPU(s) factor de escala MHz:\",\n         \"data\": \"57%\"\n      },{\n         \"field\": \"CPU MHz máx.:\",\n         \"data\": \"4200,0000\"\n      },{\n         \"field\": \"CPU MHz mín.:\",\n         \"data\": \"400,0000\"\n      },{\n         \"field\": \"BogoMIPS:\",\n         \"data\": \"4838,40\"\n      },{\n         \"field\": \"Indicadores:\",\n         \"data\": \"fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb cat_l2 cdp_l2 ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb intel_pt avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid movdiri movdir64b fsrm avx512_vp2intersect md_clear ibt flush_l1d arch_capabilities\"\n      },{\n         \"field\": \"Virtualización:\",\n         \"data\": \"VT-x\"\n      },{\n         \"field\": \"Caché L1d:\",\n         \"data\": \"192 KiB (4 instancias)\"\n      },{\n         \"field\": \"Caché L1i:\",\n         \"data\": \"128 KiB (4 instancias)\"\n      },{\n         \"field\": \"Caché L2:\",\n         \"data\": \"5 MiB (4 instancias)\"\n      },{\n         \"field\": \"Caché L3:\",\n         \"data\": \"8 MiB (1 instancia)\"\n      },{\n         \"field\": \"Modo(s) NUMA:\",\n         \"data\": \"1\"\n      },{\n         \"field\": \"CPU(s) del nodo NUMA 0:\",\n         \"data\": \"0-7\"\n      },{\n         \"field\": \"Vulnerabilidad Gather data sampling:\",\n         \"data\": \"Mitigation; Microcode\"\n      },{\n         \"field\": \"Vulnerabilidad Ghostwrite:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Indirect target selection:\",\n         \"data\": \"Mitigation; Aligned branch/return thunks\"\n      },{\n         \"field\": \"Vulnerabilidad Itlb multihit:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad L1tf:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Mds:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Meltdown:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Mmio stale data:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Old microcode:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Reg file data sampling:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Retbleed:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Spec rstack overflow:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Spec store bypass:\",\n         \"data\": \"Mitigation; Speculative Store Bypass disabled via prctl\"\n      },{\n         \"field\": \"Vulnerabilidad Spectre v1:\",\n         \"data\": \"Mitigation; usercopy/swapgs barriers and __user pointer sanitization\"\n      },{\n         \"field\": \"Vulnerabilidad Spectre v2:\",\n         \"data\": \"Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI SW loop, KVM SW loop\"\n      },{\n         \"field\": \"Vulnerabilidad Srbds:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Tsa:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Tsx async abort:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerabilidad Vmscape:\",\n         \"data\": \"Not affected\"\n      }\n   ]\n}",
+    "stderr": ""
+  },
+  "memory": {
+    "exit_code": 0,
+    "stdout": "total       usado       libre  compartido   búf/caché  disponible\nMem:     33360400384  5637251072 17955651584   964542464 11212918784 27723149312\nInter:   33359392768      360448 33359032320",
+    "stderr": ""
+  },
+  "pci": {
+    "exit_code": 0,
+    "stdout": "00:00.0 Host bridge [0600]: Intel Corporation Tiger Lake-UP3/H35 4 cores Host Bridge/DRAM Registers [8086:9a14] (rev 01)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel modules: igen6_edac\n00:02.0 VGA compatible controller [0300]: Intel Corporation TigerLake-LP GT2 [Iris Xe Graphics] [8086:9a49] (rev 01)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: i915\n\tKernel modules: i915, xe\n00:04.0 Signal processing controller [1180]: Intel Corporation TigerLake-LP Dynamic Tuning Processor Participant [8086:9a03] (rev 01)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: proc_thermal\n\tKernel modules: processor_thermal_device_pci_legacy\n00:0a.0 Signal processing controller [1180]: Intel Corporation Tigerlake Telemetry Aggregator Driver [8086:9a0d] (rev 01)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: intel_vsec\n\tKernel modules: intel_vsec\n00:14.0 USB controller [0c03]: Intel Corporation 500 Series Chipset Family On-Package USB 3.2 Gen 2x1 (10 Gbs) xHCI Host Controller [8086:a0ed] (rev 20)\n\tKernel driver in use: xhci_hcd\n\tKernel modules: xhci_pci\n00:14.2 RAM memory [0500]: Intel Corporation 500 Series Chipset Family On-Package Shared SRAM [8086:a0ef] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n00:14.3 Network controller [0280]: Intel Corporation Wi-Fi 6 AX201 [8086:a0f0] (rev 20)\n\tSubsystem: Intel Corporation Device [8086:42a4]\n\tKernel driver in use: iwlwifi\n\tKernel modules: iwlwifi\n00:15.0 Serial bus controller [0c80]: Intel Corporation 500 Series Chipset Family On-Package I2C Controller #0 [8086:a0e8] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: intel-lpss\n\tKernel modules: intel_lpss_pci\n00:15.1 Serial bus controller [0c80]: Intel Corporation 500 Series Chipset Family On-Package I2C Controller #1 [8086:a0e9] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: intel-lpss\n\tKernel modules: intel_lpss_pci\n00:17.0 SATA controller [0106]: Intel Corporation 500 Series Chipset Family On-Package SATA Controller (AHCI) [8086:a0d3] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: ahci\n\tKernel modules: ahci\n00:1c.0 PCI bridge [0604]: Intel Corporation 500 Series Chipset Family On-Package PCI Express Root Port #5 [8086:a0bc] (rev 20)\n\tKernel driver in use: pcieport\n\tKernel modules: shpchp\n00:1d.0 PCI bridge [0604]: Intel Corporation 500 Series Chipset Family On-Package PCI Express Root Port #9 [8086:a0b0] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: pcieport\n\tKernel modules: shpchp\n00:1f.0 ISA bridge [0601]: Intel Corporation 500 Series Chipset Family On-Package eSPI Controller [8086:a082] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n00:1f.3 Multimedia audio controller [0401]: Intel Corporation 500 Series Chipset Family On-Package High Definition Audio (HD Audio) [8086:a0c8] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: sof-audio-pci-intel-tgl\n\tKernel modules: snd_soc_avs, snd_sof_pci_intel_tgl, snd_hda_intel\n00:1f.4 SMBus [0c05]: Intel Corporation 500 Series Chipset Family On-Package System Management Bus (SMBus) [8086:a0a3] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: i801_smbus\n\tKernel modules: i2c_i801\n00:1f.5 Serial bus controller [0c80]: Intel Corporation 500 Series Chipset Family On-Package SPI (flash) Controller [8086:a0a4] (rev 20)\n\tSubsystem: Dell Device [1028:0a23]\n\tKernel driver in use: intel-spi\n\tKernel modules: spi_intel_pci\n01:00.0 Non-Volatile memory controller [0108]: Micron/Crucial Technology P2 [Nick P2] / P3 / P3 Plus NVMe PCIe SSD (DRAM-less) [c0a9:540a] (rev 01)\n\tSubsystem: Micron/Crucial Technology P2 [Nick P2] / P3 / P3 Plus NVMe PCIe SSD (DRAM-less) [c0a9:540a]\n\tKernel driver in use: nvme\n\tKernel modules: nvme\n02:00.0 Ethernet controller [0200]: Realtek Semiconductor Co., Ltd. RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller [10ec:8168] (rev 15)\n\tSubsystem: Dell Device [1028:0a24]\n\tKernel driver in use: r8169\n\tKernel modules: r8169",
+    "stderr": ""
+  },
+  "disk": {
+    "total": 490576998400,
+    "used": 19785392128,
+    "free": 445796388864
+  },
+  "uefi_visible": true,
+  "drm_sysfs": [
+    "card1",
+    "card1-HDMI-A-1",
+    "card1-eDP-1",
+    "renderD128",
+    "version"
+  ],
+  "drm_device_nodes": [
+    "/dev/dri/by-path",
+    "/dev/dri/card1",
+    "/dev/dri/renderD128"
+  ],
+  "iommu_groups_visible": [],
+  "kvm": {
+    "device_visible": true,
+    "api_version": 12
+  },
+  "qemu_accelerators": {
+    "exit_code": 0,
+    "stdout": "Accelerators supported in QEMU binary:\ntcg\nmshv\nnitro\nkvm",
+    "stderr": ""
+  },
+  "qemu_displays": {
+    "exit_code": 0,
+    "stdout": "Available display backend types:\nnone\ngtk\nsdl\negl-headless\ncurses\nspice-app\ndbus\n\nSome display backends support suboptions, which can be set with\n   -display backend,option=value,option=value...\nFor a short list of the suboptions for each display, see the top-level -help output; more detail is in the documentation.",
+    "stderr": ""
+  },
+  "graphics_libraries": {
+    "exit_code": 0,
+    "stdout": "1.26.0\n1.26.0\n1.5\n26.3.1-arch3.5\n1.32.0\n262\n1.13.3",
+    "stderr": ""
+  },
+  "rust_toolchains": {
+    "exit_code": 0,
+    "stdout": "Default host: x86_64-unknown-linux-gnu\nrustup home:  /home/cesar/.rustup\n\ninstalled toolchains\n--------------------\nstable-x86_64-unknown-linux-gnu (active, default)\n\nactive toolchain\n----------------\nname: stable-x86_64-unknown-linux-gnu\nactive because: it's the default toolchain\ninstalled targets:\n  x86_64-unknown-linux-gnu",
+    "stderr": ""
+  }
+}

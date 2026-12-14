@@ -1,0 +1,182 @@
+{
+  "setup-dark-0.png": {
+    "sha256": "d6b0d8b575dcd2b0909df8330fa6198bb1f586d82cfd907ebb1011bf9abdc294",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-dark-1.png": {
+    "sha256": "74b0f68f559b3812db34b87fa3930d25db63850c75aea3c1834af2464da436bd",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-dark-2.png": {
+    "sha256": "936f3fb6477e8225f4d7254ed1ea7abca48eec5bd810a6b298f9a75354e71c99",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-dark-3.png": {
+    "sha256": "3ae174044a201a22a4bb1f885fe244a9c0678aa47e984fcd96cb2fb610fc8436",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-dark-4.png": {
+    "sha256": "a373469afb83042d0a2e98ee2de07e237d01b72c33b7da2fabb296d6a22064fc",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-dark-5.png": {
+    "sha256": "6dc3745b9c03a469605ee5243f7366575c54ab96db98e60d58e3301b47721be5",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-dark-6.png": {
+    "sha256": "ec259a4bf4575974013939dc9e148172f297cecd8e8f9de9fb551ae9a7d244d2",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-dark-7.png": {
+    "sha256": "de7037809dba09fb8affcab4af430b388095c39c7730f4d4bf543c0f7700b16f",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-dark-flotante.png": {
+    "sha256": "e0cb5a3157a267d9a6e3eaf6925b4d6285f7555397b2897c47d5da9dc63d3df9",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-dark-barra.png": {
+    "sha256": "d9c2ae16fce59ad28cb6a7e8526934c25dc3221fc53e8c45f61317e870783794",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-dark-lateral.png": {
+    "sha256": "8a7e5bd96ab681cb0ac5dcb787dd1ee43c1ed1e306b04acc004c22e3b5fe077f",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-0.png": {
+    "sha256": "2a312e2650ae77015ae707d83dcb1456f77ab1c0bfc76627018576f0fcba3f0e",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-1.png": {
+    "sha256": "35416cda05ccf0d10e803f14b710974d66e2c9869a6b20e0b390b0b37b8fd118",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-2.png": {
+    "sha256": "6be9f17b07c6055ecdfd0d61b870d99345570df79a202982aea19edabd5728d7",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-3.png": {
+    "sha256": "c189cfeead8b540c987be02404fec51db13efa20641db1236e35cfd0ed28cfdf",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-4.png": {
+    "sha256": "13052f890159c102698ff0d992fb27d3fe4a812009ecdf54860c78963396564b",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-5.png": {
+    "sha256": "6716696c96ef0ede21c902b3d5d0fb847dca326ee0fe19f3e88f1a1e8ee8f43f",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-6.png": {
+    "sha256": "3f70e5424ba93178541f90c0867f05135fcf1631f59863ff279da4aff36d6672",
+    "width": 1920,
+    "height": 1080
+  },
+  "setup-light-7.png": {
+    "sha256": "1b8b42d9a1b154958e33b3fe1763ace6d11ecd280d4839ddd0fc986081ee97bc",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-light-flotante.png": {
+    "sha256": "e170e43de5f9ac477727693c56f30bae13d68ae3668cb710a109e5539fe71308",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-light-barra.png": {
+    "sha256": "4cebd653b7d347edd6ad98a8602a0634ffd1991b08c444626e900372e0d883b0",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-light-lateral.png": {
+    "sha256": "bd652969f4c18463dcfc1b1bdf01880b8533eba9228d4ede20086721d3747a41",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-small.png": {
+    "sha256": "b0bffb3e0ca4311f93bafaf1960492d0ff7ddb0ed297300675f2e2ea72150e9a",
+    "width": 1366,
+    "height": 768
+  },
+  "desktop-reduced-motion.png": {
+    "sha256": "592572b87d2448434b289c6fb7190ecfd9da440541a959eaa9ec8719a9ba5c9b",
+    "width": 1920,
+    "height": 1080
+  },
+  "desktop-interactions.png": {
+    "sha256": "75429aaed0dce433b4832099d1e711630ccee1ac6dc5181785affae11c062c25",
+    "width": 1920,
+    "height": 1080
+  },
+  "launcher.png": {
+    "sha256": "91ff06632d9fd1f16b1daae1b039b0a77aab9561fd26d737cf38e1564db33ded",
+    "width": 1920,
+    "height": 1080
+  },
+  "control-center.png": {
+    "sha256": "c84bc5b4b25227de36bd75269d6c886547af7f78ee8b757a4ca5af768fa284e3",
+    "width": 1920,
+    "height": 1080
+  },
+  "spaces.png": {
+    "sha256": "483374d91197b6e40e46bbd5d08c4a3b31d7c76a960f5ba37de28de374a7de0b",
+    "width": 1920,
+    "height": 1080
+  },
+  "notifications.png": {
+    "sha256": "6abd10ba0ff4761a5cb10df2adbda8702c913adadabb69ca56b76b3265691c42",
+    "width": 1920,
+    "height": 1080
+  },
+  "clipboard.png": {
+    "sha256": "e866b5caf97c515598154b1026601cd4933fb179670d23c5f8cc8072b4cc05c7",
+    "width": 1920,
+    "height": 1080
+  },
+  "island-open.png": {
+    "sha256": "e6ffdaa90297ec3af6fa34f969a706b6ec5330242fa39b253cb2f85938ba0b7b",
+    "width": 1920,
+    "height": 1080
+  },
+  "keyboard-focus.png": {
+    "sha256": "3188ab98584745d3ce68d4bcb448e323e1dd79813c716c5149d981b9ae0eacb5",
+    "width": 1920,
+    "height": 1080
+  },
+  "before-archivos.png": {
+    "sha256": "4ad20a4c95e5624691ff690db615e61b6cac2f0b42c3d904a40a05f06a16e2c7",
+    "width": 1920,
+    "height": 1080
+  },
+  "app-archivos.png": {
+    "sha256": "5a11d87050a51d88b5cddc6c8cbba597b2c30b79be5d10816e2ae8b4db343e90",
+    "width": 1920,
+    "height": 1080
+  },
+  "before-ajustes.png": {
+    "sha256": "01f9b49a1273e4812b00c436fc24e28f0fff4e5ba5eac6d430ec9b9fa1feb947",
+    "width": 1920,
+    "height": 1080
+  },
+  "app-ajustes.png": {
+    "sha256": "647ef835d1f99bba86924071d27bf855782003148a009ed2ef51956e9d5fa08b",
+    "width": 1920,
+    "height": 1080
+  }
+}

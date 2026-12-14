@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-12-14T02:09:38.910Z",
+  "events": [
+    {
+      "name": "apariencia: selector de tema y dock",
+      "elapsedMs": 0
+    },
+    {
+      "name": "privacidad: interruptor",
+      "elapsedMs": 6080
+    },
+    {
+      "name": "escritorio: magnificación del dock",
+      "elapsedMs": 9050
+    },
+    {
+      "name": "paneles: apertura y cierre",
+      "elapsedMs": 16526
+    },
+    {
+      "name": "isla: expansión y contracción",
+      "elapsedMs": 23192
+    },
+    {
+      "name": "ventana: apertura, maximizar, restaurar y cerrar",
+      "elapsedMs": 26701
+    },
+    {
+      "name": "ventana de bienvenida: arrastre y snap al borde izquierdo",
+      "elapsedMs": 31140
+    }
+  ],
+  "errors": [],
+  "note": "Referencia de movimiento headless; no mide FPS ni latencia del escritorio real.",
+  "browser": "143.0.7499.4",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "completed": true
+}
