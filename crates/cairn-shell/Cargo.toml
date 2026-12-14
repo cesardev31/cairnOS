@@ -1,0 +1,19 @@
+[package]
+name = "cairn-shell"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Prototipo vertical del escritorio Cairn (ventana, dock, isla dinámica, espacios y notificaciones)"
+
+[features]
+default = []
+# Cliente Wayland de capa (wlr-layer-shell) para Linux, desacoplado del compositor.
+wayland-layer-shell = ["dep:wayland-client", "dep:wayland-protocols-wlr"]
+
+[dependencies]
+cairn-settingsd = { path = "../cairn-settingsd" }
+cairn-theme = { path = "../cairn-theme" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+wayland-client = { version = "0.31", optional = true }
+wayland-protocols-wlr = { version = "0.3", features = ["client"], optional = true }

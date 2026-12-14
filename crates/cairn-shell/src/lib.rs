@@ -1,0 +1,30 @@
+//! Prototipo vertical del escritorio Cairn (`cairn-shell`).
+//!
+//! ## Decisión de arquitectura: cliente Wayland de capa (`wlr-layer-shell`)
+//!
+//! `cairn-shell` se diseña como un **cliente Wayland de capa (`wlr-layer-shell`)** separado de
+//! `cairn-compositor`, en lugar de incrustar el dock, la isla dinámica y las notificaciones
+//! dentro del proceso del compositor:
+//!
+//! 1. **Aislamiento de fallos**: un reinicio o actualización del shell no interrumpe la sesión
+//!    Wayland ni cierra las aplicaciones del usuario.
+//! 2. **Separación de responsabilidades**: el compositor gestiona DRM/KMS, entrada y `xdg-shell`;
+//!    `cairn-shell` consume `cairn-theme` y posiciona sus superficies en capas (`Top` para la isla
+//!    dinámica y avisos, `Top`/`Bottom` con zona exclusiva para el dock).
+//! 3. **Portabilidad y pruebas**: toda la lógica de layout, animaciones con `reduced-motion`,
+//!    espacios y notificaciones es portable y verificable con `cargo test` en macOS y Linux.
+
+pub mod clipboard;
+pub mod dock;
+pub mod files;
+pub mod island;
+pub mod notifications;
+pub mod scene;
+pub mod settings_panel;
+pub mod spaces;
+pub mod tray;
+pub mod welcome;
+pub mod window;
+
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod wayland;

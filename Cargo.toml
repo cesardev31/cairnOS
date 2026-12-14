@@ -1,5 +1,12 @@
 [workspace]
-members = ["crates/cairn-init"]
+members = [
+    "crates/cairn-init",
+    "crates/cairn-compositor",
+    "crates/cairn-theme",
+    "crates/cairn-shell",
+    "crates/cairn-settingsd",
+    "crates/xdg-desktop-portal-cairn",
+]
 resolver = "2"
 
 [profile.dev]
