@@ -37,3 +37,35 @@ gpg: Firma correcta de "Daniel Eklöf (Git signing) <daniel@ekloef.se>" [descono
 gpg: WARNING: The key's User ID is not certified with a trusted signature!
 gpg:          No hay indicios de que la firma pertenezca al propietario.
 Huellas dactilares de la clave primaria: B199 64FB BA09 664C C810  27ED 5BBD 4992 C116 573F
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED A95536204A3BB489715231282A98E77EB6F24CA8 0
+[GNUPG:] SIG_ID ncsnoVp+f9Xroy5q5z3VyymIs2Q 2026-09-28 1790599717
+[GNUPG:] GOODSIG 021DE40BFB63B406 Nicholas Wilson <nicholas@nicholaswilson.me.uk>
+[GNUPG:] VALIDSIG BACF71F10404D5761C09D392021DE40BFB63B406 2026-09-28 1790599717 0 4 0 1 8 00 A95536204A3BB489715231282A98E77EB6F24CA8
+[GNUPG:] KEY_CONSIDERED A95536204A3BB489715231282A98E77EB6F24CA8 0
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el lun 28 sep 2026 07:48:37 -05
+gpg:                usando RSA clave BACF71F10404D5761C09D392021DE40BFB63B406
+gpg: Firma correcta de "Nicholas Wilson <nicholas@nicholaswilson.me.uk>" [desconocido]
+gpg:                 alias "Nicholas Wilson <niwilson@microsoft.com>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: A955 3620 4A3B B489 7152  3128 2A98 E77E B6F2 4CA8
+     Huella de subclave: BACF 71F1 0404 D576 1C09  D392 021D E40B FB63 B406
+[GNUPG:] NEWSIG
+[GNUPG:] KEYEXPIRED 1734474332
+[GNUPG:] KEY_CONSIDERED DA98F25C0871C49A59EAFF2C4DE8FF2A63C7CC90 0
+[GNUPG:] SIG_ID 2K2X/NAgRyy4X3zhNlXP0Nal/JE 2026-12-04 1796392160
+[GNUPG:] GOODSIG 235C099D3EB33076 Simon McVittie <smcv@pseudorandom.co.uk>
+[GNUPG:] VALIDSIG 7A073AD1AE694FA25BFF62E5235C099D3EB33076 2026-12-04 1796392160 0 4 0 1 8 00 DA98F25C0871C49A59EAFF2C4DE8FF2A63C7CC90
+[GNUPG:] KEYEXPIRED 1734474332
+[GNUPG:] KEY_CONSIDERED DA98F25C0871C49A59EAFF2C4DE8FF2A63C7CC90 0
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el vie 04 dic 2026 08:49:20 -05
+gpg:                usando RSA clave 7A073AD1AE694FA25BFF62E5235C099D3EB33076
+gpg: Firma correcta de "Simon McVittie <smcv@pseudorandom.co.uk>" [desconocido]
+gpg:                 alias "Simon McVittie <smcv@debian.org>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: DA98 F25C 0871 C49A 59EA  FF2C 4DE8 FF2A 63C7 CC90
+     Huella de subclave: 7A07 3AD1 AE69 4FA2 5BFF  62E5 235C 099D 3EB3 3076
