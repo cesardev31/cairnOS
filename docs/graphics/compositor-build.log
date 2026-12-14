@@ -1,4 +1,4 @@
 $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell
    Compiling cairn-shell v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-shell)
    Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 10.15s
+    Finished `release` profile [optimized] target(s) in 10.33s
