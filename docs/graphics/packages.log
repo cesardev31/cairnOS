@@ -2231,3 +2231,58 @@ Installing symlink pointing to libgbm.so.1.0.0 to /home/cesar/orca/workspaces/ca
 Installing symlink pointing to libgbm.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libgbm.so
 Installing symlink pointing to libEGL.so.1.0.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libEGL.so.1
 Installing symlink pointing to libEGL.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libEGL.so
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mesa-26.3.2 --prefix=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native --libdir=lib --buildtype=release --wrap-mode=nofallback -Dplatforms= -Dgallium-drivers= -Dvulkan-drivers= -Dmesa-clc=enabled -Dinstall-mesa-clc=true -Dllvm=enabled -Dshared-llvm=enabled -Dgles1=disabled -Dgles2=disabled -Dopengl=false -Degl=disabled -Dgbm=disabled -Dglx=disabled -Dglvnd=disabled -Dvideo-codecs= -Dzstd=disabled -Dbuild-tests=false -Dmicrosoft-clc=disabled
+returncode=0
+    prefix          : /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/native
+    shared-llvm     : enabled
+    video-codecs    : 
+    vulkan-drivers  : 
+    wrap_mode       : nofallback
+    zstd            : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /opt/build-tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa-tools -j4 src/compiler/clc/mesa_clc src/compiler/spirv/vtn_bindgen2
+returncode=0
+[385/392] Compiling C object src/compiler/clc/mesa_clc.p/mesa_clc.c.o
+[386/392] Compiling C object src/compiler/spirv/vtn_bindgen2.p/vtn_bindgen2.c.o
+[387/392] Compiling C object src/compiler/spirv/libvtn.a.p/vtn_variables.c.o
+[388/392] Linking static target src/compiler/spirv/libvtn.a
+[389/392] Linking target src/compiler/spirv/vtn_bindgen2
+[390/392] Compiling C++ object src/compiler/clc/liblibmesaclc.a.p/clc_helpers.cpp.o
+[391/392] Linking static target src/compiler/clc/liblibmesaclc.a
+[392/392] Linking target src/compiler/clc/mesa_clc
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/mesa-26.3.2 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dplatforms=wayland -Dvulkan-drivers= -Dgbm=enabled -Degl=enabled -Dgles2=enabled -Dglx=disabled -Dgallium-drivers=virgl,iris,radeonsi,softpipe -Dllvm=disabled -Damd-use-llvm=false -Dvideo-codecs= -Dglvnd=disabled -Dzstd=disabled -Dlibunwind=disabled -Dbuild-tests=false -Dmesa-clc=system -Dprecomp-compiler=system -Dmicrosoft-clc=disabled
+returncode=0
+    prefix          : /usr
+    sysconfdir      : /etc
+    video-codecs    : 
+    vulkan-drivers  : 
+    wrap_mode       : nofallback
+    zstd            : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /opt/build-tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa -j4
+returncode=0
+[1886/1893] Compiling C object src/egl/libEGL.so.1.0.0.p/drivers_dri2_platform_drm.c.o
+[1887/1893] Linking target src/mesa/glapi/es1api/libGLESv1_CM.so.1.1.0
+[1888/1893] Linking target src/mesa/glapi/es2api/libGLESv2.so.2.0.0
+[1889/1893] Compiling C object src/egl/libEGL.so.1.0.0.p/drivers_dri2_egl_dri2.c.o
+[1890/1893] Compiling C object src/gbm/backends/dri/dri_gbm.so.p/gbm_dri.c.o
+[1891/1893] Linking target src/gbm/backends/dri/dri_gbm.so
+[1892/1893] Compiling C object src/egl/libEGL.so.1.0.0.p/drivers_dri2_platform_wayland.c.o
+[1893/1893] Linking target src/egl/libEGL.so.1.0.0
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/mesa install
+returncode=0
+Installing symlink pointing to libGLESv1_CM.so.1.1.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv1_CM.so.1
+Installing symlink pointing to libGLESv1_CM.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv1_CM.so
+Installing symlink pointing to libGLESv2.so.2.0.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv2.so.2
+Installing symlink pointing to libGLESv2.so.2 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libGLESv2.so
+Installing symlink pointing to libgbm.so.1.0.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libgbm.so.1
+Installing symlink pointing to libgbm.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libgbm.so
+Installing symlink pointing to libEGL.so.1.0.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libEGL.so.1
+Installing symlink pointing to libEGL.so.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libEGL.so

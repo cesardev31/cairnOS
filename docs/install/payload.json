@@ -1,9 +1,9 @@
 {
-  "root_sha256": "726ce3c31999db7a5d96de72537808de123add53a2f06e1a41bac506f4f9dcc9",
+  "root_sha256": "4109b553a6f59b2dcb9afd57bc79f47355ef93fce03d84e0d87f1e926530c76b",
   "root_bytes": 2875105280,
   "files": {
     "BOOTX64.EFI": "c5b4a4a7f3e22964ca3f1e40a1510ad6a6a5948ea6c76d56e39493c7b5ab7958",
     "vmlinuz": "73a9c4a8c42ef9da814d5100a14e2b94d649319afa165bc046f29e92d5c1739c",
-    "initramfs.cpio.gz": "6bfba222084c90aec0355a4ae4b3679dd6991a5157611265fc99edea98849082"
+    "initramfs.cpio.gz": "3d73ae19939b2a163d890022dda3eca7bd64b000cef3fb94a95362242968acd0"
   }
 }

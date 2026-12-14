@@ -1,10 +1,10 @@
 {
   "passed": true,
   "scope": "builder-only",
-  "llvm_version": "23.1.7",
+  "llvm_version": "19.1.7",
   "mesa_source_sha256": "a517285df253e605b5f5cb3ed600c2b2d44540e32ce46aa118d244bec89b103d",
   "tools": {
-    "mesa_clc": "65029f0fa9388efc45c43574514da8c3411beaad14e2b60e0c8772467b6c0abe",
-    "vtn_bindgen2": "8a4d98b79949f6daa243fb837c88e012b12eeca5a03031f421ae26ee32f7aa35"
+    "mesa_clc": "85f20e69b022534f75fb3f1606ed7abd54a97f0523952d03d7b55228c6ab9536",
+    "vtn_bindgen2": "c9f06e85509c50d957417f35ff206e69ba4c988de168dc392dc30ce789ddff6c"
   }
 }

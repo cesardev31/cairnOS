@@ -101,15 +101,21 @@ autenticación en el sistema instalado.
 ## Construcción del medio
 
 El contenido del instalador sale del sysroot y se empaqueta con manifiesto.
-Con el sysroot y la pila gráfica ya construidos, el medio se generó con:
+El medio se reconstruyó de punta a punta desde el anfitrión con:
+
+```sh
+make installer-media
+```
+
+La receta encadena el kernel, el initramfs, la pila gráfica, el compositor y las
+herramientas del instalador antes de empaquetar el medio. Cada paso se ejecuta
+dentro del contenedor del constructor. Si el sysroot y la pila gráfica ya
+existen, los mismos pasos se pueden lanzar por separado:
 
 ```sh
 ./scripts/in_builder.sh python3 scripts/build_compositor.py
 ./scripts/in_builder.sh python3 scripts/build_install_media.py
 ```
-
-La receta `make installer-media` encadena el kernel, el initramfs, la pila
-gráfica y las herramientas del instalador antes de empaquetar el medio.
 
 `build_install_media.py` crea `images/cairn-live.ext4` con el payload en
 `/usr/share/cairnos/installer`, el cargador EFI, el kernel y el initramfs.
