@@ -121,3 +121,19 @@ mod tests {
         }
     }
 }
+
+/// Relaciona el app_id Wayland con el icono del sistema, sin depender del PID.
+pub fn dock_app_id(app_id: &str) -> Option<&'static str> {
+    match app_id.strip_suffix(".desktop").unwrap_or(app_id) {
+        "foot" | "org.cairnos.Terminal" => Some("terminal"),
+        "thunar" | "Thunar" | "org.cairnos.Files" => Some("archivos"),
+        "brave-browser" | "org.cairnos.Browser" => Some("navegador"),
+        "org.cairnos.Photos" => Some("fotos"),
+        "org.cairnos.Code" => Some("codigo"),
+        "org.cairnos.Notes" => Some("notas"),
+        "org.cairnos.Calculator" => Some("calculadora"),
+        "org.cairnos.Monitor" => Some("monitor"),
+        "org.cairnos.Settings" => Some("ajustes"),
+        _ => None,
+    }
+}

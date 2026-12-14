@@ -141,7 +141,8 @@ Thunar mantiene la entrada en el menú y consume el clic que lo cierra. Cada app
 elige su cursor de texto, enlace o arrastre; Cairn dibuja el tema solicitado.
 
 El clic derecho en el fondo ofrece **Abrir Archivos**, **Abrir Terminal** y
-**Cancelar**. En un icono instalado del dock ofrece **Abrir aplicación** y
+**Cancelar**. En un icono instalado del dock ofrece las ventanas abiertas para activarlas o
+restaurarlas, **Nueva ventana** (o **Abrir aplicación** si no hay ninguna) y
 **Cancelar**. El menú permanece dentro de la salida, muestra la mano sobre sus
 acciones y se cierra con un clic fuera o Escape. Mientras está abierto recibe
 el teclado; al cerrar devuelve el foco anterior. No se ofrecen ajustes ni
@@ -171,3 +172,38 @@ menús del fondo y dock, cierre con Escape y lanzamiento de Terminal desde el
 menú del dock. `context-menu.png` conserva la captura del menú del fondo en el
 banco de pruebas con scanout 2D. Esta comprobación no demuestra todos los
 cursores dentro de cada app ni sustituye las pruebas físicas.
+
+## Minimizar y recuperar ventanas desde el dock
+
+El botón amarillo y `xdg_toplevel.set_minimized` quitan la ventana del espacio
+visible sin destruir su superficie ni terminar su proceso. El compositor
+conserva su posición y su estado maximizado. Las ventanas ocultas no reciben
+callbacks de cuadro. Al restaurar, vuelven a su posición y pueden recibir el
+foco sin iniciar otro proceso.
+
+El dock consume `wlr-foreign-toplevel-management-v1`, versión 1: inventario de
+ventanas, título, app_id, activación, maximizar, minimizar y cierre. No usa
+archivos de intercambio ni supone que un PID equivale a una ventana. La lista
+incluye las ventanas minimizadas y se vuelve a anunciar si el shell se
+reconecta. Los cambios se envían con `done`; los handles cerrados se retiran.
+
+- Un clic en el icono restaura una ventana minimizada de esa app o activa una
+  existente; si no tiene ventanas, la lanza.
+- El menú del icono permite elegir una ventana concreta o abrir una nueva.
+- El punto indica una app con ventanas visibles; una raya indica que todas
+  sus ventanas están minimizadas. Al cerrar la última, desaparece el indicador.
+- `Super+Tab` recupera primero la última ventana minimizada, incluidas las apps
+  que todavía no tienen icono propio en el dock; después continúa el ciclo de
+  ventanas visibles.
+
+El banco de pruebas acelerado minimiza Terminal con el semáforo, la restaura
+con su icono, vuelve a pulsar el icono sin duplicarla, la cierra y la lanza otra
+vez. Exige `window_minimized`, `window_unminimized`, `dock_tracks_minimized`,
+`dock_tracks_closed`, `dock_activates_existing` y `terminal_instances` (dos
+ventanas creadas en total: antes y después del cierre). Los comandos y los
+resultados están en `docs/graphics/drm-testbed.json` y el registro acelerado.
+La integración nueva sigue pendiente de repetirse en hardware físico.
+
+Esta prueba recorre una ventana de Terminal cada vez. La selección entre varias
+ventanas de la misma app y la reconexión del shell están implementadas, pero
+no cuentan aún con una prueba específica de integración.

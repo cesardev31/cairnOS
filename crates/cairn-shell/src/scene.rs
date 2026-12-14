@@ -65,7 +65,7 @@ impl DesktopShell {
             ),
             reduced_motion,
         );
-        let mut dock = DockState::new(
+        let dock = DockState::new(
             DockMode::Floating,
             // Aplicaciones del sistema en el orden de `SYSTEM_APPS` del prototipo.
             vec![
@@ -80,7 +80,7 @@ impl DesktopShell {
                 ("ajustes", "Ajustes"),
             ],
         );
-        dock.items[0].running = true;
+
 
         Self {
             output_width,

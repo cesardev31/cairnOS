@@ -198,8 +198,7 @@ impl CairnState {
                 }
             }
             Hit::Button(decoration::Button::Maximize) => self.toggle_maximize(&window),
-            // Sin dock de ventanas minimizadas todavía: no se oculta para no perderla.
-            Hit::Button(decoration::Button::Minimize) => {}
+            Hit::Button(decoration::Button::Minimize) => self.minimize_window(&window),
             Hit::Title => {
                 let now = Instant::now();
                 let double = self
@@ -290,6 +289,7 @@ impl CairnState {
     pub fn find_window(&self, surface: &ToplevelSurface) -> Option<Window> {
         self.space
             .elements()
+            .chain(self.toplevels.minimized.iter().map(|(w, _)| w))
             .find(|w| w.toplevel().is_some_and(|t| t == surface))
             .cloned()
     }

@@ -6,6 +6,7 @@ pub mod decoration;
 pub mod input;
 pub mod popup;
 pub mod resize;
+pub mod toplevel;
 
 use std::ffi::OsString;
 use std::sync::Arc;
@@ -88,6 +89,7 @@ pub struct CairnState {
     pub xdg_decoration_state: smithay::wayland::shell::xdg::decoration::XdgDecorationState,
     pub decorations: decoration::DecorationState,
     pub resize: Option<resize::Resize>,
+    pub toplevels: toplevel::Toplevels,
     layer_keyboard_restore: Option<WlSurface>,
     pub cursor_shape_state: smithay::wayland::cursor_shape::CursorShapeManagerState,
     pub cursors: cursor::Cursors,
@@ -171,6 +173,7 @@ impl CairnState {
         output.change_current_state(Some(mode), None, None, Some((0, 0).into()));
         output.set_preferred(mode);
         let _global = output.create_global::<Self>(&dh);
+        dh.create_global::<Self, smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1, _>(1, ());
 
         let mut space = Space::default();
         space.map_output(&output, (0, 0));
@@ -238,6 +241,7 @@ impl CairnState {
             xdg_decoration_state,
             decorations: decoration::DecorationState::default(),
             resize: None,
+            toplevels: toplevel::Toplevels::default(),
             layer_keyboard_restore: None,
             cursor_shape_state,
             cursors: cursor::Cursors::from_env(),
@@ -376,6 +380,10 @@ impl CairnState {
 
     /// Cicla el foco hacia la siguiente ventana mapeada (`Super+Tab`).
     pub fn cycle_window_focus(&mut self, serial: Serial) {
+        if let Some((window, _)) = self.toplevels.minimized.last().cloned() {
+            self.restore_window(&window, true);
+            return;
+        }
         let windows: Vec<Window> = self.space.elements().cloned().collect();
         if let Some(next) = windows.first() {
             self.focus_window(next, serial);
@@ -444,6 +452,7 @@ impl CompositorHandler for CairnState {
             if let Some(window) = self
                 .space
                 .elements()
+                .chain(self.toplevels.minimized.iter().map(|(w, _)| w))
                 .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &root))
                 .cloned()
             {
@@ -605,6 +614,10 @@ impl XdgShellHandler for CairnState {
         }
     }
 
+    fn minimize_request(&mut self, surface: ToplevelSurface) {
+        if let Some(window) = self.find_window(&surface) { self.minimize_window(&window); }
+    }
+
     fn move_request(&mut self, surface: ToplevelSurface, _seat: WlSeat, _serial: Serial) {
         if let Some(window) = self.find_window(&surface) {
             self.start_drag(window);
@@ -632,6 +645,7 @@ impl XdgShellHandler for CairnState {
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
+        self.toplevels.minimized.retain(|(w, _)| w.toplevel() != Some(&surface));
         let window = self
             .space
             .elements()

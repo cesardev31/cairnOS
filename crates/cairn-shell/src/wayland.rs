@@ -43,6 +43,11 @@ use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::{
     self, Anchor, ZwlrLayerSurfaceV1,
 };
 
+use wayland_protocols_wlr::foreign_toplevel::v1::client::{
+    zwlr_foreign_toplevel_handle_v1::{self as handle, ZwlrForeignToplevelHandleV1 as Handle},
+    zwlr_foreign_toplevel_manager_v1::{self as manager, ZwlrForeignToplevelManagerV1 as Manager},
+};
+
 use crate::desktop_render::{self, TextPainter};
 use crate::dock::DockMode;
 use crate::island::ISLAND_OPEN_WIDTH;
@@ -129,9 +134,15 @@ struct Surface {
     glass: Option<(Rect, f32)>,
 }
 
+enum MenuAction {
+    Launch(String),
+    Activate(Handle),
+    Cancel,
+}
+
 struct ContextMenu {
     rect: Rect,
-    items: Vec<(String, Option<String>)>,
+    items: Vec<(String, MenuAction)>,
     hover: Option<usize>,
 }
 
@@ -150,8 +161,19 @@ impl ContextMenu {
     }
 }
 
+#[derive(Default)]
+struct Toplevel {
+    handle: Option<Handle>,
+    app_id: String,
+    title: String,
+    minimized: bool,
+    active: bool,
+}
+
 struct App {
     compositor: WlCompositor,
+    seat: Option<WlSeat>,
+    toplevels: Vec<Toplevel>,
     shm: WlShm,
     surfaces: Vec<Surface>,
     shell: DesktopShell,
@@ -427,7 +449,30 @@ impl App {
             return;
         };
         let id = self.shell.dock.items[index].id.clone();
-        match crate::launch::launch(&id) {
+        self.activate_or_launch(&id, false);
+    }
+
+    fn activate_or_launch(&mut self, id: &str, new_instance: bool) {
+        if !new_instance {
+            let target = self
+                .toplevels
+                .iter()
+                .filter(|t| crate::launch::dock_app_id(&t.app_id) == Some(id))
+                .find(|t| t.minimized)
+                .or_else(|| {
+                    self.toplevels
+                        .iter()
+                        .find(|t| crate::launch::dock_app_id(&t.app_id) == Some(id))
+                });
+            if let (Some(target), Some(seat)) = (target, &self.seat) {
+                if let Some(handle) = &target.handle {
+                    handle.activate(seat);
+                    eprintln!("{{\"shell\":\"activate\",\"app\":{id:?}}}");
+                    return;
+                }
+            }
+        }
+        match crate::launch::launch(id) {
             Ok(pid) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}"),
             Err(error) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"error\":{error:?}}}"),
         }
@@ -442,8 +487,14 @@ impl App {
         let (ow, oh) = self.output();
         let mut items = match kind {
             Kind::Wallpaper => vec![
-                ("Abrir Archivos".into(), Some("archivos".into())),
-                ("Abrir Terminal".into(), Some("terminal".into())),
+                (
+                    "Abrir Archivos".into(),
+                    MenuAction::Launch("archivos".into()),
+                ),
+                (
+                    "Abrir Terminal".into(),
+                    MenuAction::Launch("terminal".into()),
+                ),
             ],
             Kind::Dock => {
                 let r = self.shell.dock.container_rect(ow, oh);
@@ -460,11 +511,42 @@ impl App {
                 if !crate::launch::desktop_file(&id).is_some_and(|path| path.exists()) {
                     return;
                 }
-                vec![("Abrir aplicación".into(), Some(id))]
+                let mut actions: Vec<_> = self
+                    .toplevels
+                    .iter()
+                    .filter(|t| crate::launch::dock_app_id(&t.app_id) == Some(id.as_str()))
+                    .filter_map(|t| {
+                        t.handle.as_ref().map(|handle| {
+                            let title: String = t.title.chars().take(25).collect();
+                            let label = if title.is_empty() {
+                                self.shell.dock.items[index].label.clone()
+                            } else {
+                                title
+                            };
+                            (
+                                format!(
+                                    "{} {label}",
+                                    if t.minimized { "Restaurar" } else { "Activar" }
+                                ),
+                                MenuAction::Activate(handle.clone()),
+                            )
+                        })
+                    })
+                    .collect();
+                actions.push((
+                    if actions.is_empty() {
+                        "Abrir aplicación"
+                    } else {
+                        "Nueva ventana"
+                    }
+                    .into(),
+                    MenuAction::Launch(id),
+                ));
+                actions
             }
             _ => return,
         };
-        items.push(("Cancelar".into(), None));
+        items.push(("Cancelar".into(), MenuAction::Cancel));
         let height = items.len() as f32 * 34.0 + 12.0;
         self.menu = Some(ContextMenu {
             rect: Rect::new(
@@ -487,12 +569,15 @@ impl App {
         let item = menu.item_at(self.pointer.0, self.pointer.1);
         self.surfaces[Kind::Menu as usize].dirty = true;
         eprintln!("{{\"shell\":\"context-menu-closed\"}}");
-        if let Some(id) = item.and_then(|index| menu.items[index].1.as_ref()) {
-            match crate::launch::launch(id) {
-                Ok(pid) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}"),
-                Err(error) => {
-                    eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"error\":{error:?}}}")
+        if let Some((_, action)) = item.and_then(|index| menu.items.get(index)) {
+            match action {
+                MenuAction::Launch(id) => self.activate_or_launch(id, true),
+                MenuAction::Activate(handle) => {
+                    if let Some(seat) = &self.seat {
+                        handle.activate(seat);
+                    }
                 }
+                MenuAction::Cancel => {}
             }
         }
     }
@@ -597,7 +682,8 @@ pub fn run(
         .bind(&qh, 1..=4, ())
         .map_err(|e| format!("el compositor no ofrece wlr-layer-shell: {e}"))?;
     // El seat y el vidrio son opcionales: sin ellos el escritorio sigue funcionando.
-    let _seat = globals.bind::<WlSeat, _, _>(&qh, 1..=7, ()).ok();
+    let seat = globals.bind::<WlSeat, _, _>(&qh, 1..=7, ()).ok();
+    let _manager = globals.bind::<Manager, _, _>(&qh, 1..=1, ()).ok();
     let effects = globals
         .bind::<ExtBackgroundEffectManagerV1, _, _>(&qh, 1..=1, ())
         .ok();
@@ -660,6 +746,8 @@ pub fn run(
 
     let mut app = App {
         compositor,
+        seat,
+        toplevels: Vec::new(),
         shm,
         surfaces,
         shell,
@@ -961,6 +1049,89 @@ impl Dispatch<WlKeyboard, ()> for App {
                 app.surfaces[Kind::Menu as usize].dirty = true;
                 eprintln!("{{\"shell\":\"context-menu-closed\",\"reason\":\"escape\"}}");
             }
+        }
+    }
+}
+
+impl App {
+    fn update_running_apps(&mut self) {
+        let mut changed = false;
+        for item in &mut self.shell.dock.items {
+            let windows: Vec<_> = self
+                .toplevels
+                .iter()
+                .filter(|t| crate::launch::dock_app_id(&t.app_id) == Some(item.id.as_str()))
+                .collect();
+            let running = !windows.is_empty();
+            let minimized = running && windows.iter().all(|t| t.minimized);
+            changed |= item.running != running || item.minimized != minimized;
+            if item.running != running || item.minimized != minimized {
+                eprintln!(
+                    "{{\"shell\":\"dock-state\",\"app\":{:?},\"running\":{running},\"minimized\":{minimized}}}",
+                    item.id
+                );
+            }
+            item.running = running;
+            item.minimized = minimized;
+        }
+        if changed {
+            self.surfaces[Kind::Dock as usize].dirty = true;
+        }
+    }
+}
+impl Dispatch<Manager, ()> for App {
+    fn event(
+        app: &mut Self,
+        _: &Manager,
+        event: manager::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let manager::Event::Toplevel { toplevel } = event {
+            app.toplevels.push(Toplevel {
+                handle: Some(toplevel),
+                ..Default::default()
+            });
+        }
+    }
+    wayland_client::event_created_child!(App, Manager, [0 => (Handle, ())]);
+}
+impl Dispatch<Handle, ()> for App {
+    fn event(
+        app: &mut Self,
+        handle: &Handle,
+        event: handle::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let Some(index) = app
+            .toplevels
+            .iter()
+            .position(|t| t.handle.as_ref() == Some(handle))
+        else {
+            return;
+        };
+        let top = &mut app.toplevels[index];
+        match event {
+            handle::Event::Title { title } => top.title = title,
+            handle::Event::AppId { app_id } => top.app_id = app_id,
+            handle::Event::State { state } => {
+                let flags: Vec<_> = state
+                    .chunks_exact(4)
+                    .map(|b| u32::from_ne_bytes(b.try_into().unwrap()))
+                    .collect();
+                top.minimized = flags.contains(&1);
+                top.active = flags.contains(&2);
+            }
+            handle::Event::Done => app.update_running_apps(),
+            handle::Event::Closed => {
+                app.toplevels.remove(index);
+                handle.destroy();
+                app.update_running_apps();
+            }
+            _ => {}
         }
     }
 }

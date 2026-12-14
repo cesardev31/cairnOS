@@ -64,3 +64,9 @@ Añadir una unidad se hace en `services::UNITS`; el supervisor itera sobre esa t
 `cairn-init` activa las unidades de dispositivos y seat solo si están instaladas. El helper sh de dispositivos ejecuta eudev y realiza coldplug; seatd entrega descriptores a usuarios autorizados del grupo seat. `cairn-session` prepara el entorno Wayland de la cuenta sin privilegios y ejecuta el compositor. El TTY de autenticación se obtiene de la consola activa del kernel, sin asumir puerto serie ni hardware virtual.
 
 `build_graphics.py` separa herramientas nativas del builder, bibliotecas del sysroot y runtimes del compilador. `build_compositor.py` reconstruye Rust std desde fuentes verificadas y enlaza contra el sysroot. `cairn-wayland-check` es el cliente Rust de comprobación; `test_graphics.py` comprueba la ruta anidada y `testbed_graphics.py` la presentación DRM en una copia temporal de la imagen. Los registros y límites están en `docs/graphics/`.
+
+El dock conoce las ventanas mediante `wlr-foreign-toplevel-management-v1`.
+`wayland/toplevel.rs` conserva las ventanas minimizadas fuera del `Space`, con
+su ubicación, y publica cambios de título, app_id y estado. El shell activa
+los handles existentes o lanza una entrada de escritorio cuando no hay ventana.
+El cierre de un handle no mata el proceso: solicita `xdg_toplevel.close` a la app.
