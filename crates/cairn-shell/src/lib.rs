@@ -15,12 +15,13 @@
 //!    espacios y notificaciones es portable y verificable con `cargo test` en macOS y Linux.
 
 pub mod clipboard;
+pub mod cursor_theme;
 pub mod decoration;
 pub mod desktop_render;
 pub mod dock;
+pub mod files;
 pub mod icon;
 pub mod icon_theme;
-pub mod files;
 pub mod island;
 pub mod launch;
 pub mod lucide;
