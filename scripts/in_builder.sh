@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-IMAGE=cairnos-builder:debian-bookworm
+IMAGE=cairnos-builder:debian-trixie
+mkdir -p "$ROOT/build/cargo-home"
 docker build --quiet --platform linux/amd64 -f "$ROOT/Dockerfile.builder" -t "$IMAGE" "$ROOT"
 run_as_root=0
 if [ "${1:-}" = --root ]; then
@@ -10,7 +11,7 @@ if [ "${1:-}" = --root ]; then
 fi
 if [ "$#" -eq 1 ] && [ "$1" = /bin/sh ]; then
   exec docker run --rm --platform linux/amd64 --interactive --tty --memory 10g --cpus 4 \
-    --user "$(id -u):$(id -g)" -v "$ROOT:$ROOT" -w "$ROOT" "$IMAGE" /bin/sh
+    --user "$(id -u):$(id -g)" -e CARGO_HOME="$ROOT/build/cargo-home" -v "$ROOT:$ROOT" -w "$ROOT" "$IMAGE" /bin/sh
 fi
 if [ "$run_as_root" -eq 1 ]; then
   status=0
@@ -26,5 +27,5 @@ if [ "$run_as_root" -eq 1 ]; then
   done
   exit "$status"
 fi
-exec docker run --rm --platform linux/amd64 --memory 10g --cpus 4 --user "$(id -u):$(id -g)" \
+exec docker run --rm --platform linux/amd64 --memory 10g --cpus 4 --user "$(id -u):$(id -g)" -e CARGO_HOME="$ROOT/build/cargo-home" \
   -v "$ROOT:$ROOT" -w "$ROOT" "$IMAGE" "$@"

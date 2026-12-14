@@ -1,5 +1,93 @@
 [
   {
+    "name": "gperf",
+    "version": "3.1",
+    "kind": "build-tool",
+    "archive": "gperf-3.1.tar.gz",
+    "url": "https://ftp.gnu.org/gnu/gperf/gperf-3.1.tar.gz",
+    "license": "GPL-3.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "588546b945bba4b70b6a3a616e80b4ab466e3f33024a352fc2198112cdbb3ae2",
+    "sha512": "855ebce5ff36753238a44f14c95be7afdc3990b085960345ca2caf1a2db884f7db74d406ce9eec2f4a52abb8a063d4ed000a36b317c9a353ef4e25e2cca9a3f4",
+    "build_system": "autotools"
+  },
+  {
+    "name": "zlib",
+    "version": "1.3.1",
+    "archive": "zlib-1.3.1.tar.gz",
+    "url": "https://zlib.net/fossils/zlib-1.3.1.tar.gz",
+    "license": "Zlib",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+    "sha512": "580677aad97093829090d4b605ac81c50327e74a6c2de0b85dd2e8525553f3ddde17556ea46f8f007f89e435493c9a20bc997d1ef1c1c2c23274528e3c46b94f",
+    "build_system": "zlib",
+    "configure_options": []
+  },
+  {
+    "name": "libffi",
+    "version": "3.5.2",
+    "archive": "libffi-3.5.2.tar.gz",
+    "url": "https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc",
+    "sha512": "76974a84e3aee6bbd646a6da2e641825ae0b791ca6efdc479b2d4cbcd3ad607df59cffcf5031ad5bd30822961a8c6de164ac8ae379d1804acd388b1975cdbf4d",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-multi-os-directory",
+      "--disable-docs"
+    ]
+  },
+  {
+    "name": "eudev",
+    "version": "3.2.14",
+    "archive": "eudev-3.2.14.tar.gz",
+    "url": "https://github.com/eudev-project/eudev/releases/download/v3.2.14/eudev-3.2.14.tar.gz",
+    "license": "GPL-2.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "8da4319102f24abbf7fff5ce9c416af848df163b29590e666d334cc1927f006f",
+    "sha512": "1e7593b53c5508a99fe7ff5d24d1d09b3753d9cfba086e7d8cc6ab80cc88013ec687dc4f1eac7b7889051f4e5fd5c40d2b87f5f2d948479d679c8836014d08e0",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-introspection",
+      "--disable-manpages",
+      "--disable-hwdb",
+      "--disable-kmod",
+      "--disable-selinux",
+      "--enable-split-usr",
+      "--with-rootprefix=",
+      "--with-rootlibdir=/usr/lib",
+      "--disable-blkid"
+    ]
+  },
+  {
+    "name": "expat",
+    "version": "2.11.0",
+    "archive": "expat-2.11.0.tar.xz",
+    "url": "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa",
+    "sha512": "9a820eba2d2fc966d891e60e38c832a1477e16aa2f35c2f0e9cec36b10a70cccbf6b94dd2750b74925b74210543c57acb22b344ce522b7d03bfdadeeacbcca03",
+    "build_system": "autotools",
+    "configure_options": [
+      "--without-docbook",
+      "--without-examples",
+      "--without-tests"
+    ]
+  },
+  {
+    "name": "libelf",
+    "version": "elfutils-0.192",
+    "archive": "elfutils-0.192.tar.bz2",
+    "url": "https://sourceware.org/elfutils/ftp/0.192/elfutils-0.192.tar.bz2",
+    "license": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "616099beae24aba11f9b63d86ca6cc8d566d968b802391334c91df54eab416b4",
+    "sha512": "543188f5f2cfe5bc7955a878416c5f252edff9926754e5de0c6c57b132f21d9285c9b29e41281e93baad11d4ae7efbbf93580c114579c182103565fe99bd3909",
+    "build_system": "libelf"
+  },
+  {
     "name": "libdrm",
     "version": "2.4.134",
     "archive": "libdrm-2.4.134.tar.xz",
@@ -12,7 +100,7 @@
     "sha512": "ef2abddea59d1e93c83a48de920431b839ab50d6071ef4da3cf126e7d64ba7b235f2e34e1169d49ad9de2937a0a18acd66bb8d324b067239b1136e0ddbe792a1",
     "build_system": "meson",
     "meson_options": [
-      "-Dintel=enabled",
+      "-Dintel=disabled",
       "-Damdgpu=enabled",
       "-Dradeon=disabled",
       "-Dnouveau=disabled",
@@ -37,7 +125,9 @@
     "build_system": "meson",
     "meson_options": [
       "-Ddocumentation=false",
-      "-Dtests=false"
+      "-Dtests=false",
+      "-Dscanner=false",
+      "-Ddtd_validation=false"
     ]
   },
   {
@@ -58,6 +148,18 @@
     ]
   },
   {
+    "name": "xkeyboard-config",
+    "version": "2.46",
+    "archive": "xkeyboard-config-2.46.tar.xz",
+    "url": "https://www.x.org/releases/individual/data/xkeyboard-config/xkeyboard-config-2.46.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "10c58218fb60d08fb1f7b30304deb3ba47613195aa8a08a81f1972775ccc3640",
+    "sha512": "c58ce438ec109e80ff601ad07aea13f0ccdd096720b574838673925ec2a745b9210df6ef2ecfab3911909b492b560fb9af1d4f6bce60bd329e575f1db16b6dfb",
+    "build_system": "meson",
+    "meson_options": []
+  },
+  {
     "name": "libxkbcommon",
     "version": "1.13.3",
     "archive": "libxkbcommon-1.13.3.tar.gz",
@@ -71,7 +173,9 @@
       "-Denable-x11=false",
       "-Denable-wayland=true",
       "-Denable-docs=false",
-      "-Denable-tools=false"
+      "-Denable-tools=false",
+      "-Denable-xkbregistry=false",
+      "-Dxkb-config-root=/usr/share/X11/xkb"
     ]
   },
   {
@@ -114,7 +218,8 @@
       "-Ddebug-gui=false",
       "-Ddocumentation=false",
       "-Dtests=false",
-      "-Dlibwacom=false"
+      "-Dlibwacom=false",
+      "-Dlua-plugins=disabled"
     ]
   },
   {
@@ -150,7 +255,11 @@
     "build_system": "meson",
     "meson_options": [
       "-Dharfbuzz=disabled",
-      "-Dtests=disabled"
+      "-Dtests=disabled",
+      "-Dzlib=enabled",
+      "-Dbzip2=disabled",
+      "-Dpng=disabled",
+      "-Dbrotli=disabled"
     ]
   },
   {
@@ -187,7 +296,9 @@
     "meson_options": [
       "-Ddoc=disabled",
       "-Dtests=disabled",
-      "-Dnls=disabled"
+      "-Dnls=disabled",
+      "-Dxml-backend=expat",
+      "-Dtools=disabled"
     ]
   },
   {
@@ -204,14 +315,22 @@
     "build_system": "meson",
     "meson_options": [
       "-Dplatforms=wayland",
-      "-Dgallium-drivers=virgl,iris,llvmpipe",
       "-Dvulkan-drivers=",
       "-Dgbm=enabled",
       "-Degl=enabled",
       "-Dgles2=enabled",
       "-Dglx=disabled",
-      "-Dllvm=enabled",
-      "-Dshared-llvm=enabled"
+      "-Dgallium-drivers=virgl,iris,radeonsi,softpipe",
+      "-Dllvm=disabled",
+      "-Damd-use-llvm=false",
+      "-Dvideo-codecs=",
+      "-Dglvnd=disabled",
+      "-Dzstd=disabled",
+      "-Dlibunwind=disabled",
+      "-Dbuild-tests=false",
+      "-Dmesa-clc=system",
+      "-Dprecomp-compiler=system",
+      "-Dmicrosoft-clc=disabled"
     ]
   },
   {

@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "meson": "1.12.1",
+  "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+  "llvm": "19.1.7",
+  "spirv_tools": "2025.1.1",
+  "spirv_llvm": "19.1.0.0",
+  "rust_src": true,
+  "rust_licenses": true
+}

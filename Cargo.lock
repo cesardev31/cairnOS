@@ -183,6 +183,16 @@ name = "cairn-theme"
 version = "0.1.0"
 
 [[package]]
+name = "cairn-wayland-check"
+version = "0.1.0"
+dependencies = [
+ "memmap2",
+ "rustix 1.1.6",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
 name = "calloop"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
