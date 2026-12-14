@@ -1,0 +1,42 @@
+# AGENTS.md — reglas para agentes que trabajan en CairnOS
+
+CairnOS es una distribución Linux propia que se construye desde fuentes upstream. El destino es **el propio PC**: hardware real, arranque UEFI y disco físico. Lee `PLAN.md` para saber qué toca y `docs/ARCHITECTURE.md` para saber cómo está organizado.
+
+## Nombres: sin fases ni hitos
+
+- Las fases e hitos existen **solo** en `PLAN.md`. No aparecen en el código, ni en los nombres de scripts, archivos, crates, módulos, funciones, variables, targets del Makefile, parámetros de arranque, marcadores de log ni directorios de `docs/`.
+- Todo se nombra por su responsabilidad: `build_base.py`, `docs/boot/`, `cairn-compositor`. Nunca `phase3.py`, `docs/phase-4/`, `fase5_test` ni `milestone_*`.
+- Si encuentras un nombre de fase o hito, renómbralo según su responsabilidad.
+
+## QEMU es un medio, no el fin
+
+- La VM sirve para probar rápido y sin riesgo. El producto tiene que funcionar en hardware real.
+- Nada específico de QEMU en el sistema: kernel, init, servicios, compositor, configuración del invitado y nombres. Ejemplos de lo que no debe pasar:
+  - un fragmento de kernel llamado "qemu";
+  - el init dependiendo de una dirección PCI de la VM;
+  - el compositor asumiendo virtio-gpu.
+- El soporte de dispositivos virtuales (virtio) es un conjunto de hardware más entre otros. Va junto al soporte del hardware real: NVMe/SATA, GPU Intel/AMD, red física, etc.
+- La raíz y los discos se eligen por UUID o etiqueta, no por la posición de un dispositivo virtual.
+- Lo relativo a QEMU vive únicamente en el banco de pruebas: el script que lanza la máquina virtual y su configuración. Nómbralo como banco de pruebas o máquina de prueba (`testbed`, `vm`), no como parte del sistema.
+- La aceleración depende del anfitrión: KVM en Linux, HVF en macOS. **Nunca** emulación TCG.
+
+## Construcción
+
+- Todo se compila desde fuentes verificadas (firma o hash) y con manifiesto y licencias. Nunca se copian binarios del anfitrión.
+- En macOS la compilación se hace dentro de un contenedor Linux (colima). En Linux se hace igual o de forma nativa. Las recetas tienen que dar el mismo resultado en ambos.
+- Respeta "Control del espacio" de `PLAN.md`.
+- Componentes propios en Rust, dentro del workspace Cargo común.
+
+## Paquetes
+
+La gestión de paquetes usará **pacman** (formato y repositorio al estilo de Arch), con repositorio propio firmado. No inventes otro gestor.
+
+## Git
+
+- Mensajes de commit en español, en pasos lógicos.
+- El trabajo terminado se integra en `main` y se sube con push. No uses `--force`.
+- No subas `build/`, `images/`, `sysroot/`, `downloads/` ni secretos.
+
+## Evidencia
+
+Cada subsistema guarda en `docs/<subsistema>/` sus comandos, registros y resultados en JSON. No declares algo terminado sin una prueba que lo demuestre.
