@@ -1,0 +1,355 @@
+//! Decoraciones del servidor: `xdg-decoration` siempre en modo `ServerSide` y
+//! marco Cairn (cabecera con semáforo y título, vidrio y sombra) dibujado en
+//! CPU con `cairn_shell::decoration` y subido como `MemoryRenderBuffer`.
+//!
+//! La posición de cada ventana en el `Space` es la de su contenido; la
+//! cabecera queda `TITLEBAR_H` píxeles por encima.
+
+use std::cell::RefCell;
+use std::time::{Duration, Instant};
+
+use cairn_shell::decoration::{self, FrameStyle, Hit, MARGIN, TITLEBAR_H};
+use cairn_shell::desktop_render::{NoText, TextPainter};
+use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, ThemeMode, theme_vars};
+use smithay::backend::allocator::Fourcc;
+use smithay::backend::renderer::element::Kind;
+use smithay::backend::renderer::element::memory::{
+    MemoryRenderBuffer, MemoryRenderBufferRenderElement,
+};
+use smithay::backend::renderer::glow::GlowRenderer;
+use smithay::delegate_xdg_decoration;
+use smithay::desktop::Window;
+use smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode;
+use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
+use smithay::utils::{Logical, Point, Rectangle, Serial, Size, Transform};
+use smithay::wayland::shell::xdg::ToplevelSurface;
+use smithay::wayland::shell::xdg::decoration::XdgDecorationHandler;
+
+use super::CairnState;
+
+/// Intervalo máximo entre clics para el doble clic en la cabecera.
+const DOUBLE_CLICK: Duration = Duration::from_millis(400);
+
+/// Marco ya dibujado: aspecto, tamaño del contenido y buffer.
+type FrameCache = Option<(FrameStyle, Size<i32, Logical>, MemoryRenderBuffer)>;
+
+/// Datos de decoración guardados en cada `Window`.
+#[derive(Default)]
+struct WindowDecoration {
+    cache: RefCell<FrameCache>,
+    /// Geometría previa a maximizar, para restaurarla.
+    restore: RefCell<Option<Rectangle<i32, Logical>>>,
+}
+
+fn data(window: &Window) -> &WindowDecoration {
+    window.user_data().insert_if_missing(WindowDecoration::default);
+    window.user_data().get::<WindowDecoration>().expect("decoración insertada")
+}
+
+/// Arrastre de una ventana por su cabecera.
+pub struct Drag {
+    pub window: Window,
+    /// Puntero menos origen del contenido al empezar.
+    pub offset: Point<f64, Logical>,
+}
+
+/// Estado de interacción con las decoraciones.
+#[derive(Default)]
+pub struct DecorationState {
+    pub drag: Option<Drag>,
+    pub hover_lights: Option<Window>,
+    last_click: Option<(Window, Instant)>,
+}
+
+thread_local! {
+    static TEXT: RefCell<Option<Box<dyn TextPainter>>> = const { RefCell::new(None) };
+}
+
+fn with_text<T>(f: impl FnOnce(&mut dyn TextPainter) -> T) -> T {
+    TEXT.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        let painter = slot.get_or_insert_with(|| match cairn_shell::text::FontText::new() {
+            Ok(fonts) => Box::new(fonts) as Box<dyn TextPainter>,
+            Err(error) => {
+                eprintln!("cairn-compositor: títulos sin fuentes: {error}");
+                Box::new(NoText)
+            }
+        });
+        f(painter.as_mut())
+    })
+}
+
+impl CairnState {
+    /// Rectángulo del contenido de la ventana en coordenadas de la salida.
+    pub fn content_rect(&self, window: &Window) -> Option<Rectangle<i32, Logical>> {
+        self.space.element_geometry(window)
+    }
+
+    /// Ventana bajo `point` (de arriba abajo) y, si cae en la cabecera, la zona.
+    pub fn window_under(&self, point: Point<f64, Logical>) -> Option<(Window, Option<Hit>)> {
+        for window in self.space.elements().rev() {
+            let Some(content) = self.content_rect(window) else {
+                continue;
+            };
+            let local = point - content.loc.to_f64();
+            let header_y = local.y + TITLEBAR_H as f64;
+            if local.y < 0.0
+                && let Some(hit) =
+                    decoration::hit_test(local.x as f32, header_y as f32, content.size.w as f32)
+            {
+                return Some((window.clone(), Some(hit)));
+            }
+            if self.space.element_under(point).is_some_and(|(w, _)| w == window) {
+                return Some((window.clone(), None));
+            }
+        }
+        None
+    }
+
+    fn frame_style(&self, window: &Window) -> FrameStyle {
+        let toplevel = window.toplevel();
+        let title = toplevel
+            .and_then(|t| {
+                smithay::wayland::compositor::with_states(t.wl_surface(), |states| {
+                    states
+                        .data_map
+                        .get::<smithay::wayland::shell::xdg::XdgToplevelSurfaceData>()
+                        .and_then(|d| d.lock().unwrap().title.clone())
+                })
+            })
+            .unwrap_or_default();
+        let focused = self
+            .seat
+            .get_keyboard()
+            .and_then(|k| k.current_focus())
+            .zip(toplevel)
+            .is_some_and(|(focus, t)| &focus == t.wl_surface());
+        let maximized = toplevel.is_some_and(|t| {
+            t.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Maximized))
+        });
+        FrameStyle {
+            title,
+            active: focused,
+            lights_hover: self.decorations.hover_lights.as_ref() == Some(window),
+            maximized,
+        }
+    }
+
+    /// Elemento de decoración de `window` a escala `scale` (1 en pantalla, 0.5
+    /// en la escena del vidrio). Se redibuja solo si cambia su aspecto o tamaño.
+    pub fn decoration_element(
+        &self,
+        renderer: &mut GlowRenderer,
+        window: &Window,
+        scale: f64,
+    ) -> Option<MemoryRenderBufferRenderElement<GlowRenderer>> {
+        let content = self.content_rect(window)?;
+        if content.size.w <= 0 || content.size.h <= 0 {
+            return None;
+        }
+        let style = self.frame_style(window);
+        let data = data(window);
+        let mut cache = data.cache.borrow_mut();
+        let fresh = cache
+            .as_ref()
+            .is_some_and(|(s, size, _)| *s == style && *size == content.size);
+        if !fresh {
+            let canvas = with_text(|text| {
+                let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+                decoration::draw_frame(content.size.w, content.size.h, &style, &theme, text)
+            });
+            let mut bytes = vec![0u8; canvas.width * canvas.height * 4];
+            canvas.write_argb8888(&mut bytes);
+            let buffer = MemoryRenderBuffer::from_slice(
+                &bytes,
+                Fourcc::Argb8888,
+                (canvas.width as i32, canvas.height as i32),
+                1,
+                Transform::Normal,
+                None,
+            );
+            *cache = Some((style, content.size, buffer));
+        }
+        let (_, _, buffer) = cache.as_ref()?;
+        let origin = Point::<f64, Logical>::from((
+            (content.loc.x - MARGIN.left) as f64,
+            (content.loc.y - TITLEBAR_H - MARGIN.top) as f64,
+        ));
+        MemoryRenderBufferRenderElement::from_buffer(
+            renderer,
+            origin.to_physical(scale),
+            buffer,
+            None,
+            None,
+            None,
+            Kind::Unspecified,
+        )
+        .map_err(|error| eprintln!("cairn-compositor: decoración: {error:?}"))
+        .ok()
+    }
+
+    /// Pulsación en la cabecera de `window`.
+    pub fn decoration_press(&mut self, window: Window, hit: Hit, serial: Serial) {
+        self.focus_window(&window, serial);
+        match hit {
+            Hit::Button(decoration::Button::Close) => {
+                if let Some(toplevel) = window.toplevel() {
+                    toplevel.send_close();
+                }
+            }
+            Hit::Button(decoration::Button::Maximize) => self.toggle_maximize(&window),
+            // Sin dock de ventanas minimizadas todavía: no se oculta para no perderla.
+            Hit::Button(decoration::Button::Minimize) => {}
+            Hit::Title => {
+                let now = Instant::now();
+                let double = self
+                    .decorations
+                    .last_click
+                    .take()
+                    .is_some_and(|(w, at)| w == window && now.duration_since(at) < DOUBLE_CLICK);
+                if double {
+                    self.toggle_maximize(&window);
+                } else {
+                    self.decorations.last_click = Some((window.clone(), now));
+                    self.start_drag(window);
+                }
+            }
+        }
+    }
+
+    pub fn start_drag(&mut self, window: Window) {
+        if let Some(content) = self.content_rect(&window) {
+            let offset = self.pointer_location - content.loc.to_f64();
+            self.decorations.drag = Some(Drag { window, offset });
+        }
+    }
+
+    /// Mueve la ventana arrastrada; devuelve `true` si hay arrastre en curso.
+    pub fn update_drag(&mut self) -> bool {
+        let Some(drag) = &self.decorations.drag else {
+            return false;
+        };
+        let area = self.work_area();
+        let target = self.pointer_location - drag.offset;
+        let min_y = area.loc.y + TITLEBAR_H;
+        let max_y = (area.loc.y + area.size.h - 40).max(min_y);
+        let loc: Point<i32, Logical> = (
+            target.x.round() as i32,
+            (target.y.round() as i32).clamp(min_y, max_y),
+        )
+            .into();
+        let window = drag.window.clone();
+        self.space.map_element(window, loc, false);
+        true
+    }
+
+    /// Termina el arrastre y registra la posición final del contenido.
+    pub fn end_drag(&mut self) {
+        if let Some(drag) = self.decorations.drag.take()
+            && let Some(rect) = self.content_rect(&drag.window)
+        {
+            log_geometry("move", rect);
+        }
+    }
+
+    /// Actualiza el realce del semáforo según el puntero.
+    pub fn update_decoration_hover(&mut self) {
+        let hover = match self.window_under(self.pointer_location) {
+            Some((window, Some(_))) => self.content_rect(&window).and_then(|content| {
+                let local = self.pointer_location - content.loc.to_f64();
+                decoration::over_lights(local.x as f32, (local.y + TITLEBAR_H as f64) as f32)
+                    .then_some(window)
+            }),
+            _ => None,
+        };
+        self.decorations.hover_lights = hover;
+    }
+
+    /// Área para el contenido maximizado: el área útil menos la cabecera.
+    fn maximized_rect(&self) -> Rectangle<i32, Logical> {
+        let area = self.work_area();
+        Rectangle::new(
+            (area.loc.x, area.loc.y + TITLEBAR_H).into(),
+            (area.size.w, (area.size.h - TITLEBAR_H).max(1)).into(),
+        )
+    }
+
+    pub fn toggle_maximize(&mut self, window: &Window) {
+        let Some(toplevel) = window.toplevel().cloned() else {
+            return;
+        };
+        let maximized =
+            toplevel.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Maximized));
+        if maximized {
+            self.unmaximize(&toplevel);
+        } else {
+            self.maximize(&toplevel);
+        }
+    }
+
+    pub fn find_window(&self, surface: &ToplevelSurface) -> Option<Window> {
+        self.space
+            .elements()
+            .find(|w| w.toplevel().is_some_and(|t| t == surface))
+            .cloned()
+    }
+
+    pub fn maximize(&mut self, surface: &ToplevelSurface) {
+        let rect = self.maximized_rect();
+        if let Some(window) = self.find_window(surface) {
+            if let Some(content) = self.content_rect(&window) {
+                data(&window).restore.replace(Some(content));
+            }
+            self.space.map_element(window, rect.loc, true);
+        }
+        surface.with_pending_state(|state| {
+            state.states.set(xdg_toplevel::State::Maximized);
+            state.size = Some(rect.size);
+        });
+        surface.send_configure();
+        log_geometry("maximize", rect);
+    }
+
+    pub fn unmaximize(&mut self, surface: &ToplevelSurface) {
+        let restore = self
+            .find_window(surface)
+            .and_then(|w| data(&w).restore.take().map(|r| (w, r)));
+        surface.with_pending_state(|state| {
+            state.states.unset(xdg_toplevel::State::Maximized);
+            state.size = restore.as_ref().map(|(_, r)| r.size);
+        });
+        if let Some((window, rect)) = restore {
+            self.space.map_element(window, rect.loc, true);
+            log_geometry("restore", rect);
+        }
+        surface.send_configure();
+    }
+}
+
+/// Registro JSON de acciones de ventana (lo comprueba el banco de pruebas).
+fn log_geometry(action: &str, rect: Rectangle<i32, Logical>) {
+    eprintln!(
+        "{{\"window\":\"{action}\",\"x\":{},\"y\":{},\"w\":{},\"h\":{}}}",
+        rect.loc.x, rect.loc.y, rect.size.w, rect.size.h
+    );
+}
+
+impl XdgDecorationHandler for CairnState {
+    fn new_decoration(&mut self, toplevel: ToplevelSurface) {
+        toplevel.with_pending_state(|state| state.decoration_mode = Some(Mode::ServerSide));
+    }
+
+    fn request_mode(&mut self, toplevel: ToplevelSurface, _mode: Mode) {
+        // El escritorio Cairn decora todas las ventanas.
+        toplevel.with_pending_state(|state| state.decoration_mode = Some(Mode::ServerSide));
+        if toplevel.is_initial_configure_sent() {
+            toplevel.send_pending_configure();
+        }
+    }
+
+    fn unset_mode(&mut self, toplevel: ToplevelSurface) {
+        self.request_mode(toplevel, Mode::ServerSide);
+    }
+}
+
+delegate_xdg_decoration!(CairnState);

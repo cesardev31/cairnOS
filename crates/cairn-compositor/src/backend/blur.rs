@@ -13,9 +13,8 @@ use std::borrow::BorrowMut;
 
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::damage::OutputDamageTracker;
-use smithay::backend::renderer::element::surface::WaylandSurfaceRenderElement;
 use smithay::backend::renderer::element::texture::TextureRenderElement;
-use smithay::backend::renderer::element::{Element, Id, Kind};
+use smithay::backend::renderer::element::{Id, Kind, RenderElement};
 use smithay::backend::renderer::utils::CommitCounter;
 use smithay::backend::renderer::gles::element::TextureShaderElement;
 use smithay::backend::renderer::gles::{
@@ -136,10 +135,10 @@ impl Blur {
     }
 
     /// Compone `below` y deja el resultado desenfocado en el primer nivel.
-    pub fn update(
+    pub fn update<E: RenderElement<GlowRenderer>>(
         &mut self,
         renderer: &mut GlowRenderer,
-        below: &[WaylandSurfaceRenderElement<GlowRenderer>],
+        below: &[E],
         size: Size<i32, Physical>,
     ) -> Result<(), String> {
         let resized = self.size != size || self.scene.is_none();

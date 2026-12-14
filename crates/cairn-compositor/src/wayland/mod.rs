@@ -1,6 +1,7 @@
 //! Estado Wayland del compositor basado en Smithay 0.7.0 (solo Linux).
 
 pub mod background_effect;
+pub mod decoration;
 pub mod input;
 
 use std::ffi::OsString;
@@ -82,6 +83,8 @@ pub struct CairnState {
         smithay::wayland::dmabuf::ImportNotifier,
     )>,
     pub xdg_shell_state: XdgShellState,
+    pub xdg_decoration_state: smithay::wayland::shell::xdg::decoration::XdgDecorationState,
+    pub decorations: decoration::DecorationState,
     pub layer_shell_state: WlrLayerShellState,
     pub shm_state: ShmState,
     pub output_manager_state: OutputManagerState,
@@ -117,6 +120,8 @@ impl CairnState {
 
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
+        let xdg_decoration_state =
+            smithay::wayland::shell::xdg::decoration::XdgDecorationState::new::<Self>(&dh);
         let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
         dh.create_global::<Self, wayland_protocols::ext::background_effect::v1::server::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1, _>(1, ());
         let shm_state = ShmState::new::<Self>(&dh, vec![]);
@@ -213,6 +218,8 @@ impl CairnState {
             dmabuf_imports: Vec::new(),
             imported_dmabufs: 0,
             xdg_shell_state,
+            xdg_decoration_state,
+            decorations: decoration::DecorationState::default(),
             layer_shell_state,
             shm_state,
             output_manager_state,
@@ -277,11 +284,20 @@ impl CairnState {
         {
             return Some(hit);
         }
-        if let Some((window, location)) = self.space.element_under(point) {
-            let local = point - location.to_f64();
-            if let Some((surface, offset)) = window.surface_under(local, WindowSurfaceType::ALL) {
-                return Some((surface, (location + offset).to_f64()));
+        match self.window_under(point) {
+            // Cabecera decorada: la gestiona el compositor, sin foco de cliente.
+            Some((_, Some(_))) => return None,
+            Some((window, None)) => {
+                if let Some(location) = self.space.element_location(&window) {
+                    let local = point - location.to_f64();
+                    if let Some((surface, offset)) =
+                        window.surface_under(local, WindowSurfaceType::ALL)
+                    {
+                        return Some((surface, (location + offset).to_f64()));
+                    }
+                }
             }
+            None => {}
         }
         self.layer_surface_under(Layer::Bottom)
             .or_else(|| self.layer_surface_under(Layer::Background))
@@ -471,9 +487,14 @@ impl XdgShellHandler for CairnState {
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         let window = Window::new_wayland_window(surface.clone());
         let area = self.work_area();
-        let (x, y) = self.window_cascade.next_position(area.size.w, area.size.h);
-        self.space
-            .map_element(window.clone(), (area.loc.x + x, area.loc.y + y), true);
+        let (x, y) = self
+            .window_cascade
+            .next_position(area.size.w, area.size.h - decoration_h());
+        self.space.map_element(
+            window.clone(),
+            (area.loc.x + x, area.loc.y + decoration_h() + y),
+            true,
+        );
         surface.with_pending_state(|state| {
             state.states.set(xdg_toplevel::State::Activated);
         });
@@ -504,28 +525,17 @@ impl XdgShellHandler for CairnState {
     }
 
     fn maximize_request(&mut self, surface: ToplevelSurface) {
-        let area = self.work_area();
-        surface.with_pending_state(|state| {
-            state.states.set(xdg_toplevel::State::Maximized);
-            state.size = Some(area.size);
-        });
-        let window = self
-            .space
-            .elements()
-            .find(|w| w.toplevel().is_some_and(|t| t == &surface))
-            .cloned();
-        if let Some(window) = window {
-            self.space.map_element(window, area.loc, true);
-        }
-        surface.send_configure();
+        self.maximize(&surface);
     }
 
     fn unmaximize_request(&mut self, surface: ToplevelSurface) {
-        surface.with_pending_state(|state| {
-            state.states.unset(xdg_toplevel::State::Maximized);
-            state.size = None;
-        });
-        surface.send_configure();
+        self.unmaximize(&surface);
+    }
+
+    fn move_request(&mut self, surface: ToplevelSurface, _seat: WlSeat, _serial: Serial) {
+        if let Some(window) = self.find_window(&surface) {
+            self.start_drag(window);
+        }
     }
 
     fn fullscreen_request(
@@ -555,9 +565,20 @@ impl XdgShellHandler for CairnState {
             .find(|w| w.toplevel().is_some_and(|t| t == &surface))
             .cloned();
         if let Some(window) = window {
+            if self.decorations.drag.as_ref().is_some_and(|d| d.window == window) {
+                self.decorations.drag = None;
+            }
+            if self.decorations.hover_lights.as_ref() == Some(&window) {
+                self.decorations.hover_lights = None;
+            }
             self.space.unmap_elem(&window);
         }
     }
+}
+
+/// Alto de la cabecera de servidor.
+fn decoration_h() -> i32 {
+    cairn_shell::decoration::TITLEBAR_H
 }
 
 impl SeatHandler for CairnState {

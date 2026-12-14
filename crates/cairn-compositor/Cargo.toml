@@ -25,5 +25,8 @@ backend-drm = [
 # Los backends Wayland/Smithay se compilan únicamente en Linux.
 [target.'cfg(target_os = "linux")'.dependencies]
 smithay = { version = "0.7.0", default-features = false, features = ["desktop", "wayland_frontend"] }
+# Marco de ventana Cairn (dibujo en CPU, texto con FreeType) y tokens de tema.
+cairn-shell = { path = "../cairn-shell", features = ["fonts"] }
+cairn-theme = { path = "../cairn-theme" }
 # ext-background-effect-v1 (staging): región de desenfoque declarada por los clientes.
 wayland-protocols = { version = "0.32.13", features = ["server", "staging"] }
