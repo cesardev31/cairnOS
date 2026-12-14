@@ -1,0 +1,57 @@
+{
+  "completed_at": "2026-12-14T02:40:56.133307+00:00",
+  "scope": "Bootstrap C cruzado, libc y utilidades base",
+  "validation_passed": true,
+  "stages": [
+    {
+      "step": "bash",
+      "seconds": 24.38,
+      "completed_at": "2026-12-14T02:37:22.972719+00:00",
+      "sources_lock_sha256": "6cf41d14e251dd9943b6c55070119e8d982d49e7e47452dc802747fb1bf69ea7"
+    },
+    {
+      "step": "binutils",
+      "seconds": 50.07,
+      "completed_at": "2026-12-14T02:20:03.486765+00:00",
+      "sources_lock_sha256": "6cf41d14e251dd9943b6c55070119e8d982d49e7e47452dc802747fb1bf69ea7"
+    },
+    {
+      "step": "coreutils",
+      "seconds": 46.14,
+      "completed_at": "2026-12-14T02:38:09.486633+00:00",
+      "sources_lock_sha256": "6cf41d14e251dd9943b6c55070119e8d982d49e7e47452dc802747fb1bf69ea7"
+    },
+    {
+      "step": "finalize",
+      "seconds": 0.0,
+      "completed_at": "2026-12-14T02:38:09.868084+00:00",
+      "sources_lock_sha256": "6cf41d14e251dd9943b6c55070119e8d982d49e7e47452dc802747fb1bf69ea7"
+    },
+    {
+      "step": "gcc",
+      "seconds": 545.27,
+      "completed_at": "2026-12-14T02:31:34.985234+00:00",
+      "sources_lock_sha256": "6cf41d14e251dd9943b6c55070119e8d982d49e7e47452dc802747fb1bf69ea7"
+    },
+    {
+      "step": "glibc",
+      "seconds": 49.29,
+      "completed_at": "2026-12-14T02:36:58.239381+00:00",
+      "sources_lock_sha256": "6cf41d14e251dd9943b6c55070119e8d982d49e7e47452dc802747fb1bf69ea7"
+    },
+    {
+      "step": "headers",
+      "seconds": 21.89,
+      "completed_at": "2026-12-14T02:31:57.080202+00:00",
+      "sources_lock_sha256": "6cf41d14e251dd9943b6c55070119e8d982d49e7e47452dc802747fb1bf69ea7"
+    }
+  ],
+  "disk_usage_bytes": {
+    "build": 5717172224,
+    "downloads": 337481728,
+    "sysroot": 87519232
+  },
+  "manifest_entries": 2868,
+  "host_packages_installed": false,
+  "rust_compiled": false
+}

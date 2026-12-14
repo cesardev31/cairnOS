@@ -42,10 +42,12 @@ def main():
     (WORK / 'header-search.txt').write_text(headers)
     search = headers.split('#include <...> search starts here:')[1].split('End of search list.')[0]
     for line in search.splitlines():
+        if not line.strip():
+            continue
         p = Path(line.strip())
         assert p.is_relative_to(SYSROOT) or p.is_relative_to(TOOLS), str(p)
     binaries = []
-    for p in (SYSROOT / 'usr/bin').iterdir():
+    for p in (SYSROOT / 'usr').rglob('*'):
         if p.is_symlink() or not p.is_file():
             continue
         with p.open('rb') as stream:
@@ -53,14 +55,22 @@ def main():
         if not elf:
             continue
         dynamic = run(['readelf', '-d', p])
-        assert 'RPATH' not in dynamic and 'RUNPATH' not in dynamic, str(p)
+        runpaths = re.findall(r'\((?:RPATH|RUNPATH)\).*?\[(.*?)\]', dynamic)
+        for search_path in runpaths:
+            # Los módulos gconv usan $ORIGIN para cargar sus tablas hermanas.
+            assert all(item in ('$ORIGIN', '${ORIGIN}') for item in search_path.split(':')), (p, search_path)
         needed = re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic)
         for lib in needed:
-            assert (SYSROOT / 'usr/lib' / lib).exists(), f'{p.name}: falta {lib}'
+            assert (SYSROOT / 'usr/lib' / lib).exists() or (runpaths and (p.parent / lib).exists()), f'{p.name}: falta {lib}'
         program = run(['readelf', '-l', p])
         interpreters = re.findall(r'Requesting program interpreter: (.*?)\]', program)
-        assert interpreters == ['/lib64/ld-linux-x86-64.so.2'], (p, interpreters)
-        binaries.append({'file': str(p.relative_to(SYSROOT)), 'needed': needed})
+        if interpreters:
+            assert len(interpreters) == 1 and interpreters[0] in (
+                '/lib64/ld-linux-x86-64.so.2', '/usr/lib/ld-linux-x86-64.so.2'), (p, interpreters)
+            loader = (SYSROOT / interpreters[0].lstrip('/')).resolve()
+            assert loader.is_relative_to(SYSROOT) and loader.exists(), str(loader)
+        binaries.append({'file': str(p.relative_to(SYSROOT)), 'needed': needed,
+                         'interpreters': interpreters, 'runpaths': runpaths})
     commands = '''set -eu
 /usr/bin/cairn-bootstrap-check
 test "$(/bin/sh -c 'printf sh-ok')" = sh-ok
@@ -78,7 +88,7 @@ printf 'SYSROOT_SMOKE_OK\n'
     assert 'CairnOS libc=2.42' in isolated and 'SYSROOT_SMOKE_OK' in isolated
     report = {'passed': True, 'target': TARGET, 'sysroot': str(SYSROOT),
               'isolation': 'unprivileged user namespace + chroot; sin montar bibliotecas del host',
-              'runtime_output': isolated, 'elf_binaries': binaries,
+              'runtime_output': isolated, 'elf_files': binaries,
               'compiler': run([cc, '--version']).splitlines()[0],
               'sources_lock_sha256': hashlib.sha256((DOCS / 'sources.lock.json').read_bytes()).hexdigest(),
               'limits': ['Pruebas de humo y auditoría ELF; no ejecuta las suites upstream completas.',
@@ -86,7 +96,7 @@ printf 'SYSROOT_SMOKE_OK\n'
                          'No acredita reconstrucción bit a bit ni arranque de kernel.']}
     (DOCS / 'validation.json').write_text(json.dumps(report, indent=2) + '\n')
     print(isolated, end='')
-    print('Auditoría ELF correcta:', len(binaries), 'binarios; informe:', DOCS / 'validation.json')
+    print('Auditoría ELF correcta:', len(binaries), 'archivos; informe:', DOCS / 'validation.json')
 
 
 if __name__ == '__main__':

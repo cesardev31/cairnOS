@@ -144,6 +144,9 @@ def extract(name):
         for source in dest.glob(pattern):
             if source.is_file():
                 shutil.copy2(source, licenses / source.name)
+    if name == 'linux':
+        for relative in ('LICENSES/preferred/GPL-2.0', 'LICENSES/exceptions/Linux-syscall-note'):
+            shutil.copy2(dest / relative, licenses / Path(relative).name)
     return dest
 
 
@@ -213,6 +216,7 @@ def target_env():
     env = environment()
     env.update({key: str(TOOLS / 'bin' / f'{TARGET}-{value}') for key, value in
                 (('CC', 'gcc'), ('AR', 'ar'), ('RANLIB', 'ranlib'), ('STRIP', 'strip'))})
+    env['CXX'] = 'false'
     env['PKG_CONFIG_LIBDIR'] = str(SYSROOT / 'usr/lib/pkgconfig')
     env['PKG_CONFIG_SYSROOT_DIR'] = str(SYSROOT)
     return env
@@ -222,11 +226,14 @@ def glibc(build, log):
     src = extract('glibc')
     (build / 'configparms').write_text('rootsbindir=/usr/sbin\n')
     build_triplet = subprocess.check_output(['sh', str(src / 'scripts/config.guess')], text=True).strip()
+    env = target_env()
+    # Aún no hay runtime C++ objetivo: no detectar el g++ del host como si lo fuera.
+    env['CXX'] = 'false'
     run([src / 'configure', '--prefix=/usr', f'--host={TARGET}', f'--build={build_triplet}',
          '--disable-nscd', '--disable-werror', '--enable-kernel=5.4',
-         f'--with-headers={SYSROOT}/usr/include', 'libc_cv_slibdir=/usr/lib'], build, log, target_env())
-    run(['make'], build, log, target_env())
-    run(['make', f'DESTDIR={SYSROOT}', 'install'], build, log, target_env())
+         f'--with-headers={SYSROOT}/usr/include', 'libc_cv_slibdir=/usr/lib'], build, log, env)
+    run(['make'], build, log, env)
+    run(['make', f'DESTDIR={SYSROOT}', 'install'], build, log, env)
 
 
 def bash(build, log):
