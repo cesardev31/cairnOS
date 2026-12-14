@@ -27,6 +27,10 @@ use wayland_client::protocol::{
     wl_surface::WlSurface,
 };
 use wayland_client::{Connection, Dispatch, QueueHandle, WEnum, delegate_noop};
+use wayland_protocols::ext::background_effect::v1::client::{
+    ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1,
+    ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
+};
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::{
     Layer, ZwlrLayerShellV1,
 };
@@ -107,6 +111,9 @@ struct Surface {
     frame_pending: bool,
     buffers: Vec<Buffer>,
     input: Option<Rect>,
+    /// Objeto de efecto de fondo y última región de vidrio enviada.
+    effect: Option<ExtBackgroundEffectSurfaceV1>,
+    glass: Option<(Rect, f32)>,
 }
 
 struct App {
@@ -172,13 +179,15 @@ impl App {
         }
     }
 
-    fn paint(&mut self, kind: Kind, canvas: &mut Canvas) -> Option<Rect> {
+    /// Dibuja la superficie y devuelve su región de entrada y su vidrio
+    /// (rectángulo y radio), ambos en coordenadas de la superficie.
+    fn paint(&mut self, kind: Kind, canvas: &mut Canvas) -> (Option<Rect>, Option<(Rect, f32)>) {
         let (ow, oh) = self.output();
         let (ox, oy) = self.origin(kind);
         match kind {
             Kind::Wallpaper => {
                 desktop_render::draw_wallpaper(canvas, &desktop_render::LAGO_ALPINO);
-                None
+                (None, None)
             }
             Kind::Dock => {
                 let r = desktop_render::draw_dock(
@@ -191,11 +200,16 @@ impl App {
                 );
                 // La región de entrada incluye el margen de los iconos magnificados.
                 let grow = self.shell.dock.max_icon_px - self.shell.dock.base_icon_px;
-                Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow))
+                let radius = if self.shell.dock.mode == DockMode::FullBar {
+                    0.0
+                } else {
+                    cairn_theme::surfaces::RADII.popover_px
+                };
+                (Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow)), Some((r, radius)))
             }
             Kind::Island => {
                 let clock = (self.clock.0.clone(), self.clock.1.clone());
-                Some(desktop_render::draw_island(
+                let rect = desktop_render::draw_island(
                     canvas,
                     &self.shell.island,
                     &self.shell.theme,
@@ -203,7 +217,8 @@ impl App {
                     ox,
                     (&clock.0, &clock.1),
                     self.text.as_mut(),
-                ))
+                );
+                (Some(rect), Some((rect, self.shell.island.radius.value)))
             }
         }
     }
@@ -221,7 +236,7 @@ impl App {
             }
             let (w, h) = (s.width, s.height);
             let mut canvas = Canvas::new(w as usize, h as usize);
-            let input = self.paint(kind, &mut canvas);
+            let (input, glass) = self.paint(kind, &mut canvas);
             let Some(slot) = self.acquire_buffer(index, w, h, qh) else {
                 continue;
             };
@@ -241,6 +256,17 @@ impl App {
                 s.surface.set_input_region(Some(&region));
                 region.destroy();
                 s.input = Some(rect);
+            }
+            if let (Some(effect), Some(glass)) = (&s.effect, glass)
+                && s.glass != Some(glass)
+            {
+                let region = self.compositor.create_region(qh, ());
+                for (x, y, w, h) in crate::paint::rounded_bands(glass.0, glass.1) {
+                    region.add(x, y, w, h);
+                }
+                effect.set_blur_region(Some(&region));
+                region.destroy();
+                s.glass = Some(glass);
             }
             s.surface.attach(Some(&s.buffers[slot].buffer), 0, 0);
             s.surface.damage_buffer(0, 0, w as i32, h as i32);
@@ -372,9 +398,11 @@ pub fn run(
     let layer_shell: ZwlrLayerShellV1 = globals
         .bind(&qh, 1..=4, ())
         .map_err(|e| format!("el compositor no ofrece wlr-layer-shell: {e}"))?;
-    if let Ok(seat) = globals.bind::<WlSeat, _, _>(&qh, 1..=7, ()) {
-        let _ = seat;
-    }
+    // El seat y el vidrio son opcionales: sin ellos el escritorio sigue funcionando.
+    let _seat = globals.bind::<WlSeat, _, _>(&qh, 1..=7, ()).ok();
+    let effects = globals
+        .bind::<ExtBackgroundEffectManagerV1, _, _>(&qh, 1..=1, ())
+        .ok();
 
     let shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
     let plan = build_layer_plan(shell.dock.mode);
@@ -412,8 +440,18 @@ pub fn run(
             frame_pending: false,
             buffers: Vec::new(),
             input: None,
+            effect: None,
+            glass: None,
         });
     }
+
+    if let Some(manager) = &effects {
+        for kind in [Kind::Dock, Kind::Island] {
+            let s = &mut surfaces[kind as usize];
+            s.effect = Some(manager.get_background_effect(&s.surface, &qh, ()));
+        }
+    }
+    eprintln!("{{\"shell\":\"glass\",\"available\":{}}}", effects.is_some());
 
     let mut app = App {
         compositor,
@@ -658,3 +696,5 @@ delegate_noop!(App: WlRegion);
 delegate_noop!(App: WlShmPool);
 delegate_noop!(App: ignore WlShm);
 delegate_noop!(App: ZwlrLayerShellV1);
+delegate_noop!(App: ignore ExtBackgroundEffectManagerV1);
+delegate_noop!(App: ExtBackgroundEffectSurfaceV1);
