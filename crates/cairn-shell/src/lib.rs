@@ -17,8 +17,10 @@
 pub mod clipboard;
 pub mod desktop_render;
 pub mod dock;
+pub mod icon;
 pub mod files;
 pub mod island;
+pub mod lucide;
 pub mod notifications;
 pub mod paint;
 pub mod scene;
