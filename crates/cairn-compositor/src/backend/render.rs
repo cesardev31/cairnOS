@@ -10,13 +10,121 @@ use smithay::backend::renderer::{
     glow::GlowRenderer,
     sync::SyncPoint,
 };
-use smithay::desktop::space::render_output;
+use smithay::backend::renderer::gles::element::TextureShaderElement;
+use smithay::desktop::layer_map_for_output;
 use smithay::reexports::glow::{HasContext, RENDERER, VENDOR, VERSION};
+use smithay::utils::{Logical, Rectangle};
+use smithay::wayland::shell::wlr_layer::Layer;
+use std::cell::{Cell, RefCell};
+
+use super::blur::Blur;
+use crate::wayland::background_effect;
 
 render_elements! {
     CursorElement<=GlowRenderer>;
     Surface=WaylandSurfaceRenderElement<GlowRenderer>,
     Fallback=SolidColorRenderElement,
+    Glass=TextureShaderElement,
+}
+
+thread_local! {
+    /// Programas y texturas de vidrio del renderer de este hilo (una salida).
+    static BLUR: RefCell<Option<Blur>> = const { RefCell::new(None) };
+    /// Con un renderer por software el desenfoque cuesta cientos de ms por
+    /// cuadro: se omite y las superficies quedan con su relleno translúcido.
+    static SOFTWARE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Superficies de las capas dadas, de delante hacia atrás.
+fn layer_elements(
+    renderer: &mut GlowRenderer,
+    state: &CairnState,
+    layers: &[Layer],
+    scale: f64,
+) -> Vec<WaylandSurfaceRenderElement<GlowRenderer>> {
+    let map = layer_map_for_output(&state.output);
+    let mut out = Vec::new();
+    for &layer in layers {
+        for surface in map.layers_on(layer).rev() {
+            let Some(geometry) = map.layer_geometry(surface) else {
+                continue;
+            };
+            out.extend(render_elements_from_surface_tree(
+                renderer,
+                surface.wl_surface(),
+                geometry.loc.to_f64().to_physical(scale).to_i32_round(),
+                scale,
+                1.0,
+                Kind::Unspecified,
+            ));
+        }
+    }
+    out
+}
+
+/// Regiones de vidrio de las capas superiores, en coordenadas de la salida.
+fn glass_rects(state: &CairnState) -> Vec<Rectangle<i32, Logical>> {
+    let map = layer_map_for_output(&state.output);
+    let mut rects = Vec::new();
+    for layer in [Layer::Overlay, Layer::Top] {
+        for surface in map.layers_on(layer) {
+            let Some(geometry) = map.layer_geometry(surface) else {
+                continue;
+            };
+            rects.extend(
+                background_effect::current(surface.wl_surface())
+                    .into_iter()
+                    .filter_map(|r| {
+                        Rectangle::new(r.loc + geometry.loc, r.size).intersection(geometry)
+                    }),
+            );
+        }
+    }
+    rects
+}
+
+/// Escena completa: `front` (cursores), capas superiores, vidrio, ventanas y
+/// capas inferiores.
+fn scene_elements(
+    renderer: &mut GlowRenderer,
+    state: &CairnState,
+    front: Vec<CursorElement>,
+) -> Result<Vec<CursorElement>, String> {
+    let mut elements = front;
+    elements.extend(
+        layer_elements(renderer, state, &[Layer::Overlay, Layer::Top], 1.0)
+            .into_iter()
+            .map(CursorElement::from),
+    );
+    let output_size = state
+        .output
+        .current_mode()
+        .map(|mode| mode.size)
+        .unwrap_or_default();
+    let area = Rectangle::from_size(output_size.to_logical(1));
+    let mut below: Vec<WaylandSurfaceRenderElement<GlowRenderer>> =
+        state.space.render_elements_for_region(renderer, &area, 1.0, 1.0);
+    below.extend(layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 1.0));
+    let rects = glass_rects(state);
+    if !SOFTWARE.with(Cell::get) && !rects.is_empty() && output_size.w > 1 && output_size.h > 1 {
+        // El vidrio parte de la escena a media resolución: el desenfoque borra
+        // ese detalle y el coste de componerla baja a la cuarta parte.
+        let mut half: Vec<WaylandSurfaceRenderElement<GlowRenderer>> =
+            state.space.render_elements_for_region(renderer, &area, 0.5, 1.0);
+        half.extend(layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 0.5));
+        let glass = BLUR.with(|cell| -> Result<Vec<TextureShaderElement>, String> {
+            let mut slot = cell.borrow_mut();
+            if slot.is_none() {
+                *slot = Some(Blur::new(renderer)?);
+            }
+            let blur = slot.as_mut().expect("vidrio inicializado");
+            blur.update(renderer, &half, output_size)?;
+            Ok(blur.elements(renderer, &rects))
+        })?;
+        elements.extend(glass.into_iter().map(CursorElement::Glass));
+    }
+    elements.extend(below.into_iter().map(CursorElement::from));
+    Ok(elements)
 }
 
 pub fn log_renderer(renderer: &mut GlowRenderer) -> Result<(), String> {
@@ -32,6 +140,7 @@ pub fn log_renderer(renderer: &mut GlowRenderer) -> Result<(), String> {
     let software = ["llvmpipe", "softpipe", "swrast", "software"]
         .iter()
         .any(|s| name.to_lowercase().contains(s));
+    SOFTWARE.with(|cell| cell.set(software));
     eprintln!(
         "{{\"renderer\":{name:?},\"vendor\":{vendor:?},\"version\":{version:?},\"software\":{software}}}"
     );
@@ -80,19 +189,11 @@ pub fn draw(
             .into(),
         ],
     };
-    render_output(
-        &state.output,
-        renderer,
-        framebuffer,
-        1.0,
-        age,
-        [&state.space],
-        &cursors,
-        damage,
-        BACKGROUND_RGBA,
-    )
-    .map(|result| result.sync)
-    .map_err(|e| e.to_string())
+    let elements = scene_elements(renderer, state, cursors)?;
+    damage
+        .render_output(renderer, framebuffer, age, &elements, BACKGROUND_RGBA)
+        .map(|result| result.sync)
+        .map_err(|e| format!("{e:?}"))
 }
 
 /// Copia el framebuffer recién compuesto y lo guarda como PPM (pruebas visuales).
@@ -125,6 +226,13 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
                 return;
             }
         };
+    let elements = match scene_elements(renderer, state, Vec::new()) {
+        Ok(elements) => elements,
+        Err(error) => {
+            eprintln!("cairn-compositor: no se pudo preparar la captura: {error}");
+            return;
+        }
+    };
     let mut target = match renderer.bind(&mut texture) {
         Ok(target) => target,
         Err(error) => {
@@ -133,19 +241,10 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
         }
     };
     let mut tracker = OutputDamageTracker::from_output(&state.output);
-    let cursors: [CursorElement; 0] = [];
-    if let Err(error) = render_output(
-        &state.output,
-        renderer,
-        &mut target,
-        1.0,
-        0,
-        [&state.space],
-        &cursors,
-        &mut tracker,
-        BACKGROUND_RGBA,
-    ) {
-        eprintln!("cairn-compositor: no se pudo componer la captura: {error}");
+    if let Err(error) =
+        tracker.render_output(renderer, &mut target, 0, &elements, BACKGROUND_RGBA)
+    {
+        eprintln!("cairn-compositor: no se pudo componer la captura: {error:?}");
         return;
     }
     let result = renderer

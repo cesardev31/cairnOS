@@ -1,5 +1,6 @@
 //! Estado Wayland del compositor basado en Smithay 0.7.0 (solo Linux).
 
+pub mod background_effect;
 pub mod input;
 
 use std::ffi::OsString;
@@ -117,6 +118,7 @@ impl CairnState {
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
         let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
+        dh.create_global::<Self, wayland_protocols::ext::background_effect::v1::server::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1, _>(1, ());
         let shm_state = ShmState::new::<Self>(&dh, vec![]);
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
@@ -376,6 +378,7 @@ impl CompositorHandler for CairnState {
 
     fn commit(&mut self, surface: &WlSurface) {
         on_commit_buffer_handler::<Self>(surface);
+        background_effect::commit(surface);
         self.commit_layer(surface);
         if !is_sync_subsurface(surface) {
             let mut root = surface.clone();
