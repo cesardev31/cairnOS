@@ -1,0 +1,251 @@
+//! Decoración de ventana del escritorio Cairn (`.glass.window` del prototipo):
+//! barra de título de 44 px con semáforo cerrar/minimizar/maximizar y título
+//! centrado, vidrio con borde y brillo, radio 26 px y la sombra doble de
+//! ventana. La dibuja el compositor alrededor de cada ventana de cliente.
+//!
+//! El lienzo cubre la ventana más un margen para la sombra. El contenido del
+//! cliente queda en `(MARGIN.left, MARGIN.top + TITLEBAR_H)`.
+
+use cairn_theme::colors::ThemeTokens;
+use cairn_theme::surfaces::{RADII, SHADOWS, ShadowSpec};
+
+use crate::desktop_render::{TextPainter, TextStyle};
+use crate::paint::{Canvas, Color, Rect, Shadow};
+
+/// Alto de la cabecera (`h-11`).
+pub const TITLEBAR_H: i32 = 44;
+/// Radio de ventana maximizada (`borderRadius: 12`).
+pub const MAXIMIZED_RADIUS: f32 = 12.0;
+
+/// Margen del lienzo alrededor de la ventana para la sombra.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Margin {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+/// Cubre `0 44px 90px -34px` (abajo 100 px, lados 56 px, arriba 12 px).
+pub const MARGIN: Margin = Margin {
+    left: 60,
+    top: 16,
+    right: 60,
+    bottom: 104,
+};
+
+/// Semáforo (`.tl`): diámetro, separación (`gap-2`) y margen izquierdo (`px-3.5`).
+const LIGHT: f32 = 13.0;
+const LIGHT_GAP: f32 = 8.0;
+const PAD_X: f32 = 14.0;
+const LIGHTS: [(Button, u32, &str); 3] = [
+    (Button::Close, 0xff5f57, "X"),
+    (Button::Minimize, 0xfebc2e, "Minus"),
+    (Button::Maximize, 0x28c840, "Plus"),
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Button {
+    Close,
+    Minimize,
+    Maximize,
+}
+
+/// Zona de la decoración bajo el puntero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hit {
+    Button(Button),
+    /// Cabecera: arrastrar mueve; doble clic maximiza.
+    Title,
+}
+
+/// Estado visual que determina el contenido de la decoración.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FrameStyle {
+    pub title: String,
+    pub active: bool,
+    /// El puntero está sobre el semáforo: se muestran los glifos.
+    pub lights_hover: bool,
+    pub maximized: bool,
+}
+
+/// Tamaño del lienzo para un contenido de `w`x`h` píxeles.
+pub fn canvas_size(content_w: i32, content_h: i32) -> (i32, i32) {
+    (
+        content_w + MARGIN.left + MARGIN.right,
+        content_h + TITLEBAR_H + MARGIN.top + MARGIN.bottom,
+    )
+}
+
+/// Zona de la decoración en `(x, y)`, relativo a la esquina superior izquierda
+/// de la ventana (la cabecera empieza en `y = 0`; el contenido en `TITLEBAR_H`).
+pub fn hit_test(x: f32, y: f32, width: f32) -> Option<Hit> {
+    if !(0.0..width).contains(&x) || !(0.0..TITLEBAR_H as f32).contains(&y) {
+        return None;
+    }
+    let cy = TITLEBAR_H as f32 * 0.5;
+    for (index, (button, _, _)) in LIGHTS.iter().enumerate() {
+        let cx = light_center_x(index);
+        // Objetivo algo mayor que el círculo para que sea fácil de acertar.
+        if (x - cx).hypot(y - cy) <= LIGHT * 0.5 + 2.0 {
+            return Some(Hit::Button(*button));
+        }
+    }
+    Some(Hit::Title)
+}
+
+/// Si `(x, y)` (mismo sistema que `hit_test`) cae sobre el grupo del semáforo.
+pub fn over_lights(x: f32, y: f32) -> bool {
+    let right = light_center_x(LIGHTS.len() - 1) + LIGHT * 0.5 + 2.0;
+    (PAD_X - 2.0..right).contains(&x) && (8.0..TITLEBAR_H as f32 - 8.0).contains(&y)
+}
+
+fn light_center_x(index: usize) -> f32 {
+    PAD_X + LIGHT * 0.5 + index as f32 * (LIGHT + LIGHT_GAP)
+}
+
+fn shadow(spec: ShadowSpec) -> Shadow {
+    Shadow {
+        offset_x: spec.offset_x,
+        offset_y: spec.offset_y,
+        blur: spec.blur,
+        spread: spec.spread,
+        color: spec.color.into(),
+    }
+}
+
+/// Dibuja la decoración completa para un contenido de `w`x`h`.
+pub fn draw_frame(
+    content_w: i32,
+    content_h: i32,
+    style: &FrameStyle,
+    theme: &ThemeTokens,
+    text: &mut dyn TextPainter,
+) -> Canvas {
+    let (cw, ch) = canvas_size(content_w, content_h);
+    let mut canvas = Canvas::new(cw.max(1) as usize, ch.max(1) as usize);
+    let window = Rect::new(
+        MARGIN.left as f32,
+        MARGIN.top as f32,
+        content_w as f32,
+        (content_h + TITLEBAR_H) as f32,
+    );
+    let radius = if style.maximized {
+        MAXIMIZED_RADIUS
+    } else {
+        RADII.window_px
+    };
+
+    // Sombra exterior: como en CSS, no se pinta bajo la propia ventana.
+    canvas.drop_shadow(window, radius, shadow(SHADOWS.window_primary));
+    canvas.drop_shadow(window, radius, shadow(SHADOWS.window_secondary));
+    canvas.clear_rounded(window, radius);
+
+    // `.glass`: superficie, borde 1 px y brillo interior superior.
+    canvas.fill_rounded(window, radius, theme.surface.into());
+    canvas.stroke_rounded(window, radius, 1.0, theme.edge.into());
+    canvas.inset_highlight(window, radius, theme.hi.into());
+
+    // Línea fina bajo la cabecera (`border-b hairline`).
+    let line = Rect::new(window.x + 1.0, window.y + TITLEBAR_H as f32 - 1.0, window.w - 2.0, 1.0);
+    canvas.fill_rect_vgradient(line, &[(0.0, theme.line.into()), (1.0, theme.line.into())]);
+
+    // Semáforo.
+    let cy = window.y + TITLEBAR_H as f32 * 0.5;
+    for (index, (_, hex, glyph)) in LIGHTS.iter().enumerate() {
+        let cx = window.x + light_center_x(index);
+        let color = if style.active {
+            Color::hex(*hex)
+        } else {
+            Color::WHITE.with_alpha(0.22)
+        };
+        canvas.fill_circle(cx, cy, LIGHT * 0.5, color);
+        // `box-shadow: inset 0 0 0 .5px rgba(0,0,0,.22)`.
+        let ring = Rect::new(cx - LIGHT * 0.5, cy - LIGHT * 0.5, LIGHT, LIGHT);
+        canvas.stroke_rounded(ring, LIGHT * 0.5, 0.5, Color::BLACK.with_alpha(0.22));
+        if style.lights_hover {
+            let size = 9.0;
+            let rect = Rect::new(cx - size * 0.5, cy - size * 0.5, size, size);
+            crate::icon::draw(&mut canvas, glyph, rect, 3.4, Color::BLACK.with_alpha(0.6));
+        }
+    }
+
+    // Título: 13 px seminegrita, centrado en el hueco tras el semáforo (`pr-12`).
+    let title_style = TextStyle {
+        size_px: 13.0,
+        weight: 600.0,
+        display: false,
+        color: if style.active {
+            theme.text.into()
+        } else {
+            Color::from(theme.text).with_alpha(0.6)
+        },
+    };
+    let left = window.x + light_center_x(LIGHTS.len() - 1) + LIGHT * 0.5 + 12.0;
+    let right = window.x + window.w - PAD_X - 48.0;
+    let available = right - left;
+    if available > 8.0 {
+        let title = fit(text, &style.title, title_style, available);
+        let width = text.measure(&title, title_style);
+        let x = left + (available - width) * 0.5;
+        text.draw(&mut canvas, x, cy + 4.5, &title, title_style);
+    }
+    canvas
+}
+
+/// Recorta `title` con «…» hasta que quepa en `max` píxeles (`truncate`).
+fn fit(text: &mut dyn TextPainter, title: &str, style: TextStyle, max: f32) -> String {
+    if text.measure(title, style) <= max {
+        return title.to_owned();
+    }
+    let chars: Vec<char> = title.chars().collect();
+    for end in (0..chars.len()).rev() {
+        let candidate: String = chars[..end].iter().collect::<String>().trim_end().to_owned() + "…";
+        if text.measure(&candidate, style) <= max {
+            return candidate;
+        }
+    }
+    String::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::desktop_render::NoText;
+    use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, ThemeMode, theme_vars};
+
+    #[test]
+    fn zonas_de_la_cabecera() {
+        let cy = TITLEBAR_H as f32 * 0.5;
+        assert_eq!(hit_test(20.5, cy, 640.0), Some(Hit::Button(Button::Close)));
+        assert_eq!(hit_test(41.5, cy, 640.0), Some(Hit::Button(Button::Minimize)));
+        assert_eq!(hit_test(62.5, cy, 640.0), Some(Hit::Button(Button::Maximize)));
+        assert_eq!(hit_test(300.0, cy, 640.0), Some(Hit::Title));
+        assert_eq!(hit_test(300.0, 50.0, 640.0), None);
+        assert!(over_lights(30.0, cy));
+        assert!(!over_lights(200.0, cy));
+    }
+
+    #[test]
+    fn lienzo_con_sombra_y_cabecera() {
+        let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+        let style = FrameStyle {
+            title: "Prueba".into(),
+            active: true,
+            lights_hover: false,
+            maximized: false,
+        };
+        let canvas = draw_frame(320, 200, &style, &theme, &mut NoText);
+        assert_eq!((canvas.width, canvas.height), (440, 364));
+        let at = |x: usize, y: usize| canvas.data[y * canvas.width + x];
+        // Cerrar en rojo, sombra bajo la ventana y nada sobre ella.
+        let close = at(MARGIN.left as usize + 20, MARGIN.top as usize + 22);
+        assert!(close[2] > close[0] && close[3] > 0.9, "{close:?}");
+        let below = at(MARGIN.left as usize + 160, (MARGIN.top + TITLEBAR_H + 200 + 30) as usize);
+        assert!(below[3] > 0.1, "{below:?}");
+        assert!(at(MARGIN.left as usize + 160, 2)[3] < 0.05);
+        // El interior bajo la cabecera es vidrio translúcido, sin sombra encima.
+        let inside = at(MARGIN.left as usize + 160, (MARGIN.top + TITLEBAR_H + 100) as usize);
+        assert!((inside[3] - theme.surface.a).abs() < 0.02, "{inside:?}");
+    }
+}
