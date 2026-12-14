@@ -88,7 +88,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 39.65
+      "seconds": 38.24
     },
     "scanout": {
       "passed": true,
@@ -155,7 +155,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 57.86
+      "seconds": 58.56
     }
   },
   "scope": "virtual-hardware-drm",
