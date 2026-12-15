@@ -101,6 +101,17 @@ El **lanzador** (`launcher.rs`) es una capa a pantalla completa con vidrio y tec
 - **Navegación:** cuadrícula de 7×5 a 1080p (7×4 a 1280×800) con páginas y puntos de página. Se navega con flechas, RePág y AvPág o la rueda; Intro abre la selección. Escape borra la búsqueda y, con la búsqueda vacía, cierra el lanzador.
 - **Ratón:** un clic fuera de los iconos lo cierra. El clic derecho sobre una app ofrece «Abrir» y «Añadir al Dock» o «Quitar del Dock». Un punto marca las fijadas.
 
+### Iconos de las apps de terceros
+
+Las apps propias de Cairn (Archivos, Terminal, Fotos, Código, Notas, Calculadora, Monitor, Ajustes, el instalador y el botón Aplicaciones) llevan el mosaico Cairn con su glifo lucide. Las demás, como Brave o las herramientas de Thunar, muestran su propio icono en el dock, en el lanzador y en las vistas previas (`app_icons.rs`):
+
+- Se usa la clave `Icon=` de la entrada de escritorio. Si la app no tiene entrada, se prueba su `app_id`.
+- El nombre se busca en `icons/hicolor/<N>x<N>/apps/` de cada directorio de datos XDG, del tamaño mayor al menor, y después en `pixmaps/`. También se admite una ruta absoluta.
+- El PNG se decodifica una vez con el crate `png` (licencias en las evidencias de Cargo) y se reescala para cada tamaño: media por área al reducir y bilineal al ampliar, como exige la magnificación del dock.
+- Un icono que solo existe en SVG cae al mosaico con la inicial.
+
+`dock-running.png` y `launcher.png` muestran el león de Brave en el Navegador y el icono de Thunar en sus herramientas.
+
 ### Vistas previas de ventanas
 
 Con el puntero 0,45 s sobre el icono de una app con ventanas, aparece encima del dock un panel con una miniatura y el título de cada ventana. Las minimizadas se ven atenuadas. Pasar a otro icono con ventanas cambia el panel sin esperar. El panel se cierra 0,3 s después de salir del icono y del panel. Un clic en una miniatura activa esa ventana, y la restaura si estaba minimizada.
@@ -272,7 +283,7 @@ python3 scripts/root_image.py --output images/cairn-graphics.ext4
 make test-graphics-image
 ```
 
-`input-unit-tests.json` y `input-unit-tests.log` conservan las 75 pruebas del
+`input-unit-tests.json` y `input-unit-tests.log` conservan las 79 pruebas del
 compositor y el shell. `docs/graphics/drm-testbed.json` registra el cambio real del cliente de 640 a
 700 px, la vuelta al tamaño inicial, mover y maximizar, menús de las apps,
 menús del fondo y dock, cierre con Escape y lanzamiento de Terminal desde el

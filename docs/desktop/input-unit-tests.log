@@ -1,51 +1,55 @@
    Compiling cairn-shell v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-shell)
    Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
-    Finished `test` profile [unoptimized] target(s) in 3.57s
-     Running unittests src/lib.rs (build/cargo/debug/build/cairn-compositor/b635f1cd61bf2cc7/out/cairn_compositor-b635f1cd61bf2cc7)
+    Finished `test` profile [unoptimized] target(s) in 3.11s
+     Running unittests src/lib.rs (build/cargo/debug/build/cairn-compositor/37db7d56a316cf65/out/cairn_compositor-37db7d56a316cf65)
 
 running 11 tests
 test config::tests::parses_valid_cli_options ... ok
 test config::tests::rejects_invalid_backend_and_zero_window ... ok
+test metrics::tests::computes_exact_percentiles_and_dropped_frames ... ok
 test metrics::tests::evicts_old_samples_from_rolling_window ... ok
 test scene::tests::cascades_windows_and_wraps_inside_output ... ok
-test metrics::tests::computes_exact_percentiles_and_dropped_frames ... ok
 test wayland::animation::tests::marco_incluye_la_cabecera ... ok
 test wayland::animation::tests::minimizar_va_del_marco_al_icono_y_se_desvanece ... ok
-test wayland::animation::tests::restaurar_y_maximizar_terminan_opacos_en_su_sitio ... ok
 test metrics::tests::writes_jsonl_to_log_file ... ok
+test wayland::animation::tests::restaurar_y_maximizar_terminan_opacos_en_su_sitio ... ok
 test wayland::resize::tests::bordes_y_esquinas ... ok
 test wayland::resize::tests::cursores_por_borde ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (build/cargo/debug/build/cairn-compositor/90881cb742ffb4f1/out/cairn_compositor-90881cb742ffb4f1)
+     Running unittests src/main.rs (build/cargo/debug/build/cairn-compositor/3e6920e72b38d507/out/cairn_compositor-3e6920e72b38d507)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (build/cargo/debug/build/cairn-shell/939c950e58bcc1ed/out/cairn_shell-939c950e58bcc1ed)
+     Running unittests src/lib.rs (build/cargo/debug/build/cairn-shell/a8e62564cc50da7c/out/cairn_shell-a8e62564cc50da7c)
 
-running 64 tests
-test clipboard::tests::sorts_pinned_first_filters_and_preserves_pinned_on_clear ... ok
-test cursor_theme::tests::nombres_heredados ... ok
+running 68 tests
+test app_icons::tests::reescalar_conserva_color_y_transparencia ... ok
+test app_icons::tests::decodifica_png_rgba_premultiplicado ... ok
 test apps::tests::id_de_dock_por_app_id ... ok
 test apps::tests::entrada_localizada ... ok
 test apps::tests::busqueda_sin_tildes ... ok
+test clipboard::tests::sorts_pinned_first_filters_and_preserves_pinned_on_clear ... ok
+test app_icons::tests::las_apps_nativas_no_cambian_de_icono ... ok
+test cursor_theme::tests::nombres_heredados ... ok
+test app_icons::tests::busca_el_mayor_png_de_hicolor_y_pixmaps ... ok
 test decoration::tests::zonas_de_la_cabecera ... ok
 test desktop_render::tests::clock_uses_spanish_abbreviations ... ok
 test desktop_render::tests::ridges_match_the_prototype_generator ... ok
 test dock::geometry_tests::centros_a_1280x800 ... ok
+test dock::tests::apps_abiertas_sin_fijar_en_su_seccion ... ok
 test dock::tests::arrastrar_reordena_y_soltar_fuera_quita ... ok
-test dock::tests::dock_magnifies_under_pointer_and_disables_under_reduced_motion ... ok
-test dock::tests::fijar_y_quitar ... ok
 test cursor_theme::tests::punta_de_la_flecha_opaca ... ok
-test dock::tests::guarda_y_lee_las_fijadas ... ok
+test dock::tests::fijar_y_quitar ... ok
+test dock::tests::dock_magnifies_under_pointer_and_disables_under_reduced_motion ... ok
 test dock::tests::icono_bajo_el_puntero_con_separador ... ok
 test dock::tests::pulsacion_marca_un_solo_icono ... ok
+test dock::tests::guarda_y_lee_las_fijadas ... ok
 test dock::tests::rebote_al_abrir_sube_y_vuelve ... ok
 test dock::tests::soltar_una_abierta_dentro_la_fija ... ok
-test dock::tests::apps_abiertas_sin_fijar_en_su_seccion ... ok
 test dock::tests::tamano_base_segun_la_salida ... ok
 test icon::tests::banderas_de_arco_pegadas ... ok
 test files::tests::navigates_creates_and_deletes_entries_on_filesystem ... ok
@@ -57,62 +61,62 @@ test island::tests::aviso_breve_vuelve_al_temporizador ... ok
 test island::tests::formato_mmss ... ok
 test island::tests::hover_abre_y_cierra_con_retardo ... ok
 test island::tests::island_expands_and_collapses_matching_jsx_geometry ... ok
-test icon::tests::todos_los_iconos_se_aplanan ... ok
 test island::tests::temporizador_cuenta_pausa_y_termina ... ok
 test island::tests::timer_done_switches_tab_to_timer ... ok
 test launch::tests::exec_sin_codigos_de_campo ... ok
 test launch::tests::todas_las_apps_tienen_identificador ... ok
 test launcher::tests::cuadricula_segun_la_salida ... ok
 test launcher::tests::escribir_filtra_y_intro_abre ... ok
+test launcher::tests::flechas_y_paginas ... ok
 test notifications::tests::banners_auto_dismiss_pause_on_hover_and_support_swipe ... ok
 test onboarding::tests::confirmation_required_before_install_request ... ok
-test launcher::tests::flechas_y_paginas ... ok
+test icon::tests::todos_los_iconos_se_aplanan ... ok
 test onboarding::tests::edited_fields_invalidate_confirmation ... ok
 test onboarding::tests::incomplete_account_cannot_advance ... ok
 test paint::tests::gradient_and_mix_follow_css_semantics ... ok
 test paint::tests::polygon_coverage_is_partial_on_diagonal_edges ... ok
 test paint::tests::rounded_bands_cover_the_shape_and_merge_straight_rows ... ok
-test previews::screen_tests::miniatura_en_la_salida_de_pruebas ... ok
 test paint::tests::rounded_rect_is_opaque_inside_and_clear_at_corners ... ok
+test paint::tests::shadow_fades_with_distance ... ok
+test previews::screen_tests::miniatura_en_la_salida_de_pruebas ... ok
 test previews::tests::panel_centrado_sobre_el_icono_y_dentro_de_la_salida ... ok
 test recent::tests::iconos_por_extension ... ok
 test recent::tests::lee_el_registro_xbel_en_orden ... ok
-test paint::tests::shadow_fades_with_distance ... ok
-test scene::tests::vertical_prototype_emits_window_dock_island_and_banner ... ok
 test recent::tests::sin_registro_usa_los_archivos_mas_nuevos ... ok
+test scene::tests::vertical_prototype_emits_window_dock_island_and_banner ... ok
 test spaces::tests::manages_spaces_window_migration_and_switch_animation ... ok
 test tray::tests::toggles_tray_popovers_with_contract_widths ... ok
-test dock::geometry_tests::icono_bajo_el_puntero_estable_con_magnificacion ... ok
 test welcome::tests::walks_all_eight_welcome_steps ... ok
 test window::tests::window_enter_animation_respects_reduced_motion ... ok
+test dock::geometry_tests::icono_bajo_el_puntero_estable_con_magnificacion ... ok
 test settings_panel::tests::settings_panel_controls_all_subsystems_over_unix_socket ... ok
-test decoration::tests::lienzo_con_sombra_y_cabecera ... ok
 test previews::tests::miniatura_conserva_proporcion_y_promedia ... ok
+test decoration::tests::lienzo_con_sombra_y_cabecera ... ok
 test cursor_theme::tests::xcursor_ida_y_vuelta ... ok
 test desktop_render::tests::desktop_render_places_dock_and_island_over_wallpaper ... ok
 test cursor_theme::tests::todos_los_cursores_se_dibujan_en_todos_los_tamanos ... ok
 
-test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
 
-     Running unittests src/bin/cairn-cursor-theme.rs (build/cargo/debug/build/cairn-shell/223ed0aa74320671/out/cairn_cursor_theme-223ed0aa74320671)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-     Running unittests src/bin/cairn-icon-theme.rs (build/cargo/debug/build/cairn-shell/f8bb90468b51baa4/out/cairn_icon_theme-f8bb90468b51baa4)
+     Running unittests src/bin/cairn-cursor-theme.rs (build/cargo/debug/build/cairn-shell/7aa83540d53c76c5/out/cairn_cursor_theme-7aa83540d53c76c5)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/bin/cairn-onboarding.rs (build/cargo/debug/build/cairn-shell/f603620663defc27/out/cairn_onboarding-f603620663defc27)
+     Running unittests src/bin/cairn-icon-theme.rs (build/cargo/debug/build/cairn-shell/92e2b744c190d046/out/cairn_icon_theme-92e2b744c190d046)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (build/cargo/debug/build/cairn-shell/65014a50c803d356/out/cairn_shell-65014a50c803d356)
+     Running unittests src/bin/cairn-onboarding.rs (build/cargo/debug/build/cairn-shell/e0faf86d6c9eaf8b/out/cairn_onboarding-e0faf86d6c9eaf8b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (build/cargo/debug/build/cairn-shell/39154eb748876fce/out/cairn_shell-39154eb748876fce)
 
 running 0 tests
 
