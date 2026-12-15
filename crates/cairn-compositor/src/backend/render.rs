@@ -8,8 +8,8 @@ use smithay::backend::renderer::{
         memory::MemoryRenderBufferRenderElement,
         render_elements,
         solid::SolidColorRenderElement,
-        utils::{Relocate, RelocateRenderElement, RescaleRenderElement},
         surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
+        utils::{Relocate, RelocateRenderElement, RescaleRenderElement},
     },
     glow::GlowRenderer,
     sync::SyncPoint,
@@ -17,9 +17,9 @@ use smithay::backend::renderer::{
 use smithay::desktop::layer_map_for_output;
 use smithay::reexports::glow::{HasContext, RENDERER, VENDOR, VERSION};
 use smithay::utils::{Logical, Physical, Point, Rectangle, Scale};
-use std::time::Instant;
 use smithay::wayland::shell::wlr_layer::Layer;
 use std::cell::{Cell, RefCell};
+use std::time::Instant;
 
 use super::blur::Blur;
 use crate::wayland::animation::frame_of;
@@ -62,6 +62,7 @@ fn layer_elements(
     state: &CairnState,
     layers: &[Layer],
     scale: f64,
+    offset: (i32, i32),
 ) -> Vec<WaylandSurfaceRenderElement<GlowRenderer>> {
     let map = layer_map_for_output(&state.output);
     let mut out = Vec::new();
@@ -73,7 +74,7 @@ fn layer_elements(
             out.extend(render_elements_from_surface_tree(
                 renderer,
                 surface.wl_surface(),
-                geometry.loc.to_f64().to_physical(scale).to_i32_round(),
+                geometry.loc.to_f64().to_physical(scale).to_i32_round() + Point::from(offset),
                 scale,
                 1.0,
                 Kind::Unspecified,
@@ -158,10 +159,39 @@ fn window_elements(
 ) -> Vec<SceneWindowElement> {
     let now = Instant::now();
     let mut out = Vec::new();
+    for animation in state.workspace_leaving(now) {
+        let frame = animation.frame(now);
+        let elements = single_window(
+            renderer,
+            state,
+            &animation.window,
+            animation.content,
+            scale,
+            frame.alpha,
+        );
+        out.extend(animate(
+            elements,
+            frame_of(animation.content),
+            frame.rect,
+            scale,
+        ));
+    }
     for animation in state.minimizing(now) {
         let frame = animation.frame(now);
-        let elements = single_window(renderer, state, &animation.window, animation.content, scale, frame.alpha);
-        out.extend(animate(elements, frame_of(animation.content), frame.rect, scale));
+        let elements = single_window(
+            renderer,
+            state,
+            &animation.window,
+            animation.content,
+            scale,
+            frame.alpha,
+        );
+        out.extend(animate(
+            elements,
+            frame_of(animation.content),
+            frame.rect,
+            scale,
+        ));
     }
     for window in state.space.elements().rev() {
         let Some(content) = state.content_rect(window) else {
@@ -192,7 +222,7 @@ fn scene_elements(
 ) -> Result<Vec<CursorElement>, String> {
     let mut elements = front;
     elements.extend(
-        layer_elements(renderer, state, &[Layer::Overlay, Layer::Top], 1.0)
+        layer_elements(renderer, state, &[Layer::Overlay, Layer::Top], 1.0, (0, 0))
             .into_iter()
             .map(CursorElement::from),
     );
@@ -205,9 +235,15 @@ fn scene_elements(
     let _ = area;
     let mut below = window_elements(renderer, state, 1.0);
     below.extend(
-        layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 1.0)
-            .into_iter()
-            .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
+        layer_elements(
+            renderer,
+            state,
+            &[Layer::Bottom, Layer::Background],
+            1.0,
+            state.workspace_background_offset(1.0),
+        )
+        .into_iter()
+        .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
     );
     let rects = glass_rects(state);
     if !SOFTWARE.with(Cell::get) && !rects.is_empty() && output_size.w > 1 && output_size.h > 1 {
@@ -215,9 +251,15 @@ fn scene_elements(
         // ese detalle y el coste de componerla baja a la cuarta parte.
         let mut half = window_elements(renderer, state, 0.5);
         half.extend(
-            layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 0.5)
-                .into_iter()
-                .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
+            layer_elements(
+                renderer,
+                state,
+                &[Layer::Bottom, Layer::Background],
+                0.5,
+                state.workspace_background_offset(0.5),
+            )
+            .into_iter()
+            .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
         );
         let glass = BLUR.with(|cell| -> Result<Vec<TextureShaderElement>, String> {
             let mut slot = cell.borrow_mut();
@@ -464,7 +506,13 @@ fn copy_window(
     let loc = window.geometry().loc;
     let origin: Point<i32, Physical> = (-loc.x, -loc.y).into();
     let elements: Vec<WaylandSurfaceRenderElement<GlowRenderer>> =
-        AsRenderElements::<GlowRenderer>::render_elements(window, renderer, origin, 1.0.into(), 1.0);
+        AsRenderElements::<GlowRenderer>::render_elements(
+            window,
+            renderer,
+            origin,
+            1.0.into(),
+            1.0,
+        );
     let mut texture: GlesTexture = renderer
         .create_buffer(Fourcc::Abgr8888, (w, h).into())
         .map_err(|_| false)?;
@@ -496,9 +544,15 @@ fn copy_window(
             let source_row = if reverse { h as usize - 1 - y } else { y };
             let source = &pixels[source_row * row_bytes..(source_row + 1) * row_bytes];
             // SAFETY: el rango se comprobó contra `len`, el tamaño del pool.
-            let dest = unsafe { std::slice::from_raw_parts_mut(ptr.add(offset + y * stride), row_bytes) };
+            let dest =
+                unsafe { std::slice::from_raw_parts_mut(ptr.add(offset + y * stride), row_bytes) };
             // RGBA (memoria de GL) → BGRA (ARGB8888 en little-endian).
-            for (d, s) in dest.as_chunks_mut::<4>().0.iter_mut().zip(source.as_chunks::<4>().0) {
+            for (d, s) in dest
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(source.as_chunks::<4>().0)
+            {
                 d[0] = s[2];
                 d[1] = s[1];
                 d[2] = s[0];

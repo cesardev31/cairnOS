@@ -2,6 +2,7 @@
 //! `wlr-foreign-toplevel-management-v1` (versión 1).
 use super::CairnState;
 use smithay::desktop::Window;
+use smithay::desktop::{WindowSurfaceType, layer_map_for_output};
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 use smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::{
     zwlr_foreign_toplevel_handle_v1::{self as handle, ZwlrForeignToplevelHandleV1 as Handle},
@@ -10,7 +11,6 @@ use smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::{
 use smithay::reexports::wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
 };
-use smithay::desktop::{WindowSurfaceType, layer_map_for_output};
 use smithay::utils::{IsAlive, Logical, Point, Rectangle, SERIAL_COUNTER};
 
 use super::animation::{AnimationKind, frame_of};
@@ -28,7 +28,10 @@ pub struct Toplevels {
 
 impl Toplevels {
     pub fn icon_rect(&self, window: &Window) -> Option<Rectangle<i32, Logical>> {
-        self.icons.iter().find(|(w, _)| w == window).map(|(_, r)| *r)
+        self.icons
+            .iter()
+            .find(|(w, _)| w == window)
+            .map(|(_, r)| *r)
     }
 }
 
@@ -46,7 +49,13 @@ impl CairnState {
         };
         if let Some(content) = self.content_rect(window) {
             let target = self.dock_target(window);
-            self.start_animation(window, AnimationKind::Minimize, frame_of(content), target, content);
+            self.start_animation(
+                window,
+                AnimationKind::Minimize,
+                frame_of(content),
+                target,
+                content,
+            );
         }
         self.space.unmap_elem(window);
         self.toplevels.minimized.push((window.clone(), location));
@@ -62,6 +71,12 @@ impl CairnState {
     }
 
     pub fn restore_window(&mut self, window: &Window, activate: bool) {
+        if activate
+            && let Some((key, _, _)) = self.workspace_windows.iter().find(|(_, w, _)| w == window)
+            && let Some(space) = self.workspaces.window_space(*key).map(str::to_owned)
+        {
+            self.switch_workspace(&space);
+        }
         if let Some(index) = self
             .toplevels
             .minimized
@@ -72,7 +87,13 @@ impl CairnState {
             self.space.map_element(window.clone(), location, false);
             if let Some(content) = self.content_rect(&window) {
                 let icon = self.dock_target(&window);
-                self.start_animation(&window, AnimationKind::Restore, icon, frame_of(content), content);
+                self.start_animation(
+                    &window,
+                    AnimationKind::Restore,
+                    icon,
+                    frame_of(content),
+                    content,
+                );
             }
             eprintln!("{{\"window\":\"unminimize\"}}");
         }
@@ -131,7 +152,10 @@ impl CairnState {
             .space
             .elements()
             .cloned()
+            .chain(self.workspace_windows.iter().map(|(_, w, _)| w.clone()))
             .chain(self.toplevels.minimized.iter().map(|(w, _)| w.clone()))
+            .collect::<std::collections::HashSet<_>>()
+            .into_iter()
             .filter(|w| w.alive() && w.geometry().size.w > 0)
             .collect();
         let listed: Vec<_> = windows
@@ -164,25 +188,26 @@ impl CairnState {
                 if !handles
                     .iter()
                     .any(|(m, w, _, _)| m == manager && w == window)
-                {
-                    if let Ok(handle) = client.create_resource::<Handle, _, Self>(
+                    && let Ok(handle) = client.create_resource::<Handle, _, Self>(
                         &self.display_handle,
                         1,
                         window.clone(),
-                    ) {
-                        manager.toplevel(&handle);
-                        let snapshot = self.snapshot(window);
-                        handle.title(snapshot.title.clone());
-                        handle.app_id(snapshot.app_id.clone());
-                        handle.state(snapshot.states.clone());
-                        handle.done();
-                        handles.push((manager.clone(), window.clone(), handle, snapshot));
-                    }
+                    )
+                {
+                    manager.toplevel(&handle);
+                    let snapshot = self.snapshot(window);
+                    handle.title(snapshot.title.clone());
+                    handle.app_id(snapshot.app_id.clone());
+                    handle.state(snapshot.states.clone());
+                    handle.done();
+                    handles.push((manager.clone(), window.clone(), handle, snapshot));
                 }
             }
         }
         for (_, window, handle, previous) in &mut handles {
-            if !handle.is_alive() { continue; }
+            if !handle.is_alive() {
+                continue;
+            }
             let next = self.snapshot(window);
             if *previous != next {
                 if previous.title != next.title {
@@ -272,7 +297,13 @@ impl Dispatch<Handle, Window> for CairnState {
             handle::Request::SetRectangle { width, height, .. } if width < 0 || height < 0 => {
                 resource.post_error(handle::Error::InvalidRectangle, "dimensiones negativas");
             }
-            handle::Request::SetRectangle { surface, x, y, width, height } => {
+            handle::Request::SetRectangle {
+                surface,
+                x,
+                y,
+                width,
+                height,
+            } => {
                 state.toplevels.icons.retain(|(w, _)| w != window);
                 // Tamaño cero: el cliente retira la sugerencia.
                 if width == 0 || height == 0 {

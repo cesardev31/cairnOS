@@ -45,8 +45,13 @@ struct WindowDecoration {
 }
 
 fn data(window: &Window) -> &WindowDecoration {
-    window.user_data().insert_if_missing(WindowDecoration::default);
-    window.user_data().get::<WindowDecoration>().expect("decoración insertada")
+    window
+        .user_data()
+        .insert_if_missing(WindowDecoration::default);
+    window
+        .user_data()
+        .get::<WindowDecoration>()
+        .expect("decoración insertada")
 }
 
 /// Arrastre de una ventana por su cabecera.
@@ -102,7 +107,11 @@ impl CairnState {
             {
                 return Some((window.clone(), Some(hit)));
             }
-            if self.space.element_under(point).is_some_and(|(w, _)| w == window) {
+            if self
+                .space
+                .element_under(point)
+                .is_some_and(|(w, _)| w == window)
+            {
                 return Some((window.clone(), None));
             }
         }
@@ -174,8 +183,17 @@ impl CairnState {
             .is_some_and(|(s, size, _)| *s == style && *size == content.size);
         if !fresh {
             let canvas = with_text(|text| {
-                let theme = cairn_shell::preferences::load().as_ref().map(cairn_shell::preferences::theme)
-                    .unwrap_or_else(|| theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true));
+                let theme = cairn_shell::preferences::load()
+                    .as_ref()
+                    .map(cairn_shell::preferences::theme)
+                    .unwrap_or_else(|| {
+                        theme_vars(
+                            ThemeMode::Dark,
+                            Accent::Indigo,
+                            DEFAULT_TRANSPARENCY_PCT,
+                            true,
+                        )
+                    });
                 decoration::draw_frame(content.size.w, content.size.h, &style, &theme, text)
             });
             let mut bytes = vec![0u8; canvas.width * canvas.height * 4];
@@ -221,11 +239,10 @@ impl CairnState {
             Hit::Button(decoration::Button::Minimize) => self.minimize_window(&window),
             Hit::Title => {
                 let now = Instant::now();
-                let double = self
-                    .decorations
-                    .last_click
-                    .take()
-                    .is_some_and(|(w, at)| w == window && now.duration_since(at) < DOUBLE_CLICK);
+                let double =
+                    self.decorations.last_click.take().is_some_and(|(w, at)| {
+                        w == window && now.duration_since(at) < DOUBLE_CLICK
+                    });
                 if double {
                     self.toggle_maximize(&window);
                 } else {
@@ -376,10 +393,7 @@ impl CairnState {
             state.size = Some(size);
         });
         surface.send_configure();
-        log_geometry(
-            "fullscreen",
-            Rectangle::new((0, 0).into(), size),
-        );
+        log_geometry("fullscreen", Rectangle::new((0, 0).into(), size));
     }
 
     pub fn unfullscreen(&mut self, surface: &ToplevelSurface) {
@@ -436,7 +450,9 @@ delegate_xdg_decoration!(CairnState);
 /// `org_kde_kwin_server_decoration`: el protocolo de decoración que entiende
 /// GTK3. Por omisión y ante cualquier petición, el marco lo pone el servidor.
 impl smithay::wayland::shell::kde::decoration::KdeDecorationHandler for CairnState {
-    fn kde_decoration_state(&self) -> &smithay::wayland::shell::kde::decoration::KdeDecorationState {
+    fn kde_decoration_state(
+        &self,
+    ) -> &smithay::wayland::shell::kde::decoration::KdeDecorationState {
         &self.kde_decoration_state
     }
 
