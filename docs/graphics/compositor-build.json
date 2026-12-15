@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "6eaec572388a92788185a10e90d9138bc0414b1f59d825a067e562a6b2e3909d",
+      "sha256": "dc9118fe36dcdf9a6095def882636318ac587443c2509e820ea3397958dd40fc",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -21,7 +21,7 @@
     },
     {
       "file": "usr/bin/cairn-wayland-check",
-      "sha256": "401f1d8036cd468edb7c38f24a4433e20b2f8d5864d79ee3cafe68fcc1d8c38c",
+      "sha256": "8d0a8af3ee0bbbb209ac120e664cf7a1ec1a79d829a4119f35e4eb62b10de54f",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "c5f6ee325c555c9dab34373faa98d99153a8e597f77e1e3d6160d8656473ae35",
+      "sha256": "a03a329ccbc77cae01517a762f5ce769006c30bb4dce8e7c13f3dfb85e2eb66c",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "ee1846ec72374aa9226f8c94789592ec1c63ab553384840bee1250340fa4ddf7",
+      "sha256": "ea96bd73583e0371d64fca5c8cf65b2cb656c132c20fde9d8648f522f581b089",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "a95ecccb22427483f962d2d93f5f2469ed2cd37c16e44619df74fbb7498ff82a",
+      "sha256": "76923748785b61bddb871deceabb1923d4a8bb5fa2b32336a897944c33de6ff1",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -72,7 +72,7 @@
     },
     {
       "file": "usr/bin/cairn-settings",
-      "sha256": "202579dfc64bd4dedea32bbfaf1da3bce7ee4307181821140f25e111cd0a5450",
+      "sha256": "2e9e321eef38ff6df5f97d36f49aeb063c58c630785748665ab9232ada09e1e8",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -85,7 +85,7 @@
     },
     {
       "file": "usr/bin/cairn-installer",
-      "sha256": "923641505d2f497cfd53788e4f7792cc96c942fd075401649910ded9eb35a858",
+      "sha256": "5e83dfbb70348d5ecec0dbaa3ba09f76d70c13de6c08827c2d211f092b3d4d3c",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",

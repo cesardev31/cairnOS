@@ -42,12 +42,13 @@ def qmp_call(stream, name, arguments=None):
 # Modo de la salida en ambas pasadas (virtio-vga por defecto).
 OUTPUT = (1280, 800)
 # Centros de los iconos del dock a 1280x800 (prueba `centros_a_1280x800` del
-# shell): nueve apps fijadas, separador y el botón Aplicaciones.
+# shell): las cuatro apps instaladas (Archivos, Navegador, Terminal y Ajustes),
+# separador y el botón Aplicaciones. Las del sistema sin entrada instalada no se fijan.
 # Una app abierta sin fijar (la ventana de prueba, si sigue abierta) desplaza
 # 32,5 px las fijadas a la izquierda y el botón a la derecha: se pulsa 16 px
 # hacia ese lado para acertar el mismo icono en ambos casos.
-DOCK = {'archivos': 384 - 16, 'navegador': 440 - 16, 'fotos': 496 - 16, 'terminal': 608 - 16,
-        'lanzador': 897 + 16}
+DOCK = {'archivos': 524 - 16, 'navegador': 580 - 16, 'terminal': 636 - 16, 'ajustes': 692 - 16,
+        'lanzador': 757 + 16}
 DOCK_Y = OUTPUT[1] - 44
 
 PASS_CHECKS = {
@@ -182,8 +183,8 @@ def boot_pass(mode):
                             {'type': 'key', 'data': {'down': False, 'key': {'type': 'qcode', 'data': 'a'}}},
                         ]})
                         # Marco de ventana: arrastrar la cabecera 100 px en cada eje y
-                        # pulsar el botón verde. La ventana (contenido en 72,156 con
-                        # la cabecera de 34 px encima) se mueve a 172,256 y se maximiza.
+                        # pulsar el botón verde. La ventana (contenido en 72,146 con
+                        # la cabecera de 34 px encima) se mueve a 172,246 y se maximiza.
                         def pointer(x, y):
                             qmp_call(stream, 'input-send-event', {'events': [
                                 {'type': 'abs', 'data': {'axis': 'x', 'value': round(x * 32767 / OUTPUT[0])}},
@@ -212,16 +213,26 @@ def boot_pass(mode):
                             pointer(400 + 10 * step, 134 + 10 * step)
                         button(False)
                         time.sleep(.6)  # evita que el siguiente clic cuente como doble
-                        pointer(230, 239)  # botón verde: 12 + 2×20 + 6 px, mitad de la cabecera
+                        pointer(230, 229)  # botón verde: 12 + 2×20 + 6 px, mitad de la cabecera (246 - 17)
                         button(True)
                         button(False)
                         # Maximizada ocupa toda la salida y oculta dock e islas: el
                         # verde (ahora en 58,17) la restaura para seguir con el escritorio.
-                        time.sleep(.6)
+                        # Con renderizado por software cada cuadro tarda ~0,5 s.
+                        time.sleep(.6 if mode == 'accelerated' else 3)
                         pointer(58, 17)
                         button(True)
                         button(False)
                         time.sleep(.4)
+                        # Captura con la ventana de prueba restaurada y aún encima: al
+                        # final queda tapada por las apps que se abren después.
+                        if mode == 'scanout':
+                            time.sleep(3)
+                            try:
+                                qmp_call(stream, 'screendump', {'filename': str(WORK / 'window.ppm'),
+                                                              'device': 'video0', 'head': 0})
+                            except RuntimeError as error:
+                                screendump_error = str(error)
                         # Menú del escritorio: abre en el fondo y descarta con clic fuera.
                         pointer(20, OUTPUT[1] - 20)
                         button(True, 'right')
@@ -325,10 +336,10 @@ def boot_pass(mode):
                         button(True)
                         button(False)
                         pointer(OUTPUT[0] // 2, OUTPUT[1] // 2)
-                        # Cursor de mano del tema Cairn sobre un icono del dock (Fotos),
+                        # Cursor de mano del tema Cairn sobre un icono del dock (Ajustes),
                         # visible en la captura de la salida.
                         time.sleep(.3)
-                        pointer(DOCK['fotos'], DOCK_Y)
+                        pointer(DOCK['ajustes'], DOCK_Y)
                         time.sleep(1)
                         if mode == 'accelerated':
                             # Lanzador: se abre desde su botón, la búsqueda filtra al
@@ -357,9 +368,9 @@ def boot_pass(mode):
                             button(False)
                             time.sleep(.5)
                             # Arrastrar Navegador sobre Archivos lo pone primero; arrastrar
-                            # Fotos hacia arriba, fuera del dock, lo quita.
+                            # Ajustes hacia arriba, fuera del dock, lo quita.
                             for start, end in (((DOCK['navegador'], DOCK_Y), (DOCK['archivos'] - 20, DOCK_Y)),
-                                               ((DOCK['fotos'], DOCK_Y), (DOCK['fotos'], DOCK_Y - 110))):
+                                               ((DOCK['ajustes'], DOCK_Y), (DOCK['ajustes'], DOCK_Y - 110))):
                                 pointer(*start)
                                 time.sleep(.4)
                                 button(True)
@@ -382,7 +393,8 @@ def boot_pass(mode):
                             time.sleep(.3)
                             # La capa del panel recibe teclado mientras está abierta;
                             # activar Terminal explícitamente devuelve el foco al toplevel.
-                            pointer(DOCK['terminal'], DOCK_Y)
+                            # Sin Ajustes el dock se recentra: los iconos se mueven 28 px.
+                            pointer(DOCK['terminal'] + 28, DOCK_Y)
                             button(True); button(False)
                             time.sleep(.4)
                             qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': key} for key in ('ctrl', 'alt', 'shift', 'right')], 'hold-time': 100})
@@ -447,6 +459,10 @@ def boot_pass(mode):
         blue_pixels = count_color(pixels, (66, 117, 245))
         if mode == 'scanout':
             (DOCS / 'drm-screen.png').write_bytes(to_png(width, height, pixels))
+    window_shot = WORK / 'window.ppm'
+    if window_shot.exists():
+        blue_pixels = max(blue_pixels, count_color(read_ppm(window_shot)[2], (66, 117, 245)))
+        window_shot.unlink()
     # Captura del propio compositor (GPU), guardada en el disco del invitado.
     desktop = WORK / 'desktop.ppm'
     desktop.unlink(missing_ok=True)
@@ -515,11 +531,11 @@ def boot_pass(mode):
         'session_reactivated': any(r.get('session') == 'active' for r in records),
         'clean_shutdown': 'CAIRN_ROOT_READONLY' in transcript,
         'transcript_complete': 'CAIRN_GRAPHICS_DONE\r\n' in transcript,
-        'window_moved': any(r.get('window') == 'move' and (r.get('x'), r.get('y')) == (172, 256)
+        'window_moved': any(r.get('window') == 'move' and (r.get('x'), r.get('y')) == (172, 246)
                             for r in records),
         'window_maximized': any(r.get('window') == 'maximize' and r.get('x') == 0 and r.get('y') == 34
                                 and r.get('w') == OUTPUT[0] for r in records),
-        'window_restored': any(r.get('window') == 'restore' and (r.get('x'), r.get('y')) == (172, 256)
+        'window_restored': any(r.get('window') == 'restore' and (r.get('x'), r.get('y')) == (172, 246)
                               for r in records),
         'terminal_launched': any(r.get('shell') == 'launch' and r.get('app') == 'terminal' and 'pid' in r
                                  for r in records),
@@ -565,7 +581,7 @@ def boot_pass(mode):
         'window_capture': any(r.get('capture') == 'window' and r.get('w', 0) > 0 for r in records),
         'dock_preview_captured': any(r.get('shell') == 'preview-captured' for r in records),
         'dock_preview_activates': any(r.get('shell') == 'preview-activate' for r in records),
-        'dock_order_persisted': 'pinned=navegador,archivos,codigo,terminal' in transcript,
+        'dock_order_persisted': 'pinned=navegador,archivos,terminal' in transcript,
         'browser_own_icon': any(r.get('shell') == 'app-icons' and 'navegador' in r.get('own', [])
                                 for r in records),
         'launcher_opened': any(r.get('shell') == 'launcher' and r.get('open') is True
@@ -576,9 +592,9 @@ def boot_pass(mode):
         'dock_drag_reorders': any(r.get('shell') == 'dock-drop' and r.get('outcome') == 'Moved' for r in records)
                               and any(r.get('shell') == 'dock-saved' and (r.get('pinned') or [''])[0] == 'navegador'
                                       for r in records),
-        'dock_drag_removes': any(r.get('shell') == 'dock-drop' and r.get('outcome') == 'Removed("fotos")'
+        'dock_drag_removes': any(r.get('shell') == 'dock-drop' and r.get('outcome') == 'Removed("ajustes")'
                                  for r in records)
-                             and any(r.get('shell') == 'dock-saved' and 'fotos' not in r.get('pinned', ['fotos'])
+                             and any(r.get('shell') == 'dock-saved' and 'ajustes' not in r.get('pinned', ['ajustes'])
                                      for r in records),
         'shell_glass': any(r.get('shell') == 'glass' and r.get('available') is True for r in records),
         'workspace_created': any(r.get('workspace') == 'create' and r.get('id') == 'workspace-2' for r in records),
