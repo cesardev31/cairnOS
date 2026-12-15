@@ -13,7 +13,7 @@ use crate::desktop_render::{TextPainter, TextStyle};
 use crate::paint::{Canvas, Color, Rect, Shadow};
 
 /// Alto de la cabecera (`h-11`).
-pub const TITLEBAR_H: i32 = 44;
+pub const TITLEBAR_H: i32 = 34;
 /// Radio de ventana maximizada (`borderRadius: 12`).
 pub const MAXIMIZED_RADIUS: f32 = 12.0;
 
@@ -35,9 +35,9 @@ pub const MARGIN: Margin = Margin {
 };
 
 /// Semáforo (`.tl`): diámetro, separación (`gap-2`) y margen izquierdo (`px-3.5`).
-const LIGHT: f32 = 13.0;
+const LIGHT: f32 = 12.0;
 const LIGHT_GAP: f32 = 8.0;
-const PAD_X: f32 = 14.0;
+const PAD_X: f32 = 12.0;
 const LIGHTS: [(Button, u32, &str); 3] = [
     (Button::Close, 0xff5f57, "X"),
     (Button::Minimize, 0xfebc2e, "Minus"),
@@ -141,8 +141,9 @@ pub fn draw_frame(
     canvas.drop_shadow(window, radius, shadow(SHADOWS.window_secondary));
     canvas.clear_rounded(window, radius);
 
-    // `.glass`: superficie, borde 1 px y brillo interior superior.
-    canvas.fill_rounded(window, radius, theme.surface.into());
+    // Superficie opaca: la cabecera no deja ver lo que hay detrás y se funde
+    // con las apps de su mismo tono (claro u oscuro).
+    canvas.fill_rounded(window, radius, opaque(theme));
     canvas.stroke_rounded(window, radius, 1.0, theme.edge.into());
     canvas.inset_highlight(window, radius, theme.hi.into());
 
@@ -170,9 +171,9 @@ pub fn draw_frame(
         }
     }
 
-    // Título: 13 px seminegrita, centrado en el hueco tras el semáforo (`pr-12`).
+    // Título: 12.5 px seminegrita, centrado en el hueco tras el semáforo (`pr-12`).
     let title_style = TextStyle {
-        size_px: 13.0,
+        size_px: 12.5,
         weight: 600.0,
         display: false,
         color: if style.active {
@@ -191,6 +192,14 @@ pub fn draw_frame(
         text.draw(&mut canvas, x, cy + 4.5, &title, title_style);
     }
     canvas
+}
+
+/// Color sólido de la cabecera: la superficie del tema sobre su fondo base.
+fn opaque(theme: &ThemeTokens) -> Color {
+    let surface: Color = theme.surface.into();
+    let dark = surface.r + surface.g + surface.b < 1.5;
+    let base = if dark { Color::hex(0x1b1d33) } else { Color::hex(0xf3f3f8) };
+    surface.with_alpha(1.0).mix(base, surface.a)
 }
 
 /// Recorta `title` con «…» hasta que quepa en `max` píxeles (`truncate`).
@@ -236,16 +245,16 @@ mod tests {
             maximized: false,
         };
         let canvas = draw_frame(320, 200, &style, &theme, &mut NoText);
-        assert_eq!((canvas.width, canvas.height), (440, 364));
+        assert_eq!((canvas.width, canvas.height), (440, 354));
         let at = |x: usize, y: usize| canvas.data[y * canvas.width + x];
         // Cerrar en rojo, sombra bajo la ventana y nada sobre ella.
-        let close = at(MARGIN.left as usize + 20, MARGIN.top as usize + 22);
+        let close = at(MARGIN.left as usize + 20, MARGIN.top as usize + (TITLEBAR_H / 2) as usize);
         assert!(close[2] > close[0] && close[3] > 0.9, "{close:?}");
         let below = at(MARGIN.left as usize + 160, (MARGIN.top + TITLEBAR_H + 200 + 30) as usize);
         assert!(below[3] > 0.1, "{below:?}");
         assert!(at(MARGIN.left as usize + 160, 2)[3] < 0.05);
-        // El interior bajo la cabecera es vidrio translúcido, sin sombra encima.
+        // El marco es opaco: no se ve lo que hay detrás de la ventana.
         let inside = at(MARGIN.left as usize + 160, (MARGIN.top + TITLEBAR_H + 100) as usize);
-        assert!((inside[3] - theme.surface.a).abs() < 0.02, "{inside:?}");
+        assert!(inside[3] > 0.98, "{inside:?}");
     }
 }
