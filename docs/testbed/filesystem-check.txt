@@ -1,17 +1,17 @@
-Warning: skipping journal recovery because doing a read-only filesystem check.
-Pass 1: Checking inodes, blocks, and sizes
-Pass 2: Checking directory structure
-Pass 3: Checking directory connectivity
-Pass 4: Checking reference counts
-Pass 5: Checking group summary information
-Free blocks count wrong (6210374, counted=6210363).
-Fix? no
+Atención: se omitirá la recuperación del fichero de transacciones debido a que se está haciendo una revisión de sólo lectura del sistema de ficheros.
+Paso 1: Verificando nodos-i, bloques y tamaños
+Paso 2: Verificando la estructura de directorios
+Paso 3: Revisando la conectividad de directorios
+Paso 4: Revisando las cuentas de referencia
+Paso 5: Revisando el resumen de información de grupos
+La cuenta de bloques libres es incorrecta (6087652, contados=6087643).
+¿Arreglar? no
 
-Free inodes count wrong (125054, counted=125053).
-Fix? no
+La cuenta de nodos-i libres es incorrecta (116757, contados=116756).
+¿Arreglar? no
 
-Feature orphan_present is set but orphan file is clean.
-Clear? no
+La característica orphan_present está puesta pero el fichero huérfano está limpio.
+¿Borrar? no
 
-CAIRN_ROOT: 7042/132096 files (0.1% non-contiguous), 81082/6291456 blocks
+CAIRN_ROOT: 15339/132096 ficheros (0.1% no contiguos), 203804/6291456 bloques
 e2fsck 1.47.4 (6-Mar-2025)

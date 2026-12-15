@@ -1,0 +1,225 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED syslogd
+CAIRN_SERVICE_STARTED klogd
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED ntpd
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+# pacman -V
+udevd[98]: specified group 'dialout' unknown
+udevd[98]: specified group 'kmem' unknown
+udevd[98]: specified group 'sgx' unknown
+udevd[98]: specified group 'audio' unknown
+udevd[98]: specified group 'lp' unknown
+udevd[98]: specified group 'disk' unknown
+udevd[98]: specified group 'cdrom' unknown
+udevd[98]: specified group 'tape' unknown
+udevd[98]: specified group 'kvm' unknown
+[?25l
+ .--.                  Pacman v7.1.0 - libalpm v16.0.0
+/ _.-' .-.  .-.  .-.   Copyright (C) 2006-2025 Pacman Development Team
+\  '-. '-'  '-'  '-'   Copyright (C) 2002-2006 Judd Vinet
+ '--'
+                       This program may be freely redistributed under
+                       the terms of the GNU General Public License.
+
+[?25h# pacman -Q cairn-keyring
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+[?25lcairn-keyring 1-1
+[?25h# pacman -Qkk cairn-keyring
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+[?25lcairn-keyring: 7 total files, 0 altered files
+[?25hCAIRN_PKG_BASE_OK
+# pacman -Sy --noconfirm --noprogressbar
+[?25l:: Synchronizing package databases...
+ cairn downloading...
+[?25h# pacman -S --noconfirm --noprogressbar cairn-prueba
+[?25lresolving dependencies...
+looking for conflicting packages...
+
+Packages (1) cairn-prueba-1.0-1
+
+Total Download Size:   0.00 MiB
+Total Installed Size:  0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ cairn-prueba-1.0-1-any downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+checking available disk space...
+:: Processing package changes...
+installing cairn-prueba...
+[?25hCAIRN_PKG_INSTALL_OK
+# pacman -Syyu --noconfirm --noprogressbar
+[?25l:: Synchronizing package databases...
+ cairn downloading...
+:: Starting full system upgrade...
+resolving dependencies...
+looking for conflicting packages...
+
+Packages (1) cairn-prueba-1.1-1
+
+Total Download Size:   0.00 MiB
+Total Installed Size:  0.00 MiB
+Net Upgrade Size:      0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ cairn-prueba-1.1-1-any downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+checking available disk space...
+:: Processing package changes...
+upgrading cairn-prueba...
+[?25hCAIRN_PKG_UPDATE_OK
+# pacman -Syyu --noconfirm --noprogressbar (debe fallar)
+[?25l:: Synchronizing package databases...
+ cairn downloading...
+:: Starting full system upgrade...
+resolving dependencies...
+looking for conflicting packages...
+
+Packages (1) cairn-prueba-1.2-1
+
+Total Download Size:   0.00 MiB
+Total Installed Size:  0.00 MiB
+Net Upgrade Size:      0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ cairn-prueba-1.2-1-any downloading...
+checking keyring...
+checking package integrity...
+error: cairn-prueba: signature from "Repositorio de CairnOS" is invalid
+:: File /var/cache/pacman/pkg/cairn-prueba-1.2-1-any.pkg.tar.zst is corrupted (invalid or corrupted package (PGP signature)).
+Do you want to delete it? [Y/n] 
+error: failed to commit transaction (invalid or corrupted package (PGP signature))
+Errors occurred, no packages were upgraded.
+[?25h# pacman -Qkk cairn-prueba
+[?25lcairn-prueba: 6 total files, 0 altered files
+[?25hCAIRN_PKG_BAD_SIGNATURE_REJECTED
+# pacman -Syyu --noconfirm --noprogressbar (debe fallar)
+[?25l:: Synchronizing package databases...
+ cairn downloading...
+:: Starting full system upgrade...
+resolving dependencies...
+looking for conflicting packages...
+
+Packages (1) cairn-prueba-1.3-1
+
+Total Download Size:   0.00 MiB
+Total Installed Size:  0.00 MiB
+Net Upgrade Size:      0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ cairn-prueba-1.3-1-any downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+error: failed to commit transaction (conflicting files)
+cairn-prueba: /etc/os-release exists in filesystem
+Errors occurred, no packages were upgraded.
+[?25h# pacman -Qkk cairn-prueba
+[?25lcairn-prueba: 6 total files, 0 altered files
+[?25hCAIRN_PKG_CONFLICT_REJECTED
+# pacman -Syy --noconfirm --noprogressbar (debe fallar)
+[?25l:: Synchronizing package databases...
+ cairn downloading...
+error: cairn: key "616AF1881ADC348323C1275E526246276E5439B7" is unknown
+:: Import PGP key 616AF1881ADC348323C1275E526246276E5439B7? [Y/n] 
+error: key "616AF1881ADC348323C1275E526246276E5439B7" could not be looked up remotely
+error: failed to synchronize all databases (invalid or corrupted database (PGP signature))
+[?25hCAIRN_PKG_FOREIGN_DATABASE_REJECTED
+# pacman -Syy --noconfirm --noprogressbar
+error: cairn: key "616AF1881ADC348323C1275E526246276E5439B7" is unknown
+[?25l:: Import PGP key 616AF1881ADC348323C1275E526246276E5439B7? [Y/n] 
+error: key "616AF1881ADC348323C1275E526246276E5439B7" could not be looked up remotely
+:: Synchronizing package databases...
+ cairn downloading...
+[?25h# ls /var/cache/pacman/pkg
+cairn-prueba-1.0-1-any.pkg.tar.zst	cairn-prueba-1.1-1-any.pkg.tar.zst.sig
+cairn-prueba-1.0-1-any.pkg.tar.zst.sig	cairn-prueba-1.3-1-any.pkg.tar.zst
+cairn-prueba-1.1-1-any.pkg.tar.zst	cairn-prueba-1.3-1-any.pkg.tar.zst.sig
+# pacman -U --noconfirm --noprogressbar /var/cache/pacman/pkg/cairn-prueba-1.0-1-any.pkg.tar.zst
+[?25lloading packages...
+warning: downgrading package cairn-prueba (1.1-1 => 1.0-1)
+resolving dependencies...
+looking for conflicting packages...
+
+Packages (1) cairn-prueba-1.0-1
+
+Total Installed Size:  0.00 MiB
+Net Upgrade Size:      0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+checking available disk space...
+:: Processing package changes...
+downgrading cairn-prueba...
+[?25h# pacman -Qkk cairn-prueba
+[?25lcairn-prueba: 6 total files, 0 altered files
+[?25hCAIRN_PKG_ROLLBACK_OK
+# pacman -R --noconfirm --noprogressbar cairn-prueba
+[?25lchecking dependencies...
+
+Packages (1) cairn-prueba-1.0-1
+
+Total Removed Size:  0.00 MiB
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing cairn-prueba...
+[?25h# pacman -Q cairn-prueba (debe fallar)
+error: package 'cairn-prueba' was not found
+[?25l[?25hCAIRN_PKG_REMOVE_OK
+# busybox grep -E installed|upgraded|downgraded|removed /var/log/pacman.log
+[2026-12-15T03:13:14+0000] [ALPM] installed cairn-prueba (1.0-1)
+[2026-12-15T03:13:14+0000] [ALPM] upgraded cairn-prueba (1.0-1 -> 1.1-1)
+[2026-12-15T03:13:51+0000] [ALPM] downgraded cairn-prueba (1.1-1 -> 1.0-1)
+[2026-12-15T03:13:51+0000] [ALPM] removed cairn-prueba (1.0-1)
+CAIRN_PACKAGES_ROOT_OK
+cairn login: cairn
+Password: 
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hssh /usr/libexec/cairn-tests/packages-user.sh; echo CAIRN_USER_RC=$?; exit [K[K[?1l>[?2004l
+[?25lcairn-keyring 1-1
+[?25h[?25lRepository      : cairn
+Name            : cairn-prueba
+Version         : 1.0-1
+Description     : Paquete de prueba de instalaci
+Architecture    : any
+URL             : None
+Licenses        : CC0-1.0
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
+Conflicts With  : None
+Replaces        : None
+Download Size   : 1194.00 B
+Installed Size  : 38.00 B
+Packager        : CairnOS <repositorio>
+Build Date      : Thu Jan 1 00:00:00 2026
+Validated By    : SHA-256 Sum
+
+[?25h[?25l[?25herror: you cannot perform this operation unless you are root.
+CAIRN_PKG_USER_DENIED
+CAIRN_USER_RC=0
+CAIRN_SESSION_CLOSED
+CAIRN_SERVICES_STOPPING
+CAIRN_ROOT_READONLY
+CAIRN_POWEROFF
+ACPI: PM: Preparing to enter system sleep state S5
+reboot: Power down
