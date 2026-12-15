@@ -44,8 +44,8 @@
   "failures": [],
   "checks": {
     "dns_resolution_as_user": true,
-    "ntpd_clock_sync_visible_to_user": true,
+    "clock_sync_visible_to_user": true,
     "tcp_connection_as_user": true
   },
-  "seconds": 12.33
+  "seconds": 21.0
 }

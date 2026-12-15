@@ -11,20 +11,20 @@ CAIRN_SERVICE_STARTED bootstatus
 CAIRN_SERVICE_STARTED logd
 CAIRN_SERVICE_STARTED kernel-log
 CAIRN_SERVICE_STARTED dhcp
-CAIRN_SERVICE_STARTED ntpd
+CAIRN_SERVICE_STARTED timesync
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 
-cairn login: udevd[105]: specified group 'dialout' unknown
-udevd[105]: specified group 'kmem' unknown
-udevd[105]: specified group 'sgx' unknown
-udevd[105]: specified group 'audio' unknown
-udevd[105]: specified group 'lp' unknown
-udevd[105]: specified group 'disk' unknown
-udevd[105]: specified group 'cdrom' unknown
-udevd[105]: specified group 'tape' unknown
-udevd[105]: specified group 'kvm' unknown
+cairn login: udevd[103]: specified group 'dialout' unknown
+udevd[103]: specified group 'kmem' unknown
+udevd[103]: specified group 'sgx' unknown
+udevd[103]: specified group 'audio' unknown
+udevd[103]: specified group 'lp' unknown
+udevd[103]: specified group 'disk' unknown
+udevd[103]: specified group 'cdrom' unknown
+udevd[103]: specified group 'tape' unknown
+udevd[103]: specified group 'kvm' unknown
 CAIRN_GREETER_READY
 CAIRN_GREETER_LOGIN_FAILED
 CAIRN_GREETER_LOGIN user=cairnuser
@@ -35,7 +35,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),28(render),30(sea
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=809e275c-39af-4d3d-ade8-bd8ad6c6a315
+root_uuid=aae42b1a-9eff-403c-8fef-2d472c82db89
 dark=false
 accent=azul
 reduced_motion=true
