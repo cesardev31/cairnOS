@@ -21,6 +21,8 @@ pub struct AppEntry {
     pub keywords: String,
     pub exec: Vec<String>,
     pub wm_class: Option<String>,
+    /// Clave `Icon=`: nombre en el tema de iconos o ruta absoluta.
+    pub icon: Option<String>,
 }
 
 impl AppEntry {
@@ -112,26 +114,32 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
         keywords: localized("Keywords").unwrap_or_default().replace(';', " "),
         exec,
         wm_class: get("StartupWMClass"),
+        icon: get("Icon").filter(|i| !i.is_empty()),
     })
 }
 
-fn directories() -> Vec<PathBuf> {
+/// Directorios de datos XDG por orden de preferencia: `~/.local/share` y
+/// `XDG_DATA_DIRS` (o, si no está, `/usr/local/share:/usr/share`).
+pub fn data_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(home) = std::env::var_os("HOME") {
-        dirs.push(Path::new(&home).join(".local/share/applications"));
+        dirs.push(Path::new(&home).join(".local/share"));
     }
-    // XDG Base Directory: `XDG_DATA_DIRS` o, si no está, `/usr/share`.
     let data = std::env::var("XDG_DATA_DIRS")
         .ok()
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| String::from("/usr/local/share:/usr/share"));
     for dir in data.split(':').filter(|d| !d.is_empty()) {
-        let dir = Path::new(dir).join("applications");
+        let dir = PathBuf::from(dir);
         if !dirs.contains(&dir) {
             dirs.push(dir);
         }
     }
     dirs
+}
+
+fn directories() -> Vec<PathBuf> {
+    data_dirs().into_iter().map(|dir| dir.join("applications")).collect()
 }
 
 /// Todas las apps visibles, ordenadas por nombre. Las del usuario tapan a

@@ -112,6 +112,7 @@ Evidencias:
 - `/usr/bin/brave` lanza `/opt/brave/brave` nativo en Wayland (`--ozone-platform=wayland`) y con el idioma de `LANG` (`es-419` para español). Cada usuario puede añadir opciones en `~/.config/brave-flags.conf`.
 - El sandbox de Chromium usa user namespaces: el kernel activa `CONFIG_USER_NS`, `CONFIG_PID_NS` y `CONFIG_NET_NS`. No hay ningún binario setuid y la raíz sigue montada con `nosuid`.
 - Brave pide decoración de servidor y lleva el marco Cairn.
+- El dock, el lanzador y las vistas previas muestran el icono propio de Brave, no un mosaico Cairn: `build_apps.py` copia los `product_logo_{16,24,32,48,128}.png` del zip firmado a `/usr/share/icons/hicolor/<tamaño>/apps/brave-browser.png` (clave `icons` del manifiesto), y la entrada `org.cairnos.Browser` usa `Icon=brave-browser`.
 
 Evidencias:
 

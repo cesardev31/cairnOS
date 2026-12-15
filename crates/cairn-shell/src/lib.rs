@@ -14,6 +14,7 @@
 //! 3. **Portabilidad y pruebas**: toda la lógica de layout, animaciones con `reduced-motion`,
 //!    espacios y notificaciones es portable y verificable con `cargo test` en macOS y Linux.
 
+pub mod app_icons;
 pub mod apps;
 pub mod clipboard;
 pub mod cursor_theme;

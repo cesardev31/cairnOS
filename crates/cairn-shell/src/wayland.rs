@@ -931,6 +931,7 @@ impl App {
             eprintln!("{{\"shell\":\"launcher\",\"open\":false}}");
         } else {
             self.catalog = crate::apps::catalog();
+            crate::app_icons::register_catalog(&self.catalog);
             self.launcher.open(&self.catalog);
             self.close_island();
             eprintln!(
@@ -1485,6 +1486,14 @@ pub fn run(
         preview_hover: None,
         preview_hide_at: None,
     };
+    crate::app_icons::register_catalog(&app.catalog);
+    let own: Vec<&str> = app
+        .catalog
+        .iter()
+        .filter(|a| crate::app_icons::image(&a.id, 48).is_some())
+        .map(|a| a.id.as_str())
+        .collect();
+    eprintln!("{{\"shell\":\"app-icons\",\"own\":{own:?}}}");
     app.load_dock();
     eprintln!("{{\"shell\":\"started\",\"surfaces\":6}}");
 
@@ -1899,6 +1908,10 @@ impl App {
             match running.iter_mut().find(|(r, _, _)| *r == id) {
                 Some(entry) => entry.2 &= top.minimized,
                 None => {
+                    // Sin entrada de escritorio: el `app_id` suele ser el nombre del icono.
+                    if !self.catalog.iter().any(|a| a.id == id) {
+                        crate::app_icons::register(&id, &top.app_id);
+                    }
                     let label = crate::apps::label_for(&id, &self.catalog);
                     running.push((id, label, top.minimized));
                 }
