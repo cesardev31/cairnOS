@@ -1457,7 +1457,9 @@ impl Kit {
     fn new(t: &ThemeTokens) -> Self {
         let bg = crate::decoration::opaque(t);
         let card: Color = t.card.into();
-        let side = if t.dark { bg.mix(Color::hex(0x000000), 0.8) } else { bg.mix(Color::hex(0xffffff), 0.55) };
+        // `--side` del prototipo compuesto sobre el fondo de la ventana.
+        let side_tok: Color = t.side.into();
+        let side = side_tok.with_alpha(1.0).mix(bg, side_tok.a);
         Self {
             fg: t.text.into(),
             muted: t.muted.into(),
@@ -1471,7 +1473,10 @@ impl Kit {
             line_strong: t.line_strong.into(),
             track: t.track.into(),
             side,
-            menu: if t.dark { bg.mix(Color::hex(0xffffff), 0.92) } else { Color::hex(0xffffff) },
+            menu: {
+                let pop: Color = t.pop.into();
+                pop.with_alpha(1.0).mix(bg.mix(Color::hex(0xffffff), 0.94), pop.a)
+            },
             surface: Color::from(t.surface).with_alpha(0.85),
             bg,
             hover: if t.dark { Color::hex(0xffffff).with_alpha(0.035) } else { Color::hex(0x000000).with_alpha(0.03) },
@@ -1748,6 +1753,18 @@ mod tests {
         assert_eq!(click(&mut s, &Action::Keyboard("br")), Effect::Save);
         assert_eq!(s.prefs.keyboard, "br");
         assert!(!s.keyboard_menu);
+    }
+
+    #[test]
+    fn clock_format_switches() {
+        let mut s = ui();
+        s.section = Section::Language;
+        s.paint(980, 660, &mut NoText);
+        assert_eq!(click(&mut s, &Action::Clock(false)), Effect::Save);
+        assert!(!s.prefs.clock_24h);
+        s.paint(980, 660, &mut NoText);
+        assert_eq!(click(&mut s, &Action::Clock(true)), Effect::Save);
+        assert!(s.prefs.clock_24h);
     }
 
     #[test]

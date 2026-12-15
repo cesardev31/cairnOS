@@ -13,6 +13,8 @@ pub const ISLAND_CLOSED_HEIGHT: f32 = 34.0;
 pub const ISLAND_OPEN_HEIGHT: f32 = 214.0;
 pub const ISLAND_OPEN_WIDTH: f32 = 448.0;
 pub const ISLAND_IDLE_WIDTH: f32 = 190.0;
+/// En reposo con hora de 12 horas («9:04 p. m.»): cabe la fecha sin recortar.
+pub const ISLAND_IDLE_WIDE_WIDTH: f32 = 232.0;
 pub const ISLAND_ACTIVITY_WIDTH: f32 = 276.0;
 pub const ISLAND_TOP_MARGIN: f32 = 7.0;
 /// Retardos de `enter` y `leave` del prototipo.
@@ -167,6 +169,8 @@ pub struct DynamicIslandState {
     pub tab: IslandTab,
     pub mode: IslandMode,
     pub width: SpringIntegrator,
+    /// La hora usa formato de 12 horas (más ancha).
+    pub wide_clock: bool,
     pub height: SpringIntegrator,
     pub radius: SpringIntegrator,
     pub timer: IslandTimer,
@@ -193,6 +197,7 @@ impl DynamicIslandState {
             tab: IslandTab::Ahora,
             mode: IslandMode::Idle,
             width: SpringIntegrator::new(ISLAND_IDLE_WIDTH, MotionSpec::DYNAMIC_ISLAND),
+            wide_clock: false,
             height: SpringIntegrator::new(ISLAND_CLOSED_HEIGHT, MotionSpec::DYNAMIC_ISLAND),
             radius: SpringIntegrator::new(RADII.island_closed_px, MotionSpec::DYNAMIC_ISLAND),
             timer: IslandTimer::default(),
@@ -214,6 +219,7 @@ impl DynamicIslandState {
             return ISLAND_OPEN_WIDTH;
         }
         match &self.mode {
+            IslandMode::Idle if self.wide_clock => ISLAND_IDLE_WIDE_WIDTH,
             IslandMode::Idle => ISLAND_IDLE_WIDTH,
             IslandMode::Flash { text } => (96.0 + (text.chars().count() as f32) * 7.4).min(360.0),
             IslandMode::Media { .. } | IslandMode::Timer { .. } => ISLAND_ACTIVITY_WIDTH,
@@ -226,7 +232,7 @@ impl DynamicIslandState {
             .clamp(0.0, 1.0)
     }
 
-    fn sync_targets(&mut self, reduced_motion: bool) {
+    pub fn sync_targets(&mut self, reduced_motion: bool) {
         let open = self.is_open();
         self.width.set_target(self.target_width(), reduced_motion);
         self.height.set_target(

@@ -194,11 +194,14 @@ pub fn draw_frame(
     canvas
 }
 
-/// Color sólido de la cabecera: la superficie del tema sobre su fondo base.
+/// Color sólido de ventana y cabecera: la superficie del tema sobre el tono
+/// medio que deja ver el vidrio del prototipo (el fondo desenfocado). Con la
+/// transparencia predeterminada da el índigo de `app-ajustes.png` (26, 28, 86)
+/// y más transparencia lo acerca a ese fondo, como el vidrio.
 pub fn opaque(theme: &ThemeTokens) -> Color {
     let surface: Color = theme.surface.into();
     let dark = surface.r + surface.g + surface.b < 1.5;
-    let base = if dark { Color::hex(0x1b1d33) } else { Color::hex(0xf3f3f8) };
+    let base = if dark { Color::hex(0x2628b2) } else { Color::hex(0xe4e2f6) };
     surface.with_alpha(1.0).mix(base, surface.a)
 }
 
