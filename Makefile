@@ -14,7 +14,7 @@ base-sources:
 	python3 scripts/build_base.py sources
 base-packages: base-sources
 	python3 scripts/build_base.py packages
-root-image:
+root-image: package-repo
 	python3 scripts/root_image.py
 base-system: kernel base-packages initramfs package-repo
 	python3 scripts/root_image.py
@@ -129,7 +129,7 @@ ifeq ($(IN_BUILDER),1)
 installer-tools:
 	python3 scripts/build_installer_tools.py
 
-installer-media: graphics-compositor kernel initramfs installer-tools
+installer-media: graphics-compositor kernel initramfs installer-tools package-repo
 	python3 scripts/build_install_media.py
 else
 installer-tools installer-media:

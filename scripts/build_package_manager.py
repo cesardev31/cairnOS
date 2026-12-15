@@ -209,7 +209,9 @@ def tools():
     # El programa se enlaza con el libalpm de `native/lib`, no con el del anfitrión.
     shared = subprocess.run(['ldd', str(NATIVE / 'bin/pacman')], capture_output=True,
                             text=True, check=True).stdout
-    if f'{NATIVE}/lib/libalpm.so' not in shared:
+    alpm = next((Path(line.split('=>')[-1].split('(')[0].strip())
+                 for line in shared.splitlines() if 'libalpm.so' in line), None)
+    if alpm is None or alpm.resolve().parent != (NATIVE / 'lib').resolve():
         raise RuntimeError('pacman nativo enlazado con el libalpm del anfitrión')
     stamp.write_text(builder + '\n')
 
