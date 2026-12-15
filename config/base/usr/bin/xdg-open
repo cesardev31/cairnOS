@@ -1,0 +1,27 @@
+#!/bin/sh
+# Abre un enlace o un archivo con la aplicación del sistema que le corresponde.
+# Lo usan la Terminal (enlaces) y cualquier programa que siga la convención XDG.
+#   http(s)://…, www.…  → Navegador
+#   carpetas y archivos → Archivos (Thunar abre cada archivo con su aplicación)
+set -eu
+if test $# -ne 1; then
+    printf '%s\n' 'Uso: xdg-open { archivo | carpeta | URL }' >&2
+    exit 1
+fi
+target=$1
+case "$target" in
+    http://*|https://*|ftp://*|mailto:*)
+        exec /usr/bin/brave "$target" ;;
+    www.*)
+        exec /usr/bin/brave "https://$target" ;;
+    file://*)
+        # Quita el anfitrión (OSC 7 lo incluye) y deja que GIO decodifique la ruta.
+        path=${target#file://}
+        exec /usr/bin/thunar "file:///${path#*/}" ;;
+    *)
+        if test -e "$target"; then
+            exec /usr/bin/thunar "$target"
+        fi
+        printf 'xdg-open: no existe «%s»\n' "$target" >&2
+        exit 2 ;;
+esac

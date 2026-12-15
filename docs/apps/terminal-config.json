@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "commands": [
+    "foot --check-config -c config/base/etc/xdg/foot/foot.ini (sysroot)",
+    "zsh -f -i + source config/base/etc/zsh/zshrc en un pseudoterminal (sysroot)"
+  ],
+  "checks": {
+    "foot_config_valid": true,
+    "foot_rejects_invalid_option": true,
+    "osc7_cwd_percent_encoded": true,
+    "osc133_prompt_marks": true,
+    "osc133_exit_status": true,
+    "title_follows_command": true,
+    "title_shows_directory": true,
+    "prompt_red_after_error": true,
+    "prompt_muted_after_success": true,
+    "long_command_duration": true,
+    "tab_completion": true,
+    "console_prompt_short": true
+  }
+}
