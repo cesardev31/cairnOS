@@ -118,7 +118,7 @@
         "-qmp",
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/simple-installed-qmp.sock,server=on,wait=off"
       ],
-      "root_uuid": "0860fed7-4547-4d6c-b298-e9fe599ba551",
+      "root_uuid": "3754c7ec-cf86-4a70-a5fb-a6aa02f18d41",
       "disk_image": "/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/simple.img",
       "mode": "simple"
     },
@@ -239,7 +239,7 @@
         "-qmp",
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/advanced-installed-qmp.sock,server=on,wait=off"
       ],
-      "root_uuid": "ec2073b0-ba0d-4bbc-a481-4d167a644eb6",
+      "root_uuid": "b38745a7-5e6f-4f8a-860a-672fcc770b0b",
       "disk_image": "/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/advanced.img",
       "mode": "advanced"
     }
