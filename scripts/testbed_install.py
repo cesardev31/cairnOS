@@ -94,7 +94,8 @@ def install(mode):
     for line in vm.clean().splitlines():
      if line.startswith('CAIRN_INSTALLATION_COMPLETE root_uuid='):root_uuid=line.split('root_uuid=')[1].strip()
     checks['installation_complete']=bool(root_uuid)
-    qmp_call(s,'send-key',{'keys':[{'type':'qcode','data':'meta_l'},{'type':'qcode','data':'q'}],'hold-time':100})
+    # «Finalizar» cierra el asistente y apaga el medio, sin dejar la pantalla en negro.
+    click(s,768,489)
   vm.wait('CAIRN_POWEROFF',30);vm.p.wait(timeout=15);checks['live_clean_shutdown']=vm.p.returncode==0
  finally:vm.stop(mode+'-installer.log')
  boot=boot_installed(target,password,root_uuid,mode);checks.update(boot['checks'])
