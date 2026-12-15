@@ -35,7 +35,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),28(render),30(sea
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=ee91ee61-22a0-4b14-becb-2da408393808
+root_uuid=ec2073b0-ba0d-4bbc-a481-4d167a644eb6
 dark=false
 accent=azul
 reduced_motion=true

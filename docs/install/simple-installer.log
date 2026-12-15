@@ -26,28 +26,28 @@ cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
 {"window":"map","title":"Instalar CairnOS","app_id":"org.cairnos.Onboarding"}
 CAIRN_ONBOARDING_READY
 {"cursor":"pointer"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 47ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-23ms), your system is too slow
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 96ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-72ms), your system is too slow
 CAIRN_ONBOARDING_STEP=1
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-55ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-68ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-102ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-59ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-108ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-122ms), your system is too slow
+{"cursor":"default"}
+{"cursor":"pointer"}
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-87ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-118ms), your system is too slow
 libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 113ms, your system is too slow
 CAIRN_ONBOARDING_STEP=2
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 147ms, your system is too slow
 CAIRN_ONBOARDING_STEP=3
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 106ms, your system is too slow
 CAIRN_ONBOARDING_STEP=4
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 26ms, your system is too slow
 {"cursor":"text"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 53ms, your system is too slow
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 141ms, your system is too slow
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 108ms, your system is too slow
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 137ms, your system is too slow
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 155ms, your system is too slow
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 113ms, your system is too slow
 {"cursor":"pointer"}
 CAIRN_ONBOARDING_STEP=5
 CAIRN_ONBOARDING_STEP=6
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 77ms, your system is too slow
-libinput error: event1  - QEMU Virtio Tablet: WARNING: log rate limit exceeded (5 msgs per 60min). Discarding future messages.
 CAIRN_ONBOARDING_STEP=7
 CAIRN_ONBOARDING_STEP=8
 {"cursor":"default"}
@@ -70,8 +70,8 @@ udevd[101]: specified group 'kvm' unknown
 CAIRN_INSTALL_PROGRESS=70 Preparando el sistema de archivos
 CAIRN_INSTALL_PROGRESS=85 Creando tu cuenta y guardando tus preferencias
 CAIRN_INSTALL_PROGRESS=100 CairnOS está instalado. Puedes apagar y retirar el medio de instalación.
-CAIRN_INSTALLATION_COMPLETE root_uuid=2e3e5783-1a55-4e3c-b0f1-59d95f9d3694
-{"backend":"drm-idle","frames":666,"idle_frames":543}
+CAIRN_INSTALLATION_COMPLETE root_uuid=0860fed7-4547-4d6c-b298-e9fe599ba551
+{"backend":"drm-idle","frames":772,"idle_frames":644}
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
 CAIRN_ROOT_READONLY
