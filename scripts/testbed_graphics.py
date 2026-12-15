@@ -222,6 +222,22 @@ def boot_pass(mode):
                         time.sleep(.3)
                         qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': 'esc'}], 'hold-time': 100})
                         time.sleep(.3)
+                        if mode == 'accelerated':
+                            # Isla dinámica: se abre con el puntero encima (120 ms), se
+                            # elige la pestaña Temporizador, se inicia «1 min» y al
+                            # salir se cierra (240 ms) dejando la cuenta atrás compacta.
+                            pointer(OUTPUT[0] // 2, 24)
+                            time.sleep(.8)
+                            pointer(OUTPUT[0] // 2 - 70, 31)
+                            button(True)
+                            button(False)
+                            time.sleep(.4)
+                            pointer(OUTPUT[0] // 2 - 51, 113)
+                            button(True)
+                            button(False)
+                            time.sleep(.3)
+                            pointer(OUTPUT[0] // 2, OUTPUT[1] // 2)
+                            time.sleep(.6)
                         # Terminal desde el menú contextual de su icono en el dock.
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
@@ -258,6 +274,7 @@ def boot_pass(mode):
                         # Archivos: primer icono (cuatro pasos de 56 px a la izquierda).
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2 - 4 * 56, OUTPUT[1] - 47)
+                        time.sleep(.6)  # la magnificación del dock se asienta bajo el puntero
                         button(True)
                         button(False)
                         # Clic derecho en Archivos: menú contextual GTK (xdg_popup con
@@ -273,6 +290,7 @@ def boot_pass(mode):
                         # Navegador: segundo icono.
                         time.sleep(.3)
                         pointer(OUTPUT[0] // 2 - 3 * 56, OUTPUT[1] - 47)
+                        time.sleep(.6)  # la magnificación del dock se asienta bajo el puntero
                         button(True)
                         button(False)
                         pointer(OUTPUT[0] // 2, OUTPUT[1] // 2)
@@ -415,6 +433,12 @@ def boot_pass(mode):
         'terminal_instances': sum(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal' for r in records) == 2,
         'terminal_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Terminal'
                                for r in records),
+        'island_hover_opens': any(r.get('shell') == 'island' and r.get('open') is True for r in records),
+        'island_timer_tab': any(r.get('shell') == 'island-action' and r.get('action') == 'Tab(Timer)'
+                                for r in records),
+        'island_timer_started': any(r.get('shell') == 'island-action' and r.get('action') == 'TimerPreset(60)'
+                                    for r in records),
+        'island_closes_on_leave': any(r.get('shell') == 'island' and r.get('open') is False for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
         'shell_glass': any(r.get('shell') == 'glass' and r.get('available') is True for r in records),
         **desktop_checks,
