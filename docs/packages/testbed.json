@@ -1,0 +1,82 @@
+{
+  "passed": true,
+  "command": [
+    "/usr/bin/qemu-system-x86_64",
+    "-machine",
+    "q35,accel=kvm",
+    "-cpu",
+    "host",
+    "-m",
+    "4096",
+    "-smp",
+    "4",
+    "-display",
+    "none",
+    "-serial",
+    "stdio",
+    "-monitor",
+    "none",
+    "-no-reboot",
+    "-device",
+    "virtio-rng-pci",
+    "-netdev",
+    "user,id=net0",
+    "-device",
+    "virtio-net-pci,netdev=net0",
+    "-drive",
+    "file=/home/cesar/orca/workspaces/cairnOS/rudd/build/base/packages-test.ext4,format=raw,if=none,id=rootfs",
+    "-device",
+    "virtio-blk-pci,drive=rootfs",
+    "-kernel",
+    "/home/cesar/orca/workspaces/cairnOS/rudd/images/vmlinuz-7.3.8-cairn",
+    "-initrd",
+    "/home/cesar/orca/workspaces/cairnOS/rudd/images/initramfs.cpio.gz",
+    "-append",
+    "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 cairn.rootuuid=64183087-7912-45cd-9c90-fbd85f64f313 cairn.selftest=packages",
+    "-rtc",
+    "base=utc,clock=host"
+  ],
+  "returncode": 0,
+  "timeout": false,
+  "seconds": 42.73,
+  "signing_key": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "foreign_key": "616AF1881ADC348323C1275E526246276E5439B7",
+  "stages": {
+    "inicial": {
+      "cairn-prueba": "1.0",
+      "database_signed_by_foreign_key": false
+    },
+    "actualizada": {
+      "cairn-prueba": "1.1",
+      "database_signed_by_foreign_key": false
+    },
+    "firma-rota": {
+      "cairn-prueba": "1.2",
+      "database_signed_by_foreign_key": false
+    },
+    "conflicto": {
+      "cairn-prueba": "1.3",
+      "database_signed_by_foreign_key": false
+    },
+    "base-ajena": {
+      "cairn-prueba": "1.1",
+      "database_signed_by_foreign_key": true
+    }
+  },
+  "missing": [],
+  "failures": [],
+  "checks": {
+    "base_package_registered": true,
+    "install_from_signed_repo": true,
+    "update": true,
+    "tampered_package_rejected_without_changes": true,
+    "conflicting_update_rejected_without_changes": true,
+    "foreign_database_signature_rejected": true,
+    "rollback_from_cache": true,
+    "remove": true,
+    "user_cannot_install": true,
+    "database_keys_known": true,
+    "clean_poweroff": true,
+    "filesystem_clean": true
+  }
+}

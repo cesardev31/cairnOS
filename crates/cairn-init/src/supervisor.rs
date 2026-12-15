@@ -1,18 +1,26 @@
 //! Orden de arranque, sesión principal, reinicios y apagado.
 use crate::linux::{call, pause};
 use crate::{fail, kernel_arg, poweroff, services, write};
-fn primary(check: bool) -> isize {
+/// Comprobación privilegiada que pide el arranque de prueba (`cairn.selftest=`):
+/// seguridad de la base o el gestor de paquetes.
+fn selftest() -> Option<&'static core::ffi::CStr> {
+    if kernel_arg(b"cairn.selftest=base") {
+        Some(c"/usr/libexec/cairn-tests/security-root.sh")
+    } else if kernel_arg(b"cairn.selftest=packages") {
+        Some(c"/usr/libexec/cairn-tests/packages-root.sh")
+    } else {
+        None
+    }
+}
+
+fn primary(check: Option<&core::ffi::CStr>) -> isize {
     let pid = call(57, [0; 6]);
     if pid == 0 {
         let null = core::ptr::null();
-        if check {
+        if let Some(script) = check {
             crate::process::exec(
                 c"/bin/sh",
-                &[
-                    c"sh".as_ptr(),
-                    c"/usr/libexec/cairn-tests/security-root.sh".as_ptr(),
-                    null,
-                ],
+                &[c"sh".as_ptr(), script.as_ptr(), null],
                 crate::process::Stdio::Console,
                 None,
             );
@@ -64,7 +72,7 @@ pub(crate) fn boot(uuid: &str) -> ! {
     for index in 0..services::COUNT {
         services::start(index);
     }
-    let mut checking = kernel_arg(b"cairn.selftest=base");
+    let mut checking = selftest();
     let mut session = primary(checking);
     let mut restarts = [0u8; services::COUNT];
     write(b"CAIRN_BASE_READY\n");
@@ -76,12 +84,12 @@ pub(crate) fn boot(uuid: &str) -> ! {
         );
         if pid == session {
             crate::drain_console();
-            if checking {
+            if checking.is_some() {
                 if status != 0 {
                     fail(b"CAIRN_PRIVILEGED_CHECK_FAILED\n");
                 }
-                checking = false;
-                session = primary(false);
+                checking = None;
+                session = primary(None);
             } else {
                 write(b"CAIRN_SESSION_CLOSED\n");
                 poweroff();

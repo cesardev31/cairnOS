@@ -20,7 +20,7 @@ DOCS = ROOT / 'docs/testbed'
 ROOT_UUID = tomllib.loads((ROOT / 'config/resources.toml').read_text())['root']['uuid']
 
 
-def command(image, testing=False, uefi=False):
+def command(image, testing=False, uefi=False, selftest='base'):
     args = qemu('uefi' if uefi else 'direct', testing if uefi else False, profile='base')
     for index, value in enumerate(args):
         if value.startswith(f'file={ROOT}/images/cairn-test.qcow2,'):
@@ -28,8 +28,10 @@ def command(image, testing=False, uefi=False):
             args[index + 1:index + 1] = ['-device', 'virtio-blk-pci,drive=rootfs']
         if 'restrict=on' in value: args[index] = value.replace(',restrict=on', '')
     if not uefi:
-        args[args.index('-append') + 1] += f' cairn.rootuuid={ROOT_UUID}' + (' cairn.selftest=base' if testing else '')
-    args += ['-rtc', 'base=2020-01-01T00:00:00,clock=host' if testing else 'base=utc,clock=host']
+        args[args.index('-append') + 1] += f' cairn.rootuuid={ROOT_UUID}' + (f' cairn.selftest={selftest}' if testing else '')
+    # La prueba base arranca con el reloj atrasado para demostrar la sincronización NTP.
+    late = testing and selftest == 'base'
+    args += ['-rtc', 'base=2020-01-01T00:00:00,clock=host' if late else 'base=utc,clock=host']
     return args
 
 

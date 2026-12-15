@@ -1,0 +1,21 @@
+# Paquete de prueba del repositorio [cairn] para el banco de pruebas de pacman.
+# testbed_packages.py fija la versión con CAIRN_PRUEBA_VERSION y, con
+# CAIRN_PRUEBA_CONFLICTO=1, añade un archivo que ya existe en el sistema.
+pkgname=cairn-prueba
+pkgver=${CAIRN_PRUEBA_VERSION:-1.0}
+pkgrel=1
+pkgdesc='Paquete de prueba de instalación, actualización y vuelta atrás'
+arch=(any)
+license=(CC0-1.0)
+
+package() {
+  install -d "$pkgdir/usr/bin" "$pkgdir/usr/share/cairn-prueba"
+  printf '#!/bin/sh\necho "cairn-prueba %s"\n' "$pkgver" > "$pkgdir/usr/bin/cairn-prueba"
+  chmod 755 "$pkgdir/usr/bin/cairn-prueba"
+  echo "$pkgver" > "$pkgdir/usr/share/cairn-prueba/version"
+  if [ "${CAIRN_PRUEBA_CONFLICTO:-0}" = 1 ]; then
+    # /etc/os-release pertenece al sistema base: pacman debe negarse a pisarlo.
+    install -d "$pkgdir/etc"
+    echo 'NAME=Conflicto' > "$pkgdir/etc/os-release"
+  fi
+}

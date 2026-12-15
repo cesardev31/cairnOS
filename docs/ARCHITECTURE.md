@@ -51,6 +51,28 @@ La validación usa solo discos virtuales. El disco instalado arranca por UEFI si
 el medio original, y la raíz se localiza por UUID. Las recetas, comprobaciones y
 límites están en `docs/install/`.
 
+## Paquetes y actualizaciones
+
+`pacman` 7.1.0 con `libalpm` es el único gestor. El formato de paquete es el de
+Arch y las recetas son `PKGBUILD` en `packages/`; no se mantiene un formateador
+propio. `config/package-manager-sources.json` fija las fuentes de pacman, la pila
+GnuPG, libarchive, curl, OpenSSL, xz y zstd, que se compilan en el sysroot.
+
+El repositorio `[cairn]` se construye y se firma con `package_repo.py`: `makepkg`
+crea y firma cada paquete y `repo-add` firma la base de datos. Al invitado solo
+llega la clave pública dentro de `cairn-keyring`; la privada permanece en
+`build/package-manager/signing/`. La imagen exige firma válida para paquetes y
+para bases de datos (`SigLevel = Required DatabaseRequired`) y su base local se
+llena al construirla, como en `pacstrap`, para que las actualizaciones sean
+incrementales desde el primer arranque.
+
+CairnOS no distribuye binarios de pacman del anfitrión: las herramientas del
+builder se compilan aparte y se enlazan con `-Wl,-rpath,$ORIGIN/../lib` para no
+cargar el `libalpm` del equipo de compilación, cuya versión puede escribir claves
+que el de la imagen no entiende. El banco de pruebas arranca con
+`cairn.selftest=packages` y comprueba instalar, actualizar, rechazar y revertir;
+los límites y las evidencias están en `docs/packages/`.
+
 ## Construcción y pruebas
 
 | Herramienta | Responsabilidad |
@@ -65,11 +87,14 @@ límites están en `docs/install/`.
 | testbed_install.py / run_installed.py | Instalación sobre discos virtuales y arranque UEFI del disco instalado |
 | in_builder.sh | Builder Linux x86_64 en Colima y montaje del worktree |
 | testbed.py / testbed_base.py | Arranque, sesión autenticada, persistencia y pruebas de seguridad |
+| build_package_manager.py | pacman y su pila desde fuentes verificadas; herramientas del builder |
+| package_repo.py | Paquetes y base de datos firmados, anillo de confianza e instalación en la imagen |
+| testbed_packages.py | Instalación, actualización, rechazo, vuelta atrás y eliminación en la VM |
 | platform_tools.py | Utilidades ext4 y compilador cruzado en el builder Linux |
 | inspect_host.py | Inventario del equipo anfitrión |
 | prepare_references.py / record_reference_motion.py | Referencias del diseño original |
 
-`config/base` contiene configuración del invitado. `build/` contiene cachés regenerables; `images/` contiene discos e imágenes de arranque. Ninguno se versiona. `docs/bootstrap`, `docs/boot`, `docs/base` y `docs/design` conservan evidencias por subsistema. Los directorios antiguos de compilación que permanezcan en build son cachés locales históricas, no interfaces del proyecto.
+`config/base` contiene configuración del invitado. `build/` contiene cachés regenerables; `images/` contiene discos e imágenes de arranque. Ninguno se versiona. `docs/bootstrap`, `docs/boot`, `docs/base`, `docs/design`, `docs/graphics`, `docs/desktop`, `docs/apps`, `docs/install` y `docs/packages` conservan evidencias por subsistema. Los directorios antiguos de compilación que permanezcan en build son cachés locales históricas, no interfaces del proyecto.
 
 ## Contratos actuales
 
