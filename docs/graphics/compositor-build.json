@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "8d9f261c1489cd3e66844b1d26e943569c0940edea7c86eded6afafb86ade07c",
+      "sha256": "e606c00b97763c36e5753a87d949b16c1e950224a9338c50f90fbc0b04daacb8",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "1111a5f141a3cfbf966cbb4f1feb28587eba73b733722db62951a39ce26cc968",
+      "sha256": "4cc51745f36d3b8d5c60ef64bbf6b4a1d7033198bab8d79152a1e1e08d5ac734",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,20 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "4596cc875db9b5d8a0a056d51e610a97ac8718609a25706ed2c257c891fb0ed0",
+      "sha256": "21eb697c20d8454ccbc44a0e362ba7e0efbf05275e737cfb2360ad942ccd23a4",
+      "needed": [
+        "libfontconfig.so.1",
+        "libfreetype.so.6",
+        "libxkbcommon.so.0",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "file": "usr/bin/cairn-greeter",
+      "sha256": "d2902e3d0c247a17996e6e3506efb8aea1faf605bd1c81ebb7bfaec15462148e",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +72,7 @@
     },
     {
       "file": "usr/bin/cairn-installer",
-      "sha256": "d23e49245f4c7bc6ed612c4b06f2d08b03dc9a67dc4c0d777666c20f686c3c56",
+      "sha256": "6ee4c2dcd9004eddb57e761febe41a37e84eb202542d0efe88c424ff2bf8493c",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",

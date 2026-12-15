@@ -16,23 +16,26 @@ CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 
-cairn login: udevd[100]: specified group 'dialout' unknown
-udevd[100]: specified group 'kmem' unknown
-udevd[100]: specified group 'sgx' unknown
-udevd[100]: specified group 'audio' unknown
-udevd[100]: specified group 'lp' unknown
-udevd[100]: specified group 'disk' unknown
-udevd[100]: specified group 'cdrom' unknown
-udevd[100]: specified group 'tape' unknown
-udevd[100]: specified group 'kvm' unknown
+cairn login: udevd[103]: specified group 'dialout' unknown
+udevd[103]: specified group 'kmem' unknown
+udevd[103]: specified group 'sgx' unknown
+udevd[103]: specified group 'audio' unknown
+udevd[103]: specified group 'lp' unknown
+udevd[103]: specified group 'disk' unknown
+udevd[103]: specified group 'cdrom' unknown
+udevd[103]: specified group 'tape' unknown
+udevd[103]: specified group 'kvm' unknown
+CAIRN_GREETER_READY
+CAIRN_GREETER_LOGIN_FAILED
+CAIRN_GREETER_LOGIN user=cairnuser
 cairnuser
 Password: 
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairnuser$ [K[?1h=[?2004hiid; test "$HOME" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f  [K//etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairn [Koos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/in [Ksstalled; cat $HOME/.config/cairn/desktop.conf; cairn-session --frames 360 >/tmp/ [Kddesktop.log 2>&1; rc=$?; echo CAIRN_INSTALLED_DESKTOP_RC=$rc; cat $HOME/.local/s [Kttate/cairn/shell.log; sleep 2; echo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; e [Kxxit[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairnuser$ [K[?1h=[?2004hiid; test "$HOME" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f  [K//etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairn [Koos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/in [Ksstalled; cat $HOME/.config/cairn/desktop.conf; n=0; while ! grep -q mapped $HOME [K//.local/state/cairn/shell.log 2>/dev/null; do n=$((n+1)); test $n -lt 120 || bre [Kaak; sleep 0.5; done; grep -q mapped $HOME/.local/state/cairn/shell.log; echo CAI [KRRN_INSTALLED_DESKTOP_RC=$?; cat $HOME/.local/state/cairn/shell.log; sleep 2; ech [Koo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; exit[?1l>[?2004l
 uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),28(render),30(seat)
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=54f31aa0-657e-415a-8e8b-13b5934b33f4
+root_uuid=e3515b40-44a8-43a3-a51d-6bd1c53e1a5a
 dark=false
 accent=azul
 reduced_motion=true
@@ -42,8 +45,6 @@ CAIRN_INSTALLED_DESKTOP_RC=0
 {"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
 {"shell":"started","surfaces":6}
 {"shell":"mapped","output":[1280,800]}
-Io error: Broken pipe (os error 32)
-{"shell":"compositor-closed"}
 CAIRN_INSTALLED_SESSION_COMPLETE
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
