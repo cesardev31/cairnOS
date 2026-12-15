@@ -16,15 +16,15 @@ CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 
-cairn login: udevd[100]: specified group 'dialout' unknown
-udevd[100]: specified group 'kmem' unknown
-udevd[100]: specified group 'sgx' unknown
-udevd[100]: specified group 'audio' unknown
-udevd[100]: specified group 'lp' unknown
-udevd[100]: specified group 'disk' unknown
-udevd[100]: specified group 'cdrom' unknown
-udevd[100]: specified group 'tape' unknown
-udevd[100]: specified group 'kvm' unknown
+cairn login: udevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'audio' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
 CAIRN_GREETER_READY
 CAIRN_GREETER_LOGIN_FAILED
 CAIRN_GREETER_LOGIN user=cairnuser
@@ -35,7 +35,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),28(render),30(sea
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=0860fed7-4547-4d6c-b298-e9fe599ba551
+root_uuid=3754c7ec-cf86-4a70-a5fb-a6aa02f18d41
 dark=false
 accent=azul
 reduced_motion=true
