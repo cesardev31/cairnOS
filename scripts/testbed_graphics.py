@@ -145,7 +145,7 @@ def boot_pass(mode):
                             "--screenshot $HOME/.local/state/cairn/spaces.ppm@4900 "
                             "--screenshot $HOME/.local/state/cairn/apps.ppm@2200 >/tmp/drm.log 2>&1 & compositor=$!; "
                             # El escritorio se mapea antes que la ventana, como en una sesión real.
-                            "n=0; while ! busybox grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do "
+                            "n=0; while ! grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do "
                             "sleep 0.1; n=$((n+1)); test $n -lt 150 || break; done; "
                             f"WAYLAND_DISPLAY=cairn-check cairn-wayland-check {client_frames} >/tmp/client.log 2>&1 & checker=$!; "
                             "sleep 2; echo CAIRN_GRAPHICS_INPUT_READY; wait $checker; client_rc=$?; "

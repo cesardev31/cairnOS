@@ -6,5 +6,5 @@ pacman -Q cairn-keyring
 pacman -Si cairn-prueba
 if pacman -S --noconfirm cairn-prueba 2>/tmp/pacman-user.err; then exit 1; fi
 cat /tmp/pacman-user.err
-busybox grep -q 'unless you are root' /tmp/pacman-user.err
+grep -q 'unless you are root' /tmp/pacman-user.err
 echo CAIRN_PKG_USER_DENIED

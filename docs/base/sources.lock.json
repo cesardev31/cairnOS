@@ -37,5 +37,93 @@
     ],
     "verified": true,
     "pgp_verified": false
+  },
+  "grep": {
+    "name": "grep",
+    "version": "3.12",
+    "url": "https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-perl-regexp"
+    ],
+    "sha256": "2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9",
+    "signature_sha256": "62d4867d7cfff57a364b745866d798958a90286551fdf45d08df515fa8c79c25",
+    "signer_fingerprint": "155D3FC500C834486D1EEA677FD9FCCB000BEEEE",
+    "verified": true
+  },
+  "gawk": {
+    "name": "gawk",
+    "version": "5.4.2",
+    "url": "https://ftp.gnu.org/gnu/gawk/gawk-5.4.2.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--without-readline",
+      "--without-mpfr",
+      "--disable-pma"
+    ],
+    "sha256": "b95e4909533b5f988c6b5e5539b3b3ddf76e7d7df02ca2e5b5b7d6f62db78e6a",
+    "signature_sha256": "9030992e721a3a053b731de17576bc475bcc81ad1e7129f4fe6cbec49b1f4b88",
+    "signer_fingerprint": "D1967C63788713177D861ED7DF597815937EC0D2",
+    "verified": true
+  },
+  "findutils": {
+    "name": "findutils",
+    "version": "4.11.0",
+    "url": "https://ftp.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--localstatedir=/var/lib/locate"
+    ],
+    "sha256": "bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd",
+    "signature_sha256": "532caaa3173e1bd500db929cd7bc1c9a8769e4607d97a754d57c274fc00f7c5c",
+    "signer_fingerprint": "0CF4E8D871593224842832B888DD9E08C5DDACB9",
+    "verified": true
+  },
+  "util-linux": {
+    "name": "util-linux",
+    "version": "2.42.4",
+    "url": "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://git.kernel.org/pub/scm/docs/kernel/pgpkeys.git/plain/keys/E4B71D5EEC39C284.asc",
+      "fingerprint": "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284"
+    },
+    "license": "GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-all-programs",
+      "--enable-libblkid",
+      "--enable-libmount",
+      "--enable-mount",
+      "--enable-kill",
+      "--disable-makeinstall-chown",
+      "--disable-makeinstall-setuid",
+      "--disable-bash-completion",
+      "--disable-poman",
+      "--disable-asciidoc",
+      "--without-python",
+      "--without-systemd",
+      "--without-udev",
+      "--without-ncursesw",
+      "--without-tinfo",
+      "--without-readline",
+      "--without-cryptsetup",
+      "--without-econf",
+      "--without-libmagic",
+      "--without-btrfs",
+      "--runstatedir=/run"
+    ],
+    "sha256": "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec",
+    "signature_sha256": "d3b4e930a38c3b4512761708d0d226a55a1420995e3996c1efca0910d7effd3e",
+    "signer_fingerprint": "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284",
+    "verified": true
   }
 }

@@ -27,5 +27,77 @@
       "https://raw.githubusercontent.com/buildroot/buildroot/master/package/busybox/busybox.hash",
       "https://raw.githubusercontent.com/gentoo/gentoo/master/sys-apps/busybox/Manifest"
     ]
+  },
+  {
+    "name": "grep",
+    "version": "3.12",
+    "url": "https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-perl-regexp"
+    ]
+  },
+  {
+    "name": "gawk",
+    "version": "5.4.2",
+    "url": "https://ftp.gnu.org/gnu/gawk/gawk-5.4.2.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--without-readline",
+      "--without-mpfr",
+      "--disable-pma"
+    ]
+  },
+  {
+    "name": "findutils",
+    "version": "4.11.0",
+    "url": "https://ftp.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--localstatedir=/var/lib/locate"
+    ]
+  },
+  {
+    "name": "util-linux",
+    "version": "2.42.4",
+    "url": "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://git.kernel.org/pub/scm/docs/kernel/pgpkeys.git/plain/keys/E4B71D5EEC39C284.asc",
+      "fingerprint": "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284"
+    },
+    "license": "GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-all-programs",
+      "--enable-libblkid",
+      "--enable-libmount",
+      "--enable-mount",
+      "--enable-kill",
+      "--disable-makeinstall-chown",
+      "--disable-makeinstall-setuid",
+      "--disable-bash-completion",
+      "--disable-poman",
+      "--disable-asciidoc",
+      "--without-python",
+      "--without-systemd",
+      "--without-udev",
+      "--without-ncursesw",
+      "--without-tinfo",
+      "--without-readline",
+      "--without-cryptsetup",
+      "--without-econf",
+      "--without-libmagic",
+      "--without-btrfs",
+      "--runstatedir=/run"
+    ]
   }
 ]
