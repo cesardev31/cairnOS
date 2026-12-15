@@ -8,11 +8,17 @@
 //! - 0: una sesión autenticada terminó.
 //! - 2: la consola se cerró o falló antes de autenticar (el init lo relanza).
 //!
+//! En la consola gráfica de un sistema instalado (`/dev/ttyN` con
+//! `/etc/cairn/installed`) muestra la pantalla de inicio `cairn-greeter`, que
+//! corre con la cuenta sin privilegios `cairn-greeter` y le pide verificar las
+//! credenciales por un socket. Si no está disponible, usa la petición de texto.
+//!
 //! `cairn-login -f USUARIO` abre la sesión sin contraseña; solo lo usa el medio
 //! de instalación para su cuenta sin privilegios.
 use std::ffi::CString;
 use std::io::Write;
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::OpenOptionsExt;
 
 const BEFORE_LOGIN: i32 = 2;
 
@@ -77,6 +83,17 @@ fn tty_path() -> Option<std::path::PathBuf> {
     std::fs::read_link("/proc/self/fd/0").ok().filter(|p| p.starts_with("/dev/"))
 }
 
+/// Cuenta de `name` si `password` coincide con su credencial de `/etc/shadow`.
+fn check(name: &str, password: &[u8]) -> Option<cairn_login::Account> {
+    let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+    let shadow = std::fs::read_to_string("/etc/shadow").unwrap_or_default();
+    let account = cairn_login::valid_name(name).then(|| cairn_login::account(&passwd, name)).flatten();
+    let stored = account.as_ref().and_then(|a| cairn_login::shadow(&shadow, &a.name)).map(str::to_owned);
+    // Mismo coste para una cuenta inexistente que para una existente.
+    let ok = cairn_login::verify(password, stored.as_deref().unwrap_or(cairn_login::DUMMY)) && stored.is_some();
+    if ok { account } else { None }
+}
+
 fn authenticate() -> Option<cairn_login::Account> {
     let host = hostname();
     loop {
@@ -86,18 +103,9 @@ fn authenticate() -> Option<cairn_login::Account> {
             continue;
         }
         let mut password = line("Password: ", false)?;
-        let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
-        let shadow = std::fs::read_to_string("/etc/shadow").unwrap_or_default();
-        let account = cairn_login::valid_name(name).then(|| cairn_login::account(&passwd, name)).flatten();
-        let stored = account
-            .as_ref()
-            .and_then(|a| cairn_login::shadow(&shadow, &a.name))
-            .map(str::to_owned);
-        // Mismo coste para una cuenta inexistente que para una existente.
-        let ok = cairn_login::verify(&password, stored.as_deref().unwrap_or(cairn_login::DUMMY))
-            && stored.is_some();
+        let account = check(name, &password);
         password.fill(0);
-        if ok {
+        if account.is_some() {
             return account;
         }
         std::thread::sleep(std::time::Duration::from_secs(2));
@@ -149,6 +157,179 @@ fn session(account: &cairn_login::Account, tty: Option<&std::path::Path>) -> ! {
     fail("no se pudo ejecutar el shell")
 }
 
+/// Marcador en la consola del sistema, como los del init.
+fn mark(text: &str) {
+    if let Ok(mut console) = std::fs::OpenOptions::new().write(true).custom_flags(libc::O_NOCTTY).open("/dev/console") {
+        let _ = console.write_all(format!("{text}\n").as_bytes());
+    }
+}
+
+fn unhex(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 || text.len() > 1024 {
+        return None;
+    }
+    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect()
+}
+
+enum Greeting {
+    Login(cairn_login::Account),
+    PowerOff,
+    /// No hay pantalla de inicio o terminó sin autenticar: se usa el texto.
+    Unavailable,
+}
+
+const GREETER: &str = "cairn-greeter";
+const GREETER_SESSION: &str = "/usr/bin/cairn-greeter-session";
+
+/// Consola gráfica de un sistema instalado con la pantalla de inicio disponible.
+fn graphical_console(tty: Option<&std::path::Path>) -> Option<cairn_login::Account> {
+    let tty = tty?.as_os_str().as_bytes();
+    let virtual_console = tty.starts_with(b"/dev/tty") && tty.len() > 8 && tty[8..].iter().all(u8::is_ascii_digit);
+    if !virtual_console
+        || !std::path::Path::new("/etc/cairn/installed").exists()
+        || !std::path::Path::new(GREETER_SESSION).is_file()
+    {
+        return None;
+    }
+    let passwd = std::fs::read_to_string("/etc/passwd").ok()?;
+    cairn_login::account(&passwd, GREETER).filter(|a| a.uid != 0)
+}
+
+/// Lanza la pantalla de inicio con la cuenta sin privilegios y atiende sus
+/// peticiones de autenticación por un socket heredado.
+fn greet(greeter: &cairn_login::Account) -> Greeting {
+    use std::io::{BufRead, BufReader};
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::net::UnixStream;
+    let mut fds = [0; 2];
+    if unsafe { libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0, fds.as_mut_ptr()) } != 0 {
+        return Greeting::Unavailable;
+    }
+    let (ours, theirs) = unsafe { (UnixStream::from_raw_fd(fds[0]), UnixStream::from_raw_fd(fds[1])) };
+    let group = std::fs::read_to_string("/etc/group").unwrap_or_default();
+    let mut gids = cairn_login::groups(&group, &greeter.name);
+    gids.push(greeter.gid);
+    let env: Vec<CString> = [
+        format!("HOME={}", greeter.home),
+        format!("USER={}", greeter.name),
+        format!("LOGNAME={}", greeter.name),
+        "PATH=/usr/bin:/bin".to_owned(),
+        "TERM=linux".to_owned(),
+        "CAIRN_GREETER_FD=3".to_owned(),
+    ]
+    .into_iter()
+    .map(|e| CString::new(e).unwrap())
+    .collect();
+    let program = CString::new("/bin/sh").unwrap();
+    let script = CString::new(GREETER_SESSION).unwrap();
+    let child = unsafe { libc::fork() };
+    if child == 0 {
+        unsafe {
+            // Grupo de procesos propio: se puede terminar entero si no cierra solo.
+            libc::setpgid(0, 0);
+            if libc::dup2(theirs.as_raw_fd(), 3) != 3
+                || libc::setgroups(gids.len(), gids.as_ptr()) != 0
+                || libc::setresgid(greeter.gid, greeter.gid, greeter.gid) != 0
+                || libc::setresuid(greeter.uid, greeter.uid, greeter.uid) != 0
+                || libc::setuid(0) == 0
+            {
+                libc::_exit(127);
+            }
+            let _ = std::env::set_current_dir("/");
+            let argv = [program.as_ptr(), script.as_ptr(), std::ptr::null()];
+            let mut envp: Vec<*const libc::c_char> = env.iter().map(|e| e.as_ptr()).collect();
+            envp.push(std::ptr::null());
+            libc::execve(program.as_ptr(), argv.as_ptr(), envp.as_ptr());
+            libc::_exit(127);
+        }
+    }
+    drop(theirs);
+    if child < 0 {
+        return Greeting::Unavailable;
+    }
+    let mut result = Greeting::Unavailable;
+    let mut writer = ours.try_clone().ok();
+    let mut reader = BufReader::new(&ours);
+    let mut request = String::new();
+    loop {
+        request.clear();
+        match reader.read_line(&mut request) {
+            Ok(0) => break,
+            Ok(_) => {}
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {
+                // Autenticado pero la pantalla no cerró: se termina.
+                unsafe { libc::kill(-child, libc::SIGTERM) };
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+        let mut fields = request.trim_end_matches('\n').split('\t');
+        match (fields.next(), fields.next(), fields.next()) {
+            (Some("ready"), None, None) => mark("CAIRN_GREETER_READY"),
+            (Some("poweroff"), None, None) => {
+                mark("CAIRN_GREETER_POWEROFF");
+                result = Greeting::PowerOff;
+                unsafe { libc::kill(-child, libc::SIGTERM) };
+                break;
+            }
+            (Some("auth"), Some(name), Some(secret)) if matches!(result, Greeting::Unavailable) => {
+                let mut password = unhex(secret).unwrap_or_default();
+                let account = check(name, &password);
+                password.fill(0);
+                let reply: &[u8] = if account.is_some() { b"ok\n" } else { b"fail\n" };
+                match account {
+                    Some(account) => {
+                        mark(&format!("CAIRN_GREETER_LOGIN user={}", account.name));
+                        result = Greeting::Login(account);
+                        let _ = ours.set_read_timeout(Some(std::time::Duration::from_secs(10)));
+                    }
+                    None => {
+                        mark("CAIRN_GREETER_LOGIN_FAILED");
+                        std::thread::sleep(std::time::Duration::from_secs(2));
+                    }
+                }
+                if let Some(w) = writer.as_mut() {
+                    let _ = w.write_all(reply);
+                }
+            }
+            _ => {}
+        }
+    }
+    unsafe {
+        let mut status = 0;
+        while libc::waitpid(child, &mut status, 0) < 0
+            && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted
+        {}
+    }
+    result
+}
+
+/// Abre la sesión de `account` en un proceso hijo y espera a que termine.
+fn run_session(account: &cairn_login::Account, tty: Option<&std::path::Path>) {
+    own_tty(tty, account.uid, account.gid);
+    let child = unsafe { libc::fork() };
+    if child == 0 {
+        session(account, tty);
+    }
+    if child < 0 {
+        own_tty(tty, 0, 0);
+        fail("no se pudo abrir la sesión");
+    }
+    // El shell controla el terminal; este proceso solo espera y devuelve la consola.
+    unsafe {
+        libc::signal(libc::SIGINT, libc::SIG_IGN);
+        libc::signal(libc::SIGQUIT, libc::SIG_IGN);
+        libc::signal(libc::SIGTSTP, libc::SIG_IGN);
+        libc::signal(libc::SIGHUP, libc::SIG_IGN);
+        let mut status = 0;
+        while libc::waitpid(child, &mut status, 0) < 0
+            && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted
+        {}
+    }
+    own_tty(tty, 0, 0);
+}
+
 fn own_tty(tty: Option<&std::path::Path>, uid: u32, gid: u32) {
     if let Some(tty) = tty {
         let path = CString::new(tty.as_os_str().as_bytes()).unwrap();
@@ -164,6 +345,23 @@ fn main() {
     if unsafe { libc::geteuid() } != 0 {
         fail("necesita ejecutarse como root");
     }
+    let tty = tty_path();
+    if args.len() == 1 {
+        // En la consola gráfica de un sistema instalado: pantalla de inicio.
+        // Al cerrar la sesión se vuelve a ella; el apagado se pide desde ella.
+        if let Some(greeter) = graphical_console(tty.as_deref()) {
+            loop {
+                match greet(&greeter) {
+                    Greeting::Login(account) => run_session(&account, tty.as_deref()),
+                    Greeting::PowerOff => std::process::exit(0),
+                    Greeting::Unavailable => {
+                        mark("CAIRN_GREETER_UNAVAILABLE");
+                        break;
+                    }
+                }
+            }
+        }
+    }
     let account = match args.get(1).map(String::as_str) {
         Some("-f") => {
             let name = args.get(2).filter(|n| cairn_login::valid_name(n)).unwrap_or_else(|| fail("usuario no válido"));
@@ -176,27 +374,6 @@ fn main() {
         },
         Some(_) => fail("uso: cairn-login [-f USUARIO]"),
     };
-    let tty = tty_path();
-    own_tty(tty.as_deref(), account.uid, account.gid);
-    let child = unsafe { libc::fork() };
-    if child == 0 {
-        session(&account, tty.as_deref());
-    }
-    if child < 0 {
-        own_tty(tty.as_deref(), 0, 0);
-        fail("no se pudo abrir la sesión");
-    }
-    // El shell controla el terminal; este proceso solo espera y devuelve la consola.
-    unsafe {
-        libc::signal(libc::SIGINT, libc::SIG_IGN);
-        libc::signal(libc::SIGQUIT, libc::SIG_IGN);
-        libc::signal(libc::SIGTSTP, libc::SIG_IGN);
-        libc::signal(libc::SIGHUP, libc::SIG_IGN);
-        let mut status = 0;
-        while libc::waitpid(child, &mut status, 0) < 0
-            && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted
-        {}
-    }
-    own_tty(tty.as_deref(), 0, 0);
+    run_session(&account, tty.as_deref());
     std::process::exit(0);
 }

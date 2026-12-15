@@ -354,7 +354,7 @@ impl WorkspaceWindow {
 }
 
 /// Hora local mediante `localtime_r` de la libc del sistema.
-fn local_clock() -> (String, String) {
+pub fn local_clock() -> (String, String) {
     #[repr(C)]
     struct Tm {
         sec: i32,

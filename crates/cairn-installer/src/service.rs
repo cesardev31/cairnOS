@@ -271,6 +271,8 @@ fn configure(root: &Path, a: &Account, hash: &str, root_uuid: &str) -> Result<()
             a.dark, a.accent, a.reduced_motion, a.keyboard
         ),
     )?;
+    // La pantalla de inicio usa la distribución de teclado elegida al instalar.
+    fs::write(root.join("etc/cairn/keyboard"), format!("{}\n", a.keyboard))?;
     for p in [
         home.join(".config"),
         config.clone(),

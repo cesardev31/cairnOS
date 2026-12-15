@@ -22,4 +22,8 @@ mkdir -p /run/user/1000
 chmod 0755 /run/user
 chown 1000:1000 /run/user/1000
 chmod 0700 /run/user/1000
+# Directorio de la pantalla de inicio (cuenta cairn-greeter).
+mkdir -p /run/user/960
+chown 960:960 /run/user/960
+chmod 0700 /run/user/960
 printf 'CAIRN_HARDENING_READY\n'

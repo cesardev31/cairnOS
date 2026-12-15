@@ -22,6 +22,7 @@ pub mod decoration;
 pub mod desktop_render;
 pub mod dock;
 pub mod files;
+pub mod greeter;
 pub mod icon;
 pub mod icon_theme;
 pub mod island;
@@ -47,6 +48,8 @@ pub mod text;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod wayland;
 
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod greeter_wayland;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod onboarding;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
