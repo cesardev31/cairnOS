@@ -175,8 +175,14 @@ impl CairnState {
         let mut seat_state = SeatState::new();
 
         let mut seat = seat_state.new_wl_seat(&dh, "seat0");
+        // «us-intl» = distribución «us» con la variante «intl».
+        let (layout, variant) = config
+            .xkb_layout
+            .split_once('-')
+            .unwrap_or((config.xkb_layout.as_str(), ""));
         let xkb = XkbConfig {
-            layout: &config.xkb_layout,
+            layout,
+            variant,
             ..XkbConfig::default()
         };
         seat.add_keyboard(xkb, 250, 25)

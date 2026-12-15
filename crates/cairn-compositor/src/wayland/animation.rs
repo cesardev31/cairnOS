@@ -149,7 +149,7 @@ pub fn interpolate(
 impl CairnState {
     /// Con «movimiento reducido» en las preferencias no hay animaciones.
     pub(super) fn animations_enabled(&self) -> bool {
-        !cairn_shell::preferences::load().is_some_and(|p| p.reduced_motion)
+        !cairn_shell::preferences::cached().1.is_some_and(|p| p.reduced_motion)
     }
 
     /// Destino al minimizar: el icono que el dock publicó con `set_rectangle`

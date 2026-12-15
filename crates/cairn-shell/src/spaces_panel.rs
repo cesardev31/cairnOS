@@ -507,7 +507,7 @@ mod tests {
     fn draws_a_translucent_panel_with_thumbnails() {
         let l = layout((1280.0, 800.0), switcher(), 2, 1);
         let mut wall = Canvas::new(64, 40);
-        crate::desktop_render::draw_wallpaper(&mut wall, &crate::desktop_render::LAGO_ALPINO);
+        crate::desktop_render::draw_wallpaper(&mut wall, crate::desktop_render::current_wallpaper());
         let model = PanelModel {
             output: (1280.0, 800.0),
             spaces: vec![

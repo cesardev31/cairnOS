@@ -195,7 +195,7 @@ pub fn draw_frame(
 }
 
 /// Color sólido de la cabecera: la superficie del tema sobre su fondo base.
-fn opaque(theme: &ThemeTokens) -> Color {
+pub fn opaque(theme: &ThemeTokens) -> Color {
     let surface: Color = theme.surface.into();
     let dark = surface.r + surface.g + surface.b < 1.5;
     let base = if dark { Color::hex(0x1b1d33) } else { Color::hex(0xf3f3f8) };

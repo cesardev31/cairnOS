@@ -285,6 +285,8 @@ struct App {
     last_tick: Instant,
     /// Último avance de los retardos y el temporizador de la isla.
     last_timers: Instant,
+    /// Fecha de `desktop.conf` ya aplicada; si cambia, Ajustes guardó algo.
+    prefs_stamp: Option<std::time::SystemTime>,
     /// Ocultación de dock, islas laterales e isla central (0 visible, 1 oculta).
     hide: [f32; 3],
     /// Avisos del servidor `org.freedesktop.Notifications`.
@@ -384,38 +386,20 @@ impl WorkspaceWindow {
     }
 }
 
-/// Hora local mediante `localtime_r` de la libc del sistema.
+/// Estilo del dock guardado en Ajustes. Cambia la disposición de las capas,
+/// así que se aplica al iniciar la sesión.
+fn dock_mode(id: &str) -> DockMode {
+    match id {
+        "barra" => DockMode::FullBar,
+        "lateral" => DockMode::Lateral,
+        _ => DockMode::Floating,
+    }
+}
+
+/// Hora y fecha para la isla, con el formato elegido en Ajustes.
 pub fn local_clock() -> (String, String) {
-    #[repr(C)]
-    struct Tm {
-        sec: i32,
-        min: i32,
-        hour: i32,
-        mday: i32,
-        mon: i32,
-        year: i32,
-        wday: i32,
-        yday: i32,
-        isdst: i32,
-        gmtoff: i64,
-        zone: *const u8,
-    }
-    unsafe extern "C" {
-        fn time(t: *mut i64) -> i64;
-        fn localtime_r(t: *const i64, tm: *mut Tm) -> *mut Tm;
-    }
-    unsafe {
-        let now = time(std::ptr::null_mut());
-        let mut tm: Tm = std::mem::zeroed();
-        localtime_r(&now, &mut tm);
-        desktop_render::clock_strings(
-            tm.hour as u32,
-            tm.min as u32,
-            tm.wday as u32,
-            tm.mday as u32,
-            tm.mon as u32 + 1,
-        )
-    }
+    let h24 = crate::preferences::cached().1.is_none_or(|p| p.clock_24h);
+    crate::clock::strings(crate::clock::local_time(), h24)
 }
 
 impl App {
@@ -444,7 +428,7 @@ impl App {
         let (ox, oy) = self.origin(kind);
         match kind {
             Kind::Wallpaper => {
-                desktop_render::draw_wallpaper(canvas, &desktop_render::LAGO_ALPINO);
+                desktop_render::draw_wallpaper(canvas, desktop_render::current_wallpaper());
                 (None, None)
             }
             Kind::Previews => {
@@ -622,7 +606,7 @@ impl App {
             Some(c) if (c.width, c.height) == size => c,
             _ => {
                 let mut c = Canvas::new(size.0.max(1), size.1.max(1));
-                desktop_render::draw_wallpaper(&mut c, &desktop_render::LAGO_ALPINO);
+                desktop_render::draw_wallpaper(&mut c, desktop_render::current_wallpaper());
                 c
             }
         };
@@ -1938,6 +1922,33 @@ impl App {
         }
     }
 
+    /// Aplica en caliente lo que guarda Ajustes: tema, transparencia, fondo,
+    /// movimiento y formato de hora. En modo automático, también el cambio
+    /// de claro a oscuro cuando llega la hora.
+    fn reload_preferences(&mut self) {
+        let (stamp, prefs) = crate::preferences::cached();
+        let auto_flip = prefs.as_ref().is_some_and(|p| {
+            p.mode == crate::preferences::Mode::Auto && p.dark() != self.shell.theme.dark
+        });
+        if stamp == self.prefs_stamp && !auto_flip {
+            return;
+        }
+        self.prefs_stamp = stamp;
+        let Some(p) = prefs else {
+            return;
+        };
+        self.shell.theme = crate::preferences::theme(&p);
+        self.shell.reduced_motion = p.reduced_motion;
+        self.clock = local_clock();
+        eprintln!(
+            "{{\"shell\":\"preferences\",\"mode\":\"{}\",\"dark\":{},\"accent\":\"{}\",\"wallpaper\":\"{}\",\"transparency\":{},\"reduced_motion\":{},\"clock_24h\":{}}}",
+            p.mode.id(), p.dark(), p.accent, p.wallpaper, p.transparency, p.reduced_motion, p.clock_24h
+        );
+        for s in &mut self.surfaces {
+            s.dirty = true;
+        }
+    }
+
     fn advance_timers(&mut self) {
         let now = Instant::now();
         let dt = now.duration_since(self.last_timers).as_secs_f32();
@@ -2048,6 +2059,7 @@ pub fn run(
     let mut shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
     if let Some(p) = &preferences {
         shell.theme = crate::preferences::theme(p);
+        shell.dock.mode = dock_mode(&p.dock);
     }
     let plan = build_layer_plan(shell.dock.mode);
     let sizes = [
@@ -2123,6 +2135,7 @@ pub fn run(
         shape: None,
         last_tick: Instant::now(),
         last_timers: Instant::now(),
+        prefs_stamp: crate::preferences::stamp(),
         hide: [0.0; 3],
         notices: None,
         island_hits: Vec::new(),
@@ -2238,6 +2251,7 @@ pub fn run(
             }
         }
         app.drain_notices();
+        app.reload_preferences();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {
@@ -2300,7 +2314,9 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                     let (w, h) = (s.width as f32, s.height as f32);
                     if (app.shell.output_width, app.shell.output_height) != (w, h) {
                         let reduced = app.shell.reduced_motion;
+                        let mode = app.shell.dock.mode;
                         app.shell = DesktopShell::new(w, h, reduced);
+                        app.shell.dock.mode = mode;
                         if let Some(p) = crate::preferences::load() {
                             app.shell.theme = crate::preferences::theme(&p);
                         }

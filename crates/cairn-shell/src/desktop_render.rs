@@ -53,6 +53,7 @@ pub struct Wallpaper {
     pub lake: [u32; 2],
     pub sun: u32,
     pub sun_at: (f32, f32),
+    pub stars: bool,
 }
 
 pub const LAGO_ALPINO: Wallpaper = Wallpaper {
@@ -61,7 +62,47 @@ pub const LAGO_ALPINO: Wallpaper = Wallpaper {
     lake: [0x8f8de6, 0x1b1d55],
     sun: 0xfff3e6,
     sun_at: (1090.0, 330.0),
+    stars: false,
 };
+pub const ALBA: Wallpaper = Wallpaper {
+    sky: [0x2b2a66, 0x8a5fc9, 0xf09bb4, 0xffd7a6],
+    peaks: [0xc48bc9, 0x7c4f9e, 0x33265f],
+    lake: [0xd79bc4, 0x2a1f55],
+    sun: 0xfff0c9,
+    sun_at: (520.0, 430.0),
+    stars: false,
+};
+pub const NOCHE_CLARA: Wallpaper = Wallpaper {
+    sky: [0x060920, 0x111742, 0x27286a, 0x4a3f92],
+    peaks: [0x3a3a86, 0x20215a, 0x0d0f30],
+    lake: [0x2a2b70, 0x070920],
+    sun: 0xe9ecff,
+    sun_at: (1180.0, 210.0),
+    stars: true,
+};
+pub const BRUMA: Wallpaper = Wallpaper {
+    sky: [0xb9c8f2, 0xd3d0f6, 0xe9def6, 0xf8eef3],
+    peaks: [0xc9c6ee, 0xa3a2dc, 0x6f72bd],
+    lake: [0xd9d8f6, 0x8b90d2],
+    sun: 0xffffff,
+    sun_at: (800.0, 300.0),
+    stars: false,
+};
+
+/// Fondo elegido en Ajustes (o el predeterminado).
+pub fn current_wallpaper() -> &'static Wallpaper {
+    crate::preferences::cached().1.map_or(&LAGO_ALPINO, |p| wallpaper(&p.wallpaper))
+}
+
+/// Fondo por identificador de preferencias (`lago`, `alba`, `noche`, `bruma`).
+pub fn wallpaper(id: &str) -> &'static Wallpaper {
+    match id {
+        "alba" => &ALBA,
+        "noche" => &NOCHE_CLARA,
+        "bruma" => &BRUMA,
+        _ => &LAGO_ALPINO,
+    }
+}
 
 const VIEW_W: f32 = 1600.0;
 const VIEW_H: f32 = 900.0;
@@ -116,6 +157,19 @@ pub fn draw_wallpaper(canvas: &mut Canvas, w: &Wallpaper) {
         .map(|(i, &c)| (i as f32 / 3.0, Color::hex(c)))
         .collect();
     canvas.fill_rect_vgradient(rect(0.0, 0.0, VIEW_W, HORIZON), &sky);
+    if w.stars {
+        // Estrellas con semilla fija en la mitad alta del cielo.
+        let mut s: u64 = 7;
+        let mut r = || {
+            s = (s * 16807) % 2_147_483_647;
+            s as f32 / 2_147_483_647.0
+        };
+        for _ in 0..90 {
+            let (x, y, size, alpha) = (r() * VIEW_W, r() * HORIZON * 0.6, 0.8 + r() * 1.4, 0.35 + r() * 0.6);
+            let (px, py) = map(x, y);
+            canvas.fill_circle(px, py, size * scale, Color::hex(0xffffff).with_alpha(alpha));
+        }
+    }
 
     let sun = Color::hex(w.sun);
     let (sx, sy) = map(w.sun_at.0, w.sun_at.1);

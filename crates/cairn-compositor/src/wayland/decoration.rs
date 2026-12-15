@@ -31,8 +31,14 @@ use super::animation::{AnimationKind, frame_of};
 /// Intervalo máximo entre clics para el doble clic en la cabecera.
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 
-/// Marco ya dibujado: aspecto, tamaño del contenido y buffer.
-type FrameCache = Option<(FrameStyle, Size<i32, Logical>, MemoryRenderBuffer)>;
+/// Marco ya dibujado: aspecto, tamaño del contenido, fecha de las
+/// preferencias (cambia el tema) y buffer.
+type FrameCache = Option<(
+    FrameStyle,
+    Size<i32, Logical>,
+    Option<std::time::SystemTime>,
+    MemoryRenderBuffer,
+)>;
 
 /// Datos de decoración guardados en cada `Window`.
 #[derive(Default)]
@@ -178,12 +184,13 @@ impl CairnState {
         let style = self.frame_style(window);
         let data = data(window);
         let mut cache = data.cache.borrow_mut();
+        let (stamp, prefs) = cairn_shell::preferences::cached();
         let fresh = cache
             .as_ref()
-            .is_some_and(|(s, size, _)| *s == style && *size == content.size);
+            .is_some_and(|(s, size, t, _)| *s == style && *size == content.size && *t == stamp);
         if !fresh {
             let canvas = with_text(|text| {
-                let theme = cairn_shell::preferences::load()
+                let theme = prefs
                     .as_ref()
                     .map(cairn_shell::preferences::theme)
                     .unwrap_or_else(|| {
@@ -206,9 +213,9 @@ impl CairnState {
                 Transform::Normal,
                 None,
             );
-            *cache = Some((style, content.size, buffer));
+            *cache = Some((style, content.size, stamp, buffer));
         }
-        let (_, _, buffer) = cache.as_ref()?;
+        let (_, _, _, buffer) = cache.as_ref()?;
         let origin = Point::<f64, Logical>::from((
             (content.loc.x - MARGIN.left) as f64,
             (content.loc.y - TITLEBAR_H - MARGIN.top) as f64,
