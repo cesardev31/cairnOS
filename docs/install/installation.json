@@ -107,7 +107,7 @@
         "-device",
         "virtio-vga"
       ],
-      "root_uuid": "e3553eb6-9ada-456a-b709-a1af295be3e6",
+      "root_uuid": "31c9b583-db9b-49fc-999e-a335089d8316",
       "disk_image": "/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/simple.img",
       "mode": "simple"
     },
@@ -217,7 +217,7 @@
         "-device",
         "virtio-vga"
       ],
-      "root_uuid": "746d0e08-ed45-4325-8583-aa3b91f1a504",
+      "root_uuid": "f6e22d2f-e352-44e5-af84-a6898608dfe1",
       "disk_image": "/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/advanced.img",
       "mode": "advanced"
     }
