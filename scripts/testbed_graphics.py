@@ -183,7 +183,7 @@ def boot_pass(mode):
                         ]})
                         # Marco de ventana: arrastrar la cabecera 100 px en cada eje y
                         # pulsar el botón verde. La ventana (contenido en 72,156 con
-                        # la cabecera de 44 px encima) se mueve a 172,256 y se maximiza.
+                        # la cabecera de 34 px encima) se mueve a 172,256 y se maximiza.
                         def pointer(x, y):
                             qmp_call(stream, 'input-send-event', {'events': [
                                 {'type': 'abs', 'data': {'axis': 'x', 'value': round(x * 32767 / OUTPUT[0])}},
@@ -212,7 +212,7 @@ def boot_pass(mode):
                             pointer(400 + 10 * step, 134 + 10 * step)
                         button(False)
                         time.sleep(.6)  # evita que el siguiente clic cuente como doble
-                        pointer(234, 234)
+                        pointer(230, 239)  # botón verde: 12 + 2×20 + 6 px, mitad de la cabecera
                         button(True)
                         button(False)
                         # Menú del escritorio: abre en el fondo y descarta con clic fuera.
@@ -510,7 +510,7 @@ def boot_pass(mode):
         'transcript_complete': 'CAIRN_GRAPHICS_DONE\r\n' in transcript,
         'window_moved': any(r.get('window') == 'move' and (r.get('x'), r.get('y')) == (172, 256)
                             for r in records),
-        'window_maximized': any(r.get('window') == 'maximize' and r.get('x') == 0 and r.get('y') == 92
+        'window_maximized': any(r.get('window') == 'maximize' and r.get('x') == 0 and r.get('y') == 34
                                 and r.get('w') == OUTPUT[0] for r in records),
         'terminal_launched': any(r.get('shell') == 'launch' and r.get('app') == 'terminal' and 'pid' in r
                                  for r in records),
