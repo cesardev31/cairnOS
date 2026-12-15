@@ -11,8 +11,10 @@ físico requiere autorización expresa.
 ## Flujo gráfico
 
 `cairn-onboarding` es un cliente Wayland que se abre en la sesión live cuando
-existe `/usr/share/cairnos/installer/manifest.json`. El recorrido tiene nueve
-pasos:
+existe `/usr/share/cairnos/installer/manifest.json`. Ocupa toda la pantalla y,
+en ese medio, `cairn-session` no inicia el escritorio: no hay dock, isla ni
+fondo detrás del asistente (`CAIRN_SHELL=1` permite forzarlo para depurar). El
+recorrido tiene nueve pasos:
 
 1. Bienvenida.
 2. Idioma y región.
@@ -68,6 +70,9 @@ bytes. Un botón **Actualizar** vuelve a leer la lista.
 - Las preferencias de tema, acento, movimiento reducido y distribución de
   teclado se guardan en `~/.config/cairn/desktop.conf` de la cuenta instalada.
   `cairn-session` y `cairn-shell` aplican el teclado y el tema al iniciar.
+- El asistente usa siempre el tema oscuro de Cairn con superficies opacas: su
+  propio aspecto no cambia al elegir tema y no se mezcla con el fondo. La
+  apariencia elegida se aplica al escritorio instalado.
 
 Al terminar, el servicio escribe `/etc/cairn/installed` con el UUID de la raíz y
 elimina la entrada `org.cairnos.Installer.desktop` del sistema instalado; el

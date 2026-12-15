@@ -5,7 +5,7 @@ use crate::{
     paint::{Canvas, Color, Rect},
 };
 use cairn_installer::{Account, Disk, GIB, Plan, Reply, Request};
-use cairn_theme::colors::{Accent, ThemeMode, theme_vars};
+use cairn_theme::colors::{Accent, Rgba, ThemeMode, theme_vars};
 const STEPS: [&str; 9] = [
     "Bienvenida",
     "Idioma y región",
@@ -355,26 +355,13 @@ impl Onboarding {
             .into_iter()
             .find(|a| a.id() == self.account.accent)
             .unwrap_or(Accent::Indigo);
-        let theme = theme_vars(
-            if self.account.dark {
-                ThemeMode::Dark
-            } else {
-                ThemeMode::Light
-            },
-            accent,
-            0,
-            true,
-        );
-        c.fill_rounded(
-            Rect::new(0., 0., w, h),
-            0.,
-            if self.account.dark {
-                Color::hex(0x20204f)
-            } else {
-                Color::hex(0xf4eefc)
-            },
-        );
-        c.fill_rounded(Rect::new(0., 0., side, h), 0., theme.side.into());
+        // El asistente usa siempre el tema oscuro, con superficies opacas. Así
+        // no se mezcla con el fondo del escritorio ni con el dock y los colores
+        // no cambian según la preferencia de apariencia elegida.
+        let theme = theme_vars(ThemeMode::Dark, accent, 0, true);
+        let base = solid(Color::hex(0x101226), theme.surface);
+        c.fill_rounded(Rect::new(0., 0., w, h), 0., base);
+        c.fill_rounded(Rect::new(0., 0., side, h), 0., solid(base, theme.side));
         draw_text(
             text,
             &mut c,
@@ -393,13 +380,13 @@ impl Onboarding {
             "Tu sistema. Tus reglas.",
             12.,
             false,
-            theme.muted.into(),
+            solid(base, theme.muted),
         );
         for (i, label) in STEPS.iter().enumerate() {
             let y = 103. + i as f32 * 39.;
             let r = Rect::new(14., y, side - 28., 34.);
             if i == self.step {
-                c.fill_rounded(r, 10., theme.accent_soft.into())
+                c.fill_rounded(r, 10., solid(base, theme.accent_soft))
             }
             draw_text(
                 text,
@@ -412,7 +399,7 @@ impl Onboarding {
                 if i == self.step {
                     theme.text.into()
                 } else {
-                    theme.muted.into()
+                    solid(base, theme.muted)
                 },
             );
             self.button(
@@ -430,7 +417,7 @@ impl Onboarding {
             "Instalación UEFI",
             12.,
             false,
-            theme.muted.into(),
+            solid(base, theme.muted),
         );
         draw_text(
             text,
@@ -440,7 +427,7 @@ impl Onboarding {
             "Linux · Wayland · Cairn",
             11.,
             false,
-            theme.muted.into(),
+            solid(base, theme.muted),
         );
         let title = if self.done {
             "CairnOS está instalado"
@@ -483,7 +470,7 @@ impl Onboarding {
                 &self.message,
                 theme.text.into(),
             );
-            c.fill_rounded(Rect::new(left, 205., body, 12.), 6., theme.track.into());
+            c.fill_rounded(Rect::new(left, 205., body, 12.), 6., solid(base, theme.track));
             c.fill_rounded(
                 Rect::new(left, 205., body * self.progress as f32 / 100., 12.),
                 6.,
@@ -506,7 +493,7 @@ impl Onboarding {
                 298.,
                 body,
                 "Mantén el equipo encendido hasta que termine la instalación.",
-                theme.muted.into(),
+                solid(base, theme.muted),
             );
         } else {
             match self.step {
@@ -535,7 +522,7 @@ impl Onboarding {
                         250.,
                         body,
                         "Un escritorio propio, construido sobre Linux. Te ayudaremos a elegir el disco, crear tu cuenta y preparar tu sistema.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                     paragraph(
                         text,
@@ -555,7 +542,7 @@ impl Onboarding {
                         112.,
                         body,
                         "Español · Colombia · UTF-8. La imagen incluye este idioma. Elige la distribución que tiene tu teclado.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                     for (i, (k, label)) in [
                         ("latam", "Latinoamericano"),
@@ -584,7 +571,7 @@ impl Onboarding {
                         107.,
                         body,
                         "Estas preferencias se aplicarán a tu escritorio instalado.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                     self.button(
                         Rect::new(left, 153., 180., 42.),
@@ -641,7 +628,7 @@ impl Onboarding {
                         100.,
                         body,
                         "Elige dónde instalar CairnOS. Se borrarán todas las particiones de ese disco. El disco que estás usando aparece bloqueado.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                     for row in 0..2 {
                         let i = self.disk_page * 2 + row;
@@ -741,7 +728,7 @@ impl Onboarding {
                             444.,
                             body,
                             "GPT nuevo · EFI FAT32 · / ext4 · sin swap. Cambia tamaños; 0 usa el espacio restante. No se conservan particiones anteriores.",
-                            theme.muted.into(),
+                            solid(base, theme.muted),
                         );
                     } else {
                         paragraph(
@@ -769,7 +756,7 @@ impl Onboarding {
                         103.,
                         body,
                         "Crea tu cuenta personal. Root quedará bloqueado. La contraseña necesita al menos 12 caracteres.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                     for (i, label) in [
                         "Tu nombre",
@@ -781,7 +768,7 @@ impl Onboarding {
                     .enumerate()
                     {
                         let y = 177. + i as f32 * 76.;
-                        draw_text(text, &mut c, left, y, label, 12., false, theme.muted.into());
+                        draw_text(text, &mut c, left, y, label, 12., false, solid(base, theme.muted));
                         let value = if i >= 2 {
                             "•".repeat(self.fields[i].chars().count())
                         } else {
@@ -843,7 +830,7 @@ impl Onboarding {
                         337.,
                         body,
                         "La selección de redes Wi-Fi desde este asistente todavía no está disponible. Puedes continuar sin conexión.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                 }
                 6 => {
@@ -854,7 +841,7 @@ impl Onboarding {
                         112.,
                         body,
                         "Se instalarán las aplicaciones incluidas en la imagen. No necesitas descargarlas ahora.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                     for (i, (icon_name, label)) in [
                         ("Folder", "Archivos · Thunar"),
@@ -890,7 +877,7 @@ impl Onboarding {
                         434.,
                         body,
                         "El resto de aplicaciones del escritorio se integrará en próximas actualizaciones.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                 }
                 7 => {
@@ -910,7 +897,7 @@ impl Onboarding {
                         232.,
                         body,
                         "El asistente no envía tus preferencias ni tu contraseña a Internet. La contraseña se guarda como un hash con sal; nunca como texto.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                     paragraph(
                         text,
@@ -919,7 +906,7 @@ impl Onboarding {
                         352.,
                         body,
                         "Las aplicaciones mantienen sus propios ajustes de privacidad. Puedes revisarlos después de instalar.",
-                        theme.muted.into(),
+                        solid(base, theme.muted),
                     );
                 }
                 8 => {
@@ -967,7 +954,7 @@ impl Onboarding {
                                 &format!("Sin asignar: {:.2} GiB", free as f64 / GIB as f64),
                                 13.,
                                 false,
-                                theme.muted.into(),
+                                solid(base, theme.muted),
                             )
                         }
                     }
@@ -1047,20 +1034,20 @@ impl Onboarding {
                 r,
                 9.,
                 if !widget.enabled {
-                    theme.track.into()
+                    solid(base, theme.track)
                 } else if widget.field {
-                    theme.card.into()
+                    solid(base, theme.card)
                 } else if matches!(
                     widget.action,
                     Action::Next | Action::Install | Action::Finish
                 ) {
                     theme.accent.into()
                 } else if selected {
-                    theme.accent_soft.into()
+                    solid(base, theme.accent_soft)
                 } else if self.hover == Some(i) {
-                    theme.card_hover.into()
+                    solid(base, theme.card_hover)
                 } else {
-                    theme.card.into()
+                    solid(base, theme.card)
                 },
             );
             c.stroke_rounded(
@@ -1074,7 +1061,7 @@ impl Onboarding {
                 if self.focus == Some(i) || selected {
                     theme.accent_text.into()
                 } else {
-                    theme.edge.into()
+                    solid(base, theme.edge)
                 },
             );
             let color = if widget.enabled
@@ -1086,7 +1073,7 @@ impl Onboarding {
             } else if widget.enabled {
                 theme.text.into()
             } else {
-                theme.muted.into()
+                solid(base, theme.muted)
             };
             let style = TextStyle {
                 size_px: 13.,
@@ -1111,6 +1098,18 @@ impl Onboarding {
         }
         c
     }
+}
+/// Mezcla un token translúcido sobre una base opaca y devuelve un color
+/// sólido: el asistente no muestra el fondo a través de sus superficies.
+fn solid(base: Color, tint: Rgba) -> Color {
+    let a = tint.a.clamp(0.0, 1.0);
+    let channel = |t: u8, b: f32| (t as f32 / 255.0) * a + b * (1.0 - a);
+    Color::new(
+        channel(tint.r, base.r),
+        channel(tint.g, base.g),
+        channel(tint.b, base.b),
+        1.0,
+    )
 }
 fn draw_text(
     text: &mut dyn TextPainter,

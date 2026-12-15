@@ -61,31 +61,31 @@ def install(mode):
    with c.makefile('rwb')as s:
     s.readline();qmp_call(s,'qmp_capabilities');screenshot(s,mode+'-welcome')
     def next_step(i):
-     pos=len(vm.data);click(s,1148,666);vm.wait('CAIRN_ONBOARDING_STEP='+str(i),30,start=pos);vm.pump(.4)
-    next_step(1);click(s,400,419);next_step(2)
-    click(s,540,266);click(s,600,330);click(s,400,452);next_step(3)
-    click(s,600,331)
+     pos=len(vm.data);click(s,1148,758);vm.wait('CAIRN_ONBOARDING_STEP='+str(i),30,start=pos);vm.pump(.4)
+    next_step(1);click(s,400,319);next_step(2)
+    click(s,540,166);click(s,600,230);click(s,400,352);next_step(3)
+    click(s,600,231)
     if mode=='advanced':
-     click(s,900,436);vm.pump(1);click(s,320,488);vm.pump(1);click(s,586,488);vm.pump(1)
+     click(s,900,336);vm.pump(1);click(s,320,388);vm.pump(1);click(s,586,388);vm.pump(1)
     vm.pump(.5);screenshot(s,mode+'-disk');next_step(4)
     # Un formulario vacío no permite avanzar.
-    click(s,1148,666);vm.pump(.4);checks['invalid_account_blocked']=b'CAIRN_ONBOARDING_STEP=5'not in vm.data
-    click(s,450,300);text(s,'cairn test')
-    click(s,450,376)
+    click(s,1148,758);vm.pump(.4);checks['invalid_account_blocked']=b'CAIRN_ONBOARDING_STEP=5'not in vm.data
+    click(s,450,200);text(s,'cairn test')
+    click(s,450,276)
     for _ in range(5):key(s,'backspace');time.sleep(.06)
-    text(s,'cairnuser');click(s,450,452);text(s,password);click(s,450,528);text(s,password)
+    text(s,'cairnuser');click(s,450,352);text(s,password);click(s,450,428);text(s,password)
     next_step(5);next_step(6);next_step(7);next_step(8)
     with target.open('rb')as f:checks['no_writes_before_confirmation']=not any(f.read(1024*1024))
-    screenshot(s,mode+'-review');click(s,1148,666);vm.pump(.4)
+    screenshot(s,mode+'-review');click(s,1148,758);vm.pump(.4)
     with target.open('rb')as f:checks['install_requires_confirmation']=not any(f.read(1024*1024))
-    pos=len(vm.data);click(s,600,575)
+    pos=len(vm.data);click(s,600,475)
     try:vm.wait('CAIRN_ONBOARDING_CONFIRM=true',10,start=pos)
     except RuntimeError:
-     click(s,600,575);vm.wait('CAIRN_ONBOARDING_CONFIRM=true',10,start=pos)
-    vm.pump(.3);click(s,1148,666);pos=len(vm.data)
+     click(s,600,475);vm.wait('CAIRN_ONBOARDING_CONFIRM=true',10,start=pos)
+    vm.pump(.3);click(s,1148,758);pos=len(vm.data)
     try:vm.wait('CAIRN_INSTALL_PROGRESS=2',20,start=pos)
     except RuntimeError:
-     click(s,1148,666);vm.wait('CAIRN_INSTALL_PROGRESS=2',20,start=pos)
+     click(s,1148,758);vm.wait('CAIRN_INSTALL_PROGRESS=2',20,start=pos)
     vm.wait('CAIRN_INSTALLATION_COMPLETE',180);vm.pump(2);screenshot(s,mode+'-complete')
     for line in vm.clean().splitlines():
      if line.startswith('CAIRN_INSTALLATION_COMPLETE root_uuid='):root_uuid=line.split('root_uuid=')[1].strip()
