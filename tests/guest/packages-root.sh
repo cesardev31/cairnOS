@@ -51,7 +51,7 @@ echo CAIRN_PKG_BAD_SIGNATURE_REJECTED
 use conflicto
 fails pacman -Syyu $opts
 test "$(installed)" = 1.1-1
-busybox grep -q '^NAME=CairnOS$' /etc/os-release
+grep -q '^NAME=CairnOS$' /etc/os-release
 run pacman -Qkk cairn-prueba
 unlocked
 echo CAIRN_PKG_CONFLICT_REJECTED
@@ -78,5 +78,5 @@ test ! -e /usr/share/cairn-prueba
 fails pacman -Q cairn-prueba
 echo CAIRN_PKG_REMOVE_OK
 
-run busybox grep -E 'installed|upgraded|downgraded|removed' /var/log/pacman.log
+run grep -E 'installed|upgraded|downgraded|removed' /var/log/pacman.log
 echo CAIRN_PACKAGES_ROOT_OK

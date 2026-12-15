@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import lzma
 import os
 from pathlib import Path
 import shutil
@@ -37,6 +38,10 @@ def sources():
     keys = []
     if any(p['name'] == 'zsh' for p in PACKAGES):
         keys.append(('https://www.zsh.org/pub/zsh-keyring.asc', 'zsh-keyring.asc'))
+    # Claves fuera del anillo GNU (kernel.org): se importan y su huella queda fijada.
+    for p in PACKAGES:
+        if 'signing_key' in p:
+            keys.append((p['signing_key']['url'], p['signing_key']['fingerprint'] + '.asc'))
     for socket in gnupg.glob('S.*'):
         if socket.is_socket():
             socket.unlink()
@@ -59,7 +64,7 @@ def sources():
         archive = ROOT / 'downloads' / p['url'].split('/')[-1]
         download(p.get('download_url', p['url']), archive)
         if p.get('verification') != 'pinned-sha256-and-sha512':
-            download(p['url'] + p['signature'], Path(str(archive) + p['signature']))
+            download(p.get('signature_url', p['url'] + p['signature']), Path(str(archive) + p['signature']))
         return p, archive
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         packages = list(pool.map(fetch, PACKAGES))
@@ -76,13 +81,25 @@ def sources():
             records[p['name']] = {**p, 'verified': True, 'pgp_verified': False}
             valid = ['hashes SHA-256 y SHA-512 fijados']
         else:
+            signed = archive
+            if p.get('signature_uncompressed'):
+                # kernel.org firma el .tar sin comprimir.
+                signed = WORK / 'sources' / (archive.name.rsplit('.', 1)[0])
+                with lzma.open(archive) as src, signed.open('wb') as dst:
+                    shutil.copyfileobj(src, dst)
             result = subprocess.run(['gpg', '--homedir', str(gnupg), '--batch', '--status-fd', '1',
-                                 '--verify', str(signature), str(archive)], capture_output=True, text=True)
+                                 '--verify', str(signature), str(signed)], capture_output=True, text=True)
+            if signed != archive:
+                signed.unlink()
             with (WORK / 'logs/signatures.log').open('a') as stream:
                 stream.write(result.stdout + result.stderr)
             valid = [line.split()[2] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
             if result.returncode or not valid:
                 raise RuntimeError('Firma no válida: ' + p['name'] + '\n' + result.stderr)
+            expected = p.get('signing_key', {}).get('fingerprint')
+            primary = [line.split()[-1] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
+            if expected and expected not in valid + primary:
+                raise RuntimeError('Firma de una clave inesperada: ' + p['name'])
             records[p['name']] = {**p, 'sha256': sha, 'signature_sha256': digest(signature),
                               'signer_fingerprint': valid[0], 'verified': True}
         source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
@@ -135,13 +152,6 @@ def packages():
             run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
                  f'CC={target_cc}', '-j4'], ROOT, name, env)
             shutil.copy2(build / 'busybox', SYSROOT / 'usr/bin/busybox')
-            # Comandos que la base necesita y coreutils no aporta: enlaces a los
-            # applets de BusyBox. `pacman-key` usa grep y awk; `find` lo usan las
-            # recetas y los scripts de administración.
-            for applet in ('grep', 'awk', 'find'):
-                link = SYSROOT / 'usr/bin' / applet
-                if not link.exists():
-                    link.symlink_to('busybox')
             shutil.copy2(build / '.config', DOCS / 'busybox.config')
         else:
             flags = [source / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=x86_64-pc-linux-gnu']
@@ -149,12 +159,19 @@ def packages():
                 flags += ['--with-shared', '--without-normal', '--without-debug', '--without-ada',
                           '--without-cxx', '--without-cxx-binding', '--enable-widec', '--without-tests',
                           '--without-progs', '--disable-db-install']
-            else:
+            elif name == 'zsh':
                 flags += ['--enable-etcdir=/etc/zsh', '--disable-dynamic', '--enable-multibyte',
                           '--disable-gdbm', '--disable-pcre']
                 env.update({'zsh_cv_sys_fifo': 'yes', 'zsh_cv_sys_link': 'yes', 'zsh_cv_sys_killesrch': 'yes',
                             'zsh_cv_sys_sigsuspend': 'yes', 'zsh_cv_sys_sigblocking': 'yes',
                             'zsh_cv_sys_siglist': 'yes', 'zsh_cv_sys_tcsetpgrp': 'yes'})
+            else:
+                flags += p.get('configure_options', [])
+            # grep, awk y find eran enlaces a BusyBox: los sustituyen las versiones GNU.
+            for command in ('grep', 'egrep', 'fgrep', 'awk', 'find', 'xargs', 'mount', 'umount', 'kill'):
+                link = SYSROOT / 'usr/bin' / command
+                if link.is_symlink() and os.readlink(link) == 'busybox':
+                    link.unlink()
             run(flags, build, name, env)
             run(['make', '-j4'], build, name, env)
             run(['make', f'DESTDIR={SYSROOT}', 'install'], build, name, env)
@@ -192,7 +209,7 @@ def main():
     global PACKAGES
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['sources', 'packages', 'locales'])
-    parser.add_argument('--only', nargs='+', choices=['ncurses', 'zsh', 'busybox'])
+    parser.add_argument('--only', nargs='+', choices=[p['name'] for p in PACKAGES])
     args = parser.parse_args()
     if args.only:
         PACKAGES = [p for p in PACKAGES if p['name'] in args.only]
