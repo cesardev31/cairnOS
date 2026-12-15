@@ -215,6 +215,13 @@ def boot_pass(mode):
                         pointer(230, 239)  # botón verde: 12 + 2×20 + 6 px, mitad de la cabecera
                         button(True)
                         button(False)
+                        # Maximizada ocupa toda la salida y oculta dock e islas: el
+                        # verde (ahora en 58,17) la restaura para seguir con el escritorio.
+                        time.sleep(.6)
+                        pointer(58, 17)
+                        button(True)
+                        button(False)
+                        time.sleep(.4)
                         # Menú del escritorio: abre en el fondo y descarta con clic fuera.
                         pointer(20, OUTPUT[1] - 20)
                         button(True, 'right')
@@ -512,6 +519,8 @@ def boot_pass(mode):
                             for r in records),
         'window_maximized': any(r.get('window') == 'maximize' and r.get('x') == 0 and r.get('y') == 34
                                 and r.get('w') == OUTPUT[0] for r in records),
+        'window_restored': any(r.get('window') == 'restore' and (r.get('x'), r.get('y')) == (172, 256)
+                              for r in records),
         'terminal_launched': any(r.get('shell') == 'launch' and r.get('app') == 'terminal' and 'pid' in r
                                  for r in records),
         'files_launched': any(r.get('shell') == 'launch' and r.get('app') == 'archivos' and 'pid' in r
