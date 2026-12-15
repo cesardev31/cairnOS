@@ -204,6 +204,7 @@ def initramfs():
     # Aplicar el linker al binario; build.rs es una herramienta del host y usa std.
     command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target', 'x86_64-unknown-linux-gnu',
              '-p', 'cairn-init', '--', '-C', f'linker={TOOLS}/bin/{TARGET}-gcc'], ROOT, 'rust-init', rust_env)
+    login()
     binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release/cairn-init'
     dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
     program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
@@ -251,6 +252,20 @@ def initramfs():
         with gzip.GzipFile(fileobj=out, mode='wb', mtime=0) as compressed:
             shutil.copyfileobj(source, compressed)
     print('Initramfs listo:', (IMAGES / 'initramfs.cpio.gz').stat().st_size, 'bytes', flush=True)
+
+
+def login():
+    """`cairn-login` estático en la raíz: lee las cuentas sin NSS, así que no
+    necesita cargar bibliotecas de la raíz para autenticar."""
+    command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
+             'x86_64-unknown-linux-gnu', '-p', 'cairn-login', '--bin', 'cairn-login', '--',
+             '-C', 'target-feature=+crt-static'], ROOT, 'login')
+    binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release/cairn-login'
+    dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
+    program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
+    assert 'NEEDED' not in dynamic and 'INTERP' not in program
+    shutil.copy2(binary, ROOT / 'sysroot/usr/bin/cairn-login')
+    (ROOT / 'sysroot/usr/bin/cairn-login').chmod(0o755)
 
 
 def tool():

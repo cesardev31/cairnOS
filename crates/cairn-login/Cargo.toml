@@ -1,0 +1,10 @@
+[package]
+name = "cairn-login"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Inicio de sesión en las consolas de CairnOS con verificación SHA-512 crypt"
+
+[dependencies]
+libc = "0.2"
+sha2 = "0.10.9"

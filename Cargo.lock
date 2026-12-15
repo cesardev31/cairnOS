@@ -184,9 +184,18 @@ version = "0.1.0"
 name = "cairn-installer"
 version = "0.1.0"
 dependencies = [
+ "cairn-login",
  "libc",
  "serde",
  "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "cairn-login"
+version = "0.1.0"
+dependencies = [
+ "libc",
  "sha2",
 ]
 

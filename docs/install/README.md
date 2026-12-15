@@ -64,7 +64,7 @@ bytes. Un botón **Actualizar** vuelve a leer la lista.
   `_` o `-`; no se admiten `root`, `daemon` ni `nobody`.
 - La contraseña necesita al menos 12 caracteres, como máximo 128 bytes y ningún
   carácter de control.
-- La contraseña se guarda como hash SHA-512 con sal mediante `mkpasswd`; no se
+- La contraseña se guarda como hash SHA-512 con sal calculado por `cairn-login` (biblioteca Rust compartida con el inicio de sesión); no se
   escribe en claro en el disco, en los registros ni en la documentación.
 - `root` queda bloqueado.
 - Las preferencias de tema, acento, movimiento reducido y distribución de

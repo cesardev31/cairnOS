@@ -15,27 +15,14 @@ fn selftest() -> Option<&'static core::ffi::CStr> {
     }
 }
 
-fn primary(check: Option<&core::ffi::CStr>) -> isize {
+/// Comprobación privilegiada de un arranque de prueba, en la consola principal.
+fn check(script: &core::ffi::CStr) -> isize {
     let pid = call(57, [0; 6]);
     if pid == 0 {
-        let null = core::ptr::null();
-        if let Some(script) = check {
-            crate::process::exec(
-                c"/bin/sh",
-                &[c"sh".as_ptr(), script.as_ptr(), null],
-                crate::process::Stdio::Console,
-                None,
-            );
-        }
-        let live = crate::linux::open(c"/usr/share/cairnos/installer/manifest.json", 0, 0);
-        if live >= 0 {
-            call(3, [live as usize, 0, 0, 0, 0, 0]);
-            crate::process::exec(c"/usr/bin/busybox", &[c"busybox".as_ptr(), c"login".as_ptr(), c"-f".as_ptr(), c"cairn".as_ptr(), null], crate::process::Stdio::Interactive, None);
-        }
         crate::process::exec(
-            c"/usr/bin/busybox",
-            &[c"busybox".as_ptr(), c"login".as_ptr(), null],
-            crate::process::Stdio::Interactive,
+            c"/bin/sh",
+            &[c"sh".as_ptr(), script.as_ptr(), core::ptr::null()],
+            crate::process::Stdio::Console,
             None,
         );
     }
@@ -43,6 +30,47 @@ fn primary(check: Option<&core::ffi::CStr>) -> isize {
         fail(b"CAIRN_LOGIN_FORK_FAILED\n");
     }
     pid
+}
+
+/// `cairn-login` en una consola. En el medio de instalación la consola principal
+/// abre directamente la cuenta sin privilegios del instalador.
+fn login(tty: &core::ffi::CStr, primary: bool) -> isize {
+    let pid = call(57, [0; 6]);
+    if pid == 0 {
+        let null = core::ptr::null();
+        let io = crate::process::Stdio::Terminal(tty);
+        let live = crate::linux::open(c"/usr/share/cairnos/installer/manifest.json", 0, 0);
+        if live >= 0 && primary {
+            call(3, [live as usize, 0, 0, 0, 0, 0]);
+            crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), c"-f".as_ptr(), c"cairn".as_ptr(), null], io, None);
+        }
+        crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), null], io, None);
+    }
+    if pid < 0 {
+        fail(b"CAIRN_LOGIN_FORK_FAILED\n");
+    }
+    pid
+}
+
+/// Consolas que existen de verdad: un puerto serie anunciado en la línea del
+/// kernel puede no estar presente en el equipo.
+fn usable_consoles(paths: &mut [crate::process::ConsolePath; crate::process::MAX_CONSOLES]) -> usize {
+    let count = crate::process::consoles(paths);
+    let mut kept = 0;
+    for index in 0..count {
+        let fd = crate::linux::open(crate::process::console_path(&paths[index]), 0x902, 0); // O_RDWR|O_NOCTTY|O_NONBLOCK
+        if fd >= 0 {
+            call(3, [fd as usize, 0, 0, 0, 0, 0]);
+            paths[kept] = paths[index];
+            kept += 1;
+        }
+    }
+    if kept == 0 {
+        paths[0] = [0u8; 80];
+        paths[0][..12].copy_from_slice(b"/dev/console");
+        kept = 1;
+    }
+    kept
 }
 
 pub(crate) fn boot(uuid: &str) -> ! {
@@ -75,7 +103,19 @@ pub(crate) fn boot(uuid: &str) -> ! {
         services::start(index);
     }
     let mut checking = selftest();
-    let mut session = primary(checking);
+    let mut ttys = [[0u8; 80]; crate::process::MAX_CONSOLES];
+    let consoles = usable_consoles(&mut ttys);
+    let mut sessions = [0isize; crate::process::MAX_CONSOLES];
+    let mut failures = [0i64; crate::process::MAX_CONSOLES];
+    let start_logins = |sessions: &mut [isize; crate::process::MAX_CONSOLES]| {
+        for index in 0..consoles {
+            sessions[index] = login(crate::process::console_path(&ttys[index]), index == consoles - 1);
+        }
+    };
+    match checking {
+        Some(script) => sessions[0] = check(script),
+        None => start_logins(&mut sessions),
+    }
     let mut restarts = [0u8; services::COUNT];
     write(b"CAIRN_BASE_READY\n");
     loop {
@@ -84,17 +124,26 @@ pub(crate) fn boot(uuid: &str) -> ! {
             61,
             [usize::MAX, &mut status as *mut i32 as usize, 0, 0, 0, 0],
         );
-        if pid == session {
+        if let Some(index) = sessions.iter().position(|&session| pid > 0 && session == pid) {
             crate::drain_console();
             if checking.is_some() {
                 if status != 0 {
                     fail(b"CAIRN_PRIVILEGED_CHECK_FAILED\n");
                 }
                 checking = None;
-                session = primary(None);
-            } else {
+                sessions[0] = 0;
+                start_logins(&mut sessions);
+            } else if status == 0 {
+                // Una sesión autenticada terminó: el equipo se apaga.
                 write(b"CAIRN_SESSION_CLOSED\n");
                 poweroff();
+            } else {
+                // La consola se cerró antes de autenticar o el login falló:
+                // se relanza con una espera creciente, sin apagar el equipo.
+                write(b"CAIRN_LOGIN_RESTART\n");
+                failures[index] = (failures[index] + 1).min(10);
+                pause(1000 * failures[index]);
+                sessions[index] = login(crate::process::console_path(&ttys[index]), false);
             }
         }
         for (index, count) in restarts.iter_mut().enumerate() {
