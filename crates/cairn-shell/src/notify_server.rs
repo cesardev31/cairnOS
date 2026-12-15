@@ -9,17 +9,46 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::os::unix::net::UnixStream;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 
 use zbus::interface;
 use zbus::OwnedVariant;
 
+/// Conexión al bus, para emitir las señales hacia las aplicaciones.
+static CONNECTION: OnceLock<zbus::Connection> = OnceLock::new();
+
+const PATH: &str = "/org/freedesktop/Notifications";
+const IFACE: &str = "org.freedesktop.Notifications";
+
+/// El usuario pulsó la notificación: la aplicación recibe la acción
+/// `default` (Brave enfoca la pestaña que la envió) y se da por cerrada.
+pub fn invoke(id: u32) {
+    if let Some(connection) = CONNECTION.get() {
+        report("ActionInvoked", zbus::block_on(connection.emit_signal(None::<()>, PATH, IFACE, "ActionInvoked", &(id, "default"))));
+    }
+    closed(id, 2);
+}
+
+/// `NotificationClosed`: 2 descartada por el usuario, 3 cerrada por la aplicación.
+pub fn closed(id: u32, reason: u32) {
+    if let Some(connection) = CONNECTION.get() {
+        report("NotificationClosed", zbus::block_on(connection.emit_signal(None::<()>, PATH, IFACE, "NotificationClosed", &(id, reason))));
+    }
+}
+
+fn report(signal: &str, result: zbus::Result<()>) {
+    if let Err(error) = result {
+        eprintln!("{{\"shell\":\"notifications\",\"signal\":{signal:?},\"error\":{:?}}}", error.to_string());
+    }
+}
+
 /// Mensajes del servidor al bucle del escritorio.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
-    Notify { id: u32, app: String, title: String, body: String },
+    /// `entry` es la pista `desktop-entry` (p. ej. `brave-browser`).
+    Notify { id: u32, app: String, entry: String, title: String, body: String },
     Close { id: u32 },
 }
 
@@ -39,8 +68,10 @@ impl Server {
 
 #[interface(name = "org.freedesktop.Notifications")]
 impl Server {
+    /// Chromium (Brave) solo usa el servidor del sistema si anuncia `body` y
+    /// `actions`; si falta alguna, pinta sus propias ventanas de aviso.
     fn get_capabilities(&self) -> Vec<String> {
-        vec!["body".into()]
+        vec!["body".into(), "actions".into()]
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -52,7 +83,7 @@ impl Server {
         summary: String,
         body: String,
         _actions: Vec<String>,
-        _hints: HashMap<String, OwnedVariant>,
+        hints: HashMap<String, OwnedVariant>,
         _expire_timeout: i32,
     ) -> u32 {
         let id = if replaces_id != 0 {
@@ -60,7 +91,11 @@ impl Server {
         } else {
             self.next.fetch_add(1, Ordering::Relaxed)
         };
-        self.send(Event::Notify { id, app: app_name, title: summary, body: plain(&body) });
+        let entry = hints
+            .get("desktop-entry")
+            .and_then(|v| String::try_from(v.try_clone().ok()?).ok())
+            .unwrap_or_default();
+        self.send(Event::Notify { id, app: app_name, entry, title: summary, body: plain(&body) });
         id
     }
 
@@ -94,11 +129,12 @@ pub fn spawn(tx: Sender<Event>, wake: UnixStream) {
     std::thread::spawn(move || {
         let server = Server { tx, wake: Mutex::new(wake), next: AtomicU32::new(1) };
         let result: zbus::Result<()> = zbus::block_on(async move {
-            let _connection = zbus::connection::Builder::session()
+            let connection = zbus::connection::Builder::session()
                 .name("org.freedesktop.Notifications")
                 .serve_at("/org/freedesktop/Notifications", server)
                 .build()
                 .await?;
+            let _ = CONNECTION.set(connection);
             eprintln!("{{\"shell\":\"notifications\",\"bus\":true}}");
             std::future::pending::<()>().await;
             Ok(())
