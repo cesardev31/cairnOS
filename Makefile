@@ -1,4 +1,4 @@
-.PHONY: builder sources bootstrap verify-bootstrap boot-tools kernel initramfs efi boot-images test-boot run run-uefi run-rescue run-rescue-uefi base-sources base-packages graphics-sources graphics-packages desktop-sources root-image root-config base-system test-base account-password
+.PHONY: builder sources bootstrap verify-bootstrap boot-tools kernel initramfs boot-tool loader efi boot-images test-boot run run-uefi run-rescue run-rescue-uefi base-sources base-packages graphics-sources graphics-packages desktop-sources root-image root-config base-system test-base account-password
 
 builder:
 	./scripts/in_builder.sh /bin/sh
@@ -34,6 +34,12 @@ kernel: boot-tools
 
 initramfs:
 	python3 scripts/build_boot.py initramfs
+
+boot-tool:
+	python3 scripts/build_boot.py tool
+
+loader:
+	python3 scripts/build_boot.py loader
 
 efi:
 	python3 scripts/build_boot.py efi
@@ -103,7 +109,7 @@ endif
 test-graphics-image:
 	python3 scripts/testbed_graphics.py
 
-.PHONY: package-manager-sources package-manager package-tools package-repo test-packages
+.PHONY: package-manager-sources package-manager package-tools package-repo test-packages test-updates
 ifeq ($(IN_BUILDER),1)
 package-manager-sources:
 	python3 scripts/build_package_manager.py sources
@@ -114,7 +120,7 @@ package-manager: package-manager-sources compiler-runtime
 package-tools: package-manager-sources
 	python3 scripts/build_package_manager.py tools
 
-package-repo: package-manager package-tools
+package-repo: package-manager package-tools kernel initramfs boot-tool loader
 	python3 scripts/package_repo.py build
 else
 package-manager-sources package-manager package-tools package-repo:
@@ -123,6 +129,9 @@ endif
 
 test-packages:
 	python3 scripts/testbed_packages.py
+
+test-updates:
+	python3 scripts/testbed_updates.py
 
 .PHONY: installer-tools installer-media test-installation run-installed
 ifeq ($(IN_BUILDER),1)

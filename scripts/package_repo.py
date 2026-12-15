@@ -21,9 +21,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / 'build/package-manager'
+IMAGES = ROOT / 'images'
 NATIVE = WORK / 'native'
 SIGNING = WORK / 'signing'
 REPO_NAME = 'cairn'
@@ -31,13 +33,18 @@ ARCH = 'x86_64'
 REPO = WORK / 'repo' / REPO_NAME / 'os' / ARCH
 DOCS = ROOT / 'docs/packages'
 KEY_NAME = 'Repositorio de CairnOS'
+BOOT = tomllib.loads((ROOT / 'config/resources.toml').read_text())['boot']
 # Paquetes que la imagen trae instalados y registrados en la base local de pacman.
-BASE = ('cairn-keyring',)
+BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader')
 # Fecha fija de los paquetes para que dos construcciones den el mismo archivo.
 SOURCE_DATE_EPOCH = '1767225600'
 
 
 def tool(name):
+    # pacman nativo enlaza con las bibliotecas de quien compila (contenedor o
+    # anfitrión): se reconstruye si cambió desde la última vez.
+    import build_package_manager
+    build_package_manager.tools()
     path = NATIVE / 'bin' / name
     if not path.exists():
         raise RuntimeError('Falta ' + name + '; ejecuta `build_package_manager.py tools`')
@@ -45,8 +52,13 @@ def tool(name):
 
 
 def gpg(home, *args, **kwargs):
-    return subprocess.run(['gpg', '--homedir', str(home), '--batch', '--no-autostart', *args],
-                          check=True, **kwargs)
+    result = subprocess.run(['gpg', '--homedir', str(home), '--batch', '--no-autostart', *args], **kwargs)
+    if result.returncode:
+        error = result.stderr or b''
+        if isinstance(error, bytes):
+            error = error.decode(errors='replace')
+        raise RuntimeError(f"gpg {' '.join(map(str, args))} falló ({result.returncode}): {error.strip()}")
+    return result
 
 
 def signing_key(home=SIGNING, name=KEY_NAME):
@@ -130,6 +142,31 @@ def keyring_files(directory, home=SIGNING):
     return [directory / f'{REPO_NAME}{suffix}' for suffix in ('.gpg', '-trusted', '-revoked')]
 
 
+def boot_files(name):
+    """Artefactos construidos que makepkg necesita dentro de la receta."""
+    if name not in ('cairn-boot', 'cairn-kernel', 'cairn-bootloader'):
+        return ()
+    directory = WORK / 'artifacts' / name
+    if directory.exists():
+        shutil.rmtree(directory)
+    directory.mkdir(parents=True)
+    if name == 'cairn-boot':
+        shutil.copy2(IMAGES / 'cairn-boot', directory / 'cairn-boot')
+        shutil.copy2(ROOT / 'config/boot/cairn.cfg.in', directory / 'cairn.cfg.in')
+    elif name == 'cairn-kernel':
+        shutil.copy2(IMAGES / f"vmlinuz-{BOOT['kernel_release']}", directory / 'vmlinuz')
+        shutil.copy2(IMAGES / 'initramfs.cpio.gz', directory / 'initramfs.cpio.gz')
+        (directory / 'kernel-release').write_text(BOOT['kernel_release'] + '\n')
+    else:
+        shutil.copy2(IMAGES / 'BOOTX64.EFI', directory / 'BOOTX64.EFI')
+        (directory / 'loader-release').write_text(BOOT['loader_release'] + '\n')
+    files = sorted(directory.iterdir())
+    missing = [str(path) for path in files if path.stat().st_size == 0]
+    if missing:
+        raise RuntimeError('Artefactos de arranque vacíos: ' + ', '.join(missing))
+    return files
+
+
 def build():
     fingerprint = signing_key()
     if REPO.exists():
@@ -137,7 +174,9 @@ def build():
     REPO.mkdir(parents=True)
     packages = []
     for recipe in sorted((ROOT / 'packages').iterdir()):
-        files = keyring_files(WORK / 'keyring') if recipe.name == 'cairn-keyring' else ()
+        files = boot_files(recipe.name)
+        if recipe.name == 'cairn-keyring':
+            files = keyring_files(WORK / 'keyring')
         packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files)
     repo_add(REPO, packages, fingerprint=fingerprint)
     record = {
@@ -157,29 +196,37 @@ def trust_keyring(root):
     """Anillo de pacman en `root/etc/pacman.d/gnupg` con las claves de confianza de
     `usr/share/pacman/keyrings`. Solo contiene claves públicas: la confianza se fija
     con ownertrust, sin clave maestra local que viajara dentro de la imagen.
-    `pacman-key --init && pacman-key --populate cairn` sigue disponible."""
+    GnuPG trabaja en un directorio temporal corto: el socket de su agente no cabe
+    en rutas largas como la del árbol de compilación."""
     keyrings = root / 'usr/share/pacman/keyrings'
     home = root / 'etc/pacman.d/gnupg'
     if home.exists():
         shutil.rmtree(home)
     home.mkdir(parents=True, mode=0o755)
-    (home / 'gpg.conf').write_text('no-greeting\nno-permission-warning\nlock-never\n'
-                                   'keyserver-options timeout=10\nkeyserver-options import-clean\n')
-    ownertrust = ''
-    for keyring in sorted(keyrings.glob('*.gpg')):
-        gpg(home, '--quiet', '--import', str(keyring), capture_output=True)
-        trusted = keyring.with_name(keyring.stem + '-trusted')
-        for line in trusted.read_text().split() if trusted.exists() else []:
-            ownertrust += line.split(':')[0] + ':6:\n'
-    gpg(home, '--import-ownertrust', input=ownertrust.encode(), capture_output=True)
-    gpg(home, '--check-trustdb', capture_output=True)
-    # pacman comprueba `pubring.gpg` y `trustdb.gpg`, igual que `pacman-key --init`
-    # (GnuPG 2.4 guarda las claves en `pubring.kbx` y deja `pubring.gpg` vacío).
-    (home / 'pubring.gpg').touch()
-    for leftover in list(home.glob('S.*')) + list(home.glob('*~')) + [home / 'random_seed']:
-        leftover.unlink(missing_ok=True)
-    for path in home.iterdir():
-        path.chmod(0o644)
+    with tempfile.TemporaryDirectory(prefix='cairn-gnupg-') as temporary:
+        work = Path(temporary)
+        (work / 'gpg.conf').write_text('no-greeting\nno-permission-warning\nlock-never\n'
+                                       'keyserver-options timeout=10\nkeyserver-options import-clean\n')
+        ownertrust = ''
+        for keyring in sorted(keyrings.glob('*.gpg')):
+            gpg(work, '--quiet', '--import', str(keyring), capture_output=True)
+            trusted = keyring.with_name(keyring.stem + '-trusted')
+            for line in trusted.read_text().split() if trusted.exists() else []:
+                ownertrust += line.split(':')[0] + ':6:\n'
+        gpg(work, '--import-ownertrust', input=ownertrust.encode(), capture_output=True)
+        gpg(work, '--check-trustdb', capture_output=True)
+        # pacman comprueba `pubring.gpg` y `trustdb.gpg`, igual que `pacman-key --init`
+        # (GnuPG 2.4 guarda las claves en `pubring.kbx` y deja `pubring.gpg` vacío).
+        (work / 'pubring.gpg').touch()
+        for leftover in list(work.glob('S.*')) + list(work.glob('*~')) + [work / 'random_seed']:
+            leftover.unlink(missing_ok=True)
+        for path in work.iterdir():
+            if path.is_dir():
+                shutil.copytree(path, home / path.name, symlinks=True)
+                (home / path.name).chmod(0o755)
+            else:
+                shutil.copy2(path, home / path.name)
+                (home / path.name).chmod(0o644)
 
 
 def install_base(root):

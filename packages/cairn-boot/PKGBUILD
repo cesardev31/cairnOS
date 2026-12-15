@@ -1,0 +1,18 @@
+# Herramienta de arranque y plantilla de configuración de GRUB.
+# package_repo.py copia el binario estático, la plantilla y el hook antes de
+# llamar a makepkg.
+pkgname=cairn-boot
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Sincroniza kernel, initramfs y cargador con la ESP y registra arranques correctos'
+arch=(x86_64)
+license=(GPL-3.0-or-later)
+depends=()
+source=(cairn-boot cairn.cfg.in cairn-boot.hook)
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm755 cairn-boot "$pkgdir/usr/bin/cairn-boot"
+  install -Dm644 cairn.cfg.in "$pkgdir/usr/share/cairn/boot/cairn.cfg.in"
+  install -Dm644 cairn-boot.hook "$pkgdir/etc/pacman.d/hooks/cairn-boot.hook"
+}

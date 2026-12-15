@@ -1,0 +1,19 @@
+# Kernel e initramfs versionados; cairn-boot los copia a la ESP.
+# package_repo.py copia vmlinuz, initramfs.cpio.gz y kernel-release antes de
+# llamar a makepkg.
+pkgname=cairn-kernel
+pkgver=7.3.8
+pkgrel=1
+pkgdesc='Kernel de CairnOS con initramfs de rescate'
+arch=(x86_64)
+license=(GPL-2.0-only)
+depends=(cairn-boot)
+source=(vmlinuz initramfs.cpio.gz kernel-release)
+noextract=(initramfs.cpio.gz)
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 vmlinuz "$pkgdir/usr/lib/cairn/boot/vmlinuz"
+  install -Dm644 initramfs.cpio.gz "$pkgdir/usr/lib/cairn/boot/initramfs.cpio.gz"
+  install -Dm644 kernel-release "$pkgdir/usr/lib/cairn/boot/kernel-release"
+}
