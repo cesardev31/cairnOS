@@ -450,14 +450,18 @@ impl CairnState {
     }
 
     fn layer_surface_under(&self, layer: Layer) -> Option<(WlSurface, Point<f64, Logical>)> {
+        // De arriba abajo, la primera capa cuya región de entrada acepta el
+        // punto. `layer_under` solo mira la geometría: una capa a pantalla
+        // completa sin región de entrada (un menú cerrado) taparía a las demás.
         let map = layer_map_for_output(&self.output);
-        let surface = map.layer_under(layer, self.pointer_location)?;
-        let origin = map.layer_geometry(surface)?.loc;
-        let (wl_surface, offset) = surface.surface_under(
-            self.pointer_location - origin.to_f64(),
-            WindowSurfaceType::ALL,
-        )?;
-        Some((wl_surface, (origin + offset).to_f64()))
+        map.layers_on(layer).rev().find_map(|surface| {
+            let origin = map.layer_geometry(surface)?.loc;
+            let (wl_surface, offset) = surface.surface_under(
+                self.pointer_location - origin.to_f64(),
+                WindowSurfaceType::ALL,
+            )?;
+            Some((wl_surface, (origin + offset).to_f64()))
+        })
     }
 
     /// Indica si el puntero está sobre una capa que tapa las ventanas (dock, isla).

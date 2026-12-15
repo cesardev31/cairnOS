@@ -121,11 +121,12 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
             anchor: Anchor::Top | Anchor::Left | Anchor::Right,
             exclusive_zone: crate::topbar::EXCLUSIVE_ZONE,
         },
-        // El lanzador va antes que el menú: las capas mapeadas después quedan
-        // encima, así el menú contextual se ve sobre el lanzador.
+        // El lanzador comparte la capa del dock y se crea antes que él (ver
+        // `CREATION_ORDER`): el dock queda encima y sigue a mano, como en macOS.
+        // El menú contextual, en Overlay, se ve sobre ambos.
         LayerSurfacePlan {
             namespace: "cairn-launcher",
-            layer: Layer::Overlay,
+            layer: Layer::Top,
             anchor: Anchor::Top | Anchor::Bottom | Anchor::Left | Anchor::Right,
             exclusive_zone: -1,
         },
@@ -161,6 +162,17 @@ const KINDS: [Kind; 6] = [
     Kind::Dock,
     Kind::Island,
     Kind::Launcher,
+    Kind::Menu,
+    Kind::Previews,
+];
+
+/// Orden de creación de las capas: en una misma capa, la creada después
+/// queda encima. El lanzador se crea antes que el dock y la barra superior.
+const CREATION_ORDER: [Kind; 6] = [
+    Kind::Wallpaper,
+    Kind::Launcher,
+    Kind::Dock,
+    Kind::Island,
     Kind::Menu,
     Kind::Previews,
 ];
@@ -1265,6 +1277,10 @@ impl App {
             self.toggle_launcher();
             return;
         }
+        // Abrir o traer una app desde el dock cierra el lanzador.
+        if self.launcher.open {
+            self.toggle_launcher();
+        }
         if !new_instance {
             let target = self
                 .toplevels
@@ -1917,9 +1933,9 @@ pub fn run(
         (0, 0),
         (0, PREVIEWS_SURFACE_H),
     ];
-    let kinds = KINDS;
-    let mut surfaces = Vec::new();
-    for ((plan, size), kind) in plan.iter().zip(sizes).zip(kinds) {
+    let mut slots: Vec<Option<Surface>> = KINDS.iter().map(|_| None).collect();
+    for kind in CREATION_ORDER {
+        let (plan, size) = (&plan[kind as usize], sizes[kind as usize]);
         let surface = compositor.create_surface(&qh, ());
         let layer = layer_shell.get_layer_surface(
             &surface,
@@ -1936,7 +1952,7 @@ pub fn run(
             layer.set_margin(0, 0, 0, 0);
         }
         surface.commit();
-        surfaces.push(Surface {
+        slots[kind as usize] = Some(Surface {
             surface,
             _layer: layer,
             width: size.0,
@@ -1952,6 +1968,7 @@ pub fn run(
             margin: 0,
         });
     }
+    let mut surfaces: Vec<Surface> = slots.into_iter().map(|s| s.expect("todas las capas creadas")).collect();
 
     if let Some(manager) = &effects {
         for kind in [Kind::Dock, Kind::Island, Kind::Launcher, Kind::Previews] {
