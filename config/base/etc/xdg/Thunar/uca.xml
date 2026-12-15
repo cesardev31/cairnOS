@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Acciones de Archivos (Thunar, complemento thunar-uca) en el menú contextual.
+     Cada usuario puede añadir las suyas en ~/.config/Thunar/uca.xml. -->
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Abrir Terminal aquí</name>
+	<submenu></submenu>
+	<unique-id>cairnos-terminal-aqui</unique-id>
+	<command>foot --working-directory %f</command>
+	<description>Abre la Terminal en esta carpeta</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+</actions>

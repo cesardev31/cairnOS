@@ -20,6 +20,33 @@ if ! test -d "$XDG_RUNTIME_DIR" || ! test -O "$XDG_RUNTIME_DIR"; then
 fi
 umask 077
 mkdir -p "$HOME/.local/state/cairn"
+# Carpetas personales en español (xdg-user-dirs) y sus accesos en el panel
+# lateral de Archivos. Solo la primera vez: después manda lo que elija el usuario.
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+if ! test -e "$config/user-dirs.dirs"; then
+    mkdir -p "$config/gtk-3.0"
+    for dir in Escritorio Descargas Plantillas Público Documentos Música Imágenes Vídeos; do
+        mkdir -p "$HOME/$dir"
+    done
+    cat > "$config/user-dirs.dirs" <<'DIRS'
+XDG_DESKTOP_DIR="$HOME/Escritorio"
+XDG_DOWNLOAD_DIR="$HOME/Descargas"
+XDG_TEMPLATES_DIR="$HOME/Plantillas"
+XDG_PUBLICSHARE_DIR="$HOME/Público"
+XDG_DOCUMENTS_DIR="$HOME/Documentos"
+XDG_MUSIC_DIR="$HOME/Música"
+XDG_PICTURES_DIR="$HOME/Imágenes"
+XDG_VIDEOS_DIR="$HOME/Vídeos"
+DIRS
+    if ! test -e "$config/gtk-3.0/bookmarks"; then
+        printf 'file://%s/%s %s\n' \
+            "$HOME" Documentos Documentos \
+            "$HOME" Descargas Descargas \
+            "$HOME" Im%C3%A1genes Imágenes \
+            "$HOME" M%C3%BAsica Música \
+            "$HOME" V%C3%ADdeos Vídeos > "$config/gtk-3.0/bookmarks"
+    fi
+fi
 # Bus de sesión para las aplicaciones (xfconf, Thunar…); termina con la sesión.
 bus=
 if test -z "${DBUS_SESSION_BUS_ADDRESS:-}" && test -x /usr/bin/dbus-daemon; then
