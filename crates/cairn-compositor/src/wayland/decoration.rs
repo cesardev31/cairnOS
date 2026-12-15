@@ -65,6 +65,9 @@ pub struct Drag {
     pub window: Window,
     /// Puntero menos origen del contenido al empezar.
     pub offset: Point<f64, Logical>,
+    /// Posición del puntero al pulsar: una ventana maximizada solo se
+    /// desmaximiza cuando el arrastre supera unos píxeles (no en un clic).
+    pub start: Point<f64, Logical>,
 }
 
 /// Estado de interacción con las decoraciones.
@@ -263,12 +266,24 @@ impl CairnState {
     pub fn start_drag(&mut self, window: Window) {
         if let Some(content) = self.content_rect(&window) {
             let offset = self.pointer_location - content.loc.to_f64();
-            self.decorations.drag = Some(Drag { window, offset });
+            let start = self.pointer_location;
+            self.decorations.drag = Some(Drag { window, offset, start });
         }
     }
 
     /// Mueve la ventana arrastrada; devuelve `true` si hay arrastre en curso.
     pub fn update_drag(&mut self) -> bool {
+        let Some(drag) = &self.decorations.drag else {
+            return false;
+        };
+        let moved = self.pointer_location - drag.start;
+        let window = drag.window.clone();
+        let maximized = window.toplevel().is_some_and(|t| {
+            t.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Maximized))
+        });
+        if maximized && moved.x.hypot(moved.y) > 6.0 {
+            self.unmaximize_for_drag(&window);
+        }
         let Some(drag) = &self.decorations.drag else {
             return false;
         };
@@ -366,6 +381,29 @@ impl CairnState {
         });
         surface.send_configure();
         log_geometry("maximize", rect);
+    }
+
+    /// Arrastrar una ventana maximizada la devuelve a su tamaño anterior bajo
+    /// el puntero, en la misma proporción horizontal de la cabecera. Queda sin
+    /// el estado maximizado, así que un doble clic vuelve a maximizarla.
+    fn unmaximize_for_drag(&mut self, window: &Window) {
+        let Some(toplevel) = window.toplevel().cloned() else {
+            return;
+        };
+        let (Some(content), Some(drag)) = (self.content_rect(window), self.decorations.drag.as_mut()) else {
+            return;
+        };
+        let restore = data(window).restore.take().unwrap_or_else(|| {
+            Rectangle::new(content.loc, (content.size.w * 2 / 3, content.size.h * 2 / 3).into())
+        });
+        let k = (drag.offset.x / content.size.w.max(1) as f64).clamp(0.0, 1.0);
+        drag.offset.x = k * restore.size.w as f64;
+        toplevel.with_pending_state(|state| {
+            state.states.unset(xdg_toplevel::State::Maximized);
+            state.size = Some(restore.size);
+        });
+        toplevel.send_configure();
+        log_geometry("drag-restore", Rectangle::new(content.loc, restore.size));
     }
 
     pub fn unmaximize(&mut self, surface: &ToplevelSurface) {
