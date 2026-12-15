@@ -9,22 +9,22 @@ BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x2
 CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
 CAIRN_SERVICE_STARTED bootstatus
-CAIRN_SERVICE_STARTED syslogd
-CAIRN_SERVICE_STARTED klogd
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
 CAIRN_SERVICE_STARTED dhcp
 CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
-udevd[103]: specified group 'dialout' unknown
-udevd[103]: specified group 'kmem' unknown
-udevd[103]: specified group 'sgx' unknown
-udevd[103]: specified group 'audio' unknown
-udevd[103]: specified group 'lp' unknown
-udevd[103]: specified group 'disk' unknown
-udevd[103]: specified group 'cdrom' unknown
-udevd[103]: specified group 'tape' unknown
-udevd[103]: specified group 'kvm' unknown
+udevd[106]: specified group 'dialout' unknown
+udevd[106]: specified group 'kmem' unknown
+udevd[106]: specified group 'sgx' unknown
+udevd[106]: specified group 'audio' unknown
+udevd[106]: specified group 'lp' unknown
+udevd[106]: specified group 'disk' unknown
+udevd[106]: specified group 'cdrom' unknown
+udevd[106]: specified group 'tape' unknown
+udevd[106]: specified group 'kvm' unknown
 CAIRN_UPDATES_BOOT entry=7.3.8-cairn running=7.3.8-cairn installed=7.3.8-cairn current=7.3.8-cairn previous=7.3.8-cairn state=stable good=7.3.8-cairn
 [?25l:: Synchronizing package databases...
  cairn downloading...
@@ -59,10 +59,8 @@ CAIRN_GREETER_READY
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heexit[?1l>[?2004l
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
-clocksource: Watchdog remote CPU 2 read timed out
 CAIRN_ROOT_READONLY
 CAIRN_POWEROFF
-ACPI: PM: Preparing to enter system sleep state S5
 reboot: Power down
 
 ===== intento-1 =====
@@ -94,8 +92,8 @@ BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x2
 CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
 CAIRN_SERVICE_STARTED bootstatus
-CAIRN_SERVICE_STARTED syslogd
-CAIRN_SERVICE_STARTED klogd
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
 CAIRN_SERVICE_STARTED dhcp
 CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
@@ -118,12 +116,7 @@ Password:
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heexit[?1l>[?2004l
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
-tsc: Refined TSC clocksource calibration: 2419.254 MHz
-clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x22df440dfe3, max_idle_ns: 440795320513 ns
-clocksource: Switched to clocksource tsc
-clocksource: Watchdog remote CPU 2 read timed out
 CAIRN_ROOT_READONLY
 CAIRN_POWEROFF
-ACPI: PM: Preparing to enter system sleep state S5
 reboot: Power down
 

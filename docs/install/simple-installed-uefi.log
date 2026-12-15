@@ -8,8 +8,8 @@ BdsDxe: starting Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x1,0x0)
 CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
 CAIRN_SERVICE_STARTED bootstatus
-CAIRN_SERVICE_STARTED syslogd
-CAIRN_SERVICE_STARTED klogd
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
 CAIRN_SERVICE_STARTED dhcp
 CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
@@ -35,7 +35,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),28(render),30(sea
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=a6cab61e-096c-42c4-9301-fa46ff3a8411
+root_uuid=809e275c-39af-4d3d-ade8-bd8ad6c6a315
 dark=false
 accent=azul
 reduced_motion=true
@@ -50,5 +50,4 @@ CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
 CAIRN_ROOT_READONLY
 CAIRN_POWEROFF
-ACPI: PM: Preparing to enter system sleep state S5
 reboot: Power down
