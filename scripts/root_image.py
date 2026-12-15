@@ -101,10 +101,16 @@ def build(image=IMAGE, installer_payload=None):
     if installer_payload is not None:
         shutil.copytree(installer_payload, root / 'usr/share/cairnos/installer', dirs_exist_ok=True)
     trim(root)
+    if (root / 'usr/bin/pacman').exists():
+        # Paquetes base del repositorio [cairn] registrados en la base local de pacman.
+        from package_repo import install_base
+        install_base(root)
     for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'home/cairn', 'etc/zsh', 'etc/cairn'):
         (root / directory).mkdir(parents=True, exist_ok=True)
-    (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n')
-    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn\ninput:x:29:\nseat:x:30:cairn\ncairn:x:1000:\n')
+    (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n'
+                                  # pacman descarga sin privilegios con este usuario (DownloadUser).
+                                  'alpm:x:946:946:Descargas de pacman:/var/lib/pacman:/bin/false\n')
+    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn\ninput:x:29:\nseat:x:30:cairn\ncairn:x:1000:\nalpm:x:946:\n')
     (root / 'etc/shadow').write_text(shadow(HASH.read_text().strip() if HASH.exists() else '!'))
     (root / 'etc/shadow').chmod(0o600)
     (root / 'etc/securetty').write_text('')
@@ -112,6 +118,9 @@ def build(image=IMAGE, installer_payload=None):
     (root / 'etc/hostname').write_text('cairn\n')
     (root / 'etc/hosts').write_text('127.0.0.1 localhost cairn\n')
     (root / 'etc/nsswitch.conf').write_text('passwd: files\ngroup: files\nshadow: files\nhosts: files dns\n')
+    # pacman comprueba el espacio libre con los puntos de montaje de /etc/mtab.
+    (root / 'etc/mtab').unlink(missing_ok=True)
+    (root / 'etc/mtab').symlink_to('../proc/self/mounts')
     (root / 'etc/resolv.conf').write_text('')
     (root / 'etc/resolv.conf').chmod(0o644)
     (root / 'etc/os-release').write_text('NAME=CairnOS\nID=cairnos\nPRETTY_NAME="CairnOS base"\nBUILD_ID=base\n')

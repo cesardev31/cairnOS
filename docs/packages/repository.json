@@ -1,0 +1,17 @@
+{
+  "repository": "cairn",
+  "architecture": "x86_64",
+  "signing_key": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "packages": [
+    {
+      "file": "cairn-keyring-1-1-any.pkg.tar.zst",
+      "signature": true
+    }
+  ],
+  "database": [
+    "cairn.db",
+    "cairn.db.sig",
+    "cairn.db.tar.gz",
+    "cairn.db.tar.gz.sig"
+  ]
+}

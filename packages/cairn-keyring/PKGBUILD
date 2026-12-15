@@ -1,0 +1,15 @@
+# Claves de confianza del repositorio [cairn].
+# package_repo.py añade cairn.gpg, cairn-trusted y cairn-revoked desde la clave
+# pública del repositorio antes de llamar a makepkg.
+pkgname=cairn-keyring
+pkgver=1
+pkgrel=1
+pkgdesc='Claves PGP de confianza del repositorio de CairnOS'
+arch=(any)
+license=(CC0-1.0)
+source=(cairn.gpg cairn-trusted cairn-revoked)
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings" cairn.gpg cairn-trusted cairn-revoked
+}

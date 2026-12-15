@@ -16,7 +16,7 @@ base-packages: base-sources
 	python3 scripts/build_base.py packages
 root-image:
 	python3 scripts/root_image.py
-base-system: kernel base-packages initramfs
+base-system: kernel base-packages initramfs package-repo
 	python3 scripts/root_image.py
 	python3 scripts/build_boot.py efi --profile base
 else
@@ -93,7 +93,7 @@ graphics-packages: graphics-sources compiler-runtime
 graphics-compositor: graphics-packages
 	python3 scripts/build_compositor.py
 
-graphics-system: graphics-compositor base-packages kernel initramfs
+graphics-system: graphics-compositor base-packages kernel initramfs package-repo
 	python3 scripts/root_image.py --output images/cairn-graphics.ext4
 else
 compiler-runtime graphics-packages graphics-compositor graphics-system:
@@ -102,6 +102,27 @@ endif
 
 test-graphics-image:
 	python3 scripts/testbed_graphics.py
+
+.PHONY: package-manager-sources package-manager package-tools package-repo test-packages
+ifeq ($(IN_BUILDER),1)
+package-manager-sources:
+	python3 scripts/build_package_manager.py sources
+
+package-manager: package-manager-sources compiler-runtime
+	python3 scripts/build_package_manager.py packages
+
+package-tools: package-manager-sources
+	python3 scripts/build_package_manager.py tools
+
+package-repo: package-manager package-tools
+	python3 scripts/package_repo.py build
+else
+package-manager-sources package-manager package-tools package-repo:
+	./scripts/in_builder.sh make IN_BUILDER=1 $@
+endif
+
+test-packages:
+	python3 scripts/testbed_packages.py
 
 .PHONY: installer-tools installer-media test-installation run-installed
 ifeq ($(IN_BUILDER),1)
