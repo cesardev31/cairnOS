@@ -50,11 +50,12 @@ use wayland_protocols_wlr::foreign_toplevel::v1::client::{
 
 use crate::desktop_render::{self, TextPainter};
 use crate::dock::DockMode;
-use crate::island::ISLAND_OPEN_WIDTH;
+use crate::island::{ISLAND_OPEN_WIDTH, IslandAction};
 use crate::paint::{Canvas, Rect};
 use crate::scene::DesktopShell;
 
-const DOCK_SURFACE_H: u32 = 120;
+/// Franja del dock: contenedor, iconos magnificados, rebote y etiqueta.
+const DOCK_SURFACE_H: u32 = 160;
 const ISLAND_SURFACE_W: u32 = ISLAND_OPEN_WIDTH as u32 + 40;
 const ISLAND_SURFACE_H: u32 = 236;
 const BTN_LEFT: u32 = 0x110;
@@ -188,6 +189,10 @@ struct App {
     enter_serial: u32,
     shape: Option<Shape>,
     last_tick: Instant,
+    /// Último avance de los retardos y el temporizador de la isla.
+    last_timers: Instant,
+    /// Zonas pulsables de la isla abierta (coordenadas de su superficie).
+    island_hits: Vec<desktop_render::IslandHit>,
     clock: (String, String),
     closed: bool,
     frames: u64,
@@ -307,7 +312,7 @@ impl App {
             }
             Kind::Island => {
                 let clock = (self.clock.0.clone(), self.clock.1.clone());
-                let rect = desktop_render::draw_island(
+                let (rect, hits) = desktop_render::draw_island(
                     canvas,
                     &self.shell.island,
                     &self.shell.theme,
@@ -316,6 +321,7 @@ impl App {
                     (&clock.0, &clock.1),
                     self.text.as_mut(),
                 );
+                self.island_hits = hits;
                 (Some(rect), Some((rect, self.shell.island.radius.value)))
             }
         }
@@ -439,15 +445,13 @@ impl App {
     fn dock_click(&mut self) {
         let (ox, oy) = self.origin(Kind::Dock);
         let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
-        let (ow, oh) = self.output();
-        let r = self.shell.dock.container_rect(ow, oh);
-        let axis = match self.shell.dock.mode {
-            DockMode::Lateral => y - r.y - 12.0,
-            _ => x - r.x - 12.0,
-        };
+        let axis = self.shell.dock.axis(self.output(), x, y);
         let Some(index) = self.shell.dock.item_at(axis) else {
             return;
         };
+        if self.shell.dock.set_pressed(Some(index)) {
+            self.surfaces[Kind::Dock as usize].dirty = true;
+        }
         let id = self.shell.dock.items[index].id.clone();
         self.activate_or_launch(&id, false);
     }
@@ -473,7 +477,13 @@ impl App {
             }
         }
         match crate::launch::launch(id) {
-            Ok(pid) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}"),
+            Ok(pid) => {
+                eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}");
+                // Rebote del icono mientras la aplicación abre su primera ventana.
+                let reduced = self.shell.reduced_motion;
+                self.shell.dock.bounce(id, reduced);
+                self.surfaces[Kind::Dock as usize].dirty = true;
+            }
             Err(error) => eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"error\":{error:?}}}"),
         }
     }
@@ -497,12 +507,7 @@ impl App {
                 ),
             ],
             Kind::Dock => {
-                let r = self.shell.dock.container_rect(ow, oh);
-                let axis = if self.shell.dock.mode == DockMode::Lateral {
-                    y - r.y - 12.0
-                } else {
-                    x - r.x - 12.0
-                };
+                let axis = self.shell.dock.axis((ow, oh), x, y);
                 let Some(index) = self.shell.dock.item_at(axis) else {
                     return;
                 };
@@ -593,12 +598,7 @@ impl App {
         let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
         let mut shape = Shape::Default;
         if self.pointer_on == Some(Kind::Dock) {
-            let (ow, oh) = self.output();
-            let r = self.shell.dock.container_rect(ow, oh);
-            let axis = match self.shell.dock.mode {
-                DockMode::Lateral => y - r.y - 12.0,
-                _ => x - r.x - 12.0,
-            };
+            let axis = self.shell.dock.axis(self.output(), x, y);
             self.shell
                 .dock
                 .set_pointer_axis(Some(axis), self.shell.reduced_motion);
@@ -633,6 +633,86 @@ impl App {
         if let Some(device) = &self.cursor_device {
             device.set_shape(self.enter_serial, shape);
             self.shape = Some(shape);
+        }
+    }
+
+    /// Pulsación en la isla: la abre si está cerrada o aplica la acción de la zona.
+    fn island_click(&mut self) {
+        let reduced = self.shell.reduced_motion;
+        if !self.shell.island.is_open() {
+            self.open_island();
+            return;
+        }
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        let Some((_, action)) = self
+            .island_hits
+            .iter()
+            .find(|(r, _)| x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)
+            .cloned()
+        else {
+            return;
+        };
+        match &action {
+            IslandAction::OpenFile(index) => {
+                if let Some(file) = self.shell.island.recent.get(*index) {
+                    match crate::launch::open_path(&file.path) {
+                        Ok(pid) => eprintln!("{{\"shell\":\"island-open-file\",\"pid\":{pid}}}"),
+                        Err(error) => eprintln!("{{\"shell\":\"island-open-file\",\"error\":{error:?}}}"),
+                    }
+                }
+                self.shell.island.escape_close(reduced);
+            }
+            other => self.shell.island.apply(other, reduced),
+        }
+        eprintln!("{{\"shell\":\"island-action\",\"action\":{:?}}}", format!("{action:?}"));
+        self.surfaces[Kind::Island as usize].dirty = true;
+    }
+
+    fn open_island(&mut self) {
+        let reduced = self.shell.reduced_motion;
+        self.refresh_recent();
+        self.shell.island.click_open(reduced);
+        self.surfaces[Kind::Island as usize].dirty = true;
+        eprintln!("{{\"shell\":\"island\",\"open\":true}}");
+    }
+
+    /// Clic fuera de la isla (fondo o dock): la cierra si estaba abierta.
+    fn close_island(&mut self) {
+        if self.shell.island.is_open() {
+            let reduced = self.shell.reduced_motion;
+            self.shell.island.escape_close(reduced);
+            self.surfaces[Kind::Island as usize].dirty = true;
+            eprintln!("{{\"shell\":\"island\",\"open\":false}}");
+        }
+    }
+
+    fn refresh_recent(&mut self) {
+        if let Some(home) = std::env::var_os("HOME") {
+            self.shell.island.recent = crate::recent::load(std::path::Path::new(&home));
+        }
+    }
+
+    /// Retardos de apertura y cierre, avisos y temporizador de la isla.
+    fn advance_timers(&mut self) {
+        let now = Instant::now();
+        let dt = now.duration_since(self.last_timers).as_secs_f32();
+        self.last_timers = now;
+        let reduced = self.shell.reduced_motion;
+        let was_open = self.shell.island.is_open();
+        let (changed, finished) = self.shell.island.advance(dt, reduced);
+        let open = self.shell.island.is_open();
+        if open && !was_open {
+            self.refresh_recent();
+        }
+        if open != was_open {
+            eprintln!("{{\"shell\":\"island\",\"open\":{open}}}");
+        }
+        if let Some(total) = finished {
+            eprintln!("{{\"shell\":\"island-timer-done\",\"secs\":{total}}}");
+            self.shell.island.flash("Temporizador terminado", reduced);
+        }
+        if changed || finished.is_some() {
+            self.surfaces[Kind::Island as usize].dirty = true;
         }
     }
 
@@ -766,6 +846,8 @@ pub fn run(
         enter_serial: 0,
         shape: None,
         last_tick: Instant::now(),
+        last_timers: Instant::now(),
+        island_hits: Vec::new(),
         clock: local_clock(),
         closed: false,
         frames: 0,
@@ -774,6 +856,7 @@ pub fn run(
 
     let mut announced = false;
     while !app.closed {
+        app.advance_timers();
         app.redraw(&qh);
         if !announced
             && app
@@ -800,9 +883,11 @@ pub fn run(
                 &fd,
                 rustix::event::PollFlags::IN,
             )];
-            let timeout = rustix::event::Timespec {
-                tv_sec: 1,
-                tv_nsec: 0,
+            // Con retardos o cuentas atrás en curso, despierta cada 20 ms.
+            let timeout = if app.shell.island.wants_timers() {
+                rustix::event::Timespec { tv_sec: 0, tv_nsec: 20_000_000 }
+            } else {
+                rustix::event::Timespec { tv_sec: 1, tv_nsec: 0 }
             };
             let ready = rustix::event::poll(&mut fds, Some(&timeout)).unwrap_or(0);
             if ready > 0
@@ -971,6 +1056,9 @@ impl Dispatch<WlPointer, ()> for App {
                     .into_iter()
                     .find(|k| app.surfaces[*k as usize].surface == surface);
                 app.pointer = (surface_x, surface_y);
+                if app.pointer_on == Some(Kind::Island) {
+                    app.shell.island.pointer_enter();
+                }
                 app.pointer_moved();
             }
             wl_pointer::Event::Motion {
@@ -982,12 +1070,24 @@ impl Dispatch<WlPointer, ()> for App {
                 app.pointer_moved();
             }
             wl_pointer::Event::Leave { .. } => {
+                if app.pointer_on == Some(Kind::Island) {
+                    app.shell.island.pointer_leave();
+                }
                 if app.pointer_on == Some(Kind::Dock) {
                     let reduced = app.shell.reduced_motion;
                     app.shell.dock.set_pointer_axis(None, reduced);
+                    app.shell.dock.set_pressed(None);
                     app.surfaces[Kind::Dock as usize].dirty = true;
                 }
                 app.pointer_on = None;
+            }
+            wl_pointer::Event::Button {
+                state: WEnum::Value(wl_pointer::ButtonState::Released),
+                ..
+            } => {
+                if app.shell.dock.set_pressed(None) {
+                    app.surfaces[Kind::Dock as usize].dirty = true;
+                }
             }
             wl_pointer::Event::Button {
                 button: BTN_LEFT | BTN_RIGHT,
@@ -1003,24 +1103,20 @@ impl Dispatch<WlPointer, ()> for App {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
                 ..
-            } if app.pointer_on == Some(Kind::Dock) => app.dock_click(),
+            } if app.pointer_on == Some(Kind::Dock) => {
+                app.close_island();
+                app.dock_click()
+            }
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
                 ..
-            } if app.pointer_on == Some(Kind::Island) => {
-                let reduced = app.shell.reduced_motion;
-                if app.shell.island.is_open() {
-                    app.shell.island.escape_close(reduced);
-                } else {
-                    app.shell.island.click_open(reduced);
-                }
-                app.surfaces[Kind::Island as usize].dirty = true;
-                eprintln!(
-                    "{{\"shell\":\"island\",\"open\":{}}}",
-                    app.shell.island.is_open()
-                );
-            }
+            } if app.pointer_on == Some(Kind::Wallpaper) => app.close_island(),
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Island) => app.island_click(),
             _ => {}
         }
     }

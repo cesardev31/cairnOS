@@ -138,3 +138,19 @@ pub fn dock_app_id(app_id: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+
+/// Abre un archivo con la aplicación del sistema (`xdg-open`).
+pub fn open_path(path: &Path) -> Result<u32, String> {
+    let mut child = Command::new("xdg-open")
+        .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .map_err(|e| format!("xdg-open {}: {e}", path.display()))?;
+    let pid = child.id();
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(pid)
+}

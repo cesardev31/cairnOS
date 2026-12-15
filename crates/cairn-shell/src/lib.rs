@@ -28,6 +28,7 @@ pub mod lucide;
 pub mod notifications;
 pub mod paint;
 pub mod preferences;
+pub mod recent;
 pub mod scene;
 pub mod settings_panel;
 pub mod spaces;

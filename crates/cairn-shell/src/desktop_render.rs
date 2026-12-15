@@ -7,7 +7,9 @@ use cairn_theme::colors::ThemeTokens;
 use cairn_theme::surfaces::RADII;
 
 use crate::dock::{DockMode, DockState};
-use crate::island::DynamicIslandState;
+use crate::island::{
+    DynamicIslandState, ISLAND_CLOSED_HEIGHT, ISLAND_OPEN_WIDTH, IslandAction, IslandMode, IslandTab,
+};
 use crate::paint::{Canvas, Color, Rect, Shadow};
 
 /// Texto opcional: el shell real usa FreeType; las pruebas pueden prescindir.
@@ -253,52 +255,402 @@ pub fn draw_dock(
     canvas.stroke_rounded(rect, radius, 1.0, theme.edge.into());
     canvas.inset_highlight(rect, radius, theme.hi.into());
 
-    let padding = 12.0;
-    let gap = 10.0;
+    let padding = crate::dock::DOCK_PADDING;
+    let gap = crate::dock::DOCK_GAP;
     let vertical = dock.mode == DockMode::Lateral;
     let mut cursor = if vertical {
         rect.y + padding
     } else {
         rect.x + padding
     };
-    for item in &dock.items {
+    let mut tip = None;
+    for (index, item) in dock.items.iter().enumerate() {
         let size = item.size.value;
+        let hop = item.bounce_offset();
         // Los iconos crecen hacia fuera del dock, alineados al borde inferior/izquierdo.
-        let icon = if vertical {
-            Rect::new(rect.x + padding, cursor, size, size)
+        let slot = if vertical {
+            Rect::new(rect.x + padding - hop, cursor, size, size)
         } else {
-            Rect::new(cursor, rect.y + rect.h - padding - size, size, size)
+            Rect::new(cursor, rect.y + rect.h - padding - size + hop, size, size)
+        };
+        let icon = if item.pressed {
+            let s = size * crate::dock::PRESS_SCALE;
+            Rect::new(slot.x + (size - s) * 0.5, slot.y + (size - s) * 0.5, s, s)
+        } else {
+            slot
         };
         draw_app_icon(canvas, icon, &item.id, &item.label, text);
         if item.running {
+            // Punto de 4 px a 7 px del icono; hueco (anillo) si está minimizada.
             let dot = Color::from(theme.accent_text);
-            if vertical {
-                canvas.fill_rounded(
-                    Rect::new(icon.x - 7.0, icon.y + size * 0.5 - 5.0, 3.0, 10.0),
-                    1.5,
-                    dot,
-                );
-            } else if item.minimized {
-                canvas.fill_rounded(Rect::new(icon.x + size * 0.5 - 5.0, icon.y + size + 5.0, 10.0, 3.0), 1.5, dot);
+            let base = if vertical {
+                Rect::new(rect.x + padding - 7.0, cursor + size * 0.5 - 5.0, 3.0, 10.0)
             } else {
-                canvas.fill_circle(icon.x + size * 0.5, icon.y + size + 7.0, 2.0, dot);
+                Rect::new(cursor + size * 0.5 - 2.0, rect.y + rect.h - padding + 3.0, 4.0, 4.0)
+            };
+            if item.minimized {
+                canvas.stroke_rounded(base, 2.0, 1.2, dot.with_alpha(0.8));
+            } else {
+                canvas.fill_rounded(base, if vertical { 1.5 } else { 2.0 }, dot);
             }
         }
+        if dock.hover == Some(index) {
+            tip = Some((slot, item.label.as_str()));
+        }
         cursor += size + gap;
+    }
+    if let Some((slot, label)) = tip {
+        draw_tooltip(canvas, theme, slot, label, vertical, text);
     }
     rect
 }
 
-/// Isla dinámica: píldora oscura con hora y fecha (cerrada) o tarjeta (abierta).
+/// Etiqueta `.tip` con el nombre de la app, 12 px por encima del icono
+/// (o a su derecha en el dock lateral).
+fn draw_tooltip(
+    canvas: &mut Canvas,
+    theme: &ThemeTokens,
+    slot: Rect,
+    label: &str,
+    vertical: bool,
+    text: &mut dyn TextPainter,
+) {
+    let style = TextStyle {
+        size_px: 12.0,
+        weight: 600.0,
+        display: false,
+        color: theme.text.into(),
+    };
+    let w = text.measure(label, style).ceil() + 22.0;
+    let h = 26.0;
+    let r = if vertical {
+        Rect::new(slot.x + slot.w + 12.0, slot.y + (slot.h - h) * 0.5, w, h)
+    } else {
+        Rect::new(slot.x + (slot.w - w) * 0.5, slot.y - 12.0 - h, w, h)
+    };
+    canvas.drop_shadow(
+        r,
+        8.0,
+        Shadow {
+            offset_x: 0.0,
+            offset_y: 6.0,
+            blur: 16.0,
+            spread: -6.0,
+            color: Color::new(8.0 / 255.0, 10.0 / 255.0, 40.0 / 255.0, 0.45),
+        },
+    );
+    canvas.fill_rounded(r, 8.0, theme.pop.into());
+    canvas.stroke_rounded(r, 8.0, 1.0, theme.edge.into());
+    text.draw(canvas, r.x + 11.0, r.y + 17.5, label, style);
+}
+
+/// Colores fijos de la isla (`DARK` en `islands/shared.jsx`): siempre oscura.
+mod island_ink {
+    use crate::paint::Color;
+    pub fn text() -> Color { Color::hex(0xf2f3ff) }
+    pub fn muted() -> Color { Color::hex(0x9aa0d6) }
+    pub fn dim() -> Color { Color::hex(0x8f94c4) }
+    pub fn accent() -> Color { Color::hex(0xb8bcff) }
+    pub fn ok() -> Color { Color::hex(0x7ee0a1) }
+    pub fn card() -> Color { Color::WHITE.with_alpha(0.07) }
+}
+
+/// Zona pulsable de la isla abierta, en coordenadas de la superficie.
+pub type IslandHit = (Rect, IslandAction);
+
+fn style(size_px: f32, weight: f32, display: bool, color: Color) -> TextStyle {
+    TextStyle { size_px, weight, display, color }
+}
+
+/// Recorta `text` con «…» para que quepa en `max` píxeles.
+fn fit(text: &str, max: f32, style: TextStyle, painter: &mut dyn TextPainter) -> String {
+    if painter.measure(text, style) <= max {
+        return text.to_string();
+    }
+    let mut chars: Vec<char> = text.chars().collect();
+    while !chars.is_empty() {
+        chars.pop();
+        let candidate: String = chars.iter().collect::<String>() + "…";
+        if painter.measure(&candidate, style) <= max {
+            return candidate;
+        }
+    }
+    String::from("…")
+}
+
+/// Anillo de progreso (`ProgressRing`): pista tenue y arco desde arriba en sentido horario.
+pub fn draw_ring(canvas: &mut Canvas, cx: f32, cy: f32, size: f32, stroke: f32, value: f32, color: Color) {
+    let r = (size - stroke) * 0.5;
+    let point = |a: f32| (cx + r * a.cos(), cy + r * a.sin());
+    let steps = 96;
+    let track: Vec<_> = (0..=steps)
+        .map(|i| point(i as f32 / steps as f32 * std::f32::consts::TAU))
+        .collect();
+    crate::icon::stroke_lines(canvas, &[track], stroke, Color::WHITE.with_alpha(0.18));
+    let value = value.clamp(0.0, 1.0);
+    if value > 0.0 {
+        let n = ((steps as f32 * value).ceil() as usize).max(2);
+        let start = -std::f32::consts::FRAC_PI_2;
+        let arc: Vec<_> = (0..=n)
+            .map(|i| point(start + i as f32 / n as f32 * value * std::f32::consts::TAU))
+            .collect();
+        crate::icon::stroke_lines(canvas, &[arc], stroke, color);
+    }
+}
+
+fn icon(canvas: &mut Canvas, name: &str, x: f32, y: f32, size: f32, color: Color) {
+    crate::icon::draw(canvas, name, Rect::new(x, y, size, size), 2.0, color);
+}
+
+/// Fila compacta (34 px): reloj, temporizador o aviso breve.
+fn draw_island_compact(
+    canvas: &mut Canvas,
+    island: &DynamicIslandState,
+    rect: Rect,
+    clock: (&str, &str),
+    text: &mut dyn TextPainter,
+) {
+    let cy = rect.y + ISLAND_CLOSED_HEIGHT * 0.5;
+    let (left, right) = (rect.x + 14.0, rect.x + rect.w - 14.0);
+    match &island.mode {
+        IslandMode::Flash { text: message } => {
+            icon(canvas, "Info", left, cy - 7.5, 15.0, island_ink::accent());
+            let s = style(12.5, 600.0, false, island_ink::text());
+            let from = left + 15.0 + 10.0;
+            let shown = fit(message, right - from, s, text);
+            let w = text.measure(&shown, s);
+            text.draw(canvas, from + (right - from - w) * 0.5, cy + 4.5, &shown, s);
+        }
+        IslandMode::Timer { left_secs, done, .. } => {
+            draw_ring(canvas, left + 11.0, cy, 22.0, 3.0, island.timer.fraction(), island_ink::accent());
+            let time = style(13.5, 700.0, true, island_ink::text());
+            let (label, color) = if *done {
+                (String::from("¡Listo!"), island_ink::ok())
+            } else {
+                (crate::island::mmss(*left_secs), island_ink::accent())
+            };
+            let count = style(13.0, 600.0, false, color);
+            let (wt, wc) = (text.measure(clock.0, time), text.measure(&label, count));
+            let gap = ((right - left) - (22.0 + wt + wc)) * 0.5;
+            text.draw(canvas, left + 22.0 + gap, cy + 5.0, clock.0, time);
+            text.draw(canvas, right - wc, cy + 4.5, &label, count);
+        }
+        IslandMode::Idle | IslandMode::Media { .. } => {
+            // Hora alineada a la derecha, punto central y fecha a la izquierda.
+            // Si la fecha no cabe en su mitad, el grupo entero se centra.
+            let time = style(14.5, 700.0, true, island_ink::text());
+            let date = style(12.5, 500.0, false, island_ink::muted());
+            let (wt, wd) = (text.measure(clock.0, time), text.measure(clock.1, date));
+            let half = (right - left) * 0.5 - 11.5;
+            let mut cx = rect.x + rect.w * 0.5;
+            if wt > half || wd > half {
+                let group = wt + 23.0 + wd;
+                cx = left + ((right - left) - group).max(0.0) * 0.5 + wt + 11.5;
+            }
+            text.draw(canvas, cx - 11.5 - wt, cy + 5.0, clock.0, time);
+            canvas.fill_circle(cx, cy, 1.5, Color::hex(0x7c82b8));
+            let shown = fit(clock.1, right - (cx + 11.5), date, text);
+            text.draw(canvas, cx + 11.5, cy + 4.5, &shown, date);
+        }
+    }
+}
+
+/// Vista abierta: pestañas y su contenido en una caja de 448 px centrada.
+fn draw_island_open(
+    canvas: &mut Canvas,
+    island: &DynamicIslandState,
+    rect: Rect,
+    clock: (&str, &str),
+    text: &mut dyn TextPainter,
+    hits: &mut Vec<IslandHit>,
+) {
+    let x0 = rect.x + (rect.w - ISLAND_OPEN_WIDTH) * 0.5 + 16.0;
+    let inner = ISLAND_OPEN_WIDTH - 32.0;
+    let top = rect.y + 10.0;
+
+    // Pestañas.
+    let mut x = x0;
+    for tab in IslandTab::ALL {
+        let selected = island.tab == tab;
+        let s = style(12.0, 600.0, false, if selected { Color::WHITE } else { island_ink::muted() });
+        let dot = tab == IslandTab::Timer && island.timer.active();
+        let w = 10.0 + 13.0 + 6.0 + text.measure(tab.label(), s) + if dot { 12.0 } else { 0.0 } + 10.0;
+        let r = Rect::new(x, top, w, 28.0);
+        if selected {
+            canvas.fill_rounded(r, 14.0, Color::WHITE.with_alpha(0.14));
+        }
+        icon(canvas, tab.icon(), x + 10.0, top + 7.5, 13.0, s.color);
+        let after = text.draw(canvas, x + 29.0, top + 18.5, tab.label(), s);
+        if dot {
+            let color = if island.timer.done { island_ink::ok() } else { island_ink::accent() };
+            canvas.fill_circle(x + 29.0 + after + 9.0, top + 14.0, 3.0, color);
+        }
+        hits.push((r, IslandAction::Tab(tab)));
+        x += w + 4.0;
+    }
+    let header = format!("{} · {}", clock.0, clock.1);
+    let hs = style(12.0, 600.0, false, island_ink::muted());
+    let hw = text.measure(&header, hs);
+    if x + 8.0 + hw <= x0 + inner {
+        text.draw(canvas, x0 + inner - hw, top + 18.5, &header, hs);
+    }
+
+    let body = top + 38.0;
+    match island.tab {
+        IslandTab::Ahora => draw_island_now(canvas, x0, inner, body, text),
+        IslandTab::Timer => draw_island_timer(canvas, island, x0, inner, body, text, hits),
+        IslandTab::Bandeja => draw_island_tray(canvas, island, x0, inner, body, text, hits),
+    }
+}
+
+/// Ahora: sin un servicio de reproducción no hay pista; se muestra el estado vacío.
+fn draw_island_now(canvas: &mut Canvas, x0: f32, inner: f32, body: f32, text: &mut dyn TextPainter) {
+    let art = Rect::new(x0, body, 108.0, 108.0);
+    canvas.fill_rounded_with(art, 16.0, |t| {
+        crate::paint::gradient_at(&[(0.0, Color::hex(0x3d4190)), (1.0, Color::hex(0x1a1d45))], t)
+    });
+    icon(canvas, "Music2", art.x + 37.0, art.y + 37.0, 34.0, Color::WHITE.with_alpha(0.75));
+    let col = x0 + 108.0 + 14.0;
+    let w = inner - 108.0 - 14.0;
+    let title = style(14.0, 600.0, false, island_ink::text());
+    let shown = fit("Nada en reproducción", w, title, text);
+    text.draw(canvas, col, body + 15.0, &shown, title);
+    let sub = style(11.5, 450.0, false, island_ink::muted());
+    let shown = fit("Ninguna aplicación reproduce audio", w, sub, text);
+    text.draw(canvas, col, body + 32.0, &shown, sub);
+    canvas.fill_rounded(Rect::new(col, body + 45.0, w, 4.0), 2.0, Color::WHITE.with_alpha(0.16));
+    let times = style(10.5, 500.0, false, island_ink::dim());
+    text.draw(canvas, col, body + 64.0, "0:00", times);
+    let tw = text.measure("-0:00", times);
+    text.draw(canvas, col + w - tw, body + 64.0, "-0:00", times);
+    // Controles inactivos hasta que haya un reproductor.
+    let cx = col + w * 0.5;
+    let off = Color::WHITE.with_alpha(0.3);
+    icon(canvas, "SkipBack", cx - 18.0 - 14.0 - 16.0, body + 82.0, 16.0, off);
+    canvas.fill_circle(cx, body + 90.0, 18.0, Color::hex(0xf2f3ff).with_alpha(0.3));
+    icon(canvas, "Play", cx - 7.0, body + 82.0, 16.0, Color::hex(0x14163f).with_alpha(0.7));
+    icon(canvas, "SkipForward", cx + 18.0 + 14.0, body + 82.0, 16.0, off);
+
+    let row = Rect::new(x0, body + 118.0, inner, 28.0);
+    canvas.fill_rounded(row, 8.0, island_ink::card());
+    icon(canvas, "CalendarDays", row.x + 10.0, row.y + 7.5, 13.0, island_ink::accent());
+    let s = style(12.0, 500.0, false, island_ink::text());
+    text.draw(canvas, row.x + 31.0, row.y + 18.0, "Sin más eventos hoy", s);
+}
+
+fn draw_island_timer(
+    canvas: &mut Canvas,
+    island: &DynamicIslandState,
+    x0: f32,
+    inner: f32,
+    body: f32,
+    text: &mut dyn TextPainter,
+    hits: &mut Vec<IslandHit>,
+) {
+    let timer = &island.timer;
+    let color = if timer.done { island_ink::ok() } else { island_ink::accent() };
+    let (cx, cy) = (x0 + 56.0, body + 73.0);
+    draw_ring(canvas, cx, cy, 112.0, 6.0, timer.fraction(), color);
+    let big = style(24.0, 700.0, true, island_ink::text());
+    let label = if timer.done { String::from("¡Listo!") } else { crate::island::mmss(timer.left_whole()) };
+    let w = text.measure(&label, big);
+    text.draw(canvas, cx - w * 0.5, cy + 8.5, &label, big);
+
+    let col = x0 + 112.0 + 20.0;
+    let width = inner - 112.0 - 20.0;
+    let controls = timer.total_secs > 0;
+    let height = 28.0 + 12.0 + if controls { 30.0 } else { 17.0 };
+    let mut y = body + (146.0 - height) * 0.5;
+    let mut x = col;
+    for (secs, name) in crate::island::TIMER_PRESETS {
+        let s = style(11.5, 600.0, false, island_ink::text());
+        let w = text.measure(name, s) + 20.0;
+        if x + w > col + width {
+            break;
+        }
+        let r = Rect::new(x, y, w, 28.0);
+        let fill = if timer.total_secs == secs {
+            Color::hex(0xb8bcff).with_alpha(0.28)
+        } else {
+            Color::WHITE.with_alpha(0.09)
+        };
+        canvas.fill_rounded(r, 14.0, fill);
+        text.draw(canvas, x + 10.0, y + 18.0, name, s);
+        hits.push((r, IslandAction::TimerPreset(secs)));
+        x += w + 6.0;
+    }
+    y += 28.0 + 12.0;
+    if !controls {
+        let s = style(11.5, 450.0, false, island_ink::dim());
+        let shown = fit("Elige una duración para empezar.", width, s, text);
+        text.draw(canvas, col, y + 12.0, &shown, s);
+        return;
+    }
+    let mut x = col;
+    let mut button = |canvas: &mut Canvas, glyph: Option<&str>, label: &str, action: IslandAction, x: &mut f32| {
+        let s = style(12.0, 600.0, false, island_ink::text());
+        let w = 24.0 + text.measure(label, s) + if glyph.is_some() { 19.0 } else { 0.0 };
+        let r = Rect::new(*x, y, w, 30.0);
+        canvas.fill_rounded(r, 10.0, Color::WHITE.with_alpha(0.1));
+        let mut tx = *x + 12.0;
+        if let Some(glyph) = glyph {
+            icon(canvas, glyph, tx, y + 8.5, 13.0, island_ink::text());
+            tx += 19.0;
+        }
+        text.draw(canvas, tx, y + 19.5, label, s);
+        hits.push((r, action));
+        *x += w + 8.0;
+    };
+    if timer.running {
+        button(canvas, Some("Pause"), "Pausar", IslandAction::TimerPause, &mut x);
+    } else if timer.left_secs > 0.0 {
+        button(canvas, Some("Play"), "Reanudar", IslandAction::TimerResume, &mut x);
+    }
+    button(canvas, None, "Reiniciar", IslandAction::TimerReset, &mut x);
+}
+
+fn draw_island_tray(
+    canvas: &mut Canvas,
+    island: &DynamicIslandState,
+    x0: f32,
+    inner: f32,
+    body: f32,
+    text: &mut dyn TextPainter,
+    hits: &mut Vec<IslandHit>,
+) {
+    let caption = style(11.5, 500.0, false, island_ink::dim());
+    text.draw(canvas, x0, body + 12.0, "Archivos recientes", caption);
+    if island.recent.is_empty() {
+        let s = style(12.0, 450.0, false, island_ink::dim());
+        text.draw(canvas, x0, body + 40.0, "No hay archivos todavía.", s);
+        return;
+    }
+    let w = (inner - 16.0) / 3.0;
+    for (index, file) in island.recent.iter().take(crate::recent::LIMIT).enumerate() {
+        let (col, row) = ((index % 3) as f32, (index / 3) as f32);
+        let r = Rect::new(x0 + col * (w + 8.0), body + 20.0 + row * 66.0, w, 60.0);
+        canvas.fill_rounded(r, 12.0, island_ink::card());
+        icon(canvas, crate::recent::icon_for(&file.name), r.x + (w - 18.0) * 0.5, r.y + 10.0, 18.0, island_ink::accent());
+        let s = style(11.5, 500.0, false, island_ink::text());
+        let name = fit(&file.name, w - 12.0, s, text);
+        let nw = text.measure(&name, s);
+        text.draw(canvas, r.x + (w - nw) * 0.5, r.y + 47.0, &name, s);
+        hits.push((r, IslandAction::OpenFile(index)));
+    }
+}
+
+/// Isla dinámica: píldora oscura con vidrio; contenido compacto o abierto con
+/// fundido y recorte a su forma mientras se anima. Devuelve el rectángulo y
+/// las zonas pulsables (solo con la vista abierta).
 pub fn draw_island(
     canvas: &mut Canvas,
     island: &DynamicIslandState,
-    theme: &ThemeTokens,
+    _theme: &ThemeTokens,
     output_w: f32,
     origin_x: f32,
     clock: (&str, &str),
     text: &mut dyn TextPainter,
-) -> Rect {
+) -> (Rect, Vec<IslandHit>) {
     let r = island.rect(output_w);
     let rect = Rect::new(r.x - origin_x, r.y, r.w, r.h);
     let radius = island.radius.value;
@@ -307,67 +659,35 @@ pub fn draw_island(
         radius,
         Shadow {
             offset_x: 0.0,
-            offset_y: 10.0,
-            blur: 30.0,
-            spread: -10.0,
-            color: Color::new(0.02, 0.02, 0.08, 0.55),
+            offset_y: 16.0,
+            blur: 40.0,
+            spread: -14.0,
+            color: Color::new(0.0, 0.0, 0.0, 0.6),
         },
     );
-    canvas.fill_rounded(
-        rect,
-        radius,
-        Color::new(10.0 / 255.0, 12.0 / 255.0, 32.0 / 255.0, 0.88),
-    );
+    canvas.fill_rounded(rect, radius, Color::new(10.0 / 255.0, 12.0 / 255.0, 32.0 / 255.0, 0.88));
     canvas.stroke_rounded(rect, radius, 1.0, Color::WHITE.with_alpha(0.14));
 
-    let time_style = TextStyle {
-        size_px: 14.0,
-        weight: 700.0,
-        display: false,
-        color: theme.text.into(),
-    };
-    let date_style = TextStyle {
-        size_px: 12.5,
-        weight: 450.0,
-        display: false,
-        color: theme.muted.into(),
-    };
-    let separator = " · ";
-    let total = text.measure(clock.0, time_style)
-        + text.measure(separator, date_style)
-        + text.measure(clock.1, date_style);
-    let baseline = rect.y + 17.0 + 5.0;
-    let mut x = rect.x + (rect.w - total) * 0.5;
-    if island.is_open() {
-        x = rect.x + 22.0;
+    let open = island.openness();
+    let mut hits = Vec::new();
+    let compact = (1.0 - open * 4.0).clamp(0.0, 1.0);
+    if compact > 0.0 {
+        let mut layer = Canvas::new(canvas.width, canvas.height);
+        draw_island_compact(&mut layer, island, rect, clock, text);
+        layer.mask_rounded(rect, radius, compact);
+        canvas.draw_canvas(&layer, 0, 0);
     }
-    x += text.draw(canvas, x, baseline, clock.0, time_style);
-    x += text.draw(canvas, x, baseline, separator, date_style);
-    text.draw(canvas, x, baseline, clock.1, date_style);
-
-    if island.is_open() && rect.h > 120.0 {
-        let title = TextStyle {
-            size_px: 44.0,
-            weight: 700.0,
-            display: true,
-            color: theme.text.into(),
-        };
-        text.draw(canvas, rect.x + 22.0, rect.y + 104.0, clock.0, title);
-        let body = TextStyle {
-            size_px: 13.0,
-            weight: 450.0,
-            display: false,
-            color: theme.muted.into(),
-        };
-        text.draw(
-            canvas,
-            rect.x + 24.0,
-            rect.y + 134.0,
-            "Sin actividad en curso",
-            body,
-        );
+    let full = ((open - 0.45) / 0.55).clamp(0.0, 1.0);
+    if full > 0.0 && island.is_open() {
+        let mut layer = Canvas::new(canvas.width, canvas.height);
+        draw_island_open(&mut layer, island, rect, clock, text, &mut hits);
+        layer.mask_rounded(rect, radius, full);
+        canvas.draw_canvas(&layer, 0, 0);
     }
-    rect
+    if full < 0.6 {
+        hits.clear();
+    }
+    (rect, hits)
 }
 
 /// Hora y fecha abreviada en español (`15:00`, `dom, 13 de dic`).
@@ -436,7 +756,8 @@ mod tests {
         // El fondo es opaco en toda la salida.
         assert!(canvas.data.iter().all(|p| p[3] > 0.999));
         // La isla (oscura) está centrada arriba; el cielo alrededor es más claro.
-        assert!(px(960, 24)[2] < px(700, 24)[2]);
+        // Se mira junto a su borde superior, lejos del punto y del texto.
+        assert!(px(880, 12)[2] < px(700, 12)[2]);
         // El dock está abajo y centrado: el centro difiere del fondo de la esquina.
         let dock = shell.dock.container_rect(1920.0, 1080.0);
         let center = px(

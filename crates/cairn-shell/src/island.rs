@@ -1,4 +1,8 @@
 //! Modelo de la Isla Dinámica (`cairn-desktop-src/cairn/src/islands/DynamicIsland.jsx`).
+//!
+//! Reposo con reloj y fecha; actividades en vivo (temporizador y avisos breves);
+//! vista abierta con las pestañas Ahora, Temporizador y Bandeja. Se abre al
+//! pasar el puntero (120 ms) o al pulsar, y se cierra al salir (240 ms).
 
 use cairn_theme::motion::{MotionSpec, SpringIntegrator};
 use cairn_theme::surfaces::RADII;
@@ -11,6 +15,14 @@ pub const ISLAND_OPEN_WIDTH: f32 = 448.0;
 pub const ISLAND_IDLE_WIDTH: f32 = 190.0;
 pub const ISLAND_ACTIVITY_WIDTH: f32 = 276.0;
 pub const ISLAND_TOP_MARGIN: f32 = 7.0;
+/// Retardos de `enter` y `leave` del prototipo.
+pub const HOVER_OPEN_SECS: f32 = 0.12;
+pub const HOVER_CLOSE_SECS: f32 = 0.24;
+/// Duración de un aviso breve (`flashMsg`).
+pub const FLASH_SECS: f32 = 2.2;
+/// Duraciones rápidas del temporizador (`PRESETS`).
+pub const TIMER_PRESETS: [(u32, &str); 4] =
+    [(60, "1 min"), (300, "5 min"), (600, "10 min"), (1500, "Pomodoro 25")];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IslandTab {
@@ -19,12 +31,115 @@ pub enum IslandTab {
     Bandeja,
 }
 
+impl IslandTab {
+    pub const ALL: [IslandTab; 3] = [IslandTab::Ahora, IslandTab::Timer, IslandTab::Bandeja];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            IslandTab::Ahora => "Ahora",
+            IslandTab::Timer => "Temporizador",
+            IslandTab::Bandeja => "Bandeja",
+        }
+    }
+
+    pub fn icon(self) -> &'static str {
+        match self {
+            IslandTab::Ahora => "Music2",
+            IslandTab::Timer => "Timer",
+            IslandTab::Bandeja => "Inbox",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IslandMode {
     Idle,
     Media { title: String, playing: bool },
     Timer { left_secs: u32, total_secs: u32, done: bool },
     Flash { text: String },
+}
+
+/// Temporizador de la isla (`useTimer`): cuenta atrás real, con pausa.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct IslandTimer {
+    pub total_secs: u32,
+    pub left_secs: f32,
+    pub running: bool,
+    pub done: bool,
+}
+
+impl IslandTimer {
+    pub fn start(&mut self, total_secs: u32) {
+        *self = Self {
+            total_secs,
+            left_secs: total_secs as f32,
+            running: true,
+            done: false,
+        };
+    }
+    pub fn pause(&mut self) {
+        self.running = false;
+    }
+    pub fn resume(&mut self) {
+        if self.left_secs > 0.0 {
+            self.running = true;
+        }
+    }
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+    pub fn active(&self) -> bool {
+        self.running || self.done
+    }
+    /// Fracción restante para el anillo de progreso.
+    pub fn fraction(&self) -> f32 {
+        if self.total_secs == 0 {
+            0.0
+        } else {
+            (self.left_secs / self.total_secs as f32).clamp(0.0, 1.0)
+        }
+    }
+    /// Segundos restantes redondeados hacia arriba, como un reloj de cuenta atrás.
+    pub fn left_whole(&self) -> u32 {
+        self.left_secs.max(0.0).ceil() as u32
+    }
+    /// Avanza `dt` segundos; devuelve `true` en el instante en que termina.
+    pub fn advance(&mut self, dt: f32) -> bool {
+        if !self.running {
+            return false;
+        }
+        self.left_secs -= dt;
+        if self.left_secs <= 0.0 {
+            self.left_secs = 0.0;
+            self.running = false;
+            self.done = true;
+            return true;
+        }
+        false
+    }
+}
+
+/// `m:ss` del prototipo (`mmss`).
+pub fn mmss(secs: u32) -> String {
+    format!("{}:{:02}", secs / 60, secs % 60)
+}
+
+/// Acciones de las zonas pulsables de la isla abierta.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IslandAction {
+    Tab(IslandTab),
+    TimerPreset(u32),
+    TimerPause,
+    TimerResume,
+    TimerReset,
+    OpenFile(usize),
+}
+
+/// Archivo de la Bandeja (recientes del usuario).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecentFile {
+    pub name: String,
+    pub path: std::path::PathBuf,
 }
 
 /// Estado completo de la isla dinámica con resortes `380 / 34` y soporte `reduced-motion`.
@@ -38,6 +153,11 @@ pub struct DynamicIslandState {
     pub width: SpringIntegrator,
     pub height: SpringIntegrator,
     pub radius: SpringIntegrator,
+    pub timer: IslandTimer,
+    pub recent: Vec<RecentFile>,
+    /// Cambio de `hover` pendiente y segundos que faltan para aplicarlo.
+    pending_hover: Option<(bool, f32)>,
+    flash_left: f32,
 }
 
 impl Default for DynamicIslandState {
@@ -57,6 +177,10 @@ impl DynamicIslandState {
             width: SpringIntegrator::new(ISLAND_IDLE_WIDTH, MotionSpec::DYNAMIC_ISLAND),
             height: SpringIntegrator::new(ISLAND_CLOSED_HEIGHT, MotionSpec::DYNAMIC_ISLAND),
             radius: SpringIntegrator::new(RADII.island_closed_px, MotionSpec::DYNAMIC_ISLAND),
+            timer: IslandTimer::default(),
+            recent: Vec::new(),
+            pending_hover: None,
+            flash_left: 0.0,
         }
     }
 
@@ -77,6 +201,12 @@ impl DynamicIslandState {
         }
     }
 
+    /// Progreso de apertura (0 cerrada, 1 abierta) según la altura animada.
+    pub fn openness(&self) -> f32 {
+        ((self.height.value - ISLAND_CLOSED_HEIGHT) / (ISLAND_OPEN_HEIGHT - ISLAND_CLOSED_HEIGHT))
+            .clamp(0.0, 1.0)
+    }
+
     fn sync_targets(&mut self, reduced_motion: bool) {
         let open = self.is_open();
         self.width.set_target(self.target_width(), reduced_motion);
@@ -94,14 +224,42 @@ impl DynamicIslandState {
         if matches!(mode, IslandMode::Timer { done: true, .. }) {
             self.tab = IslandTab::Timer;
         }
+        if matches!(mode, IslandMode::Flash { .. }) {
+            self.flash_left = FLASH_SECS;
+        }
         self.mode = mode;
         self.sync_targets(reduced_motion);
+    }
+
+    /// Modo compacto derivado del estado: aviso, temporizador o reposo.
+    fn refresh_mode(&mut self, reduced_motion: bool) {
+        if self.flash_left > 0.0 {
+            return;
+        }
+        let mode = if self.timer.active() {
+            IslandMode::Timer {
+                left_secs: self.timer.left_whole(),
+                total_secs: self.timer.total_secs,
+                done: self.timer.done,
+            }
+        } else {
+            IslandMode::Idle
+        };
+        if mode != self.mode {
+            self.set_mode(mode, reduced_motion);
+        }
+    }
+
+    /// Aviso breve (`flashMsg`): se muestra 2,2 s y vuelve al modo anterior.
+    pub fn flash(&mut self, text: impl Into<String>, reduced_motion: bool) {
+        self.set_mode(IslandMode::Flash { text: text.into() }, reduced_motion);
     }
 
     pub fn click_open(&mut self, reduced_motion: bool) {
         if !self.is_open() && !self.suppressed {
             self.pinned = true;
             self.hover = true;
+            self.pending_hover = None;
             self.sync_targets(reduced_motion);
         }
     }
@@ -109,7 +267,19 @@ impl DynamicIslandState {
     pub fn escape_close(&mut self, reduced_motion: bool) {
         self.pinned = false;
         self.hover = false;
+        self.pending_hover = None;
         self.sync_targets(reduced_motion);
+    }
+
+    /// El puntero entra en la isla: se abre tras 120 ms si sigue dentro.
+    pub fn pointer_enter(&mut self) {
+        self.pending_hover = (!self.hover).then_some((true, HOVER_OPEN_SECS));
+    }
+
+    /// El puntero sale: se cierra tras 240 ms. El shell no ve los clics dentro
+    /// de otras ventanas, así que salir también suelta la isla fijada con clic.
+    pub fn pointer_leave(&mut self) {
+        self.pending_hover = (self.hover || self.pinned).then_some((false, HOVER_CLOSE_SECS));
     }
 
     pub fn set_suppressed(&mut self, suppressed: bool, reduced_motion: bool) {
@@ -119,6 +289,62 @@ impl DynamicIslandState {
             self.hover = false;
         }
         self.sync_targets(reduced_motion);
+    }
+
+    /// Aplica una acción de la vista abierta.
+    pub fn apply(&mut self, action: &IslandAction, reduced_motion: bool) {
+        match action {
+            IslandAction::Tab(tab) => self.tab = *tab,
+            IslandAction::TimerPreset(secs) => self.timer.start(*secs),
+            IslandAction::TimerPause => self.timer.pause(),
+            IslandAction::TimerResume => self.timer.resume(),
+            IslandAction::TimerReset => self.timer.reset(),
+            IslandAction::OpenFile(_) => {}
+        }
+        self.refresh_mode(reduced_motion);
+    }
+
+    /// ¿Hay retardos o cuentas atrás que exijan despertar pronto?
+    pub fn wants_timers(&self) -> bool {
+        self.pending_hover.is_some() || self.flash_left > 0.0 || self.timer.running
+    }
+
+    /// Avanza retardos, aviso y temporizador `dt` segundos. Devuelve si hay
+    /// que repintar y, si el temporizador acaba de terminar, su duración.
+    pub fn advance(&mut self, dt: f32, reduced_motion: bool) -> (bool, Option<u32>) {
+        let mut changed = false;
+        if let Some((open, left)) = self.pending_hover {
+            let left = left - dt;
+            if left <= 0.0 {
+                self.pending_hover = None;
+                if !open {
+                    self.pinned = false;
+                }
+                self.hover = open;
+                self.sync_targets(reduced_motion);
+                changed = true;
+            } else {
+                self.pending_hover = Some((open, left));
+            }
+        }
+        if self.flash_left > 0.0 {
+            self.flash_left -= dt;
+            if self.flash_left <= 0.0 {
+                self.flash_left = 0.0;
+                self.mode = IslandMode::Idle;
+                changed = true;
+            }
+        }
+        let before = self.timer.left_whole();
+        let finished = self.timer.advance(dt);
+        if finished {
+            self.tab = IslandTab::Timer;
+        }
+        if finished || before != self.timer.left_whole() {
+            changed = true;
+        }
+        self.refresh_mode(reduced_motion);
+        (changed, finished.then_some(self.timer.total_secs))
     }
 
     pub fn tick(&mut self, dt_secs: f32, reduced_motion: bool) -> bool {
@@ -165,6 +391,7 @@ mod tests {
         }
         assert!((island.height.value - 214.0).abs() < 0.5);
         assert!((island.radius.value - 28.0).abs() < 0.5);
+        assert!(island.openness() > 0.99);
 
         // Reduced motion salta de inmediato al cerrar.
         island.escape_close(true);
@@ -185,5 +412,76 @@ mod tests {
             true,
         );
         assert_eq!(island.tab, IslandTab::Timer);
+    }
+
+    #[test]
+    fn hover_abre_y_cierra_con_retardo() {
+        let mut island = DynamicIslandState::new();
+        island.pointer_enter();
+        assert!(island.wants_timers());
+        island.advance(0.1, true);
+        assert!(!island.is_open(), "aún no han pasado 120 ms");
+        island.advance(0.03, true);
+        assert!(island.is_open());
+        assert_eq!(island.height.value, ISLAND_OPEN_HEIGHT);
+
+        // Salir y volver antes de 240 ms no la cierra.
+        island.pointer_leave();
+        island.advance(0.2, true);
+        island.pointer_enter();
+        island.advance(0.5, true);
+        assert!(island.is_open());
+
+        // Salir la cierra aunque se hubiera fijado con clic.
+        island.click_open(true);
+        island.pointer_leave();
+        island.advance(0.25, true);
+        assert!(!island.is_open() && !island.pinned);
+        assert!(!island.wants_timers());
+    }
+
+    #[test]
+    fn temporizador_cuenta_pausa_y_termina() {
+        let mut island = DynamicIslandState::new();
+        island.apply(&IslandAction::TimerPreset(60), true);
+        assert_eq!(island.target_width(), ISLAND_ACTIVITY_WIDTH);
+        assert!(matches!(island.mode, IslandMode::Timer { left_secs: 60, done: false, .. }));
+
+        island.advance(10.0, true);
+        assert_eq!(island.timer.left_whole(), 50);
+        island.apply(&IslandAction::TimerPause, true);
+        island.advance(10.0, true);
+        assert_eq!(island.timer.left_whole(), 50);
+        island.apply(&IslandAction::TimerResume, true);
+
+        island.tab = IslandTab::Ahora;
+        let (_, finished) = island.advance(60.0, true);
+        assert_eq!(finished, Some(60));
+        assert!(island.timer.done && !island.timer.running);
+        assert_eq!(island.tab, IslandTab::Timer);
+        assert!(matches!(island.mode, IslandMode::Timer { done: true, .. }));
+
+        island.apply(&IslandAction::TimerReset, true);
+        assert_eq!(island.mode, IslandMode::Idle);
+        assert_eq!(island.target_width(), ISLAND_IDLE_WIDTH);
+    }
+
+    #[test]
+    fn aviso_breve_vuelve_al_temporizador() {
+        let mut island = DynamicIslandState::new();
+        island.apply(&IslandAction::TimerPreset(300), true);
+        island.flash("Copiado al portapapeles", true);
+        assert!(matches!(island.mode, IslandMode::Flash { .. }));
+        island.advance(1.0, true);
+        assert!(matches!(island.mode, IslandMode::Flash { .. }));
+        island.advance(1.3, true);
+        assert!(matches!(island.mode, IslandMode::Timer { .. }));
+    }
+
+    #[test]
+    fn formato_mmss() {
+        assert_eq!(mmss(0), "0:00");
+        assert_eq!(mmss(65), "1:05");
+        assert_eq!(mmss(1500), "25:00");
     }
 }
