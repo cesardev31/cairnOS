@@ -42,6 +42,7 @@ impl CairnState {
         let mut quit_requested = false;
         let allow_vt_switch = self.allow_vt_switch;
         let mut requested_vt = None;
+        let mut workspace_action = None;
 
         keyboard.input::<(), _>(
             self,
@@ -74,6 +75,15 @@ impl CairnState {
                         return FilterResult::Intercept(());
                     }
                 }
+                if modifiers.ctrl
+                    && modifiers.alt
+                    && key_state == smithay::backend::input::KeyState::Pressed
+                    && (sym == Keysym::Left || sym == Keysym::Right)
+                {
+                    workspace_action =
+                        Some((if sym == Keysym::Left { -1 } else { 1 }, modifiers.shift));
+                    return FilterResult::Intercept(());
+                }
                 if modifiers.logo && key_state == smithay::backend::input::KeyState::Pressed {
                     if sym == Keysym::q || sym == Keysym::Q {
                         quit_requested = true;
@@ -89,6 +99,14 @@ impl CairnState {
         );
 
         self.requested_vt = requested_vt.or(self.requested_vt);
+        if let Some((direction, move_window)) = workspace_action {
+            if move_window {
+                self.move_focused_to_adjacent_workspace(direction);
+            } else {
+                let target = self.workspaces.adjacent(direction);
+                self.switch_workspace(&target);
+            }
+        }
         if quit_requested {
             self.shutdown_requested = true;
             self.loop_signal.stop();
@@ -121,8 +139,10 @@ impl CairnState {
         let resizing = self.update_resize();
         self.update_decoration_hover();
         // Borde de una ventana: cursor de redimensionar y sin foco de cliente.
-        let edge = if resizing || self.pointer_over_top_layer()
-            || self.seat.get_pointer().is_some_and(|p| p.is_grabbed()) {
+        let edge = if resizing
+            || self.pointer_over_top_layer()
+            || self.seat.get_pointer().is_some_and(|p| p.is_grabbed())
+        {
             None
         } else {
             self.resize_edge_at(self.pointer_location)

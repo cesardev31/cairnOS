@@ -28,7 +28,12 @@ impl CairnState {
         }
     }
 
-    pub(super) fn popup_repositioned(&mut self, surface: PopupSurface, positioner: PositionerState, token: u32) {
+    pub(super) fn popup_repositioned(
+        &mut self,
+        surface: PopupSurface,
+        positioner: PositionerState,
+        token: u32,
+    ) {
         surface.with_pending_state(|state| {
             state.geometry = positioner.get_geometry();
             state.positioner = positioner;
@@ -38,7 +43,10 @@ impl CairnState {
     }
 
     /// Primer commit: el popup recibe su configure; después se sigue su estado.
-    pub(super) fn popup_commit(&mut self, surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface) {
+    pub(super) fn popup_commit(
+        &mut self,
+        surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    ) {
         self.popups.commit(surface);
         if let Some(PopupKind::Xdg(popup)) = self.popups.find_popup(surface)
             && !popup.is_initial_configure_sent()

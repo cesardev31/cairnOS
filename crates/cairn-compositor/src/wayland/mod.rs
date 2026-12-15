@@ -9,26 +9,38 @@ pub mod input;
 pub mod popup;
 pub mod resize;
 pub mod toplevel;
+pub mod workspace;
 
 use std::ffi::OsString;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixListener;
 use std::sync::Arc;
 
 use smithay::backend::renderer::utils::on_commit_buffer_handler;
-use smithay::desktop::{
-    LayerSurface, Space, Window, WindowSurfaceType, layer_map_for_output,
-};
+use smithay::desktop::{LayerSurface, Space, Window, WindowSurfaceType, layer_map_for_output};
 use smithay::input::keyboard::XkbConfig;
 use smithay::input::pointer::CursorImageStatus;
 use smithay::input::{Seat, SeatHandler, SeatState};
 use smithay::output::{Mode, Output, PhysicalProperties, Subpixel};
 use smithay::reexports::calloop::generic::Generic;
 use smithay::reexports::calloop::{Interest, LoopHandle, LoopSignal, PostAction};
+use smithay::reexports::wayland_protocols::ext::workspace::v1::server::{
+    ext_workspace_group_handle_v1::{
+        self as workspace_group, ExtWorkspaceGroupHandleV1 as WorkspaceGroup,
+    },
+    ext_workspace_handle_v1::{self as workspace_handle, ExtWorkspaceHandleV1 as WorkspaceHandle},
+    ext_workspace_manager_v1::{
+        self as workspace_manager, ExtWorkspaceManagerV1 as WorkspaceManager,
+    },
+};
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 use smithay::reexports::wayland_server::backend::{ClientData, ClientId, DisconnectReason};
 use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
 use smithay::reexports::wayland_server::protocol::wl_seat::WlSeat;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::reexports::wayland_server::{Display, DisplayHandle};
+use smithay::reexports::wayland_server::{
+    Dispatch, Display, DisplayHandle, GlobalDispatch, Resource,
+};
 use smithay::utils::{Clock, Logical, Monotonic, Point, Serial, Size};
 use smithay::wayland::buffer::BufferHandler;
 use smithay::wayland::compositor::{
@@ -92,8 +104,15 @@ pub struct CairnState {
     pub decorations: decoration::DecorationState,
     pub resize: Option<resize::Resize>,
     pub toplevels: toplevel::Toplevels,
+    /// Espacios y asociación estable de cada ventana Wayland.
+    pub workspaces: workspace::WorkspaceModel,
+    pub workspace_windows: Vec<(u64, Window, Point<i32, Logical>)>,
+    workspace_managers: Vec<WorkspaceManager>,
+    workspace_groups: Vec<(WorkspaceManager, WorkspaceGroup)>,
+    workspace_handles: Vec<(WorkspaceManager, WorkspaceHandle, String)>,
     /// Animaciones de ventana en curso (minimizar, restaurar, maximizar).
     pub animations: Vec<animation::WindowAnimation>,
+    workspace_transition: Option<(std::time::Instant, f64)>,
     /// Lista de ventanas y capturas para las vistas previas del dock.
     pub capture: capture::Capture,
     layer_keyboard_restore: Option<WlSurface>,
@@ -181,6 +200,7 @@ impl CairnState {
         output.set_preferred(mode);
         let _global = output.create_global::<Self>(&dh);
         dh.create_global::<Self, smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1, _>(1, ());
+        dh.create_global::<Self, WorkspaceManager, _>(1, ());
 
         let mut space = Space::default();
         space.map_output(&output, (0, 0));
@@ -202,6 +222,74 @@ impl CairnState {
                 }
             })
             .map_err(|err| format!("no se pudo registrar el socket Wayland en calloop: {err}"))?;
+
+        if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
+            let path = std::path::PathBuf::from(runtime).join("cairn-workspaces.sock");
+            if std::os::unix::net::UnixStream::connect(&path).is_err() {
+                let _ = std::fs::remove_file(&path);
+            }
+            let listener = UnixListener::bind(&path)
+                .map_err(|e| format!("no se pudo crear el control privado de espacios: {e}"))?;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).map_err(
+                |e| format!("no se pudieron fijar permisos del control de espacios: {e}"),
+            )?;
+            listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+            let workspace_loop = loop_handle.clone();
+            loop_handle
+                .insert_source(
+                    Generic::new(
+                        listener,
+                        Interest::READ,
+                        smithay::reexports::calloop::Mode::Level,
+                    ),
+                    move |_, listener, _| {
+                        loop {
+                            match listener.accept() {
+                                Ok((stream, _)) => {
+                                    if let Err(error) = stream.set_nonblocking(true) {
+                                        eprintln!("cairn-compositor: socket de espacios no bloqueante: {error}");
+                                        continue;
+                                    }
+                                    let mut request = workspace::ControlLine::default();
+                                    let result = workspace_loop.insert_source(
+                                        Generic::new(
+                                            stream,
+                                            Interest::READ,
+                                            smithay::reexports::calloop::Mode::Level,
+                                        ),
+                                        move |_, stream, state| {
+                                            // `Generic` protege el fd de `Drop`; el stream se
+                                            // mantiene vivo hasta retirar esta fuente.
+                                            let stream = unsafe { stream.get_mut() };
+                                            match workspace::pump_control(stream, &mut request) {
+                                                workspace::ControlPump::Pending => Ok(PostAction::Continue),
+                                                workspace::ControlPump::Closed => Ok(PostAction::Remove),
+                                                workspace::ControlPump::Line(command) => {
+                                                    let response = state.workspace_control(&command);
+                                                    workspace::reply_control(stream, response.as_bytes());
+                                                    Ok(PostAction::Remove)
+                                                }
+                                            }
+                                        },
+                                    );
+                                    if let Err(error) = result {
+                                        eprintln!("cairn-compositor: no se pudo registrar cliente del control de espacios: {error}");
+                                    }
+                                }
+                                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
+                                Err(e) => {
+                                    eprintln!(
+                                        "cairn-compositor: error del control de espacios: {e}"
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                        Ok(PostAction::Continue)
+                    },
+                )
+                .map_err(|e| format!("no se pudo registrar el control de espacios: {e}"))?;
+        }
 
         let display_source = Generic::new(
             display
@@ -249,7 +337,13 @@ impl CairnState {
             decorations: decoration::DecorationState::default(),
             resize: None,
             toplevels: toplevel::Toplevels::default(),
+            workspaces: workspace::WorkspaceModel::default(),
+            workspace_windows: Vec::new(),
+            workspace_managers: Vec::new(),
+            workspace_groups: Vec::new(),
+            workspace_handles: Vec::new(),
             animations: Vec::new(),
+            workspace_transition: None,
             capture,
             layer_keyboard_restore: None,
             cursor_shape_state,
@@ -420,7 +514,6 @@ impl CairnState {
         }
     }
 }
-
 impl BufferHandler for CairnState {
     fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {}
 }
@@ -483,6 +576,255 @@ impl CompositorHandler for CairnState {
 }
 
 impl CairnState {
+    pub fn create_workspace(&mut self, name: Option<&str>) -> String {
+        let id = self.workspaces.create(name);
+        let Some(workspace) = self.workspaces.spaces.iter().find(|s| s.id == id).cloned() else {
+            return id;
+        };
+        let groups = self.workspace_groups.clone();
+        for (manager, group) in groups {
+            let Some(client) = group.client() else {
+                continue;
+            };
+            if let Ok(handle) = client.create_resource::<WorkspaceHandle, _, Self>(
+                &self.display_handle,
+                1,
+                id.clone(),
+            ) {
+                manager.workspace(&handle);
+                group.workspace_enter(&handle);
+                handle.id(id.clone());
+                handle.name(workspace.name.clone());
+                let coordinate = self
+                    .workspaces
+                    .spaces
+                    .iter()
+                    .position(|s| s.id == id)
+                    .unwrap_or(0) as u32;
+                handle.coordinates(coordinate.to_ne_bytes().to_vec());
+                handle.capabilities(
+                    workspace_handle::WorkspaceCapabilities::Activate
+                        | workspace_handle::WorkspaceCapabilities::Deactivate
+                        | workspace_handle::WorkspaceCapabilities::Remove
+                        | workspace_handle::WorkspaceCapabilities::Assign,
+                );
+                handle.state(workspace_handle::State::empty());
+                self.workspace_handles
+                    .push((manager.clone(), handle, id.clone()));
+                manager.done();
+            }
+        }
+        eprintln!(
+            "{{\"workspace\":\"create\",\"id\":{id:?},\"name\":{:?}}}",
+            workspace.name
+        );
+        id
+    }
+
+    pub fn switch_workspace(&mut self, id: &str) -> bool {
+        let old = self.workspaces.active.clone();
+        if old == id {
+            let minimized: Vec<Window> = self
+                .toplevels
+                .minimized
+                .iter()
+                .map(|(w, _)| w.clone())
+                .collect();
+            let already_visible = self.workspace_windows.iter().all(|(key, window, _)| {
+                self.workspaces.window_space(*key) != Some(id)
+                    || minimized.contains(window)
+                    || self.space.element_location(window).is_some()
+            });
+            if already_visible {
+                self.sync_workspace_states();
+                return true;
+            }
+        }
+        let old_index = self
+            .workspaces
+            .spaces
+            .iter()
+            .position(|s| s.id == old)
+            .unwrap_or(0);
+        let Some(new_index) = self.workspaces.spaces.iter().position(|s| s.id == id) else {
+            return false;
+        };
+        if !self.workspaces.switch(id) {
+            return false;
+        }
+        let direction = if new_index > old_index {
+            1.0
+        } else if new_index < old_index {
+            -1.0
+        } else {
+            0.0
+        };
+        let reduced_motion = !self.animations_enabled();
+        self.workspace_transition = if old != id && !reduced_motion {
+            Some((std::time::Instant::now(), direction))
+        } else {
+            None
+        };
+        if old != id {
+            let leaving: Vec<_> = self
+                .workspace_windows
+                .iter()
+                .filter(|(key, _, _)| self.workspaces.window_space(*key) == Some(old.as_str()))
+                .filter_map(|(_, window, _)| {
+                    self.content_rect(window)
+                        .map(|content| (window.clone(), content))
+                })
+                .collect();
+            for (window, content) in leaving {
+                let from = animation::frame_of(content);
+                let offset = if reduced_motion {
+                    0.0
+                } else {
+                    self.output_size.w as f64 * 0.16 * direction
+                };
+                let to = smithay::utils::Rectangle::new(
+                    (from.loc.x - offset, from.loc.y).into(),
+                    from.size,
+                );
+                self.start_animation(
+                    &window,
+                    animation::AnimationKind::WorkspaceOut,
+                    from,
+                    to,
+                    content,
+                );
+            }
+        }
+        eprintln!("{{\"workspace\":\"switch\",\"from\":{old:?},\"to\":{id:?}}}");
+        for (_, window, location) in &mut self.workspace_windows {
+            if let Some(current) = self.space.element_location(window) {
+                *location = current;
+            }
+            self.space.unmap_elem(window);
+        }
+        let active = self.workspaces.active.clone();
+        let minimized: Vec<Window> = self
+            .toplevels
+            .minimized
+            .iter()
+            .map(|(w, _)| w.clone())
+            .collect();
+        let show: Vec<_> = self
+            .workspace_windows
+            .iter()
+            .filter(|(key, _, _)| self.workspaces.window_space(*key) == Some(active.as_str()))
+            .map(|(_, w, p)| (w.clone(), *p))
+            .filter(|(w, _)| !minimized.contains(w))
+            .collect();
+        for (window, location) in show {
+            self.space.map_element(window.clone(), location, false);
+            if let Some(content) = self.content_rect(&window) {
+                let target = animation::frame_of(content);
+                let offset = self.output_size.w as f64 * 0.16 * direction;
+                let from = smithay::utils::Rectangle::new(
+                    (
+                        target.loc.x + if reduced_motion { 0.0 } else { offset },
+                        target.loc.y,
+                    )
+                        .into(),
+                    target.size,
+                );
+                self.start_animation(
+                    &window,
+                    animation::AnimationKind::Workspace,
+                    from,
+                    target,
+                    content,
+                );
+            }
+        }
+        for (key, window, _) in &self.workspace_windows {
+            if let Some(top) = window.toplevel() {
+                smithay::wayland::compositor::with_states(top.wl_surface(), |states| {
+                    if let Some(data) = states.data_map.get::<XdgToplevelSurfaceData>() {
+                        let title = data.lock().unwrap().title.clone().unwrap_or_default();
+                        let data = data.lock().unwrap();
+                        let app_id = data.app_id.clone().unwrap_or_default();
+                        eprintln!(
+                            "{{\"workspace\":\"window-visibility\",\"app_id\":{app_id:?},\"title\":{title:?},\"visible\":{}}}",
+                            self.workspaces.window_space(*key) == Some(active.as_str())
+                        );
+                    }
+                });
+            }
+        }
+        let next = self.space.elements().next_back().cloned();
+        if let Some(next) = next {
+            self.focus_window(&next, smithay::utils::SERIAL_COUNTER.next_serial());
+        } else if let Some(keyboard) = self.seat.get_keyboard() {
+            keyboard.set_focus(self, None, smithay::utils::SERIAL_COUNTER.next_serial());
+        }
+        self.sync_toplevels();
+        self.sync_workspace_states();
+        true
+    }
+
+    /// Desplazamiento de parallax en píxeles físicos para el fondo durante la transición.
+    pub fn workspace_background_offset(&self, scale: f64) -> (i32, i32) {
+        let Some((started, direction)) = self.workspace_transition else {
+            return (0, 0);
+        };
+        let progress = (started.elapsed().as_secs_f64() / (animation::SPACE_MS as f64 / 1000.0))
+            .clamp(0.0, 1.0);
+        let remaining = 1.0 - animation::spring_progress(progress);
+        ((-direction * 16.0 * remaining * scale).round() as i32, 0)
+    }
+
+    pub fn move_focused_to_adjacent_workspace(&mut self, direction: i32) -> bool {
+        let focused = self.seat.get_keyboard().and_then(|k| k.current_focus());
+        let Some(window) = focused.and_then(|surface| {
+            self.space
+                .elements()
+                .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &surface))
+                .cloned()
+        }) else {
+            return false;
+        };
+        let Some((key, _, _)) = self.workspace_windows.iter().find(|(_, w, _)| *w == window) else {
+            return false;
+        };
+        let key = *key;
+        let mut target = self.workspaces.adjacent(direction);
+        if target == self.workspaces.active {
+            target = self.create_workspace(None);
+        }
+        if !self.workspaces.move_window(key, &target) {
+            return false;
+        }
+        if let Some(top) = window.toplevel() {
+            smithay::wayland::compositor::with_states(top.wl_surface(), |states| {
+                if let Some(data) = states.data_map.get::<XdgToplevelSurfaceData>() {
+                    let data = data.lock().unwrap();
+                    eprintln!(
+                        "{{\"workspace\":\"move-window\",\"app_id\":{:?},\"title\":{:?},\"to\":{target:?}}}",
+                        data.app_id.as_deref().unwrap_or(""),
+                        data.title.as_deref().unwrap_or("")
+                    );
+                }
+            });
+        }
+        if let Some(location) = self.space.element_location(&window)
+            && let Some((_, _, saved)) = self
+                .workspace_windows
+                .iter_mut()
+                .find(|(id, _, _)| *id == key)
+        {
+            *saved = location;
+        }
+        self.space.unmap_elem(&window);
+        let next = self.space.elements().next_back().cloned();
+        if let Some(next) = next {
+            self.focus_window(&next, smithay::utils::SERIAL_COUNTER.next_serial());
+        }
+        self.sync_toplevels();
+        true
+    }
+
     /// Recoloca las capas tras cada commit y envía su configure inicial.
     fn commit_layer(&mut self, surface: &WlSurface) {
         let mut map = layer_map_for_output(&self.output);
@@ -508,7 +850,11 @@ impl CairnState {
             let focus = keyboard.current_focus();
             if layer.can_receive_keyboard_focus() && focus.as_ref() != Some(surface) {
                 self.layer_keyboard_restore = focus;
-                keyboard.set_focus(self, Some(surface.clone()), smithay::utils::SERIAL_COUNTER.next_serial());
+                keyboard.set_focus(
+                    self,
+                    Some(surface.clone()),
+                    smithay::utils::SERIAL_COUNTER.next_serial(),
+                );
             } else if !layer.can_receive_keyboard_focus() && focus.as_ref() == Some(surface) {
                 let restore = self.layer_keyboard_restore.take();
                 keyboard.set_focus(self, restore, smithay::utils::SERIAL_COUNTER.next_serial());
@@ -564,6 +910,12 @@ impl XdgShellHandler for CairnState {
             (area.loc.x + x, area.loc.y + decoration_h() + y),
             true,
         );
+        let workspace_key = self.workspaces.assign_new_window();
+        self.workspace_windows.push((
+            workspace_key,
+            window.clone(),
+            self.space.element_location(&window).unwrap_or_default(),
+        ));
         surface.with_pending_state(|state| {
             state.states.set(xdg_toplevel::State::Activated);
         });
@@ -614,9 +966,13 @@ impl XdgShellHandler for CairnState {
             return;
         }
         let valid = self.seat.get_pointer().is_some_and(|pointer| {
-            pointer.has_grab(serial) && pointer.grab_start_data().is_some_and(|start| {
-                start.button == 0x110 && start.focus.is_some_and(|(focus, _)| focus == *surface.wl_surface())
-            })
+            pointer.has_grab(serial)
+                && pointer.grab_start_data().is_some_and(|start| {
+                    start.button == 0x110
+                        && start
+                            .focus
+                            .is_some_and(|(focus, _)| focus == *surface.wl_surface())
+                })
         });
         if valid && let Some(window) = self.find_window(&surface) {
             self.resize_request_edges(window, edges);
@@ -624,7 +980,9 @@ impl XdgShellHandler for CairnState {
     }
 
     fn minimize_request(&mut self, surface: ToplevelSurface) {
-        if let Some(window) = self.find_window(&surface) { self.minimize_window(&window); }
+        if let Some(window) = self.find_window(&surface) {
+            self.minimize_window(&window);
+        }
     }
 
     fn move_request(&mut self, surface: ToplevelSurface, _seat: WlSeat, _serial: Serial) {
@@ -650,13 +1008,20 @@ impl XdgShellHandler for CairnState {
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
-        self.toplevels.minimized.retain(|(w, _)| w.toplevel() != Some(&surface));
+        self.toplevels
+            .minimized
+            .retain(|(w, _)| w.toplevel() != Some(&surface));
         let window = self
             .space
             .elements()
+            .chain(self.workspace_windows.iter().map(|(_, w, _)| w))
             .find(|w| w.toplevel().is_some_and(|t| t == &surface))
             .cloned();
         if let Some(window) = window {
+            if let Some((id, _, _)) = self.workspace_windows.iter().find(|(_, w, _)| *w == window) {
+                self.workspaces.close_window(*id);
+            }
+            self.workspace_windows.retain(|(_, w, _)| *w != window);
             if self
                 .decorations
                 .drag
@@ -770,3 +1135,154 @@ impl smithay::wayland::dmabuf::DmabufHandler for CairnState {
     }
 }
 smithay::delegate_dmabuf!(CairnState);
+
+impl GlobalDispatch<WorkspaceManager, ()> for CairnState {
+    fn bind(
+        state: &mut Self,
+        dh: &DisplayHandle,
+        client: &smithay::reexports::wayland_server::Client,
+        resource: smithay::reexports::wayland_server::New<WorkspaceManager>,
+        _: &(),
+        init: &mut smithay::reexports::wayland_server::DataInit<'_, Self>,
+    ) {
+        let manager = init.init(resource, ());
+        state.workspace_managers.push(manager.clone());
+        if let Ok(group) = client.create_resource::<WorkspaceGroup, _, Self>(dh, 1, ()) {
+            manager.workspace_group(&group);
+            group.capabilities(workspace_group::GroupCapabilities::CreateWorkspace);
+            state
+                .workspace_groups
+                .push((manager.clone(), group.clone()));
+            for space in state.workspaces.spaces.clone() {
+                if let Ok(handle) =
+                    client.create_resource::<WorkspaceHandle, _, Self>(dh, 1, space.id.clone())
+                {
+                    manager.workspace(&handle);
+                    group.workspace_enter(&handle);
+                    handle.id(space.id.clone());
+                    handle.name(space.name);
+                    let coordinate = state
+                        .workspaces
+                        .spaces
+                        .iter()
+                        .position(|s| s.id == space.id)
+                        .unwrap_or(0) as u32;
+                    handle.coordinates(coordinate.to_ne_bytes().to_vec());
+                    handle.capabilities(
+                        workspace_handle::WorkspaceCapabilities::Activate
+                            | workspace_handle::WorkspaceCapabilities::Deactivate
+                            | workspace_handle::WorkspaceCapabilities::Remove
+                            | workspace_handle::WorkspaceCapabilities::Assign,
+                    );
+                    handle.state(if state.workspaces.active == space.id {
+                        workspace_handle::State::Active
+                    } else {
+                        workspace_handle::State::empty()
+                    });
+                    state
+                        .workspace_handles
+                        .push((manager.clone(), handle, space.id));
+                }
+            }
+            manager.done();
+        }
+    }
+}
+
+impl Dispatch<WorkspaceManager, ()> for CairnState {
+    fn request(
+        state: &mut Self,
+        _: &smithay::reexports::wayland_server::Client,
+        resource: &WorkspaceManager,
+        request: workspace_manager::Request,
+        _: &(),
+        _: &DisplayHandle,
+        _: &mut smithay::reexports::wayland_server::DataInit<'_, Self>,
+    ) {
+        if let workspace_manager::Request::Stop = request {
+            resource.finished();
+            state.workspace_managers.retain(|m| m != resource);
+        }
+    }
+}
+
+impl Dispatch<WorkspaceGroup, ()> for CairnState {
+    fn request(
+        state: &mut Self,
+        client: &smithay::reexports::wayland_server::Client,
+        group: &WorkspaceGroup,
+        request: workspace_group::Request,
+        _: &(),
+        dh: &DisplayHandle,
+        _: &mut smithay::reexports::wayland_server::DataInit<'_, Self>,
+    ) {
+        if let workspace_group::Request::CreateWorkspace { workspace } = request {
+            let Some(manager) = state
+                .workspace_groups
+                .iter()
+                .find(|(_, g)| g == group)
+                .map(|(m, _)| m.clone())
+            else {
+                return;
+            };
+            let _ = (client, dh, manager);
+            state.create_workspace(Some(&workspace));
+        }
+    }
+}
+
+impl Dispatch<WorkspaceHandle, String> for CairnState {
+    fn request(
+        state: &mut Self,
+        _: &smithay::reexports::wayland_server::Client,
+        handle: &WorkspaceHandle,
+        request: workspace_handle::Request,
+        id: &String,
+        _: &DisplayHandle,
+        _: &mut smithay::reexports::wayland_server::DataInit<'_, Self>,
+    ) {
+        match request {
+            workspace_handle::Request::Activate => {
+                state.switch_workspace(id);
+            }
+            workspace_handle::Request::Deactivate => {}
+            workspace_handle::Request::Remove if state.workspaces.remove(id) => {
+                eprintln!("{{\"workspace\":\"remove\",\"id\":{id:?}}}");
+                if let Some((manager, _, _)) =
+                    state.workspace_handles.iter().find(|(_, h, _)| h == handle)
+                    && let Some((_, group)) =
+                        state.workspace_groups.iter().find(|(m, _)| m == manager)
+                {
+                    group.workspace_leave(handle);
+                }
+                handle.removed();
+                state.workspace_handles.retain(|(_, h, _)| h != handle);
+                let active = state.workspaces.active.clone();
+                state.switch_workspace(&active);
+            }
+            workspace_handle::Request::Destroy
+            | workspace_handle::Request::Assign { .. }
+            | workspace_handle::Request::Remove => {}
+            _ => {}
+        }
+    }
+}
+
+impl CairnState {
+    fn sync_workspace_states(&self) {
+        for (_, handle, id) in &self.workspace_handles {
+            if handle.is_alive() {
+                handle.state(if self.workspaces.active == *id {
+                    workspace_handle::State::Active
+                } else {
+                    workspace_handle::State::empty()
+                });
+            }
+        }
+        for manager in &self.workspace_managers {
+            if manager.is_alive() {
+                manager.done();
+            }
+        }
+    }
+}

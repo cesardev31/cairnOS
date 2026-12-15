@@ -12,10 +12,12 @@ use smithay::utils::{IsAlive, Logical, Rectangle};
 
 use super::CairnState;
 use cairn_shell::decoration::TITLEBAR_H;
+use cairn_theme::motion::MotionSpec;
 
 pub const MINIMIZE_MS: u64 = 300;
 pub const RESTORE_MS: u64 = 280;
 pub const RESIZE_MS: u64 = 220;
+pub const SPACE_MS: u64 = 320;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnimationKind {
@@ -25,6 +27,10 @@ pub enum AnimationKind {
     Restore,
     /// Maximizar o restaurar el tamaño.
     Resize,
+    /// Ventana entrante al cambiar de escritorio.
+    Workspace,
+    /// Ventana saliente: abandona visualmente el escritorio anterior.
+    WorkspaceOut,
 }
 
 #[derive(Debug, Clone)]
@@ -58,6 +64,22 @@ fn ease_in_out_cubic(t: f64) -> f64 {
     } else {
         1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
     }
+}
+
+pub fn spring_progress(t: f64) -> f64 {
+    let spec = MotionSpec::WINDOW_ENTER;
+    let mass = spec.mass.max(0.01) as f64;
+    let stiffness = spec.stiffness.max(0.01) as f64;
+    let damping = spec.damping.max(0.0) as f64;
+    let omega = (stiffness / mass).sqrt();
+    let ratio = damping / (2.0 * (stiffness * mass).sqrt());
+    let damped = omega * (1.0 - ratio * ratio).max(0.001).sqrt();
+    let response = |time: f64| {
+        let elapsed = time.clamp(0.0, 1.0) * 0.32;
+        let decay = (-ratio * omega * elapsed).exp();
+        1.0 - decay * ((damped * elapsed).cos() + ratio * omega / damped * (damped * elapsed).sin())
+    };
+    response(t) / response(1.0).max(0.001)
 }
 
 fn lerp(a: f64, b: f64, t: f64) -> f64 {
@@ -100,9 +122,21 @@ pub fn interpolate(
         AnimationKind::Minimize => (ease_in_out_cubic(t), (1.0 - t * t) as f32),
         AnimationKind::Restore => (ease_out_cubic(t), (0.25 + 0.75 * ease_out_cubic(t)) as f32),
         AnimationKind::Resize => (ease_out_cubic(t), 1.0),
+        AnimationKind::Workspace => {
+            let progress = spring_progress(t);
+            (progress, (0.22 + 0.78 * progress) as f32)
+        }
+        AnimationKind::WorkspaceOut => {
+            let progress = spring_progress(t);
+            (progress, (1.0 - progress).clamp(0.0, 1.0) as f32)
+        }
     };
     let rect = Rectangle::new(
-        (lerp(from.loc.x, to.loc.x, eased), lerp(from.loc.y, to.loc.y, eased)).into(),
+        (
+            lerp(from.loc.x, to.loc.x, eased),
+            lerp(from.loc.y, to.loc.y, eased),
+        )
+            .into(),
         (
             lerp(from.size.w, to.size.w, eased).max(1.0),
             lerp(from.size.h, to.size.h, eased).max(1.0),
@@ -114,7 +148,7 @@ pub fn interpolate(
 
 impl CairnState {
     /// Con «movimiento reducido» en las preferencias no hay animaciones.
-    fn animations_enabled(&self) -> bool {
+    pub(super) fn animations_enabled(&self) -> bool {
         !cairn_shell::preferences::load().is_some_and(|p| p.reduced_motion)
     }
 
@@ -142,13 +176,23 @@ impl CairnState {
         let now = Instant::now();
         self.animations
             .retain(|a| a.window != *window && a.window.alive() && !a.finished(now));
-        if !self.animations_enabled() || from == to {
+        let reduced = !self.animations_enabled();
+        let workspace_motion =
+            matches!(kind, AnimationKind::Workspace | AnimationKind::WorkspaceOut);
+        if (reduced && !workspace_motion) || (from == to && !workspace_motion) {
             return;
         }
         let ms = match kind {
             AnimationKind::Minimize => MINIMIZE_MS,
             AnimationKind::Restore => RESTORE_MS,
             AnimationKind::Resize => RESIZE_MS,
+            AnimationKind::Workspace | AnimationKind::WorkspaceOut => {
+                if reduced {
+                    110
+                } else {
+                    SPACE_MS
+                }
+            }
         };
         eprintln!("{{\"window\":\"animate\",\"kind\":\"{kind:?}\",\"ms\":{ms}}}");
         self.animations.push(WindowAnimation {
@@ -171,14 +215,22 @@ impl CairnState {
 
     /// Ventanas que se están minimizando (ya fuera del espacio).
     pub fn minimizing(&self, now: Instant) -> impl Iterator<Item = &WindowAnimation> {
-        self.animations
-            .iter()
-            .filter(move |a| a.kind == AnimationKind::Minimize && !a.finished(now) && a.window.alive())
+        self.animations.iter().filter(move |a| {
+            a.kind == AnimationKind::Minimize && !a.finished(now) && a.window.alive()
+        })
+    }
+
+    /// Ventanas retiradas del mapa visible que terminan el deslizamiento de salida.
+    pub fn workspace_leaving(&self, now: Instant) -> impl Iterator<Item = &WindowAnimation> {
+        self.animations.iter().filter(move |animation| {
+            animation.kind == AnimationKind::WorkspaceOut && !animation.finished(now)
+        })
     }
 
     pub fn prune_animations(&mut self) {
         let now = Instant::now();
-        self.animations.retain(|a| a.window.alive() && !a.finished(now));
+        self.animations
+            .retain(|a| a.window.alive() && !a.finished(now));
     }
 }
 
@@ -215,7 +267,10 @@ mod tests {
         assert_eq!(half.alpha, 1.0);
         // Con aceleración de salida, a mitad de tiempo ya se recorrió más de la mitad.
         assert!(half.rect.size.w > (window.size.w + full.size.w) / 2.0);
-        assert_eq!(interpolate(AnimationKind::Resize, window, full, 2.0).rect, full);
+        assert_eq!(
+            interpolate(AnimationKind::Resize, window, full, 2.0).rect,
+            full
+        );
     }
 
     #[test]
@@ -224,5 +279,18 @@ mod tests {
         let frame = frame_of(content);
         assert_eq!(frame.loc.y, (100 - TITLEBAR_H) as f64);
         assert_eq!(frame.size.h, (200 + TITLEBAR_H) as f64);
+    }
+
+    #[test]
+    fn cambio_de_espacio_usa_resorte_y_funde_la_ventana_saliente() {
+        let (from, to) = rects();
+        let start = interpolate(AnimationKind::Workspace, from, to, 0.0);
+        let end = interpolate(AnimationKind::Workspace, from, to, 1.0);
+        let outgoing = interpolate(AnimationKind::WorkspaceOut, from, to, 0.0);
+        let outgoing_end = interpolate(AnimationKind::WorkspaceOut, from, to, 1.0);
+        assert_eq!(start.rect, from);
+        assert!(end.alpha > 0.99);
+        assert_eq!(outgoing.alpha, 1.0);
+        assert_eq!(outgoing_end.alpha, 0.0);
     }
 }

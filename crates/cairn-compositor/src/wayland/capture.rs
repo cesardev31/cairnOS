@@ -24,7 +24,9 @@ use smithay::reexports::wayland_protocols::ext::image_capture_source::v1::server
     ext_image_capture_source_v1::{self as source, ExtImageCaptureSourceV1 as Source},
 };
 use smithay::reexports::wayland_protocols::ext::image_copy_capture::v1::server::{
-    ext_image_copy_capture_cursor_session_v1::{self as cursor_session, ExtImageCopyCaptureCursorSessionV1 as CursorSession},
+    ext_image_copy_capture_cursor_session_v1::{
+        self as cursor_session, ExtImageCopyCaptureCursorSessionV1 as CursorSession,
+    },
     ext_image_copy_capture_frame_v1::{self as frame, ExtImageCopyCaptureFrameV1 as Frame},
     ext_image_copy_capture_manager_v1::{self as manager, ExtImageCopyCaptureManagerV1 as Manager},
     ext_image_copy_capture_session_v1::{self as session, ExtImageCopyCaptureSessionV1 as Session},
@@ -102,7 +104,9 @@ impl Capture {
                     }
                 }
                 None => {
-                    let handle = self.list.new_toplevel::<CairnState>(title.clone(), app_id.clone());
+                    let handle = self
+                        .list
+                        .new_toplevel::<CairnState>(title.clone(), app_id.clone());
                     handles.push((window.clone(), handle));
                 }
             }
@@ -146,7 +150,14 @@ smithay::delegate_foreign_toplevel_list!(CairnState);
 type _List = (ExtForeignToplevelListV1, ExtForeignToplevelHandleV1);
 
 impl GlobalDispatch<SourceManager, ()> for CairnState {
-    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<SourceManager>, _: &(), init: &mut DataInit<'_, Self>) {
+    fn bind(
+        _: &mut Self,
+        _: &DisplayHandle,
+        _: &Client,
+        resource: New<SourceManager>,
+        _: &(),
+        init: &mut DataInit<'_, Self>,
+    ) {
         init.init(resource, ());
     }
 }
@@ -161,7 +172,11 @@ impl Dispatch<SourceManager, ()> for CairnState {
         _: &DisplayHandle,
         init: &mut DataInit<'_, Self>,
     ) {
-        if let source_manager::Request::CreateSource { source, toplevel_handle } = request {
+        if let source_manager::Request::CreateSource {
+            source,
+            toplevel_handle,
+        } = request
+        {
             let identifier = ForeignToplevelHandle::from_resource(&toplevel_handle)
                 .filter(|handle| !handle.is_closed())
                 .map(|handle| handle.identifier());
@@ -171,11 +186,27 @@ impl Dispatch<SourceManager, ()> for CairnState {
 }
 
 impl Dispatch<Source, SourceData> for CairnState {
-    fn request(_: &mut Self, _: &Client, _: &Source, _: source::Request, _: &SourceData, _: &DisplayHandle, _: &mut DataInit<'_, Self>) {}
+    fn request(
+        _: &mut Self,
+        _: &Client,
+        _: &Source,
+        _: source::Request,
+        _: &SourceData,
+        _: &DisplayHandle,
+        _: &mut DataInit<'_, Self>,
+    ) {
+    }
 }
 
 impl GlobalDispatch<Manager, ()> for CairnState {
-    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<Manager>, _: &(), init: &mut DataInit<'_, Self>) {
+    fn bind(
+        _: &mut Self,
+        _: &DisplayHandle,
+        _: &Client,
+        resource: New<Manager>,
+        _: &(),
+        init: &mut DataInit<'_, Self>,
+    ) {
         init.init(resource, ());
     }
 }
@@ -191,8 +222,12 @@ impl Dispatch<Manager, ()> for CairnState {
         init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            manager::Request::CreateSession { session, source, .. } => {
-                let identifier = source.data::<SourceData>().and_then(|d| d.identifier.clone());
+            manager::Request::CreateSession {
+                session, source, ..
+            } => {
+                let identifier = source
+                    .data::<SourceData>()
+                    .and_then(|d| d.identifier.clone());
                 let window = state.capture.window(identifier.as_deref());
                 let size = window.as_ref().map(capture_size).unwrap_or_default();
                 let session = init.init(session, SessionData { identifier, size });
@@ -224,7 +259,13 @@ impl Dispatch<CursorSession, ()> for CairnState {
         init: &mut DataInit<'_, Self>,
     ) {
         if let cursor_session::Request::GetCaptureSession { session } = request {
-            let session = init.init(session, SessionData { identifier: None, size: Size::default() });
+            let session = init.init(
+                session,
+                SessionData {
+                    identifier: None,
+                    size: Size::default(),
+                },
+            );
             session.stopped();
         }
     }
@@ -268,7 +309,12 @@ impl Dispatch<Frame, FrameData> for CairnState {
             frame::Request::AttachBuffer { buffer } => {
                 *data.buffer.lock().unwrap() = Some(buffer);
             }
-            frame::Request::DamageBuffer { x, y, width, height } => {
+            frame::Request::DamageBuffer {
+                x,
+                y,
+                width,
+                height,
+            } => {
                 if x < 0 || y < 0 || width <= 0 || height <= 0 {
                     resource.post_error(frame::Error::InvalidBufferDamage, "daño inválido");
                 }
@@ -285,7 +331,11 @@ impl Dispatch<Frame, FrameData> for CairnState {
                 let window = state.capture.window(data.identifier.as_deref());
                 match window {
                     Some(window) if capture_size(&window) == data.size => {
-                        state.capture.pending.push(PendingFrame { frame: resource.clone(), window, buffer });
+                        state.capture.pending.push(PendingFrame {
+                            frame: resource.clone(),
+                            window,
+                            buffer,
+                        });
                     }
                     // La ventana cambió de tamaño: el cliente debe crear otra sesión.
                     Some(_) => resource.failed(frame::FailureReason::BufferConstraints),

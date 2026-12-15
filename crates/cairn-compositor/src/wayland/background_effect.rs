@@ -26,8 +26,15 @@ pub struct BlurRegion {
 
 fn with_region<T>(surface: &WlSurface, f: impl FnOnce(&mut BlurRegion) -> T) -> T {
     with_states(surface, |states| {
-        states.data_map.insert_if_missing_threadsafe(|| Mutex::new(BlurRegion::default()));
-        let mut region = states.data_map.get::<Mutex<BlurRegion>>().unwrap().lock().unwrap();
+        states
+            .data_map
+            .insert_if_missing_threadsafe(|| Mutex::new(BlurRegion::default()));
+        let mut region = states
+            .data_map
+            .get::<Mutex<BlurRegion>>()
+            .unwrap()
+            .lock()
+            .unwrap();
         f(&mut region)
     })
 }
@@ -76,7 +83,9 @@ impl Dispatch<ExtBackgroundEffectManagerV1, ()> for CairnState {
         _: &DisplayHandle,
         data_init: &mut DataInit<'_, Self>,
     ) {
-        if let ext_background_effect_manager_v1::Request::GetBackgroundEffect { id, surface } = request {
+        if let ext_background_effect_manager_v1::Request::GetBackgroundEffect { id, surface } =
+            request
+        {
             data_init.init(id, surface);
         }
     }
