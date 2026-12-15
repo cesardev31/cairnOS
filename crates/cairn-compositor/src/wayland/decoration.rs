@@ -26,6 +26,7 @@ use smithay::wayland::shell::xdg::ToplevelSurface;
 use smithay::wayland::shell::xdg::decoration::XdgDecorationHandler;
 
 use super::CairnState;
+use super::animation::{AnimationKind, frame_of};
 
 /// Intervalo máximo entre clics para el doble clic en la cabecera.
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
@@ -145,10 +146,23 @@ impl CairnState {
         window: &Window,
         scale: f64,
     ) -> Option<MemoryRenderBufferRenderElement<GlowRenderer>> {
+        let content = self.content_rect(window)?;
+        self.decoration_element_at(renderer, window, content, scale, 1.0)
+    }
+
+    /// Marco de `window` alrededor de `content` (también fuera del espacio,
+    /// para las animaciones de minimizar) con opacidad `alpha`.
+    pub fn decoration_element_at(
+        &self,
+        renderer: &mut GlowRenderer,
+        window: &Window,
+        content: Rectangle<i32, Logical>,
+        scale: f64,
+        alpha: f32,
+    ) -> Option<MemoryRenderBufferRenderElement<GlowRenderer>> {
         if is_fullscreen(window) {
             return None;
         }
-        let content = self.content_rect(window)?;
         if content.size.w <= 0 || content.size.h <= 0 {
             return None;
         }
@@ -185,7 +199,7 @@ impl CairnState {
             renderer,
             origin.to_physical(scale),
             buffer,
-            None,
+            (alpha < 1.0).then_some(alpha),
             None,
             None,
             Kind::Unspecified,
@@ -305,6 +319,13 @@ impl CairnState {
         if let Some(window) = self.find_window(surface) {
             if let Some(content) = self.content_rect(&window) {
                 data(&window).restore.replace(Some(content));
+                self.start_animation(
+                    &window,
+                    AnimationKind::Resize,
+                    frame_of(content),
+                    frame_of(rect),
+                    content,
+                );
             }
             self.space.map_element(window, rect.loc, true);
         }
@@ -325,6 +346,15 @@ impl CairnState {
             state.size = restore.as_ref().map(|(_, r)| r.size);
         });
         if let Some((window, rect)) = restore {
+            if let Some(content) = self.content_rect(&window) {
+                self.start_animation(
+                    &window,
+                    AnimationKind::Resize,
+                    frame_of(content),
+                    frame_of(rect),
+                    content,
+                );
+            }
             self.space.map_element(window, rect.loc, true);
             log_geometry("restore", rect);
         }

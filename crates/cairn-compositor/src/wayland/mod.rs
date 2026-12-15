@@ -1,6 +1,8 @@
 //! Estado Wayland del compositor basado en Smithay 0.7.0 (solo Linux).
 
+pub mod animation;
 pub mod background_effect;
+pub mod capture;
 pub mod cursor;
 pub mod decoration;
 pub mod input;
@@ -90,6 +92,10 @@ pub struct CairnState {
     pub decorations: decoration::DecorationState,
     pub resize: Option<resize::Resize>,
     pub toplevels: toplevel::Toplevels,
+    /// Animaciones de ventana en curso (minimizar, restaurar, maximizar).
+    pub animations: Vec<animation::WindowAnimation>,
+    /// Lista de ventanas y capturas para las vistas previas del dock.
+    pub capture: capture::Capture,
     layer_keyboard_restore: Option<WlSurface>,
     pub cursor_shape_state: smithay::wayland::cursor_shape::CursorShapeManagerState,
     pub cursors: cursor::Cursors,
@@ -143,6 +149,7 @@ impl CairnState {
             smithay::wayland::shell::xdg::decoration::XdgDecorationState::new::<Self>(&dh);
         let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
         dh.create_global::<Self, wayland_protocols::ext::background_effect::v1::server::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1, _>(1, ());
+        let capture = capture::Capture::new(&dh);
         let shm_state = ShmState::new::<Self>(&dh, vec![]);
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
@@ -242,6 +249,8 @@ impl CairnState {
             decorations: decoration::DecorationState::default(),
             resize: None,
             toplevels: toplevel::Toplevels::default(),
+            animations: Vec::new(),
+            capture,
             layer_keyboard_restore: None,
             cursor_shape_state,
             cursors: cursor::Cursors::from_env(),

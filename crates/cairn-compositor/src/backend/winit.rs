@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
-use super::render::{capture_if_due, draw, import_dmabufs, init_dmabuf, log_renderer};
+use super::render::{
+    capture_if_due, draw, import_dmabufs, init_dmabuf, log_renderer, process_captures,
+};
 use smithay::backend::renderer::damage::OutputDamageTracker;
 use smithay::backend::renderer::glow::GlowRenderer;
 use smithay::backend::winit::{self, WinitEvent};
@@ -118,6 +120,7 @@ pub fn run(config: Config) -> Result<(), String> {
 
         state.presented()?;
         capture_if_due(&state, backend.renderer());
+        process_captures(&mut state, backend.renderer());
         state.send_frame_callbacks();
         display.flush_clients().map_err(|e| e.to_string())?;
 

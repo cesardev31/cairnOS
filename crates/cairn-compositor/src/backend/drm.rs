@@ -1,5 +1,7 @@
 //! Presentación DRM/KMS mediante GBM, con sesión libseat y entrada libinput.
-use super::render::{capture_if_due, draw, import_dmabufs, init_dmabuf, log_renderer};
+use super::render::{
+    capture_if_due, draw, import_dmabufs, init_dmabuf, log_renderer, process_captures,
+};
 use crate::{config::Config, wayland::CairnState};
 use smithay::backend::{
     allocator::{
@@ -152,6 +154,7 @@ impl Scanout {
             state.idle_frame();
             state.send_frame_callbacks();
             capture_if_due(state, &mut self.renderer);
+            process_captures(state, &mut self.renderer);
             return Ok(());
         }
         self.idle_since = None;
@@ -169,6 +172,7 @@ impl Scanout {
             .end_frame_and_maybe_log()
             .map_err(|e| e.to_string())?;
         capture_if_due(state, &mut self.renderer);
+        process_captures(state, &mut self.renderer);
         self.pending = true;
         Ok(())
     }

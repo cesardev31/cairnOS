@@ -8,6 +8,7 @@ use smithay::backend::renderer::{
         memory::MemoryRenderBufferRenderElement,
         render_elements,
         solid::SolidColorRenderElement,
+        utils::{Relocate, RelocateRenderElement, RescaleRenderElement},
         surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
     },
     glow::GlowRenderer,
@@ -15,11 +16,13 @@ use smithay::backend::renderer::{
 };
 use smithay::desktop::layer_map_for_output;
 use smithay::reexports::glow::{HasContext, RENDERER, VENDOR, VERSION};
-use smithay::utils::{Logical, Rectangle};
+use smithay::utils::{Logical, Physical, Point, Rectangle, Scale};
+use std::time::Instant;
 use smithay::wayland::shell::wlr_layer::Layer;
 use std::cell::{Cell, RefCell};
 
 use super::blur::Blur;
+use crate::wayland::animation::frame_of;
 use crate::wayland::background_effect;
 
 render_elements! {
@@ -30,8 +33,15 @@ render_elements! {
 }
 
 render_elements! {
+    /// Ventana tal cual o escalada y desplazada por una animación.
+    pub SceneWindowElement<=GlowRenderer>;
+    Plain=WindowElement,
+    Animated=RelocateRenderElement<RescaleRenderElement<WindowElement>>,
+}
+
+render_elements! {
     CursorElement<=GlowRenderer>;
-    Window=WindowElement,
+    Window=SceneWindowElement,
     Surface=WaylandSurfaceRenderElement<GlowRenderer>,
     Fallback=SolidColorRenderElement,
     Named=MemoryRenderBufferRenderElement<GlowRenderer>,
@@ -94,27 +104,80 @@ fn glass_rects(state: &CairnState) -> Vec<Rectangle<i32, Logical>> {
     rects
 }
 
-/// Ventanas de delante hacia atrás; cada una seguida de su marco.
+/// Contenido y marco de `window` con su contenido en `content`.
+fn single_window(
+    renderer: &mut GlowRenderer,
+    state: &CairnState,
+    window: &smithay::desktop::Window,
+    content: Rectangle<i32, Logical>,
+    scale: f64,
+    alpha: f32,
+) -> Vec<WindowElement> {
+    let origin = (content.loc - window.geometry().loc).to_physical_precise_round(scale);
+    let mut out: Vec<WindowElement> = AsRenderElements::<GlowRenderer>::render_elements::<
+        WaylandSurfaceRenderElement<GlowRenderer>,
+    >(window, renderer, origin, scale.into(), alpha)
+    .into_iter()
+    .map(WindowElement::from)
+    .collect();
+    if let Some(frame) = state.decoration_element_at(renderer, window, content, scale, alpha) {
+        out.push(WindowElement::from(frame));
+    }
+    out
+}
+
+/// Escala y desplaza `elements` (dibujados con su marco en `natural`) para que
+/// el marco ocupe `target`.
+fn animate(
+    elements: Vec<WindowElement>,
+    natural: Rectangle<f64, Logical>,
+    target: Rectangle<f64, Logical>,
+    scale: f64,
+) -> impl Iterator<Item = SceneWindowElement> {
+    let factor = Scale::from((
+        target.size.w / natural.size.w.max(1.0),
+        target.size.h / natural.size.h.max(1.0),
+    ));
+    let origin: Point<i32, Physical> = natural.loc.to_physical(scale).to_i32_round();
+    let offset: Point<i32, Physical> = (target.loc - natural.loc).to_physical(scale).to_i32_round();
+    elements.into_iter().map(move |element| {
+        SceneWindowElement::Animated(RelocateRenderElement::from_element(
+            RescaleRenderElement::from_element(element, origin, factor),
+            offset,
+            Relocate::Relative,
+        ))
+    })
+}
+
+/// Ventanas de delante hacia atrás; cada una seguida de su marco. Las que se
+/// están minimizando van delante, camino del dock.
 fn window_elements(
     renderer: &mut GlowRenderer,
     state: &CairnState,
     scale: f64,
-) -> Vec<WindowElement> {
+) -> Vec<SceneWindowElement> {
+    let now = Instant::now();
     let mut out = Vec::new();
+    for animation in state.minimizing(now) {
+        let frame = animation.frame(now);
+        let elements = single_window(renderer, state, &animation.window, animation.content, scale, frame.alpha);
+        out.extend(animate(elements, frame_of(animation.content), frame.rect, scale));
+    }
     for window in state.space.elements().rev() {
-        let Some(location) = state.space.element_location(window) else {
+        let Some(content) = state.content_rect(window) else {
             continue;
         };
-        let origin = (location - window.geometry().loc).to_physical_precise_round(scale);
-        out.extend(
-            AsRenderElements::<GlowRenderer>::render_elements::<
-                WaylandSurfaceRenderElement<GlowRenderer>,
-            >(window, renderer, origin, scale.into(), 1.0)
-            .into_iter()
-            .map(WindowElement::from),
-        );
-        if let Some(frame) = state.decoration_element(renderer, window, scale) {
-            out.push(WindowElement::from(frame));
+        match state.animation_for(window, now) {
+            Some(animation) => {
+                let frame = animation.frame(now);
+                let elements = single_window(renderer, state, window, content, scale, frame.alpha);
+                out.extend(animate(elements, frame_of(content), frame.rect, scale));
+            }
+            None => out.extend(
+                single_window(renderer, state, window, content, scale, 1.0)
+                    .into_iter()
+                    .map(SceneWindowElement::Plain),
+            ),
         }
     }
     out
@@ -144,7 +207,7 @@ fn scene_elements(
     below.extend(
         layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 1.0)
             .into_iter()
-            .map(WindowElement::from),
+            .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
     );
     let rects = glass_rects(state);
     if !SOFTWARE.with(Cell::get) && !rects.is_empty() && output_size.w > 1 && output_size.h > 1 {
@@ -154,7 +217,7 @@ fn scene_elements(
         half.extend(
             layer_elements(renderer, state, &[Layer::Bottom, Layer::Background], 0.5)
                 .into_iter()
-                .map(WindowElement::from),
+                .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
         );
         let glass = BLUR.with(|cell| -> Result<Vec<TextureShaderElement>, String> {
             let mut slot = cell.borrow_mut();
@@ -341,6 +404,110 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
         ),
         Err(error) => eprintln!("cairn-compositor: captura {}: {error}", path.display()),
     }
+}
+
+/// Atiende las capturas de ventana pedidas por `ext-image-copy-capture-v1`:
+/// compone cada ventana (sin marco) en una textura propia y la copia al
+/// búfer `wl_shm` del cliente. Como `capture_if_due`, va después de presentar.
+pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
+    use smithay::reexports::wayland_protocols::ext::image_copy_capture::v1::server::ext_image_copy_capture_frame_v1::FailureReason;
+    use smithay::reexports::wayland_server::Resource;
+    use smithay::reexports::wayland_server::protocol::wl_output;
+    let pending = std::mem::take(&mut state.capture.pending);
+    for request in pending {
+        if !request.frame.is_alive() {
+            continue;
+        }
+        match copy_window(renderer, &request.window, &request.buffer) {
+            Ok((w, h)) => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default();
+                request.frame.transform(wl_output::Transform::Normal);
+                request.frame.damage(0, 0, w, h);
+                request.frame.presentation_time(
+                    (now.as_secs() >> 32) as u32,
+                    now.as_secs() as u32,
+                    now.subsec_nanos(),
+                );
+                request.frame.ready();
+                eprintln!("{{\"capture\":\"window\",\"w\":{w},\"h\":{h}}}");
+            }
+            Err(constraints) => {
+                request.frame.failed(if constraints {
+                    FailureReason::BufferConstraints
+                } else {
+                    FailureReason::Unknown
+                });
+            }
+        }
+    }
+}
+
+/// Copia `window` a `buffer`. `Err(true)` si el búfer no cumple las
+/// restricciones anunciadas (tamaño o formato).
+fn copy_window(
+    renderer: &mut GlowRenderer,
+    window: &smithay::desktop::Window,
+    buffer: &smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+) -> Result<(i32, i32), bool> {
+    use smithay::backend::allocator::Fourcc;
+    use smithay::backend::renderer::gles::GlesTexture;
+    use smithay::backend::renderer::{Bind, ExportMem, Offscreen, TextureMapping};
+    use smithay::reexports::wayland_server::protocol::wl_shm::Format;
+    use smithay::utils::Transform;
+    let size = window.geometry().size;
+    let (w, h) = (size.w, size.h);
+    if w <= 0 || h <= 0 {
+        return Err(true);
+    }
+    let loc = window.geometry().loc;
+    let origin: Point<i32, Physical> = (-loc.x, -loc.y).into();
+    let elements: Vec<WaylandSurfaceRenderElement<GlowRenderer>> =
+        AsRenderElements::<GlowRenderer>::render_elements(window, renderer, origin, 1.0.into(), 1.0);
+    let mut texture: GlesTexture = renderer
+        .create_buffer(Fourcc::Abgr8888, (w, h).into())
+        .map_err(|_| false)?;
+    let mut target = renderer.bind(&mut texture).map_err(|_| false)?;
+    let mut tracker = OutputDamageTracker::new((w, h), 1.0, Transform::Normal);
+    tracker
+        .render_output(renderer, &mut target, 0, &elements, [0.0, 0.0, 0.0, 0.0])
+        .map_err(|_| false)?;
+    let region = Rectangle::from_size((w, h).into());
+    let mapping = renderer
+        .copy_framebuffer(&target, region, Fourcc::Abgr8888)
+        .map_err(|_| false)?;
+    let flipped = mapping.flipped();
+    let pixels = renderer.map_texture(&mapping).map_err(|_| false)?.to_vec();
+    // Como en `capture_if_due` con transformación normal: la lectura de GL
+    // viene invertida salvo que el mapeo diga lo contrario.
+    let reverse = !flipped;
+    let row_bytes = w as usize * 4;
+    smithay::wayland::shm::with_buffer_contents_mut(buffer, |ptr, len, data| {
+        let format_ok = matches!(data.format, Format::Argb8888 | Format::Xrgb8888);
+        if !format_ok || data.width != w || data.height != h || data.stride < w * 4 {
+            return Err(true);
+        }
+        let (offset, stride) = (data.offset as usize, data.stride as usize);
+        if offset + stride * (h as usize - 1) + row_bytes > len {
+            return Err(true);
+        }
+        for y in 0..h as usize {
+            let source_row = if reverse { h as usize - 1 - y } else { y };
+            let source = &pixels[source_row * row_bytes..(source_row + 1) * row_bytes];
+            // SAFETY: el rango se comprobó contra `len`, el tamaño del pool.
+            let dest = unsafe { std::slice::from_raw_parts_mut(ptr.add(offset + y * stride), row_bytes) };
+            // RGBA (memoria de GL) → BGRA (ARGB8888 en little-endian).
+            for (d, s) in dest.as_chunks_mut::<4>().0.iter_mut().zip(source.as_chunks::<4>().0) {
+                d[0] = s[2];
+                d[1] = s[1];
+                d[2] = s[0];
+                d[3] = s[3];
+            }
+        }
+        Ok((w, h))
+    })
+    .map_err(|_| true)?
 }
 
 /// Publica los formatos que el renderer realmente puede importar y el dispositivo EGL.

@@ -10,7 +10,10 @@ use smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::{
 use smithay::reexports::wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
 };
-use smithay::utils::{IsAlive, Logical, Point, SERIAL_COUNTER};
+use smithay::desktop::{WindowSurfaceType, layer_map_for_output};
+use smithay::utils::{IsAlive, Logical, Point, Rectangle, SERIAL_COUNTER};
+
+use super::animation::{AnimationKind, frame_of};
 use smithay::wayland::compositor::with_states;
 use smithay::wayland::shell::xdg::XdgToplevelSurfaceData;
 
@@ -19,6 +22,14 @@ pub struct Toplevels {
     pub minimized: Vec<(Window, Point<i32, Logical>)>,
     managers: Vec<Manager>,
     handles: Vec<(Manager, Window, Handle, Snapshot)>,
+    /// Icono de cada ventana en el dock (`set_rectangle`), en la salida.
+    icons: Vec<(Window, Rectangle<i32, Logical>)>,
+}
+
+impl Toplevels {
+    pub fn icon_rect(&self, window: &Window) -> Option<Rectangle<i32, Logical>> {
+        self.icons.iter().find(|(w, _)| w == window).map(|(_, r)| *r)
+    }
 }
 
 #[derive(Default, PartialEq, Eq)]
@@ -33,6 +44,10 @@ impl CairnState {
         let Some(location) = self.space.element_location(window) else {
             return;
         };
+        if let Some(content) = self.content_rect(window) {
+            let target = self.dock_target(window);
+            self.start_animation(window, AnimationKind::Minimize, frame_of(content), target, content);
+        }
         self.space.unmap_elem(window);
         self.toplevels.minimized.push((window.clone(), location));
         self.decorations.drag = None;
@@ -54,7 +69,11 @@ impl CairnState {
             .position(|(w, _)| w == window)
         {
             let (window, location) = self.toplevels.minimized.remove(index);
-            self.space.map_element(window, location, false);
+            self.space.map_element(window.clone(), location, false);
+            if let Some(content) = self.content_rect(&window) {
+                let icon = self.dock_target(&window);
+                self.start_animation(&window, AnimationKind::Restore, icon, frame_of(content), content);
+            }
             eprintln!("{{\"window\":\"unminimize\"}}");
         }
         if activate {
@@ -106,6 +125,8 @@ impl CairnState {
         self.toplevels
             .minimized
             .retain(|(window, _)| window.alive());
+        self.toplevels.icons.retain(|(window, _)| window.alive());
+        self.prune_animations();
         let windows: Vec<_> = self
             .space
             .elements()
@@ -113,6 +134,14 @@ impl CairnState {
             .chain(self.toplevels.minimized.iter().map(|(w, _)| w.clone()))
             .filter(|w| w.alive() && w.geometry().size.w > 0)
             .collect();
+        let listed: Vec<_> = windows
+            .iter()
+            .map(|window| {
+                let snapshot = self.snapshot(window);
+                (window.clone(), snapshot.title, snapshot.app_id)
+            })
+            .collect();
+        self.capture.sync(&listed);
         self.toplevels.managers.retain(Resource::is_alive);
         let mut handles = std::mem::take(&mut self.toplevels.handles);
         handles.retain(|(manager, window, handle, _)| {
@@ -242,6 +271,23 @@ impl Dispatch<Handle, Window> for CairnState {
             }
             handle::Request::SetRectangle { width, height, .. } if width < 0 || height < 0 => {
                 resource.post_error(handle::Error::InvalidRectangle, "dimensiones negativas");
+            }
+            handle::Request::SetRectangle { surface, x, y, width, height } => {
+                state.toplevels.icons.retain(|(w, _)| w != window);
+                // Tamaño cero: el cliente retira la sugerencia.
+                if width == 0 || height == 0 {
+                    return;
+                }
+                let map = layer_map_for_output(&state.output);
+                let origin = map
+                    .layer_for_surface(&surface, WindowSurfaceType::TOPLEVEL)
+                    .and_then(|layer| map.layer_geometry(layer))
+                    .map(|geometry| geometry.loc);
+                drop(map);
+                if let Some(origin) = origin {
+                    let rect = Rectangle::new(origin + Point::from((x, y)), (width, height).into());
+                    state.toplevels.icons.push((window.clone(), rect));
+                }
             }
             _ => {}
         }
