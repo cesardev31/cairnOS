@@ -263,6 +263,25 @@ unsafe extern "C" fn memcpy(
     dest
 }
 
+#[unsafe(no_mangle)]
+unsafe extern "C" fn memmove(
+    dest: *mut core::ffi::c_void,
+    source: *const core::ffi::c_void,
+    count: usize,
+) -> *mut core::ffi::c_void {
+    let (d, s) = (dest.cast::<u8>(), source.cast::<u8>());
+    if (d as usize) <= (s as usize) {
+        for offset in 0..count {
+            unsafe { d.add(offset).write_volatile(s.add(offset).read_volatile()) };
+        }
+    } else {
+        for offset in (0..count).rev() {
+            unsafe { d.add(offset).write_volatile(s.add(offset).read_volatile()) };
+        }
+    }
+    dest
+}
+
 // libcore precompilada conserva esta referencia, aunque panic=abort no desenrolla.
 #[unsafe(no_mangle)]
 extern "C" fn rust_eh_personality() -> ! {
