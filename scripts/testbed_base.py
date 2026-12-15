@@ -71,6 +71,9 @@ def boot_test(image, password, stage, uefi=False):
     markers = ['CAIRN_PRIVILEGED_OK', 'Login incorrect', 'CAIRN_USER_SECURITY_OK', 'CAIRN_USER_RC=0',
                'CAIRN_DNS_RESOLUTION_OK', 'CAIRN_NTP_SYNC_OK', 'CAIRN_TCP_CONNECT_OK',
                'CAIRN_ROOT_READONLY', 'CAIRN_POWEROFF']
+    if stage == 'verify':
+        # El registro del sistema conserva el mensaje del usuario del arranque anterior.
+        markers.append('CAIRN_USER_LOG_PERSISTED')
     missing = [m for m in markers if m not in transcript]
     failures = [m for m in ['CAIRN_INIT_FAILED', 'CAIRN_ROOT_REMOUNT_FAILED', 'Kernel panic', 'CAIRN_SERVICE_DISABLED'] if m in transcript]
     passed = not missing and not failures and not timeout and process.returncode == 0

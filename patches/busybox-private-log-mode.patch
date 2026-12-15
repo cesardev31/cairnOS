@@ -1,7 +1,0 @@
---- a/sysklogd/syslogd.c
-+++ b/sysklogd/syslogd.c
-@@ -724,3 +724,3 @@
- 			log_file->fd = open(log_file->path,
- 					O_WRONLY | O_CREAT | O_NOCTTY | O_APPEND | O_NONBLOCK,
--					0666);
-+					0640);

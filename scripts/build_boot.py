@@ -255,17 +255,18 @@ def initramfs():
 
 
 def login():
-    """`cairn-login` estático en la raíz: lee las cuentas sin NSS, así que no
-    necesita cargar bibliotecas de la raíz para autenticar."""
-    command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
-             'x86_64-unknown-linux-gnu', '-p', 'cairn-login', '--bin', 'cairn-login', '--',
-             '-C', 'target-feature=+crt-static'], ROOT, 'login')
-    binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release/cairn-login'
-    dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
-    program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
-    assert 'NEEDED' not in dynamic and 'INTERP' not in program
-    shutil.copy2(binary, ROOT / 'sysroot/usr/bin/cairn-login')
-    (ROOT / 'sysroot/usr/bin/cairn-login').chmod(0o755)
+    """`cairn-login` y `cairn-logd` estáticos en la raíz: leen las cuentas y
+    escriben el registro sin NSS ni bibliotecas de la raíz."""
+    for crate in ('cairn-login', 'cairn-logd'):
+        command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
+                 'x86_64-unknown-linux-gnu', '-p', crate, '--bin', crate, '--',
+                 '-C', 'target-feature=+crt-static'], ROOT, crate)
+        binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release' / crate
+        dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
+        program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
+        assert 'NEEDED' not in dynamic and 'INTERP' not in program
+        shutil.copy2(binary, ROOT / 'sysroot/usr/bin' / crate)
+        (ROOT / 'sysroot/usr/bin' / crate).chmod(0o755)
 
 
 def tool():
