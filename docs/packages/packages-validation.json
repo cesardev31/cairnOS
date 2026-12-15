@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "completed_at": "2026-12-15T03:02:38.238951+00:00",
+  "packages": [
+    "xz",
+    "zstd",
+    "openssl",
+    "libarchive",
+    "curl",
+    "libgpg-error",
+    "libgcrypt",
+    "libassuan",
+    "libksba",
+    "npth",
+    "gnupg",
+    "gpgme",
+    "pacman"
+  ],
+  "sources_lock_sha256": "4f80c952b2969d5faab3258105aa9202a876e63395d4b08b2efad1f40bb12d6d",
+  "sysroot": "/home/cesar/orca/workspaces/cairnOS/rudd/sysroot"
+}
