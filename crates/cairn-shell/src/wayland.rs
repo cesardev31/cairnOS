@@ -74,7 +74,7 @@ use wayland_protocols_wlr::foreign_toplevel::v1::client::{
 };
 
 use crate::desktop_render::{self, TextPainter};
-use crate::dock::DockMode;
+use crate::dock::{DockMode, DockState};
 use crate::island::IslandAction;
 use crate::paint::{Canvas, Rect};
 use crate::scene::DesktopShell;
@@ -82,6 +82,26 @@ use xkbcommon::xkb;
 
 /// Franja del dock: contenedor, iconos magnificados, rebote y etiqueta.
 const DOCK_SURFACE_H: u32 = 160;
+/// Ancho de la superficie del dock lateral: el dock y la etiqueta a su derecha.
+const LATERAL_SURFACE_W: u32 = 240;
+
+/// Anclaje, tamaño y zona exclusiva de la superficie del dock en cada estilo.
+fn dock_surface(mode: DockMode) -> (Anchor, (u32, u32), i32) {
+    match mode {
+        DockMode::Floating => (Anchor::Bottom | Anchor::Left | Anchor::Right, (0, DOCK_SURFACE_H), 92),
+        DockMode::FullBar => (
+            Anchor::Bottom | Anchor::Left | Anchor::Right,
+            (0, DOCK_SURFACE_H),
+            crate::dock::BAR_H as i32,
+        ),
+        DockMode::Lateral => (Anchor::Left | Anchor::Top | Anchor::Bottom, (LATERAL_SURFACE_W, 0), 92),
+    }
+}
+
+/// La barra completa sustituye a las islas superiores.
+fn topbar_zone(mode: DockMode) -> i32 {
+    if mode == DockMode::FullBar { 0 } else { crate::topbar::EXCLUSIVE_ZONE }
+}
 /// Alto de la franja superior: cabe la isla dinámica abierta.
 const TOPBAR_SURFACE_H: u32 = 236;
 const BTN_LEFT: u32 = 0x110;
@@ -97,11 +117,7 @@ pub struct LayerSurfacePlan {
 }
 
 pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
-    let (dock_anchor, dock_zone) = match dock_mode {
-        DockMode::Floating => (Anchor::Bottom | Anchor::Left | Anchor::Right, 92),
-        DockMode::FullBar => (Anchor::Bottom | Anchor::Left | Anchor::Right, 70),
-        DockMode::Lateral => (Anchor::Left | Anchor::Top | Anchor::Bottom, 92),
-    };
+    let (dock_anchor, _, dock_zone) = dock_surface(dock_mode);
     [
         LayerSurfacePlan {
             namespace: "cairn-wallpaper",
@@ -119,7 +135,7 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
             namespace: "cairn-topbar",
             layer: Layer::Top,
             anchor: Anchor::Top | Anchor::Left | Anchor::Right,
-            exclusive_zone: crate::topbar::EXCLUSIVE_ZONE,
+            exclusive_zone: topbar_zone(dock_mode),
         },
         // El lanzador comparte la capa del dock y se crea antes que él (ver
         // `CREATION_ORDER`): el dock queda encima y sigue a mano, como en macOS.
@@ -293,6 +309,8 @@ struct App {
     notices: Option<(std::sync::mpsc::Receiver<crate::notify_server::Event>, std::os::unix::net::UnixStream)>,
     /// Zonas pulsables de la isla abierta (coordenadas de su superficie).
     island_hits: Vec<desktop_render::IslandHit>,
+    /// Zonas de los extremos de la barra completa, en coordenadas del dock.
+    bar_hits: Vec<(Rect, desktop_render::BarHit)>,
     clock: (String, String),
     closed: bool,
     frames: u64,
@@ -412,6 +430,7 @@ impl App {
         let (_ow, oh) = self.output();
         match kind {
             Kind::Wallpaper | Kind::Launcher | Kind::Menu => (0.0, 0.0),
+            Kind::Dock if self.shell.dock.mode == DockMode::Lateral => (0.0, 0.0),
             Kind::Dock => (0.0, oh - DOCK_SURFACE_H as f32),
             Kind::Island => (0.0, 0.0),
             Kind::Previews => {
@@ -505,10 +524,20 @@ impl App {
                     self.text.as_mut(),
                 );
                 // La región de entrada incluye el margen de los iconos magnificados.
-                let grow = self.shell.dock.max_icon_px - self.shell.dock.base_icon_px;
-                let radius = if self.shell.dock.mode == DockMode::FullBar {
+                let dock = &self.shell.dock;
+                let grow = if dock.magnify { dock.max_icon_px - dock.base_icon_px } else { 0.0 };
+                let radius = if dock.mode == DockMode::FullBar {
+                    self.bar_hits = desktop_render::draw_bar_ends(
+                        canvas,
+                        &self.shell.theme,
+                        r,
+                        &format!("{} {}", self.clock.1, self.clock.0),
+                        self.shell.island.unread,
+                        self.text.as_mut(),
+                    );
                     0.0
                 } else {
+                    self.bar_hits.clear();
                     cairn_theme::surfaces::RADII.popover_px
                 };
                 if self.hide[0] > 0.0 {
@@ -522,7 +551,16 @@ impl App {
             }
             Kind::Island => {
                 let [_, bar_hide, island_hide] = self.hide;
-                if bar_hide < 0.999 {
+                let full_bar = self.shell.dock.mode == DockMode::FullBar;
+                // Con la barra completa no hay islas arriba; la central solo
+                // sale con un aviso, abierta o mientras se recoge.
+                let island = &self.shell.island;
+                let resting = (island.height.value - crate::island::ISLAND_CLOSED_HEIGHT).abs() < 0.5;
+                if full_bar && !island.is_open() && !island.flashing() && resting {
+                    self.island_hits.clear();
+                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                }
+                if bar_hide < 0.999 && !full_bar {
                     if bar_hide > 0.0 {
                         let mut layer = Canvas::new(canvas.width, canvas.height);
                         self.draw_topbar(&mut layer, ow);
@@ -681,7 +719,7 @@ impl App {
                 // Ocultas, una franja en el borde superior las vuelve a mostrar.
                 input_rects = vec![island_input];
                 let mut shapes: Vec<(Rect, f32)> = center_glass.into_iter().collect();
-                if self.hide[1] < 0.999 {
+                if self.hide[1] < 0.999 && self.shell.dock.mode != DockMode::FullBar {
                     input_rects.extend([bar.left, bar.right]);
                     if self.hide[1] == 0.0 {
                         shapes.extend([(bar.left, radius), (bar.right, radius)]);
@@ -694,7 +732,11 @@ impl App {
                 Some(shapes)
             } else if kind == Kind::Dock && auto {
                 // Franja inferior: al llegar al borde, el dock vuelve a salir.
-                input_rects = vec![Rect::new(0.0, h as f32 - EDGE_PX, w as f32, EDGE_PX)];
+                input_rects = vec![if self.shell.dock.mode == DockMode::Lateral {
+                    Rect::new(0.0, 0.0, EDGE_PX, h as f32)
+                } else {
+                    Rect::new(0.0, h as f32 - EDGE_PX, w as f32, EDGE_PX)
+                }];
                 if let Some(rect) = input.take()
                     && rect.w > 0.0
                 {
@@ -848,6 +890,24 @@ impl App {
     /// Pulsación en el dock: marca el icono; al soltar se abre o se suelta el arrastre.
     fn dock_press_start(&mut self) {
         self.close_previews();
+        let (px, py) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        if let Some((_, hit)) =
+            self.bar_hits.iter().find(|(r, _)| px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h).copied()
+        {
+            eprintln!("{{\"shell\":\"bar\",\"hit\":\"{hit:?}\"}}");
+            match hit {
+                desktop_render::BarHit::Menu | desktop_render::BarHit::Search => self.toggle_launcher(),
+                desktop_render::BarHit::Settings => self.activate_or_launch("ajustes", false),
+                desktop_render::BarHit::Clock => {
+                    if self.shell.island.is_open() {
+                        self.close_island();
+                    } else {
+                        self.open_island();
+                    }
+                }
+            }
+            return;
+        }
         let (x, y) = self.pointer_in_output(Kind::Dock);
         let axis = self.shell.dock.axis(self.output(), x, y);
         let Some(index) = self.shell.dock.item_at(axis) else {
@@ -1970,6 +2030,10 @@ impl App {
         self.shell.theme = crate::preferences::theme(&p);
         self.shell.reduced_motion = p.reduced_motion;
         self.clock = local_clock();
+        let mode = dock_mode(&p.dock);
+        if mode != self.shell.dock.mode {
+            self.apply_dock_mode(mode);
+        }
         eprintln!(
             "{{\"shell\":\"preferences\",\"mode\":\"{}\",\"dark\":{},\"accent\":\"{}\",\"wallpaper\":\"{}\",\"transparency\":{},\"reduced_motion\":{},\"clock_24h\":{}}}",
             p.mode.id(), p.dark(), p.accent, p.wallpaper, p.transparency, p.reduced_motion, p.clock_24h
@@ -1977,6 +2041,34 @@ impl App {
         for s in &mut self.surfaces {
             s.dirty = true;
         }
+    }
+
+    /// Cambia el estilo del panel y el dock sin reiniciar la sesión: reancla
+    /// la superficie del dock y libera o recupera la franja de las islas.
+    fn apply_dock_mode(&mut self, mode: DockMode) {
+        let base = DockState::base_for_output(self.shell.output_width, 9);
+        self.shell.dock.set_mode(mode, base);
+        self.close_previews();
+        let (anchor, size, zone) = dock_surface(mode);
+        let (ow, oh) = self.output();
+        let dock = &mut self.surfaces[Kind::Dock as usize];
+        dock._layer.set_anchor(anchor);
+        dock._layer.set_size(size.0, size.1);
+        dock._layer.set_exclusive_zone(zone);
+        // Si cambia el tamaño, el compositor manda un `configure` nuevo y hasta
+        // entonces no se pinta; si no cambia (flotante ↔ barra) no lo manda.
+        let expected = (if size.0 == 0 { ow as u32 } else { size.0 }, if size.1 == 0 { oh as u32 } else { size.1 });
+        if expected != (dock.width, dock.height) {
+            dock.configured = false;
+        }
+        dock.surface.commit();
+        let top = &mut self.surfaces[Kind::Island as usize];
+        top._layer.set_exclusive_zone(topbar_zone(mode));
+        top.surface.commit();
+        for s in &mut self.surfaces {
+            s.dirty = true;
+        }
+        eprintln!("{{\"shell\":\"dock-mode\",\"mode\":\"{mode:?}\"}}");
     }
 
     fn advance_timers(&mut self) {
@@ -2101,12 +2193,13 @@ pub fn run(
     let mut shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
     if let Some(p) = &preferences {
         shell.theme = crate::preferences::theme(p);
-        shell.dock.mode = dock_mode(&p.dock);
+        let base = shell.dock.base_icon_px;
+        shell.dock.set_mode(dock_mode(&p.dock), base);
     }
     let plan = build_layer_plan(shell.dock.mode);
     let sizes = [
         (0, 0),
-        (0, DOCK_SURFACE_H),
+        dock_surface(shell.dock.mode).1,
         (0, TOPBAR_SURFACE_H),
         (0, 0),
         (0, 0),
@@ -2181,6 +2274,7 @@ pub fn run(
         hide: [0.0; 3],
         notices: None,
         island_hits: Vec::new(),
+        bar_hits: Vec::new(),
         clock: local_clock(),
         closed: false,
         frames: 0,
@@ -2365,7 +2459,8 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                         let reduced = app.shell.reduced_motion;
                         let mode = app.shell.dock.mode;
                         app.shell = DesktopShell::new(w, h, reduced);
-                        app.shell.dock.mode = mode;
+                        let base = app.shell.dock.base_icon_px;
+                        app.shell.dock.set_mode(mode, base);
                         if let Some(p) = crate::preferences::load() {
                             app.shell.theme = crate::preferences::theme(&p);
                         }

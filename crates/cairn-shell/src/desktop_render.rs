@@ -314,11 +314,16 @@ pub fn draw_dock(
 ) -> Rect {
     let r = dock.container_rect(output.0, output.1);
     let rect = Rect::new(r.x, r.y - origin_y, r.w, r.h);
-    let radius = if dock.mode == DockMode::FullBar {
-        0.0
-    } else {
-        RADII.popover_px
-    };
+    if dock.mode == DockMode::FullBar {
+        // Barra de borde a borde: vidrio con un filo superior, sin sombra.
+        let b = DockState::bar_rect(output.0, output.1);
+        let bar = Rect::new(b.x, b.y - origin_y, b.w, b.h);
+        canvas.fill_rect(bar, theme.surface.into());
+        canvas.fill_rect(Rect::new(bar.x, bar.y, bar.w, 1.0), theme.edge.into());
+        draw_dock_icons(canvas, dock, theme, rect, origin_y, text);
+        return bar;
+    }
+    let radius = RADII.popover_px;
     canvas.drop_shadow(
         rect,
         radius,
@@ -333,7 +338,19 @@ pub fn draw_dock(
     canvas.fill_rounded(rect, radius, theme.surface.into());
     canvas.stroke_rounded(rect, radius, 1.0, theme.edge.into());
     canvas.inset_highlight(rect, radius, theme.hi.into());
+    draw_dock_icons(canvas, dock, theme, rect, origin_y, text);
+    rect
+}
 
+/// Iconos, indicadores, arrastre y etiqueta del dock dentro de `rect`.
+fn draw_dock_icons(
+    canvas: &mut Canvas,
+    dock: &DockState,
+    theme: &ThemeTokens,
+    rect: Rect,
+    origin_y: f32,
+    text: &mut dyn TextPainter,
+) {
     let padding = crate::dock::DOCK_PADDING;
     let vertical = dock.mode == DockMode::Lateral;
     let origin = if vertical { rect.y + padding } else { rect.x + padding };
@@ -407,7 +424,67 @@ pub fn draw_dock(
     if let Some((slot, label)) = tip {
         draw_tooltip(canvas, theme, slot, label, vertical, text);
     }
-    rect
+}
+
+/// Zonas pulsables de los extremos de la barra completa.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarHit {
+    /// Logo y nombre: abre Aplicaciones.
+    Menu,
+    Search,
+    /// Atajo a Ajustes.
+    Settings,
+    /// Fecha y hora: abre la isla con Avisos.
+    Clock,
+}
+
+/// Extremos de la barra completa (`desktop-*-barra.png`): marca a la
+/// izquierda; bandeja, fecha y hora a la derecha. `bar` en coordenadas del
+/// lienzo. Devuelve las zonas pulsables.
+pub fn draw_bar_ends(
+    canvas: &mut Canvas,
+    theme: &ThemeTokens,
+    bar: Rect,
+    clock: &str,
+    unread: usize,
+    text: &mut dyn TextPainter,
+) -> Vec<(Rect, BarHit)> {
+    let mut hits = Vec::new();
+    let cy = bar.y + bar.h * 0.5;
+    let ink: Color = theme.text.into();
+    let muted: Color = theme.muted.into();
+    // Marca y «Cairn».
+    let mark = Rect::new(bar.x + 18.0, cy - 9.0, 18.0, 18.0);
+    crate::topbar::draw_cairn_mark(canvas, mark, 1.0);
+    let name = style(13.0, 650.0, false, ink);
+    let w = text.draw(canvas, mark.x + 24.0, cy + 4.5, "Cairn", name);
+    hits.push((Rect::new(bar.x + 8.0, bar.y + 6.0, w + 44.0, bar.h - 12.0), BarHit::Menu));
+    // Fecha y hora a la derecha.
+    let ts = style(13.0, 600.0, false, ink);
+    let tw = text.measure(clock, ts);
+    let mut x = bar.x + bar.w - 20.0 - tw;
+    text.draw(canvas, x, cy + 4.5, clock, ts);
+    hits.push((Rect::new(x - 8.0, bar.y + 6.0, tw + 16.0, bar.h - 12.0), BarHit::Clock));
+    if unread > 0 {
+        canvas.fill_circle(x - 10.0, cy, 3.5, theme.accent.into());
+        x -= 12.0;
+    }
+    // Bandeja: sonido y red (informativos), ajustes y búsqueda.
+    x -= 22.0;
+    for (glyph, hit) in [
+        ("Volume2", None),
+        ("Wifi", None),
+        ("SlidersHorizontal", Some(BarHit::Settings)),
+        ("Search", Some(BarHit::Search)),
+    ] {
+        x -= 16.0;
+        icon(canvas, glyph, x, cy - 8.0, 16.0, if hit.is_some() { ink } else { muted });
+        if let Some(hit) = hit {
+            hits.push((Rect::new(x - 8.0, bar.y + 8.0, 32.0, bar.h - 16.0), hit));
+        }
+        x -= 18.0;
+    }
+    hits
 }
 
 /// Etiqueta `.tip` con el nombre de la app, 12 px por encima del icono
@@ -952,7 +1029,16 @@ pub fn render_desktop(
     let (w, h) = (shell.output_width, shell.output_height);
     let mut canvas = Canvas::new(w as usize, h as usize);
     draw_wallpaper(&mut canvas, &LAGO_ALPINO);
-    draw_dock(&mut canvas, &shell.dock, &shell.theme, (w, h), 0.0, text);
+    let bar = draw_dock(&mut canvas, &shell.dock, &shell.theme, (w, h), 0.0, text);
+    if shell.dock.mode == DockMode::FullBar {
+        // Barra completa: sin islas arriba salvo la central con un aviso.
+        let stamp = format!("{} {}", clock.1, clock.0);
+        draw_bar_ends(&mut canvas, &shell.theme, bar, &stamp, shell.island.unread, text);
+        if shell.island.flashing() || shell.island.is_open() {
+            draw_island(&mut canvas, &shell.island, &shell.theme, w, 0.0, clock, text);
+        }
+        return canvas;
+    }
     let model = crate::topbar::TopbarModel {
         app: "Cairn",
         title: "",

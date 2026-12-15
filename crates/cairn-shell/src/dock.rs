@@ -42,6 +42,10 @@ pub const REMOVE_DISTANCE: f32 = 48.0;
 pub const DRAG_THRESHOLD: f32 = 6.0;
 /// Id del botón que abre el lanzador de aplicaciones.
 pub const LAUNCHER_ID: &str = "lanzador";
+/// Iconos de la barra completa (`desktop-*-barra.png`).
+pub const BAR_ICON_PX: f32 = 36.0;
+/// Alto de la barra completa.
+pub const BAR_H: f32 = BAR_ICON_PX + DOCK_PADDING * 2.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ItemKind {
@@ -159,6 +163,20 @@ impl DockState {
             hover: None,
             drag: None,
         }
+    }
+
+    /// Cambia el estilo en caliente (Ajustes → Panel y dock). La barra usa
+    /// iconos más pequeños y solo el dock flotante magnifica.
+    pub fn set_mode(&mut self, mode: DockMode, floating_base: f32) {
+        self.mode = mode;
+        self.magnify = mode == DockMode::Floating;
+        self.base_icon_px = if mode == DockMode::FullBar { BAR_ICON_PX } else { floating_base };
+        self.max_icon_px = (self.base_icon_px * MAGNIFY_FACTOR).round();
+        for item in &mut self.items {
+            item.size = SpringIntegrator::new(self.base_icon_px, MotionSpec::DOCK_MAGNIFY);
+        }
+        self.hover = None;
+        self.drag = None;
     }
 
     /// Tamaño base del prototipo según el ancho de la salida:
@@ -432,7 +450,8 @@ impl DockState {
                 primary,
                 thickness,
             ),
-            DockMode::FullBar => Rect::new(0.0, output_h - thickness, output_w, thickness),
+            // Iconos centrados; el fondo de la barra ocupa todo el ancho (`bar_rect`).
+            DockMode::FullBar => Rect::new((output_w - primary) * 0.5, output_h - thickness, primary, thickness),
             DockMode::Lateral => Rect::new(
                 DOCK_MARGIN,
                 (output_h - primary) * 0.5,
@@ -440,6 +459,11 @@ impl DockState {
                 primary,
             ),
         }
+    }
+
+    /// Fondo de la barra completa, de borde a borde.
+    pub fn bar_rect(output_w: f32, output_h: f32) -> Rect {
+        Rect::new(0.0, output_h - BAR_H, output_w, BAR_H)
     }
 
     /// Posición del puntero a lo largo del dock, medida como en `item_at`.
@@ -576,6 +600,23 @@ pub fn save_pinned(home: &std::path::Path, ids: &[String]) -> std::io::Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cambiar_de_estilo_ajusta_tamano_y_geometria() {
+        let mut dock = DockState::new(DockMode::Floating, vec![("archivos", "Archivos"), ("terminal", "Terminal")]);
+        dock.set_mode(DockMode::FullBar, 48.0);
+        assert_eq!(dock.base_icon_px, BAR_ICON_PX);
+        assert!(!dock.magnify);
+        let r = dock.container_rect(1366.0, 768.0);
+        assert_eq!(r.h, BAR_H);
+        assert!((r.x + r.w * 0.5 - 683.0).abs() < 0.5, "centrada: {r:?}");
+        dock.set_mode(DockMode::Lateral, 48.0);
+        let r = dock.container_rect(1366.0, 768.0);
+        assert_eq!(r.x, DOCK_MARGIN);
+        assert!(r.h > r.w);
+        let icon = dock.icon_rect((1366.0, 768.0), 0).unwrap();
+        assert_eq!(dock.item_at(dock.axis((1366.0, 768.0), icon.x + 10.0, icon.y + 10.0)), Some(0));
+    }
 
     fn dock() -> DockState {
         DockState::new(

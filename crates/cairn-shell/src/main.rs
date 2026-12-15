@@ -16,6 +16,7 @@ fn main() -> ExitCode {
                --render-ppm RUTA  Compone fondo, dock e isla en CPU y guarda un PPM 1920x1080\n\
                --island ESTADO    Con --render-ppm: reposo, temporizador, aviso, notificacion, avisos, sin-leer, ahora,\n\
                                   reloj (pestaña Temporizador) o bandeja\n\
+               --dock ESTILO      Con --render-ppm: flotante, barra o lateral\n\
                --dock-hover N     Con --render-ppm: puntero sobre el icono N del dock\n\
                --dock-running ID  Con --render-ppm: añade ID como app abierta sin fijar\n\
                --launcher TEXTO   Con --render-ppm: lanzador abierto buscando TEXTO (\"\" = todo)\n\
@@ -41,6 +42,15 @@ fn main() -> ExitCode {
         };
         let catalog = cairn_shell::apps::catalog();
         cairn_shell::app_icons::register_catalog(&catalog);
+        if let Some(mode) = value("--dock") {
+            let mode = match mode {
+                "barra" => cairn_shell::dock::DockMode::FullBar,
+                "lateral" => cairn_shell::dock::DockMode::Lateral,
+                _ => cairn_shell::dock::DockMode::Floating,
+            };
+            let base = shell.dock.base_icon_px;
+            shell.dock.set_mode(mode, base);
+        }
         if let Some(id) = value("--dock-running") {
             let label = cairn_shell::apps::label_for(id, &catalog);
             shell.dock.sync_running(&[(id.to_string(), label, false)]);
