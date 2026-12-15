@@ -47,14 +47,25 @@ fi
     --frame-log "$HOME/.local/state/cairn/frames.jsonl" "$@" &
 compositor=$!
 # El escritorio (fondo, dock e isla) es un cliente aparte: si falla, la sesión sigue.
-if test "${CAIRN_SHELL:-1}" != 0 && test -x /usr/bin/cairn-shell; then
+# En el medio de instalación no se inicia: el asistente ocupa toda la pantalla.
+installer=0
+if test -f /usr/share/cairnos/installer/manifest.json; then installer=1; fi
+shell=${CAIRN_SHELL:-}
+if test -z "$shell"; then
+    if test "$installer" -eq 1; then shell=0; else shell=1; fi
+fi
+wait_socket() {
     n=0
     while ! test -S "$XDG_RUNTIME_DIR/$socket" && kill -0 "$compositor" 2>/dev/null; do
         sleep 0.1; n=$((n + 1)); test "$n" -lt 100 || break
     done
+}
+if test "$shell" != 0 && test -x /usr/bin/cairn-shell; then
+    wait_socket
     WAYLAND_DISPLAY=$socket /usr/bin/cairn-shell 2>>"$HOME/.local/state/cairn/shell.log" &
 fi
-if test -f /usr/share/cairnos/installer/manifest.json && test "${CAIRN_ONBOARDING:-1}" != 0; then
+if test "$installer" -eq 1 && test "${CAIRN_ONBOARDING:-1}" != 0; then
+    wait_socket
     WAYLAND_DISPLAY=$socket /usr/bin/cairn-onboarding 2>>"$HOME/.local/state/cairn/onboarding.log" &
 fi
 status=0

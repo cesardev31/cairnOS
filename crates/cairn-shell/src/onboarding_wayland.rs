@@ -195,7 +195,7 @@ pub fn run() -> Result<(), String> {
     top.set_title("Instalar CairnOS".into());
     top.set_app_id("org.cairnos.Onboarding".into());
     top.set_min_size(900, 600);
-    top.set_maximized();
+    top.set_fullscreen(None);
     app.surface = Some(surface.clone());
     surface.commit();
     app.ui.refresh();

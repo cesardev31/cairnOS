@@ -39,6 +39,8 @@ struct WindowDecoration {
     cache: RefCell<FrameCache>,
     /// Geometría previa a maximizar, para restaurarla.
     restore: RefCell<Option<Rectangle<i32, Logical>>>,
+    /// Geometría previa a pantalla completa, para restaurarla.
+    full_restore: RefCell<Option<Rectangle<i32, Logical>>>,
 }
 
 fn data(window: &Window) -> &WindowDecoration {
@@ -143,6 +145,9 @@ impl CairnState {
         window: &Window,
         scale: f64,
     ) -> Option<MemoryRenderBufferRenderElement<GlowRenderer>> {
+        if is_fullscreen(window) {
+            return None;
+        }
         let content = self.content_rect(window)?;
         if content.size.w <= 0 || content.size.h <= 0 {
             return None;
@@ -325,6 +330,49 @@ impl CairnState {
         }
         surface.send_configure();
     }
+
+    /// Pantalla completa sin marco: el contenido ocupa toda la salida. La
+    /// decoración se omite mientras la ventana tenga ese estado.
+    pub fn fullscreen(&mut self, surface: &ToplevelSurface) {
+        let size = self.output_size;
+        if let Some(window) = self.find_window(surface) {
+            if let Some(content) = self.content_rect(&window) {
+                data(&window).full_restore.replace(Some(content));
+            }
+            self.space.map_element(window, (0, 0), true);
+        }
+        surface.with_pending_state(|state| {
+            state.states.set(xdg_toplevel::State::Fullscreen);
+            state.size = Some(size);
+        });
+        surface.send_configure();
+        log_geometry(
+            "fullscreen",
+            Rectangle::new((0, 0).into(), size),
+        );
+    }
+
+    pub fn unfullscreen(&mut self, surface: &ToplevelSurface) {
+        let restore = self
+            .find_window(surface)
+            .and_then(|w| data(&w).full_restore.take().map(|r| (w, r)));
+        surface.with_pending_state(|state| {
+            state.states.unset(xdg_toplevel::State::Fullscreen);
+            state.size = restore.as_ref().map(|(_, r)| r.size);
+        });
+        if let Some((window, rect)) = restore {
+            self.space.map_element(window, rect.loc, true);
+            log_geometry("restore", rect);
+        }
+        surface.send_configure();
+    }
+}
+
+/// `true` si la ventana pidió pantalla completa y aún no la abandonó.
+fn is_fullscreen(window: &Window) -> bool {
+    window.toplevel().is_some_and(|t| {
+        t.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Fullscreen))
+    })
 }
 
 /// Registro JSON de acciones de ventana (lo comprueba el banco de pruebas).

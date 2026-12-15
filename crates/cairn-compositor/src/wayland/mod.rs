@@ -629,19 +629,15 @@ impl XdgShellHandler for CairnState {
         surface: ToplevelSurface,
         _output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
     ) {
-        surface.with_pending_state(|state| {
-            state.states.set(xdg_toplevel::State::Fullscreen);
-            state.size = Some(self.output_size);
-        });
-        surface.send_configure();
+        self.fullscreen(&surface);
+        if let Some(window) = self.find_window(&surface) {
+            let serial = smithay::utils::SERIAL_COUNTER.next_serial();
+            self.focus_window(&window, serial);
+        }
     }
 
     fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
-        surface.with_pending_state(|state| {
-            state.states.unset(xdg_toplevel::State::Fullscreen);
-            state.size = None;
-        });
-        surface.send_configure();
+        self.unfullscreen(&surface);
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
