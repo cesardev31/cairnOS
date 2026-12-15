@@ -67,6 +67,6 @@ Evidencias: [testbed.json](testbed.json) y la transcripción completa en [testbe
 ## Límites
 
 - No hay servidor publicado: el repositorio se construye y se firma, pero aún no se sirve por HTTPS.
-- La actualización del kernel, del initramfs y del cargador con recuperación ante un fallo de arranque no está implementada.
+- El kernel, el initramfs y el cargador se actualizan con pacman y vuelven solos a la versión anterior si la nueva no arranca; está descrito en `docs/updates/README.md`.
 - No hay tienda gráfica conectada al repositorio, ni AUR, ni paquetes binarios oficiales de Arch.
 - Las pruebas usan discos virtuales con KVM; la actualización de un sistema instalado en hardware real sigue pendiente.

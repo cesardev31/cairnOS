@@ -1,6 +1,7 @@
 CairnOS: PID 1 en Rust
 CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
 CAIRN_SERVICE_STARTED syslogd
 CAIRN_SERVICE_STARTED klogd
 CAIRN_SERVICE_STARTED dhcp
@@ -9,15 +10,15 @@ CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 # pacman -V
-udevd[98]: specified group 'dialout' unknown
-udevd[98]: specified group 'kmem' unknown
-udevd[98]: specified group 'sgx' unknown
-udevd[98]: specified group 'audio' unknown
-udevd[98]: specified group 'lp' unknown
-udevd[98]: specified group 'disk' unknown
-udevd[98]: specified group 'cdrom' unknown
-udevd[98]: specified group 'tape' unknown
-udevd[98]: specified group 'kvm' unknown
+udevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'audio' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
 [?25l
  .--.                  Pacman v7.1.0 - libalpm v16.0.0
 / _.-' .-.  .-.  .-.   Copyright (C) 2006-2025 Pacman Development Team
@@ -42,7 +43,7 @@ uid           [ultimate] Repositorio de CairnOS
 
 # pacman-key --verify /srv/cairn-pruebas/inicial/cairn/os/x86_64/cairn.db.sig
 [1m[32m==>[0m[1m Checking /srv/cairn-pruebas/inicial/cairn/os/x86_64/cairn.db.sig... (detached)[0m
-gpg: Signature made Tue Dec 15 03:20:50 2026 UTC
+gpg: Signature made Tue Dec 15 05:44:49 2026 UTC
 gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
 gpg: Good signature from "Repositorio de CairnOS" [ultimate]
 CAIRN_PKG_KEYRING_TOOL_OK
@@ -199,10 +200,10 @@ removing cairn-prueba...
 error: package 'cairn-prueba' was not found
 [?25l[?25hCAIRN_PKG_REMOVE_OK
 # busybox grep -E installed|upgraded|downgraded|removed /var/log/pacman.log
-[2026-12-15T03:20:53+0000] [ALPM] installed cairn-prueba (1.0-1)
-[2026-12-15T03:20:53+0000] [ALPM] upgraded cairn-prueba (1.0-1 -> 1.1-1)
-[2026-12-15T03:21:30+0000] [ALPM] downgraded cairn-prueba (1.1-1 -> 1.0-1)
-[2026-12-15T03:21:30+0000] [ALPM] removed cairn-prueba (1.0-1)
+[2026-12-15T05:44:51+0000] [ALPM] installed cairn-prueba (1.0-1)
+[2026-12-15T05:44:51+0000] [ALPM] upgraded cairn-prueba (1.0-1 -> 1.1-1)
+[2026-12-15T05:45:28+0000] [ALPM] downgraded cairn-prueba (1.1-1 -> 1.0-1)
+[2026-12-15T05:45:28+0000] [ALPM] removed cairn-prueba (1.0-1)
 CAIRN_PACKAGES_ROOT_OK
 cairn login: cairn
 Password: 
@@ -221,7 +222,7 @@ Depends On      : None
 Optional Deps   : None
 Conflicts With  : None
 Replaces        : None
-Download Size   : 1195.00 B
+Download Size   : 1193.00 B
 Installed Size  : 38.00 B
 Packager        : CairnOS <repositorio>
 Build Date      : Thu Jan 1 00:00:00 2026
@@ -234,6 +235,5 @@ CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
 CAIRN_ROOT_READONLY
 CAIRN_POWEROFF
-clocksource: Watchdog remote CPU 3 read timed out
 ACPI: PM: Preparing to enter system sleep state S5
 reboot: Power down

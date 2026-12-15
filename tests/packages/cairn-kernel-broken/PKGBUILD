@@ -1,0 +1,19 @@
+# Actualización de prueba con un initramfs roto.
+# testbed_updates.py aporta el kernel real y un initramfs gzip válido cuyo /init
+# nunca llega a los servicios, para comprobar la vuelta atrás de GRUB.
+pkgname=cairn-kernel
+pkgver=${CAIRN_KERNEL_VERSION:-7.4.0}
+pkgrel=1
+pkgdesc='Actualización de prueba con initramfs roto'
+arch=(x86_64)
+license=(GPL-2.0-only)
+depends=(cairn-boot)
+source=(vmlinuz initramfs.cpio.gz kernel-release)
+noextract=(initramfs.cpio.gz)
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 vmlinuz "$pkgdir/usr/lib/cairn/boot/vmlinuz"
+  install -Dm644 initramfs.cpio.gz "$pkgdir/usr/lib/cairn/boot/initramfs.cpio.gz"
+  install -Dm644 kernel-release "$pkgdir/usr/lib/cairn/boot/kernel-release"
+}
