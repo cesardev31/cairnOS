@@ -1,0 +1,8 @@
+{
+  "source": "NSS 3.135 certdata.txt (sha256 del tarball 47d7eee0f01d71180545ab3f20b55bbfafca7420ae764b2e0ef3cf5fbf93f819)",
+  "converter": "curl 8.24.0 scripts/mk-ca-bundle.pl -n",
+  "license": "MPL-2.0",
+  "certificates": 113,
+  "sha256": "8e24266f90a21fcb1edbfe492bafe7c254995f7d749fd4a465039e0cae51bff4",
+  "path": "/etc/ssl/certs/ca-certificates.crt"
+}

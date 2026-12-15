@@ -1,0 +1,671 @@
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/xz-5.8.5/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-nls --disable-doc --disable-lzmadec --disable-lzmainfo --disable-scripts
+returncode=0
+config.status: creating src/scripts/xzmore
+config.status: creating src/scripts/xzless
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing po-directories commands
+config.status: creating po/POTFILES
+config.status: creating po/Makefile
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz/po'
+Making all in tests
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz/tests'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz/tests'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz/tests'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz/tests'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/xz'
+
+$ make -C lib -j4 lib-mt PREFIX=/usr LIBDIR=/usr/lib CC=/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot AR=/home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-ar HAVE_LZMA=0 HAVE_LZ4=0 HAVE_ZLIB=0 CFLAGS=-O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot LDFLAGS=-Wl,-z,relro,-z,now
+returncode=2
+make[1]: *** [Makefile:167: obj/conf_48cd3ce5cc46f24a0ed54c2bdb8c59bb/dynamic/libzstd.so.1.6.0] Error 1
+make: *** [Makefile:154: libzstd.so.1.6.0] Error 2
+make: *** Waiting for unfinished jobs....
+CC obj/conf_48cd3ce5cc46f24a0ed54c2bdb8c59bb/static/divsufsort.o
+CC obj/conf_48cd3ce5cc46f24a0ed54c2bdb8c59bb/static/fastcover.o
+CC obj/conf_48cd3ce5cc46f24a0ed54c2bdb8c59bb/static/zdict.o
+compiling multi-threaded static library 1.6.0
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/lib'
+
+$ make -C lib -j4 lib-mt PREFIX=/usr LIBDIR=/usr/lib HAVE_LZMA=0 HAVE_LZ4=0 HAVE_ZLIB=0
+returncode=0
+CC obj/conf_18a2a322e8a5d11f51b4339f2b1a0838/dynamic/divsufsort.o
+CC obj/conf_18a2a322e8a5d11f51b4339f2b1a0838/dynamic/fastcover.o
+CC obj/conf_18a2a322e8a5d11f51b4339f2b1a0838/dynamic/zdict.o
+compiling multi-threaded static library 1.6.0
+compiling multi-threaded dynamic library 1.6.0
+creating versioned links
+multi-threaded build completed
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/lib'
+
+$ make -C programs -j4 zstd PREFIX=/usr LIBDIR=/usr/lib HAVE_LZMA=0 HAVE_LZ4=0 HAVE_ZLIB=0
+returncode=0
+CC obj/conf_3ab6da9a3ec027f8333068b705537b5a/zstdcli_trace.o
+==> building with threading support
+==> no zlib, building zstd without .gz support
+==> no liblzma, building zstd without .xz/.lzma support
+==> no liblz4, building zstd without .lz4 support
+LINK obj/conf_3ab6da9a3ec027f8333068b705537b5a/zstd
+zstd build completed
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/programs'
+
+$ make -C lib install DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot PREFIX=/usr LIBDIR=/usr/lib HAVE_LZMA=0 HAVE_LZ4=0 HAVE_ZLIB=0
+returncode=0
+$ make -C lib install DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot PREFIX=/usr LIBDIR=/usr/lib HAVE_LZMA=0 HAVE_LZ4=0 HAVE_ZLIB=0
+make: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/lib'
+creating pkgconfig
+Installing includes
+Installing shared library
+Installing static library
+zstd static and shared library installed
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/lib'
+
+$ make -C programs install DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot PREFIX=/usr LIBDIR=/usr/lib HAVE_LZMA=0 HAVE_LZ4=0 HAVE_ZLIB=0
+returncode=0
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/lib'
+
+$ make -C programs install DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot PREFIX=/usr LIBDIR=/usr/lib HAVE_LZMA=0 HAVE_LZ4=0 HAVE_ZLIB=0
+make: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/programs'
+Installing binaries
+Installing man pages
+zstd installation completed
+make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/zstd/programs'
+
+$ perl /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/openssl-3.5.10/Configure linux-x86_64 --prefix=/usr --libdir=lib --openssldir=/etc/ssl shared no-tests no-docs no-static-engine -Wl,-z,relro,-z,now
+returncode=0
+***   and include the output from the following command:           ***
+***                                                                ***
+***       perl configdata.pm --dump                                ***
+***                                                                ***
+***   (If you are new to OpenSSL, you might want to consult the    ***
+***   'Troubleshooting' section in the INSTALL.md file first)      ***
+***                                                                ***
+**********************************************************************
+
+$ make -j4
+returncode=0
+	apps/openssl-bin-sess_id.o apps/openssl-bin-skeyutl.o \
+	apps/openssl-bin-smime.o apps/openssl-bin-speed.o \
+	apps/openssl-bin-spkac.o apps/openssl-bin-srp.o \
+	apps/openssl-bin-storeutl.o apps/openssl-bin-ts.o \
+	apps/openssl-bin-verify.o apps/openssl-bin-version.o \
+	apps/openssl-bin-x509.o \
+	apps/libapps.a -lssl -lcrypto -ldl -pthread 
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/openssl'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install_sw install_ssldirs
+returncode=0
+link /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libcrypto.so -> /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libcrypto.so.3
+link /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libssl.so -> /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libssl.so.3
+install exporters/libcrypto.pc -> /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/libcrypto.pc
+install exporters/libssl.pc -> /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/libssl.pc
+install exporters/openssl.pc -> /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/openssl.pc
+created directory `/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/OpenSSL'
+install exporters/OpenSSLConfig.cmake -> /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/OpenSSL/OpenSSLConfig.cmake
+install exporters/OpenSSLConfigVersion.cmake -> /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/cmake/OpenSSL/OpenSSLConfigVersion.cmake
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libarchive-3.8.10/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --without-xml2 --without-expat --without-bz2lib --without-lz4 --without-libb2 --without-nettle --without-mbedtls --with-openssl --with-zstd --with-lzma --with-zlib --disable-acl --enable-bsdtar --disable-bsdcpio --disable-bsdcat --disable-bsdunzip
+returncode=0
+checking that generated files are newer than configure... done
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating build/pkgconfig/libarchive.pc
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing mkdirs commands
+
+$ make -j4
+returncode=0
+  CC       libarchive_fe/la-lafe_getline.lo
+  CC       libarchive_fe/la-lafe_setmode.lo
+  CC       libarchive_fe/la-line_reader.lo
+  CC       libarchive_fe/la-passphrase.lo
+  CCLD     libarchive_fe.la
+  CCLD     libarchive.la
+  CCLD     bsdtar
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+libtool: install: /usr/bin/install -c .libs/libarchive.lai /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libarchive.la
+libtool: warning: remember to run 'libtool --finish /usr/lib'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin'
+  /bin/sh ./libtool   --mode=install /usr/bin/install -c bsdtar '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin'
+libtool: warning: 'libarchive.la' has not been installed in '/usr/lib'
+libtool: install: /usr/bin/install -c .libs/bsdtar /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/bsdtar
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/curl-8.24.0/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-openssl --with-zlib --with-zstd --without-libpsl --without-brotli --without-nghttp2 --without-libidn2 --without-libssh2 --disable-ldap --disable-ldaps --disable-manual --disable-docs --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt --without-ca-path
+returncode=0
+  HTTP3:            no       (--with-ngtcp2 --with-nghttp3, --with-quiche)
+  proxy-HTTP3:      no      (--enable-proxy-http3)
+  ECH:              no      (--enable-ech)
+  HTTPS RR:         no      (--enable-httpsrr)
+  SSLS-EXPORT:      no      (--enable-ssls-export)
+  Protocols:        dict file ftp ftps gopher gophers http https imap imaps ipfs ipns mqtt mqtts pop3 pop3s rtsp smtp smtps telnet tftp ws wss
+  Features:         alt-svc AsynchDNS HSTS HTTPS-proxy IPv6 Largefile libz SSL threadsafe UnixSockets zstd
+
+
+$ make -j4
+returncode=0
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl/src'
+Making all in scripts
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl/scripts'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl/scripts'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl'
+make[1]: Nothing to be done for 'all-am'.
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/curl-8.24.0/docs/libcurl/libcurl.m4 '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal'
+make[7]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl/docs/libcurl'
+make[6]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl/docs/libcurl'
+make[5]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl/docs/libcurl'
+make[4]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl/docs'
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/curl'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libgpg-error-1.62/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-nls --disable-doc --disable-tests --disable-languages
+returncode=0
+config.status: creating po/POTFILES
+config.status: creating po/Makefile
+
+        libgpg-error v1.62 has been configured as follows:
+
+        Revision: af08f30  (44808)
+        Platform: x86_64-cairn-linux-gnu
+
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error/src'
+Making all in po
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error/po'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error/po'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[2]: Nothing to be done for 'install-exec-am'.
+make  install-data-hook
+make[3]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[3]: Nothing to be done for 'install-data-hook'.
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libgcrypt-1.12.5/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-doc
+returncode=0
+        Try using ARMv9 SVE2:      n/a
+        Try using PPC crypto:      n/a
+         
+        Mismatches between the target platform and the to
+        be used libraries have been been detected for:
+          libgpg-error
+        Please check above for warning messages.
+
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o rsacvt rsacvt.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a /usr/lib/libgpg-error.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o fipsdrv fipsdrv.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a /usr/lib/libgpg-error.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o genhashdata genhashdata.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a /usr/lib/libgpg-error.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o gchash gchash.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a /usr/lib/libgpg-error.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/tests'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/tests'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/tests'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libassuan-3.0.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-doc
+returncode=0
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+        Libassuan v3.0.2 has been configured as follows:
+
+        Revision: 0f84595  (3972)
+        Platform: x86_64-cairn-linux-gnu
+
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -fPIC -DPIC -o pipeconnect pipeconnect.o  ../src/.libs/libassuan.so /usr/lib/libgpg-error.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -fPIC -DPIC -o fdpassing fdpassing.o  ../src/.libs/libassuan.so /usr/lib/libgpg-error.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -fPIC -DPIC -o socks5 socks5.o  ../src/.libs/libassuan.so /usr/lib/libgpg-error.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/src/.libs
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libksba-1.9.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-doc
+returncode=0
+config.status: executing libtool commands
+
+        Libksba v1.9.2 has been configured as follows:
+
+        Revision:  63dc48f  (25564)
+        Platform:  x86_64-cairn-linux-gnu
+
+
+
+$ make -j4
+returncode=0
+libtool: link: (cd ".libs" && rm -f "libksba.so.8" && ln -s "libksba.so.8.17.2" "libksba.so.8")
+libtool: link: (cd ".libs" && rm -f "libksba.so" && ln -s "libksba.so.8.17.2" "libksba.so")
+libtool: link: ( cd ".libs" && rm -f "libksba.la" && ln -s "../libksba.la" "libksba.la" )
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/npth-1.8/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var
+returncode=0
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+        npth v1.8 prepared for make
+
+        Revision: 64905e7  (25744)
+        Platform: x86_64-cairn-linux-gnu
+
+
+$ make -j4
+returncode=0
+mv -f .deps/t-cond.Tpo .deps/t-cond.Po
+/bin/sh ../libtool  --tag=CC   --mode=link /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot  -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -no-install  -o t-cond t-cond.o ../src/libnpth.la    
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -o t-thread t-thread.o  ../src/.libs/libnpth.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -o t-cond t-cond.o  ../src/.libs/libnpth.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth/src/.libs
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth/tests'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/npth-1.8/npth.m4 '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal'
+ /usr/bin/install -c -m 644 npth.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gnupg-2.5.25/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-nls --disable-doc --disable-scdaemon --disable-tpm2d --disable-dirmngr --disable-keyboxd --disable-sqlite --disable-card-support --disable-ccid-driver --disable-wks-tools --disable-ldap --disable-bzip2 --disable-gnutls --disable-ntbtls --without-readline
+returncode=0
+        TOFU support:        no
+        Tor support:         only .onion
+
+        Warning: Mismatches between the target platform and the
+                 to be used libraries have been detected for:
+                   libgpg-error libgcrypt
+                 Please check above for more warning messages.
+
+
+$ make -j4
+returncode=0
+ for i in gpg-preset-passphrase; \
+     do ln -sf ../agent/$i .; done; \
+ for i in tpm2daemon; \
+             do [ -f ../tpm2d/$i ] && ln -sf ../tpm2d/$i .; done; \
+ echo "created links to binaries" )
+created links to binaries
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/doc/gnupg'
+ /usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gnupg-2.5.25/README '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/doc/gnupg'
+make  install-data-hook
+make[3]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[3]: Nothing to be done for 'install-data-hook'.
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gpgme-2.3.1/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-gpg-test --disable-gpgsm-test --disable-gpgconf-test --disable-g13-test
+returncode=0
+
+        Language bindings: cl
+
+        Mismatches between the target platform and the to
+        be used libraries have been been detected for:
+          libgpg-error
+        Please check above for warning messages.
+
+
+$ make -j4
+returncode=2
+make[2]: *** [Makefile:799: libgpgme.la] Error 1
+make[2]: *** Waiting for unfinished jobs....
+mv -f .deps/json-core.Tpo .deps/json-core.Po
+mv -f .deps/cJSON.Tpo .deps/cJSON.Po
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme/src'
+make[1]: *** [Makefile:507: all-recursive] Error 1
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+make: *** [Makefile:439: all] Error 2
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libgpg-error-1.62/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-nls --disable-doc --disable-tests --disable-languages
+returncode=0
+config.status: creating po/POTFILES
+config.status: creating po/Makefile
+
+        libgpg-error v1.62 has been configured as follows:
+
+        Revision: af08f30  (44808)
+        Platform: x86_64-cairn-linux-gnu
+
+
+$ make -j4
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error/src'
+Making all in po
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error/po'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error/po'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[2]: Nothing to be done for 'install-exec-am'.
+make  install-data-hook
+make[3]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[3]: Nothing to be done for 'install-data-hook'.
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgpg-error'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libgcrypt-1.12.5/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-libgpg-error-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libgcrypt-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libassuan-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-ksba-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-npth-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --disable-doc
+returncode=0
+        Try using ARMv9 SVE2:      n/a
+        Try using PPC crypto:      n/a
+         
+        Mismatches between the target platform and the to
+        be used libraries have been been detected for:
+          libgpg-error
+        Please check above for warning messages.
+
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o rsacvt rsacvt.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a -lgpg-error -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o fipsdrv fipsdrv.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a -lgpg-error -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o genhashdata genhashdata.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a -lgpg-error -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -fvisibility=hidden -fno-delete-null-pointer-checks -Wall -o gchash gchash.o  ../src/.libs/libgcrypt.so ../compat/.libs/libcompat.a -lgpg-error -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/src/.libs
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/tests'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/tests'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt/tests'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libgcrypt'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libassuan-3.0.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-libgpg-error-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libgcrypt-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libassuan-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-ksba-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-npth-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --disable-doc
+returncode=0
+config.status: executing libtool commands
+configure: WARNING: unrecognized options: --with-libgcrypt-prefix, --with-libassuan-prefix, --with-ksba-prefix, --with-npth-prefix
+
+        Libassuan v3.0.2 has been configured as follows:
+
+        Revision: 0f84595  (3972)
+        Platform: x86_64-cairn-linux-gnu
+
+
+$ make -j4
+returncode=0
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -fPIC -DPIC -o pipeconnect pipeconnect.o  ../src/.libs/libassuan.so -lgpg-error -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -fPIC -DPIC -o fdpassing fdpassing.o  ../src/.libs/libassuan.so -lgpg-error -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -fPIC -DPIC -o socks5 socks5.o  ../src/.libs/libassuan.so -lgpg-error -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/src/.libs
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan/tests'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libassuan'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libksba-1.9.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-libgpg-error-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libgcrypt-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libassuan-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-ksba-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-npth-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --disable-doc
+returncode=0
+configure: WARNING: unrecognized options: --with-libgcrypt-prefix, --with-libassuan-prefix, --with-ksba-prefix, --with-npth-prefix
+
+        Libksba v1.9.2 has been configured as follows:
+
+        Revision:  63dc48f  (25564)
+        Platform:  x86_64-cairn-linux-gnu
+
+
+
+$ make -j4
+returncode=0
+libtool: link: (cd ".libs" && rm -f "libksba.so.8" && ln -s "libksba.so.8.17.2" "libksba.so.8")
+libtool: link: (cd ".libs" && rm -f "libksba.so" && ln -s "libksba.so.8.17.2" "libksba.so")
+libtool: link: ( cd ".libs" && rm -f "libksba.la" && ln -s "../libksba.la" "libksba.la" )
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba/src'
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[2]: Nothing to be done for 'install-exec-am'.
+make[2]: Nothing to be done for 'install-data-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libksba'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/npth-1.8/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-libgpg-error-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libgcrypt-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libassuan-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-ksba-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-npth-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr
+returncode=0
+config.status: executing libtool commands
+configure: WARNING: unrecognized options: --with-libgpg-error-prefix, --with-libgcrypt-prefix, --with-libassuan-prefix, --with-ksba-prefix, --with-npth-prefix
+
+        npth v1.8 prepared for make
+
+        Revision: 64905e7  (25744)
+        Platform: x86_64-cairn-linux-gnu
+
+
+$ make -j4
+returncode=0
+mv -f .deps/t-cond.Tpo .deps/t-cond.Po
+/bin/sh ../libtool  --tag=CC   --mode=link /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot  -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -no-install  -o t-cond t-cond.o ../src/libnpth.la    
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -o t-thread t-thread.o  ../src/.libs/libnpth.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth/src/.libs
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wpointer-arith -o t-cond t-cond.o  ../src/.libs/libnpth.so -Wl,-rpath -Wl,/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth/src/.libs
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth/tests'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal'
+ /usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/npth-1.8/npth.m4 '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/aclocal'
+ /usr/bin/install -c -m 644 npth.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/npth'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gnupg-2.5.25/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-libgpg-error-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libgcrypt-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libassuan-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-ksba-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-npth-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --disable-nls --disable-doc --disable-scdaemon --disable-tpm2d --disable-dirmngr --disable-keyboxd --disable-sqlite --disable-card-support --disable-ccid-driver --disable-wks-tools --disable-ldap --disable-bzip2 --disable-gnutls --disable-ntbtls --without-readline
+returncode=0
+        TOFU support:        no
+        Tor support:         only .onion
+
+        Warning: Mismatches between the target platform and the
+                 to be used libraries have been detected for:
+                   libgpg-error libgcrypt
+                 Please check above for more warning messages.
+
+
+$ make -j4
+returncode=0
+ for i in gpg-preset-passphrase; \
+     do ln -sf ../agent/$i .; done; \
+ for i in tpm2daemon; \
+             do [ -f ../tpm2d/$i ] && ln -sf ../tpm2d/$i .; done; \
+ echo "created links to binaries" )
+created links to binaries
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/doc/gnupg'
+ /usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gnupg-2.5.25/README '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/doc/gnupg'
+make  install-data-hook
+make[3]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[3]: Nothing to be done for 'install-data-hook'.
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gnupg'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/gpgme-2.3.1/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-libgpg-error-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libgcrypt-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-libassuan-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-ksba-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --with-npth-prefix=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr --disable-gpg-test --disable-gpgsm-test --disable-gpgconf-test --disable-g13-test
+returncode=0
+
+        Language bindings: cl
+
+        Mismatches between the target platform and the to
+        be used libraries have been been detected for:
+          libgpg-error
+        Please check above for warning messages.
+
+
+$ make -j4
+returncode=0
+mv -f .deps/gnupg-key-manage.Tpo .deps/gnupg-key-manage.Po
+/bin/sh ../libtool  --tag=CC   --mode=link /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -I../src  -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wno-format-y2k -Wno-missing-field-initializers -Wno-sign-compare -Wno-format-zero-length -Wno-format-truncation -Wno-sizeof-pointer-div   -o gnupg-key-manage gnupg-key-manage.o ../src/libgpgme.la -lgpg-error 
+libtool: link: /home/cesar/orca/workspaces/cairnOS/rudd/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -I../src -O2 -g0 --sysroot=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot -Wall -Wcast-align -Wshadow -Wstrict-prototypes -Wno-format-y2k -Wno-missing-field-initializers -Wno-sign-compare -Wno-format-zero-length -Wno-format-truncation -Wno-sizeof-pointer-div -o .libs/gnupg-key-manage gnupg-key-manage.o  ../src/.libs/libgpgme.so -lgpg-error
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme/tools'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+make[2]: Nothing to be done for 'all-am'.
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme/tools'
+make[2]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+make[3]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+make[3]: Nothing to be done for 'install-exec-am'.
+make[3]: Nothing to be done for 'install-data-am'.
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/gpgme'
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pacman /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pacman-7.1.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dcrypto=openssl -Dgpgme=enabled -Dcurl=enabled -Ddoc=disabled -Di18n=false -Dfile-seccomp=disabled -Dpkg-ext=.pkg.tar.zst -Dsrc-ext=.src.tar.zst -Dscriptlet-shell=/usr/bin/bash -Dldconfig=/usr/sbin/ldconfig
+returncode=0
+    pkg-ext        : .pkg.tar.zst
+    prefix         : /usr
+    scriptlet-shell: /usr/bin/bash
+    src-ext        : .src.tar.zst
+    sysconfdir     : /etc
+    wrap_mode      : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pacman -j4
+returncode=0
+[161/168] Generating scripts/libmakepkg/util/util_util_sh_in with a custom command
+[162/168] Generating scripts/bash_completion with a custom command
+[163/168] Generating scripts/zsh_completion with a custom command
+[164/168] Linking target vercmp
+[165/168] Linking target testpkg
+[166/168] Compiling C object pacman-conf.p/src_pacman_util.c.o
+[167/168] Linking target pacman
+[168/168] Linking target pacman-conf
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pacman install
+returncode=0
+Running custom install script '/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pacman-7.1.0/build-aux/meson-make-symlink.sh repo-add /usr/bin/repo-remove'
+Running custom install script '/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pacman-7.1.0/build-aux/meson-make-symlink.sh repo-add /usr/bin/repo-elephant'
+Running custom install script '/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pacman-7.1.0/build-aux/meson-make-symlink.sh pacman /usr/share/bash-completion/completions/pacman-key'
+Running custom install script '/bin/sh /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pacman-7.1.0/build-aux/meson-make-symlink.sh pacman /usr/share/bash-completion/completions/makepkg'
+Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//var/lib/pacman/"'
+Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//var/cache/pacman/pkg/"'
+Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//usr/share/makepkg-template/"'
+Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//usr/share/libalpm/hooks/"'

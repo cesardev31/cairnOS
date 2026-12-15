@@ -19,3 +19,7 @@ RUN python3 -m venv /opt/build-tools && /opt/build-tools/bin/pip install --no-ca
     PyYAML==6.0.4 packaging==26.4 setuptools==84.2.1
 ENV PATH=/opt/build-tools/bin:$PATH
 RUN rustup component add rust-src
+# pacman nativo para makepkg y repo-add (build_package_manager.py tools); no entra en la imagen.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libarchive-dev libarchive-tools libgpgme-dev libcurl4-openssl-dev libssl-dev zstd \
+    && rm -rf /var/lib/apt/lists/*

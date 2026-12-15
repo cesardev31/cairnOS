@@ -1,0 +1,297 @@
+== xz-5.8.5.tar.xz
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 3690C240CE51B4670D30AD1C38EE757D69184620 0
+[GNUPG:] SIG_ID 11+JxfNDYBokVgon9E0pJDAOods 2026-12-03 1796314337
+[GNUPG:] GOODSIG 38EE757D69184620 Lasse Collin <lasse.collin@tukaani.org>
+[GNUPG:] VALIDSIG 3690C240CE51B4670D30AD1C38EE757D69184620 2026-12-03 1796314337 0 4 0 1 10 00 3690C240CE51B4670D30AD1C38EE757D69184620
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el jue 03 dic 2026 11:12:17 -05
+gpg:                usando RSA clave 3690C240CE51B4670D30AD1C38EE757D69184620
+gpg: Firma correcta de "Lasse Collin <lasse.collin@tukaani.org>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 3690 C240 CE51 B467 0D30  AD1C 38EE 757D 6918 4620
+
+== zstd-1.6.0.tar.gz
+[GNUPG:] NEWSIG signing@zstd.net
+[GNUPG:] KEY_CONSIDERED 4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD 0
+[GNUPG:] SIG_ID LGrnDBzFIaWiKasGjX/Tmx4WDkA 2026-11-23 1795475515
+[GNUPG:] GOODSIG EF8FE99528B52FFD Zstandard Release Signing Key <signing@zstd.net>
+[GNUPG:] VALIDSIG 4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD 2026-11-23 1795475515 0 4 0 3 10 00 4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD
+[GNUPG:] TRUST_UNDEFINED 0 pgp signing@zstd.net
+gpg: Firmado el lun 23 nov 2026 18:11:55 -05
+gpg:                usando RSA clave 4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD
+gpg:                emisor "signing@zstd.net"
+gpg: Firma correcta de "Zstandard Release Signing Key <signing@zstd.net>" [desconocido]
+gpg: WARNING: The key's User ID is not certified with a trusted signature!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 4EF4 AC63 455F C9F4 545D  9B7D EF8F E995 28B5 2FFD
+
+== openssl-3.5.10.tar.gz
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED B146647E45A7B33947AB226B2A2C87D161692D40 0
+[GNUPG:] SIG_ID 9U5Kdx9X9BocHiYQyl2bz0LXkTo 2026-12-01 1796135136
+[GNUPG:] GOODSIG 64ED7B1DCCE71CB2 OpenSSL <openssl@openssl.org>
+[GNUPG:] NOTATION_NAME salt@notations.sequoia-pgp.org
+[GNUPG:] NOTATION_DATA !�%09��@0�O%0D5�*8G����%20�%00*�jt�%03��e
+[GNUPG:] VALIDSIG C46ED3F2CBEFDA1FDAADA44264ED7B1DCCE71CB2 2026-12-01 1796135136 0 4 0 1 10 00 B146647E45A7B33947AB226B2A2C87D161692D40
+[GNUPG:] KEY_CONSIDERED B146647E45A7B33947AB226B2A2C87D161692D40 0
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el mar 01 dic 2026 09:25:36 -05
+gpg:                usando RSA clave C46ED3F2CBEFDA1FDAADA44264ED7B1DCCE71CB2
+gpg: Firma correcta de "OpenSSL <openssl@openssl.org>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: B146 647E 45A7 B339 47AB  226B 2A2C 87D1 6169 2D40
+     Huella de subclave: C46E D3F2 CBEF DA1F DAAD  A442 64ED 7B1D CCE7 1CB2
+
+== libarchive-3.8.10.tar.xz
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 659C84C0E23EA1FA97E0B58CC040B508D63D2B36 0
+[GNUPG:] SIG_ID s9gMQYJ0h1K3OKs/CKwqo42b8bg 2026-10-14 1791969168
+[GNUPG:] GOODSIG C040B508D63D2B36 Martin Matuska <mm@FreeBSD.org>
+[GNUPG:] VALIDSIG 659C84C0E23EA1FA97E0B58CC040B508D63D2B36 2026-10-14 1791969168 0 4 0 1 10 00 659C84C0E23EA1FA97E0B58CC040B508D63D2B36
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el mié 14 oct 2026 04:12:48 -05
+gpg:                usando RSA clave 659C84C0E23EA1FA97E0B58CC040B508D63D2B36
+gpg: Firma correcta de "Martin Matuska <mm@FreeBSD.org>" [desconocido]
+gpg:                 alias "Martin Matuska <martin@matuska.de>" [desconocido]
+gpg:                 alias "Martin Matuska <martin@matuska.org>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 659C 84C0 E23E A1FA 97E0  B58C C040 B508 D63D 2B36
+
+== curl-8.24.0.tar.xz
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2 0
+[GNUPG:] SIG_ID SjifJtxL8GEHjscJ+aLskZqqGOU 2026-12-09 1796798847
+[GNUPG:] GOODSIG 5CC908FDB71E12C2 Daniel Stenberg <daniel@haxx.se>
+[GNUPG:] VALIDSIG 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2 2026-12-09 1796798847 0 4 0 1 10 00 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el mié 09 dic 2026 01:47:27 -05
+gpg:                usando RSA clave 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2
+gpg: Firma correcta de "Daniel Stenberg <daniel@haxx.se>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 27ED EAF2 2F3A BCEB 50DB  9A12 5CC9 08FD B71E 12C2
+
+== libgpg-error-1.62.tar.bz2
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6DAA6E64A76D2840571B4902528897B826403ADA 0
+[GNUPG:] SIG_ID 2J70u4LaEdodZU+VelQtDx3KTu8 2026-11-30 1796043839
+[GNUPG:] GOODSIG 528897B826403ADA Werner Koch (dist signing 2020)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG 6DAA6E64A76D2840571B4902528897B826403ADA 2026-11-30 1796043839 0 4 0 22 10 00 6DAA6E64A76D2840571B4902528897B826403ADA
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 0
+[GNUPG:] SIG_ID KLq/cev/NE7f+w8oOq9lUSzJQZY 2026-12-03 1796275139
+[GNUPG:] GOODSIG E98E9B2D19C6C8BD Niibe Yutaka (GnuPG Release Key)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 2026-12-03 1796275139 0 4 0 22 8 00 AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el lun 30 nov 2026 08:03:59 -05
+gpg:                usando EDDSA clave 6DAA6E64A76D2840571B4902528897B826403ADA
+gpg: Firma correcta de "Werner Koch (dist signing 2020)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6DAA 6E64 A76D 2840 571B  4902 5288 97B8 2640 3ADA
+gpg: Firmado el jue 03 dic 2026 00:18:59 -05
+gpg:                usando EDDSA clave AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+gpg: Firma correcta de "Niibe Yutaka (GnuPG Release Key)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: AC8E 115B F73E 2D8D 47FA  9908 E98E 9B2D 19C6 C8BD
+
+== libgcrypt-1.12.5.tar.bz2
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6DAA6E64A76D2840571B4902528897B826403ADA 0
+[GNUPG:] SIG_ID ilGwQQpLC+5oE9iBSMYm04Qc1Qs 2026-12-07 1796652645
+[GNUPG:] GOODSIG 528897B826403ADA Werner Koch (dist signing 2020)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG 6DAA6E64A76D2840571B4902528897B826403ADA 2026-12-07 1796652645 0 4 0 22 10 00 6DAA6E64A76D2840571B4902528897B826403ADA
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 0
+[GNUPG:] SIG_ID c5yKag4fBYmuixypaVxVo7y8qs4 2026-12-08 1796692154
+[GNUPG:] GOODSIG E98E9B2D19C6C8BD Niibe Yutaka (GnuPG Release Key)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 2026-12-08 1796692154 0 4 0 22 8 00 AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el lun 07 dic 2026 09:10:45 -05
+gpg:                usando EDDSA clave 6DAA6E64A76D2840571B4902528897B826403ADA
+gpg: Firma correcta de "Werner Koch (dist signing 2020)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6DAA 6E64 A76D 2840 571B  4902 5288 97B8 2640 3ADA
+gpg: Firmado el lun 07 dic 2026 20:09:14 -05
+gpg:                usando EDDSA clave AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+gpg: Firma correcta de "Niibe Yutaka (GnuPG Release Key)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: AC8E 115B F73E 2D8D 47FA  9908 E98E 9B2D 19C6 C8BD
+
+== libassuan-3.0.2.tar.bz2
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6DAA6E64A76D2840571B4902528897B826403ADA 0
+[GNUPG:] SIG_ID qAxYATYd9DYn2XQMxg/h4/qUTiE 2025-02-18 1739882998
+[GNUPG:] GOODSIG 528897B826403ADA Werner Koch (dist signing 2020)
+[GNUPG:] VALIDSIG 6DAA6E64A76D2840571B4902528897B826403ADA 2025-02-18 1739882998 0 4 0 22 10 00 6DAA6E64A76D2840571B4902528897B826403ADA
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 0
+[GNUPG:] SIG_ID C/1U/Spd4v5Q2rP6CukOCwiuH/Y 2025-02-19 1739939886
+[GNUPG:] GOODSIG E98E9B2D19C6C8BD Niibe Yutaka (GnuPG Release Key)
+[GNUPG:] VALIDSIG AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 2025-02-19 1739939886 0 4 0 22 8 00 AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el mar 18 feb 2025 07:49:58 -05
+gpg:                usando EDDSA clave 6DAA6E64A76D2840571B4902528897B826403ADA
+gpg: Firma correcta de "Werner Koch (dist signing 2020)" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6DAA 6E64 A76D 2840 571B  4902 5288 97B8 2640 3ADA
+gpg: Firmado el mar 18 feb 2025 23:38:06 -05
+gpg:                usando EDDSA clave AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+gpg: Firma correcta de "Niibe Yutaka (GnuPG Release Key)" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: AC8E 115B F73E 2D8D 47FA  9908 E98E 9B2D 19C6 C8BD
+
+== libksba-1.9.2.tar.bz2
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6DAA6E64A76D2840571B4902528897B826403ADA 0
+[GNUPG:] SIG_ID NMPb9GlCtlPOfxTOlnyrR49dyds 2026-12-07 1796660423
+[GNUPG:] GOODSIG 528897B826403ADA Werner Koch (dist signing 2020)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG 6DAA6E64A76D2840571B4902528897B826403ADA 2026-12-07 1796660423 0 4 0 22 10 00 6DAA6E64A76D2840571B4902528897B826403ADA
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 0
+[GNUPG:] SIG_ID BktdJgGZXTsoOS2d7/MwgYj8CiY 2026-12-08 1796692187
+[GNUPG:] GOODSIG E98E9B2D19C6C8BD Niibe Yutaka (GnuPG Release Key)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 2026-12-08 1796692187 0 4 0 22 8 00 AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el lun 07 dic 2026 11:20:23 -05
+gpg:                usando EDDSA clave 6DAA6E64A76D2840571B4902528897B826403ADA
+gpg: Firma correcta de "Werner Koch (dist signing 2020)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6DAA 6E64 A76D 2840 571B  4902 5288 97B8 2640 3ADA
+gpg: Firmado el lun 07 dic 2026 20:09:47 -05
+gpg:                usando EDDSA clave AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+gpg: Firma correcta de "Niibe Yutaka (GnuPG Release Key)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: AC8E 115B F73E 2D8D 47FA  9908 E98E 9B2D 19C6 C8BD
+
+== npth-1.8.tar.bz2
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6DAA6E64A76D2840571B4902528897B826403ADA 0
+[GNUPG:] SIG_ID 6r/RrDQcv9OUPIbejhT5EDXQhFo 2024-11-12 1731409039
+[GNUPG:] GOODSIG 528897B826403ADA Werner Koch (dist signing 2020)
+[GNUPG:] VALIDSIG 6DAA6E64A76D2840571B4902528897B826403ADA 2024-11-12 1731409039 0 4 0 22 8 00 6DAA6E64A76D2840571B4902528897B826403ADA
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 0
+[GNUPG:] SIG_ID JcBqbfMAOfl5Yoen1Y5s9naaiVs 2024-11-13 1731459053
+[GNUPG:] GOODSIG E98E9B2D19C6C8BD Niibe Yutaka (GnuPG Release Key)
+[GNUPG:] VALIDSIG AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 2024-11-13 1731459053 0 4 0 22 8 00 AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el mar 12 nov 2024 05:57:19 -05
+gpg:                usando EDDSA clave 6DAA6E64A76D2840571B4902528897B826403ADA
+gpg: Firma correcta de "Werner Koch (dist signing 2020)" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6DAA 6E64 A76D 2840 571B  4902 5288 97B8 2640 3ADA
+gpg: Firmado el mar 12 nov 2024 19:50:53 -05
+gpg:                usando EDDSA clave AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+gpg: Firma correcta de "Niibe Yutaka (GnuPG Release Key)" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: AC8E 115B F73E 2D8D 47FA  9908 E98E 9B2D 19C6 C8BD
+
+== gnupg-2.5.25.tar.bz2
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6DAA6E64A76D2840571B4902528897B826403ADA 0
+[GNUPG:] SIG_ID mNYwlqT7qITb7nU0cginyH6BFBE 2026-12-09 1796815749
+[GNUPG:] GOODSIG 528897B826403ADA Werner Koch (dist signing 2020)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG 6DAA6E64A76D2840571B4902528897B826403ADA 2026-12-09 1796815749 0 4 0 22 10 00 6DAA6E64A76D2840571B4902528897B826403ADA
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el mié 09 dic 2026 06:29:09 -05
+gpg:                usando EDDSA clave 6DAA6E64A76D2840571B4902528897B826403ADA
+gpg: Firma correcta de "Werner Koch (dist signing 2020)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6DAA 6E64 A76D 2840 571B  4902 5288 97B8 2640 3ADA
+
+== gpgme-2.3.1.tar.bz2
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6DAA6E64A76D2840571B4902528897B826403ADA 0
+[GNUPG:] SIG_ID w9fFBf9O7FIpC3rmkIB343rsUD4 2026-11-19 1795108240
+[GNUPG:] GOODSIG 528897B826403ADA Werner Koch (dist signing 2020)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG 6DAA6E64A76D2840571B4902528897B826403ADA 2026-11-19 1795108240 0 4 0 22 10 00 6DAA6E64A76D2840571B4902528897B826403ADA
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 0
+[GNUPG:] SIG_ID w0nOCL1+hekzKOEhILTPi6TFMJs 2026-11-23 1795395103
+[GNUPG:] GOODSIG E98E9B2D19C6C8BD Niibe Yutaka (GnuPG Release Key)
+[GNUPG:] NOTATION_NAME manu
+[GNUPG:] NOTATION_FLAGS 0 1
+[GNUPG:] NOTATION_DATA 2,2.5+1.12,2,2
+[GNUPG:] VALIDSIG AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD 2026-11-23 1795395103 0 4 0 22 8 00 AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el jue 19 nov 2026 12:10:40 -05
+gpg:                usando EDDSA clave 6DAA6E64A76D2840571B4902528897B826403ADA
+gpg: Firma correcta de "Werner Koch (dist signing 2020)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6DAA 6E64 A76D 2840 571B  4902 5288 97B8 2640 3ADA
+gpg: Firmado el dom 22 nov 2026 19:51:43 -05
+gpg:                usando EDDSA clave AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD
+gpg: Firma correcta de "Niibe Yutaka (GnuPG Release Key)" [desconocido]
+gpg: Notación de firma: manu=2,2.5+1.12,2,2
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: AC8E 115B F73E 2D8D 47FA  9908 E98E 9B2D 19C6 C8BD
+
+== pacman-7.1.0.tar.xz
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 6645B0A8C7005E78DB1D7864F99FFE0FEAE999BD 0
+[GNUPG:] SIG_ID 8ckByZATYxXIUaAxiDtEuIZRdKM 2025-11-01 1761997087
+[GNUPG:] GOODSIG F99FFE0FEAE999BD Allan McRae <me@allanmcrae.com>
+[GNUPG:] VALIDSIG 6645B0A8C7005E78DB1D7864F99FFE0FEAE999BD 2025-11-01 1761997087 0 4 0 1 10 00 6645B0A8C7005E78DB1D7864F99FFE0FEAE999BD
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+gpg: Firmado el sáb 01 nov 2025 06:38:07 -05
+gpg:                usando RSA clave 6645B0A8C7005E78DB1D7864F99FFE0FEAE999BD
+gpg: Firma correcta de "Allan McRae <me@allanmcrae.com>" [desconocido]
+gpg:                 alias "Allan McRae (Developer) <allan@archlinux.org>" [desconocido]
+gpg: ATENCIÓN: ¡Esta clave no está certificada por una firma de confianza!
+gpg:          No hay indicios de que la firma pertenezca al propietario.
+Huellas dactilares de la clave primaria: 6645 B0A8 C700 5E78 DB1D  7864 F99F FE0F EAE9 99BD
