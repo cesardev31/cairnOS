@@ -85,6 +85,30 @@ pub fn launch(app: &str) -> Result<u32, String> {
     let entry = std::fs::read_to_string(&path)
         .map_err(|e| format!("{app}: {}: {e}", path.display()))?;
     let args = exec_args(&entry).ok_or_else(|| format!("{app}: sin Exec en {}", path.display()))?;
+    spawn(app, &args)
+}
+
+/// Lanza una app del catálogo (del sistema o de otro paquete).
+pub fn launch_entry(entry: &crate::apps::AppEntry) -> Result<u32, String> {
+    if desktop_id(&entry.id).is_some() {
+        return launch(&entry.id);
+    }
+    spawn(&entry.id, &entry.exec)
+}
+
+/// Lanza `id`: app del sistema por su entrada o, si no, la del catálogo.
+pub fn launch_any(id: &str, catalog: &[crate::apps::AppEntry]) -> Result<u32, String> {
+    if desktop_id(id).is_some() {
+        return launch(id);
+    }
+    let entry = catalog
+        .iter()
+        .find(|a| a.id == id)
+        .ok_or_else(|| format!("{id}: aplicación desconocida"))?;
+    spawn(id, &entry.exec)
+}
+
+fn spawn(app: &str, args: &[String]) -> Result<u32, String> {
     let mut child = Command::new(&args[0])
         .args(&args[1..])
         .stdin(Stdio::null())

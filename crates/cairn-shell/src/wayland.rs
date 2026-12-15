@@ -32,6 +32,19 @@ use wayland_protocols::ext::background_effect::v1::client::{
     ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1,
     ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
 };
+use wayland_protocols::ext::foreign_toplevel_list::v1::client::{
+    ext_foreign_toplevel_handle_v1::{self as ext_handle, ExtForeignToplevelHandleV1 as ExtHandle},
+    ext_foreign_toplevel_list_v1::{self as ext_list, ExtForeignToplevelListV1 as ExtList},
+};
+use wayland_protocols::ext::image_capture_source::v1::client::{
+    ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1 as SourceManager,
+    ext_image_capture_source_v1::ExtImageCaptureSourceV1 as CaptureSource,
+};
+use wayland_protocols::ext::image_copy_capture::v1::client::{
+    ext_image_copy_capture_frame_v1::{self as capture_frame, ExtImageCopyCaptureFrameV1 as CaptureFrame},
+    ext_image_copy_capture_manager_v1::{self as capture_manager, ExtImageCopyCaptureManagerV1 as CaptureManager},
+    ext_image_copy_capture_session_v1::{self as capture_session, ExtImageCopyCaptureSessionV1 as CaptureSession},
+};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
@@ -53,6 +66,7 @@ use crate::dock::DockMode;
 use crate::island::{ISLAND_OPEN_WIDTH, IslandAction};
 use crate::paint::{Canvas, Rect};
 use crate::scene::DesktopShell;
+use xkbcommon::xkb;
 
 /// Franja del dock: contenedor, iconos magnificados, rebote y etiqueta.
 const DOCK_SURFACE_H: u32 = 160;
@@ -70,7 +84,7 @@ pub struct LayerSurfacePlan {
     pub exclusive_zone: i32,
 }
 
-pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 4] {
+pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
     let (dock_anchor, dock_zone) = match dock_mode {
         DockMode::Floating => (Anchor::Bottom | Anchor::Left | Anchor::Right, 92),
         DockMode::FullBar => (Anchor::Bottom | Anchor::Left | Anchor::Right, 70),
@@ -95,10 +109,26 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 4] {
             anchor: Anchor::Top,
             exclusive_zone: 48,
         },
+        // El lanzador va antes que el menú: las capas mapeadas después quedan
+        // encima, así el menú contextual se ve sobre el lanzador.
+        LayerSurfacePlan {
+            namespace: "cairn-launcher",
+            layer: Layer::Overlay,
+            anchor: Anchor::Top | Anchor::Bottom | Anchor::Left | Anchor::Right,
+            exclusive_zone: -1,
+        },
         LayerSurfacePlan {
             namespace: "cairn-context-menu",
             layer: Layer::Overlay,
             anchor: Anchor::Top | Anchor::Bottom | Anchor::Left | Anchor::Right,
+            exclusive_zone: -1,
+        },
+        // Vistas previas de ventanas: franja sobre el dock, mapeada después
+        // de él en la misma capa para quedar encima.
+        LayerSurfacePlan {
+            namespace: "cairn-window-previews",
+            layer: Layer::Top,
+            anchor: Anchor::Bottom | Anchor::Left | Anchor::Right,
             exclusive_zone: -1,
         },
     ]
@@ -109,8 +139,21 @@ enum Kind {
     Wallpaper = 0,
     Dock = 1,
     Island = 2,
-    Menu = 3,
+    Launcher = 3,
+    Menu = 4,
+    Previews = 5,
 }
+
+const KINDS: [Kind; 6] = [
+    Kind::Wallpaper,
+    Kind::Dock,
+    Kind::Island,
+    Kind::Launcher,
+    Kind::Menu,
+    Kind::Previews,
+];
+
+const PREVIEWS_SURFACE_H: u32 = crate::previews::SURFACE_H;
 
 struct Buffer {
     buffer: WlBuffer,
@@ -133,11 +176,17 @@ struct Surface {
     /// Objeto de efecto de fondo y última región de vidrio enviada.
     effect: Option<ExtBackgroundEffectSurfaceV1>,
     glass: Option<(Rect, f32)>,
+    /// Margen inferior pedido a la capa (solo las vistas previas lo cambian).
+    margin: i32,
 }
 
 enum MenuAction {
     Launch(String),
+    /// Abrir una app del catálogo (índice).
+    LaunchEntry(usize),
     Activate(Handle),
+    Pin(String, String),
+    Unpin(String),
     Cancel,
 }
 
@@ -164,11 +213,15 @@ impl ContextMenu {
 
 #[derive(Default)]
 struct Toplevel {
+    /// Identificador propio del shell (estable mientras exista la ventana).
+    id: u64,
     handle: Option<Handle>,
     app_id: String,
     title: String,
     minimized: bool,
     active: bool,
+    /// Último rectángulo del icono enviado con `set_rectangle`.
+    icon: Option<(i32, i32, i32, i32)>,
 }
 
 struct App {
@@ -196,6 +249,47 @@ struct App {
     clock: (String, String),
     closed: bool,
     frames: u64,
+    /// Apps instaladas (entradas de escritorio).
+    catalog: Vec<crate::apps::AppEntry>,
+    launcher: crate::launcher::LauncherState,
+    launcher_hits: Vec<(Rect, crate::launcher::LauncherHit)>,
+    /// Icono pulsado en el dock y posición de la pulsación (coordenadas de la salida).
+    dock_press: Option<(usize, (f32, f32))>,
+    keyboard: Option<xkb::State>,
+    qh: QueueHandle<App>,
+    next_toplevel: u64,
+    /// Lista estándar de ventanas y capturas para las vistas previas.
+    ext_toplevels: Vec<ExtToplevel>,
+    capture_sources: Option<SourceManager>,
+    capture_manager: Option<CaptureManager>,
+    captures: Vec<CaptureJob>,
+    previews: Option<crate::previews::PreviewPanel>,
+    preview_hits: Vec<(Rect, usize)>,
+    /// Icono bajo el puntero y desde cuándo (para abrir las vistas previas).
+    preview_hover: Option<(String, Instant)>,
+    /// Cierre diferido: deja pasar del icono al panel.
+    preview_hide_at: Option<Instant>,
+}
+
+/// Ventana según `ext-foreign-toplevel-list-v1`.
+struct ExtToplevel {
+    handle: ExtHandle,
+    identifier: String,
+    app_id: String,
+    title: String,
+}
+
+/// Captura en curso de una ventana para su miniatura.
+struct CaptureJob {
+    /// Identificador `ext` de la ventana.
+    key: String,
+    window: u64,
+    source: CaptureSource,
+    session: CaptureSession,
+    frame: Option<CaptureFrame>,
+    size: Option<(u32, u32)>,
+    format: Option<wl_shm::Format>,
+    buffer: Option<(WlBuffer, MmapMut, u32)>,
 }
 
 /// Hora local mediante `localtime_r` de la libc del sistema.
@@ -241,9 +335,13 @@ impl App {
     fn origin(&self, kind: Kind) -> (f32, f32) {
         let (ow, oh) = self.output();
         match kind {
-            Kind::Wallpaper | Kind::Menu => (0.0, 0.0),
+            Kind::Wallpaper | Kind::Launcher | Kind::Menu => (0.0, 0.0),
             Kind::Dock => (0.0, oh - DOCK_SURFACE_H as f32),
             Kind::Island => ((ow - ISLAND_SURFACE_W as f32) * 0.5, 0.0),
+            Kind::Previews => {
+                let margin = self.surfaces[Kind::Previews as usize].margin as f32;
+                (0.0, oh - margin - PREVIEWS_SURFACE_H as f32)
+            }
         }
     }
 
@@ -256,6 +354,31 @@ impl App {
             Kind::Wallpaper => {
                 desktop_render::draw_wallpaper(canvas, &desktop_render::LAGO_ALPINO);
                 (None, None)
+            }
+            Kind::Previews => {
+                let Some(panel) = &self.previews else {
+                    self.preview_hits.clear();
+                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                };
+                let (rect, hits) = crate::previews::draw(canvas, panel, self.text.as_mut());
+                self.preview_hits = hits;
+                (Some(rect), Some((rect, 16.0)))
+            }
+            Kind::Launcher => {
+                if !self.launcher.open {
+                    self.launcher_hits.clear();
+                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                }
+                let pinned = self.shell.dock.pinned_ids();
+                self.launcher_hits = crate::launcher::draw(
+                    canvas,
+                    &mut self.launcher,
+                    &self.catalog,
+                    &pinned,
+                    self.text.as_mut(),
+                );
+                let full = Rect::new(0.0, 0.0, ow, oh);
+                (Some(full), Some((full, 0.0)))
             }
             Kind::Menu => {
                 let Some(menu) = &self.menu else {
@@ -332,7 +455,7 @@ impl App {
         if self.surfaces[Kind::Wallpaper as usize].width == 0 {
             return;
         }
-        for kind in [Kind::Wallpaper, Kind::Dock, Kind::Island, Kind::Menu] {
+        for kind in KINDS {
             let index = kind as usize;
             let s = &self.surfaces[index];
             if !s.configured || !s.dirty || s.frame_pending || s.width == 0 || s.height == 0 {
@@ -345,6 +468,21 @@ impl App {
                 continue;
             };
             let s = &mut self.surfaces[index];
+            if kind == Kind::Previews {
+                // Por encima de los iconos magnificados y de su etiqueta.
+                let margin = crate::previews::surface_margin(self.shell.dock.reach());
+                if s.margin != margin {
+                    s._layer.set_margin(0, 0, margin, 0);
+                    s.margin = margin;
+                }
+            }
+            if kind == Kind::Launcher {
+                s._layer.set_keyboard_interactivity(if self.launcher.open {
+                    zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
+                } else {
+                    zwlr_layer_surface_v1::KeyboardInteractivity::None
+                });
+            }
             if kind == Kind::Menu {
                 s._layer.set_keyboard_interactivity(if self.menu.is_some() {
                     zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
@@ -378,6 +516,14 @@ impl App {
                 effect.set_blur_region(Some(&region));
                 region.destroy();
                 s.glass = Some(glass);
+            } else if let (Some(effect), None) = (&s.effect, glass)
+                && s.glass.is_some()
+            {
+                // Sin vidrio: región vacía.
+                let region = self.compositor.create_region(qh, ());
+                effect.set_blur_region(Some(&region));
+                region.destroy();
+                s.glass = None;
             }
             s.surface.attach(Some(&s.buffers[slot].buffer), 0, 0);
             s.surface.damage_buffer(0, 0, w as i32, h as i32);
@@ -441,10 +587,16 @@ impl App {
         Some(slot)
     }
 
-    /// Pulsación en el dock: lanza la aplicación del icono.
-    fn dock_click(&mut self) {
-        let (ox, oy) = self.origin(Kind::Dock);
-        let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
+    /// Posición del puntero en coordenadas de la salida.
+    fn pointer_in_output(&self, kind: Kind) -> (f32, f32) {
+        let (ox, oy) = self.origin(kind);
+        (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy)
+    }
+
+    /// Pulsación en el dock: marca el icono; al soltar se abre o se suelta el arrastre.
+    fn dock_press_start(&mut self) {
+        self.close_previews();
+        let (x, y) = self.pointer_in_output(Kind::Dock);
         let axis = self.shell.dock.axis(self.output(), x, y);
         let Some(index) = self.shell.dock.item_at(axis) else {
             return;
@@ -452,22 +604,405 @@ impl App {
         if self.shell.dock.set_pressed(Some(index)) {
             self.surfaces[Kind::Dock as usize].dirty = true;
         }
-        let id = self.shell.dock.items[index].id.clone();
-        self.activate_or_launch(&id, false);
+        self.dock_press = Some((index, (x, y)));
+    }
+
+    /// Movimiento con el botón pulsado: pasado el umbral empieza el arrastre.
+    fn dock_press_motion(&mut self) -> bool {
+        let Some((index, start)) = self.dock_press else {
+            return false;
+        };
+        let (x, y) = self.pointer_in_output(Kind::Dock);
+        let output = self.output();
+        if self.shell.dock.drag.is_none() {
+            let moved = ((x - start.0).powi(2) + (y - start.1).powi(2)).sqrt();
+            if moved < crate::dock::DRAG_THRESHOLD || !self.shell.dock.begin_drag(index, start) {
+                return moved >= crate::dock::DRAG_THRESHOLD;
+            }
+            eprintln!("{{\"shell\":\"dock-drag\",\"app\":{:?}}}", self.shell.dock.items[index].id);
+        }
+        self.shell.dock.drag_to(output, (x, y));
+        self.surfaces[Kind::Dock as usize].dirty = true;
+        true
+    }
+
+    fn dock_release(&mut self) {
+        let Some((index, _)) = self.dock_press.take() else {
+            return;
+        };
+        if self.shell.dock.drag.is_some() {
+            let outcome = self.shell.dock.end_drag();
+            eprintln!("{{\"shell\":\"dock-drop\",\"outcome\":{:?}}}", format!("{outcome:?}"));
+            if let crate::dock::DropOutcome::Removed(id) = &outcome {
+                let label = crate::apps::label_for(id, &self.catalog);
+                let reduced = self.shell.reduced_motion;
+                self.shell.island.flash(format!("{label} quitado del Dock"), reduced);
+                self.surfaces[Kind::Island as usize].dirty = true;
+            }
+            self.save_dock();
+            self.update_running_apps();
+            let reduced = self.shell.reduced_motion;
+            self.shell.dock.set_pointer_axis(None, reduced);
+            self.surfaces[Kind::Dock as usize].dirty = true;
+            return;
+        }
+        // Clic sin arrastre: abrir, activar o restaurar.
+        if let Some(item) = self.shell.dock.items.get(index) {
+            let id = item.id.clone();
+            self.activate_or_launch(&id, false);
+        }
+    }
+
+    /// Tras fijar o quitar: guardar, recolocar y redibujar dock y lanzador.
+    fn dock_changed(&mut self) {
+        self.save_dock();
+        self.update_running_apps();
+        self.surfaces[Kind::Dock as usize].dirty = true;
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    /// Aplica las fijadas guardadas en `~/.config/cairn/dock.conf`.
+    fn load_dock(&mut self) {
+        let Some(home) = std::env::var_os("HOME") else {
+            return;
+        };
+        if let Some(ids) = crate::dock::load_pinned(std::path::Path::new(&home)) {
+            let pinned: Vec<_> = ids
+                .iter()
+                .map(|id| (id.clone(), crate::apps::label_for(id, &self.catalog)))
+                .collect();
+            self.shell.dock.set_pinned(&pinned);
+        }
+        self.update_running_apps();
+    }
+
+    // ── Vistas previas ──────────────────────────────────────────────────────
+
+    /// Ventanas (del shell) de la app del dock `id`, en orden de creación.
+    fn windows_of(&self, id: &str) -> Vec<&Toplevel> {
+        self.toplevels.iter().filter(|t| !t.app_id.is_empty() && self.dock_id(&t.app_id) == id).collect()
+    }
+
+    /// El puntero pasa por el icono `id` (o por ninguno) del dock.
+    fn hover_previews(&mut self, id: Option<String>) {
+        if self.shell.dock.drag.is_some() || self.dock_press.is_some() {
+            return;
+        }
+        match id {
+            Some(id) if !self.windows_of(&id).is_empty() => {
+                self.preview_hide_at = None;
+                if self.previews.as_ref().is_some_and(|p| p.app == id) {
+                    return;
+                }
+                if self.previews.is_some() {
+                    // Con el panel abierto se pasa de una app a otra sin esperar.
+                    self.open_previews(&id);
+                } else if self.preview_hover.as_ref().is_none_or(|(app, _)| *app != id) {
+                    self.preview_hover = Some((id, Instant::now()));
+                }
+            }
+            _ => {
+                self.preview_hover = None;
+                self.schedule_hide_previews();
+            }
+        }
+    }
+
+    fn schedule_hide_previews(&mut self) {
+        if self.previews.is_some() && self.preview_hide_at.is_none() {
+            let delay = std::time::Duration::from_secs_f32(crate::previews::HIDE_DELAY_SECS);
+            self.preview_hide_at = Some(Instant::now() + delay);
+        }
+    }
+
+    fn open_previews(&mut self, id: &str) {
+        if self.shell.dock.mode == DockMode::Lateral {
+            return;
+        }
+        let Some(index) = self.shell.dock.index_of(id) else {
+            return;
+        };
+        let output = self.output();
+        let Some(icon) = self.shell.dock.icon_rect(output, index) else {
+            return;
+        };
+        let items: Vec<_> = self
+            .windows_of(id)
+            .into_iter()
+            .map(|t| crate::previews::WindowPreview {
+                window: t.id,
+                title: t.title.clone(),
+                minimized: t.minimized,
+                image: None,
+            })
+            .collect();
+        if items.is_empty() {
+            return;
+        }
+        self.close_previews();
+        let windows: Vec<u64> = items.iter().map(|i| i.window).collect();
+        eprintln!("{{\"shell\":\"previews\",\"app\":{id:?},\"windows\":{}}}", items.len());
+        self.previews = Some(crate::previews::PreviewPanel {
+            app: id.to_string(),
+            label: self.shell.dock.items[index].label.clone(),
+            anchor_x: icon.x + icon.w * 0.5,
+            items,
+            hover: None,
+        });
+        self.surfaces[Kind::Previews as usize].dirty = true;
+        for window in windows {
+            self.start_capture(window);
+        }
+    }
+
+    fn close_previews(&mut self) {
+        self.preview_hover = None;
+        self.preview_hide_at = None;
+        if self.previews.take().is_some() {
+            self.surfaces[Kind::Previews as usize].dirty = true;
+        }
+        for key in self.captures.iter().map(|j| j.key.clone()).collect::<Vec<_>>() {
+            self.finish_capture(&key);
+        }
+    }
+
+    fn preview_click(&mut self) {
+        let (px, py) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        let Some(index) = self
+            .preview_hits
+            .iter()
+            .find(|(r, _)| px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h)
+            .map(|(_, i)| *i)
+        else {
+            return;
+        };
+        let Some(window) = self.previews.as_ref().and_then(|p| p.items.get(index)).map(|i| i.window) else {
+            return;
+        };
+        if let (Some(top), Some(seat)) = (self.toplevels.iter().find(|t| t.id == window), &self.seat)
+            && let Some(handle) = &top.handle
+        {
+            handle.activate(seat);
+            eprintln!("{{\"shell\":\"preview-activate\",\"app\":{:?}}}", top.app_id);
+        }
+        self.close_previews();
+    }
+
+    /// Ventana `ext` de la ventana `window` del shell: las dos listas anuncian
+    /// las ventanas en el mismo orden, así que se empareja la n-ésima con el
+    /// mismo `app_id` y título de cada lista.
+    fn ext_key(&self, window: u64) -> Option<String> {
+        let top = self.toplevels.iter().find(|t| t.id == window)?;
+        let same = |app_id: &str, title: &str| app_id == top.app_id && title == top.title;
+        let nth = self
+            .toplevels
+            .iter()
+            .filter(|t| same(&t.app_id, &t.title))
+            .position(|t| t.id == window)?;
+        self.ext_toplevels
+            .iter()
+            .filter(|e| !e.identifier.is_empty() && same(&e.app_id, &e.title))
+            .nth(nth)
+            .map(|e| e.identifier.clone())
+    }
+
+    fn start_capture(&mut self, window: u64) {
+        let (Some(sources), Some(manager)) = (&self.capture_sources, &self.capture_manager) else {
+            return;
+        };
+        let Some(key) = self.ext_key(window) else {
+            return;
+        };
+        let Some(ext) = self.ext_toplevels.iter().find(|e| e.identifier == key) else {
+            return;
+        };
+        let source = sources.create_source(&ext.handle, &self.qh, ());
+        let session = manager.create_session(
+            &source,
+            capture_manager::Options::empty(),
+            &self.qh,
+            key.clone(),
+        );
+        self.captures.push(CaptureJob {
+            key,
+            window,
+            source,
+            session,
+            frame: None,
+            size: None,
+            format: None,
+            buffer: None,
+        });
+    }
+
+    /// Tras `done`: búfer `wl_shm` del tamaño anunciado y captura.
+    fn request_frame(&mut self, key: &str) {
+        let Some(job) = self.captures.iter_mut().find(|j| j.key == key) else {
+            return;
+        };
+        let (Some((w, h)), Some(format)) = (job.size, job.format) else {
+            return;
+        };
+        if job.frame.is_some() || w == 0 || h == 0 {
+            return;
+        }
+        let stride = w * 4;
+        let size = (stride * h) as usize;
+        let Some(fd) = rustix::fs::memfd_create("cairn-preview", rustix::fs::MemfdFlags::CLOEXEC).ok() else {
+            return;
+        };
+        if rustix::fs::ftruncate(&fd, size as u64).is_err() {
+            return;
+        }
+        let file = std::fs::File::from(fd);
+        // SAFETY: el archivo es un memfd propio recién creado de `size` bytes.
+        let Ok(map) = (unsafe { MmapMut::map_mut(&file) }) else {
+            return;
+        };
+        let pool = self.shm.create_pool(file.as_fd(), size as i32, &self.qh, ());
+        let buffer = pool.create_buffer(0, w as i32, h as i32, stride as i32, format, &self.qh, ());
+        pool.destroy();
+        let frame = job.session.create_frame(&self.qh, key.to_string());
+        frame.attach_buffer(&buffer);
+        frame.damage_buffer(0, 0, w as i32, h as i32);
+        frame.capture();
+        job.frame = Some(frame);
+        job.buffer = Some((buffer, map, stride));
+    }
+
+    /// Captura lista: miniatura para el panel.
+    fn capture_ready(&mut self, key: &str) {
+        let Some(job) = self.captures.iter().find(|j| j.key == key) else {
+            return;
+        };
+        let (Some((w, h)), Some((_, map, stride))) = (job.size, &job.buffer) else {
+            return;
+        };
+        let opaque = job.format == Some(wl_shm::Format::Xrgb8888);
+        let thumb = crate::previews::thumbnail(map, w as usize, h as usize, *stride as usize, opaque);
+        let window = job.window;
+        if let (Some(panel), Some(thumb)) = (&mut self.previews, thumb)
+            && let Some(item) = panel.items.iter_mut().find(|i| i.window == window)
+        {
+            eprintln!(
+                "{{\"shell\":\"preview-captured\",\"w\":{w},\"h\":{h},\"thumb\":[{},{}]}}",
+                thumb.width, thumb.height
+            );
+            item.image = Some(thumb);
+            self.surfaces[Kind::Previews as usize].dirty = true;
+        }
+        self.finish_capture(key);
+    }
+
+    fn finish_capture(&mut self, key: &str) {
+        let Some(index) = self.captures.iter().position(|j| j.key == key) else {
+            return;
+        };
+        let job = self.captures.remove(index);
+        if let Some(frame) = job.frame {
+            frame.destroy();
+        }
+        job.session.destroy();
+        job.source.destroy();
+        if let Some((buffer, _, _)) = job.buffer {
+            buffer.destroy();
+        }
+    }
+
+    fn save_dock(&self) {
+        if let Some(home) = std::env::var_os("HOME") {
+            let ids = self.shell.dock.pinned_ids();
+            match crate::dock::save_pinned(std::path::Path::new(&home), &ids) {
+                Ok(()) => eprintln!("{{\"shell\":\"dock-saved\",\"pinned\":{ids:?}}}"),
+                Err(error) => {
+                    eprintln!("{{\"shell\":\"dock-save\",\"error\":{:?}}}", error.to_string())
+                }
+            }
+        }
+    }
+
+    fn dock_id(&self, app_id: &str) -> String {
+        crate::apps::dock_id_for(app_id, &self.catalog)
+    }
+
+    fn toggle_launcher(&mut self) {
+        if self.launcher.open {
+            self.launcher.close();
+            eprintln!("{{\"shell\":\"launcher\",\"open\":false}}");
+        } else {
+            self.catalog = crate::apps::catalog();
+            self.launcher.open(&self.catalog);
+            self.close_island();
+            eprintln!(
+                "{{\"shell\":\"launcher\",\"open\":true,\"apps\":{}}}",
+                self.catalog.len()
+            );
+        }
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    fn launch_entry(&mut self, index: usize) {
+        let Some(entry) = self.catalog.get(index).cloned() else {
+            return;
+        };
+        if self.launcher.open {
+            self.toggle_launcher();
+        }
+        self.activate_or_launch(&entry.id, false);
+    }
+
+    fn launcher_hit(&self) -> Option<crate::launcher::LauncherHit> {
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        self.launcher_hits
+            .iter()
+            .find(|(r, _)| x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)
+            .map(|(_, hit)| hit.clone())
+    }
+
+    fn launcher_click(&mut self) {
+        match self.launcher_hit() {
+            Some(crate::launcher::LauncherHit::App(index)) => self.launch_entry(index),
+            Some(crate::launcher::LauncherHit::Page(page)) => {
+                self.launcher.page = page;
+                self.launcher.selected = page * self.launcher.page_size();
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            // Un clic fuera de las apps cierra el lanzador.
+            None => self.toggle_launcher(),
+        }
+    }
+
+    fn launcher_key(&mut self, key: crate::launcher::LauncherKey) {
+        use crate::launcher::LauncherCommand;
+        let before = self.launcher.query.clone();
+        let command = self.launcher.key(key, &self.catalog);
+        if self.launcher.query != before {
+            eprintln!(
+                "{{\"shell\":\"launcher-query\",\"query\":{:?},\"results\":{}}}",
+                self.launcher.query,
+                self.launcher.results.len()
+            );
+        }
+        match command {
+            LauncherCommand::None => {}
+            LauncherCommand::Redraw => self.surfaces[Kind::Launcher as usize].dirty = true,
+            LauncherCommand::Launch(index) => self.launch_entry(index),
+            LauncherCommand::Close => self.toggle_launcher(),
+        }
     }
 
     fn activate_or_launch(&mut self, id: &str, new_instance: bool) {
+        if id == crate::dock::LAUNCHER_ID {
+            self.toggle_launcher();
+            return;
+        }
         if !new_instance {
             let target = self
                 .toplevels
                 .iter()
-                .filter(|t| crate::launch::dock_app_id(&t.app_id) == Some(id))
+                .filter(|t| self.dock_id(&t.app_id) == id)
                 .find(|t| t.minimized)
-                .or_else(|| {
-                    self.toplevels
-                        .iter()
-                        .find(|t| crate::launch::dock_app_id(&t.app_id) == Some(id))
-                });
+                .or_else(|| self.toplevels.iter().find(|t| self.dock_id(&t.app_id) == id));
             if let (Some(target), Some(seat)) = (target, &self.seat) {
                 if let Some(handle) = &target.handle {
                     handle.activate(seat);
@@ -476,7 +1011,7 @@ impl App {
                 }
             }
         }
-        match crate::launch::launch(id) {
+        match crate::launch::launch_any(id, &self.catalog) {
             Ok(pid) => {
                 eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}");
                 // Rebote del icono mientras la aplicación abre su primera ventana.
@@ -512,14 +1047,13 @@ impl App {
                     return;
                 };
                 let id = self.shell.dock.items[index].id.clone();
-                // Solo ofrecer acciones para aplicaciones instaladas.
-                if !crate::launch::desktop_file(&id).is_some_and(|path| path.exists()) {
+                if id == crate::dock::LAUNCHER_ID {
                     return;
                 }
                 let mut actions: Vec<_> = self
                     .toplevels
                     .iter()
-                    .filter(|t| crate::launch::dock_app_id(&t.app_id) == Some(id.as_str()))
+                    .filter(|t| self.dock_id(&t.app_id) == id)
                     .filter_map(|t| {
                         t.handle.as_ref().map(|handle| {
                             let title: String = t.title.chars().take(25).collect();
@@ -545,9 +1079,35 @@ impl App {
                         "Nueva ventana"
                     }
                     .into(),
-                    MenuAction::Launch(id),
+                    MenuAction::Launch(id.clone()),
                 ));
+                let item = &self.shell.dock.items[index];
+                actions.push(if item.pinned {
+                    ("Quitar del Dock".into(), MenuAction::Unpin(id))
+                } else {
+                    ("Mantener en el Dock".into(), MenuAction::Pin(id, item.label.clone()))
+                });
                 actions
+            }
+            Kind::Launcher => {
+                let Some(crate::launcher::LauncherHit::App(index)) = self.launcher_hit() else {
+                    return;
+                };
+                let Some(entry) = self.catalog.get(index) else {
+                    return;
+                };
+                let pinned = self.shell.dock.pinned_ids().contains(&entry.id);
+                vec![
+                    ("Abrir".into(), MenuAction::LaunchEntry(index)),
+                    if pinned {
+                        ("Quitar del Dock".into(), MenuAction::Unpin(entry.id.clone()))
+                    } else {
+                        (
+                            "Añadir al Dock".into(),
+                            MenuAction::Pin(entry.id.clone(), entry.name.clone()),
+                        )
+                    },
+                ]
             }
             _ => return,
         };
@@ -580,10 +1140,21 @@ impl App {
         if let Some((_, action)) = item.and_then(|index| menu.items.get(index)) {
             match action {
                 MenuAction::Launch(id) => self.activate_or_launch(id, true),
+                MenuAction::LaunchEntry(index) => self.launch_entry(*index),
                 MenuAction::Activate(handle) => {
                     if let Some(seat) = &self.seat {
                         handle.activate(seat);
                     }
+                }
+                MenuAction::Pin(id, label) => {
+                    self.shell.dock.pin(id, label);
+                    eprintln!("{{\"shell\":\"dock-pin\",\"app\":{id:?}}}");
+                    self.dock_changed();
+                }
+                MenuAction::Unpin(id) => {
+                    self.shell.dock.unpin(id);
+                    eprintln!("{{\"shell\":\"dock-unpin\",\"app\":{id:?}}}");
+                    self.dock_changed();
                 }
                 MenuAction::Cancel => {}
             }
@@ -597,13 +1168,41 @@ impl App {
         };
         let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
         let mut shape = Shape::Default;
+        if self.pointer_on == Some(Kind::Dock) && self.dock_press_motion() {
+            let shape = if self.shell.dock.drag.is_some() { Shape::Grabbing } else { Shape::Pointer };
+            self.set_shape(shape);
+            return;
+        }
+        if self.pointer_on == Some(Kind::Launcher) && self.launcher_hit().is_some() {
+            shape = Shape::Pointer;
+        }
         if self.pointer_on == Some(Kind::Dock) {
             let axis = self.shell.dock.axis(self.output(), x, y);
             self.shell
                 .dock
                 .set_pointer_axis(Some(axis), self.shell.reduced_motion);
             self.surfaces[Kind::Dock as usize].dirty = true;
-            if self.shell.dock.item_at(axis).is_some() {
+            let item = self.shell.dock.item_at(axis);
+            if item.is_some() {
+                shape = Shape::Pointer;
+            }
+            let id = item.map(|i| self.shell.dock.items[i].id.clone());
+            self.hover_previews(id);
+        }
+        if self.pointer_on == Some(Kind::Previews) {
+            let (px, py) = (self.pointer.0 as f32, self.pointer.1 as f32);
+            let hover = self
+                .preview_hits
+                .iter()
+                .find(|(r, _)| px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h)
+                .map(|(_, i)| *i);
+            if let Some(panel) = &mut self.previews
+                && panel.hover != hover
+            {
+                panel.hover = hover;
+                self.surfaces[Kind::Previews as usize].dirty = true;
+            }
+            if hover.is_some() {
                 shape = Shape::Pointer;
             }
         }
@@ -714,6 +1313,18 @@ impl App {
         if changed || finished.is_some() {
             self.surfaces[Kind::Island as usize].dirty = true;
         }
+        let delay = std::time::Duration::from_secs_f32(crate::previews::SHOW_DELAY_SECS);
+        if let Some((app, since)) = self.preview_hover.clone()
+            && now.duration_since(since) >= delay
+        {
+            self.preview_hover = None;
+            if self.pointer_on == Some(Kind::Dock) && self.dock_press.is_none() {
+                self.open_previews(&app);
+            }
+        }
+        if self.preview_hide_at.is_some_and(|at| now >= at) {
+            self.close_previews();
+        }
     }
 
     fn animate(&mut self) {
@@ -770,6 +1381,10 @@ pub fn run(
     let effects = globals
         .bind::<ExtBackgroundEffectManagerV1, _, _>(&qh, 1..=1, ())
         .ok();
+    // Vistas previas: lista estándar de ventanas y captura de su contenido.
+    let _ext_list = globals.bind::<ExtList, _, _>(&qh, 1..=1, ()).ok();
+    let capture_sources = globals.bind::<SourceManager, _, _>(&qh, 1..=1, ()).ok();
+    let capture_manager = globals.bind::<CaptureManager, _, _>(&qh, 1..=1, ()).ok();
     let cursor_shapes = globals
         .bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())
         .ok();
@@ -784,8 +1399,10 @@ pub fn run(
         (0, DOCK_SURFACE_H),
         (ISLAND_SURFACE_W, ISLAND_SURFACE_H),
         (0, 0),
+        (0, 0),
+        (0, PREVIEWS_SURFACE_H),
     ];
-    let kinds = [Kind::Wallpaper, Kind::Dock, Kind::Island, Kind::Menu];
+    let kinds = KINDS;
     let mut surfaces = Vec::new();
     for ((plan, size), kind) in plan.iter().zip(sizes).zip(kinds) {
         let surface = compositor.create_surface(&qh, ());
@@ -816,11 +1433,12 @@ pub fn run(
             input: None,
             effect: None,
             glass: None,
+            margin: 0,
         });
     }
 
     if let Some(manager) = &effects {
-        for kind in [Kind::Dock, Kind::Island] {
+        for kind in [Kind::Dock, Kind::Island, Kind::Launcher, Kind::Previews] {
             let s = &mut surfaces[kind as usize];
             s.effect = Some(manager.get_background_effect(&s.surface, &qh, ()));
         }
@@ -851,8 +1469,24 @@ pub fn run(
         clock: local_clock(),
         closed: false,
         frames: 0,
+        catalog: crate::apps::catalog(),
+        launcher: Default::default(),
+        launcher_hits: Vec::new(),
+        dock_press: None,
+        keyboard: None,
+        qh: qh.clone(),
+        next_toplevel: 0,
+        ext_toplevels: Vec::new(),
+        capture_sources,
+        capture_manager,
+        captures: Vec::new(),
+        previews: None,
+        preview_hits: Vec::new(),
+        preview_hover: None,
+        preview_hide_at: None,
     };
-    eprintln!("{{\"shell\":\"started\",\"surfaces\":4}}");
+    app.load_dock();
+    eprintln!("{{\"shell\":\"started\",\"surfaces\":6}}");
 
     let mut announced = false;
     while !app.closed {
@@ -884,7 +1518,10 @@ pub fn run(
                 rustix::event::PollFlags::IN,
             )];
             // Con retardos o cuentas atrás en curso, despierta cada 20 ms.
-            let timeout = if app.shell.island.wants_timers() {
+            let timeout = if app.shell.island.wants_timers()
+                || app.preview_hover.is_some()
+                || app.preview_hide_at.is_some()
+            {
                 rustix::event::Timespec { tv_sec: 0, tv_nsec: 20_000_000 }
             } else {
                 rustix::event::Timespec { tv_sec: 1, tv_nsec: 0 }
@@ -961,6 +1598,7 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                         let reduced = app.shell.reduced_motion;
                         app.shell = DesktopShell::new(w, h, reduced);
                         if let Some(p) = crate::preferences::load() { app.shell.theme = crate::preferences::theme(&p); }
+                        app.load_dock();
                         for s in &mut app.surfaces {
                             s.dirty = true;
                         }
@@ -1052,12 +1690,15 @@ impl Dispatch<WlPointer, ()> for App {
             } => {
                 app.enter_serial = serial;
                 app.shape = None;
-                app.pointer_on = [Kind::Wallpaper, Kind::Dock, Kind::Island, Kind::Menu]
+                app.pointer_on = KINDS
                     .into_iter()
                     .find(|k| app.surfaces[*k as usize].surface == surface);
                 app.pointer = (surface_x, surface_y);
                 if app.pointer_on == Some(Kind::Island) {
                     app.shell.island.pointer_enter();
+                }
+                if app.pointer_on == Some(Kind::Previews) {
+                    app.preview_hide_at = None;
                 }
                 app.pointer_moved();
             }
@@ -1073,21 +1714,42 @@ impl Dispatch<WlPointer, ()> for App {
                 if app.pointer_on == Some(Kind::Island) {
                     app.shell.island.pointer_leave();
                 }
-                if app.pointer_on == Some(Kind::Dock) {
+                if app.pointer_on == Some(Kind::Dock) && app.shell.dock.drag.is_none() {
                     let reduced = app.shell.reduced_motion;
                     app.shell.dock.set_pointer_axis(None, reduced);
                     app.shell.dock.set_pressed(None);
+                    app.dock_press = None;
                     app.surfaces[Kind::Dock as usize].dirty = true;
                 }
+                if matches!(app.pointer_on, Some(Kind::Dock | Kind::Previews)) {
+                    app.preview_hover = None;
+                    app.schedule_hide_previews();
+                }
+                // Durante un arrastre el compositor mantiene el foco del puntero
+                // en el dock (agarre implícito), así que no se pierde aquí.
                 app.pointer_on = None;
             }
             wl_pointer::Event::Button {
+                button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Released),
                 ..
             } => {
                 if app.shell.dock.set_pressed(None) {
                     app.surfaces[Kind::Dock as usize].dirty = true;
                 }
+                app.dock_release();
+            }
+            wl_pointer::Event::Axis {
+                axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
+                value,
+                ..
+            } if app.pointer_on == Some(Kind::Launcher) && value.abs() >= 1.0 => {
+                let key = if value > 0.0 {
+                    crate::launcher::LauncherKey::PageDown
+                } else {
+                    crate::launcher::LauncherKey::PageUp
+                };
+                app.launcher_key(key);
             }
             wl_pointer::Event::Button {
                 button: BTN_LEFT | BTN_RIGHT,
@@ -1105,8 +1767,18 @@ impl Dispatch<WlPointer, ()> for App {
                 ..
             } if app.pointer_on == Some(Kind::Dock) => {
                 app.close_island();
-                app.dock_click()
+                app.dock_press_start()
             }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Launcher) => app.launcher_click(),
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Previews) => app.preview_click(),
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
@@ -1142,43 +1814,148 @@ impl Dispatch<WlKeyboard, ()> for App {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_keyboard::Event::Key {
-            key: 1,
-            state: WEnum::Value(wl_keyboard::KeyState::Pressed),
-            ..
-        } = event
-        {
-            if app.menu.take().is_some() {
-                app.surfaces[Kind::Menu as usize].dirty = true;
-                eprintln!("{{\"shell\":\"context-menu-closed\",\"reason\":\"escape\"}}");
+        use crate::launcher::LauncherKey;
+        match event {
+            wl_keyboard::Event::Keymap {
+                format: WEnum::Value(wl_keyboard::KeymapFormat::XkbV1),
+                fd,
+                size,
+            } => {
+                let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+                // SAFETY: el compositor entrega un descriptor de solo lectura con
+                // el mapa de teclado de `size` bytes.
+                if let Ok(Some(map)) = unsafe {
+                    xkb::Keymap::new_from_fd(
+                        &context,
+                        fd,
+                        size as usize,
+                        xkb::KEYMAP_FORMAT_TEXT_V1,
+                        xkb::KEYMAP_COMPILE_NO_FLAGS,
+                    )
+                } {
+                    app.keyboard = Some(xkb::State::new(&map));
+                }
             }
+            wl_keyboard::Event::Modifiers {
+                mods_depressed,
+                mods_latched,
+                mods_locked,
+                group,
+                ..
+            } => {
+                if let Some(state) = &mut app.keyboard {
+                    state.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
+                }
+            }
+            wl_keyboard::Event::Key {
+                key,
+                state: WEnum::Value(wl_keyboard::KeyState::Pressed),
+                ..
+            } => {
+                if key == 1 && app.menu.take().is_some() {
+                    app.surfaces[Kind::Menu as usize].dirty = true;
+                    eprintln!("{{\"shell\":\"context-menu-closed\",\"reason\":\"escape\"}}");
+                    return;
+                }
+                if !app.launcher.open {
+                    return;
+                }
+                let key = match key {
+                    1 => LauncherKey::Escape,
+                    14 => LauncherKey::Backspace,
+                    28 | 96 => LauncherKey::Enter,
+                    103 => LauncherKey::Up,
+                    108 => LauncherKey::Down,
+                    105 => LauncherKey::Left,
+                    106 => LauncherKey::Right,
+                    104 => LauncherKey::PageUp,
+                    109 => LauncherKey::PageDown,
+                    _ => {
+                        let text = app
+                            .keyboard
+                            .as_ref()
+                            .map(|s| s.key_get_utf8(xkb::Keycode::new(key + 8)))
+                            .unwrap_or_default();
+                        LauncherKey::Text(text)
+                    }
+                };
+                app.launcher_key(key);
+            }
+            _ => {}
         }
     }
 }
 
 impl App {
+    /// Refleja en el dock las apps con ventanas; las que no están fijadas
+    /// aparecen en su propia sección, tras el separador.
     fn update_running_apps(&mut self) {
-        let mut changed = false;
-        for item in &mut self.shell.dock.items {
-            let windows: Vec<_> = self
-                .toplevels
-                .iter()
-                .filter(|t| crate::launch::dock_app_id(&t.app_id) == Some(item.id.as_str()))
-                .collect();
-            let running = !windows.is_empty();
-            let minimized = running && windows.iter().all(|t| t.minimized);
-            changed |= item.running != running || item.minimized != minimized;
-            if item.running != running || item.minimized != minimized {
-                eprintln!(
-                    "{{\"shell\":\"dock-state\",\"app\":{:?},\"running\":{running},\"minimized\":{minimized}}}",
-                    item.id
-                );
+        let mut running: Vec<(String, String, bool)> = Vec::new();
+        for top in &self.toplevels {
+            if top.app_id.is_empty() {
+                continue;
             }
-            item.running = running;
-            item.minimized = minimized;
+            let id = self.dock_id(&top.app_id);
+            match running.iter_mut().find(|(r, _, _)| *r == id) {
+                Some(entry) => entry.2 &= top.minimized,
+                None => {
+                    let label = crate::apps::label_for(&id, &self.catalog);
+                    running.push((id, label, top.minimized));
+                }
+            }
         }
-        if changed {
+        let before = self.shell.dock.items.len();
+        let changed = self.shell.dock.sync_running(&running);
+        for id in &changed {
+            let state = running.iter().find(|(r, _, _)| r == id);
+            eprintln!(
+                "{{\"shell\":\"dock-state\",\"app\":{id:?},\"running\":{},\"minimized\":{},\"pinned\":{}}}",
+                state.is_some(),
+                state.is_some_and(|s| s.2),
+                self.shell.dock.pinned_ids().contains(id)
+            );
+        }
+        if !changed.is_empty() || before != self.shell.dock.items.len() {
             self.surfaces[Kind::Dock as usize].dirty = true;
+        }
+        self.publish_icon_rects();
+        if let Some(app) = self.previews.as_ref().map(|p| p.app.clone())
+            && self.windows_of(&app).is_empty()
+        {
+            self.close_previews();
+        }
+    }
+
+    /// Indica al compositor dónde está el icono de cada ventana (relativo a la
+    /// superficie del dock) para animar el minimizado hacia él.
+    fn publish_icon_rects(&mut self) {
+        let output = self.output();
+        let (ox, oy) = self.origin(Kind::Dock);
+        let surface = self.surfaces[Kind::Dock as usize].surface.clone();
+        for index in 0..self.toplevels.len() {
+            let id = self.dock_id(&self.toplevels[index].app_id);
+            let rect = self
+                .shell
+                .dock
+                .index_of(&id)
+                .and_then(|i| self.shell.dock.icon_rect(output, i))
+                .map(|r| {
+                    (
+                        (r.x - ox).round() as i32,
+                        (r.y - oy).round() as i32,
+                        r.w.round() as i32,
+                        r.h.round() as i32,
+                    )
+                });
+            let top = &mut self.toplevels[index];
+            if top.icon == rect || top.app_id.is_empty() {
+                continue;
+            }
+            if let Some(handle) = &top.handle {
+                let (x, y, w, h) = rect.unwrap_or((0, 0, 0, 0));
+                handle.set_rectangle(&surface, x, y, w, h);
+                top.icon = rect;
+            }
         }
     }
 }
@@ -1192,7 +1969,9 @@ impl Dispatch<Manager, ()> for App {
         _: &QueueHandle<Self>,
     ) {
         if let manager::Event::Toplevel { toplevel } = event {
+            app.next_toplevel += 1;
             app.toplevels.push(Toplevel {
+                id: app.next_toplevel,
                 handle: Some(toplevel),
                 ..Default::default()
             });
@@ -1238,3 +2017,105 @@ impl Dispatch<Handle, ()> for App {
         }
     }
 }
+
+// ── Vistas previas: lista de ventanas y captura ─────────────────────────────
+
+impl Dispatch<ExtList, ()> for App {
+    fn event(
+        app: &mut Self,
+        _: &ExtList,
+        event: ext_list::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let ext_list::Event::Toplevel { toplevel } = event {
+            app.ext_toplevels.push(ExtToplevel {
+                handle: toplevel,
+                identifier: String::new(),
+                app_id: String::new(),
+                title: String::new(),
+            });
+        }
+    }
+    wayland_client::event_created_child!(App, ExtList, [ext_list::EVT_TOPLEVEL_OPCODE => (ExtHandle, ())]);
+}
+
+impl Dispatch<ExtHandle, ()> for App {
+    fn event(
+        app: &mut Self,
+        handle: &ExtHandle,
+        event: ext_handle::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let Some(index) = app.ext_toplevels.iter().position(|e| e.handle == *handle) else {
+            return;
+        };
+        match event {
+            ext_handle::Event::Identifier { identifier } => app.ext_toplevels[index].identifier = identifier,
+            ext_handle::Event::AppId { app_id } => app.ext_toplevels[index].app_id = app_id,
+            ext_handle::Event::Title { title } => app.ext_toplevels[index].title = title,
+            ext_handle::Event::Closed => {
+                app.ext_toplevels.remove(index);
+                handle.destroy();
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<CaptureSession, String> for App {
+    fn event(
+        app: &mut Self,
+        _: &CaptureSession,
+        event: capture_session::Event,
+        key: &String,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let Some(job) = app.captures.iter_mut().find(|j| j.key == *key) else {
+            return;
+        };
+        match event {
+            capture_session::Event::BufferSize { width, height } => job.size = Some((width, height)),
+            capture_session::Event::ShmFormat { format: WEnum::Value(format) } => {
+                // ARGB conserva la transparencia de las esquinas; XRGB solo si es lo único.
+                if format == wl_shm::Format::Argb8888
+                    || (format == wl_shm::Format::Xrgb8888 && job.format.is_none())
+                {
+                    job.format = Some(format);
+                }
+            }
+            capture_session::Event::Done => app.request_frame(key),
+            capture_session::Event::Stopped => app.finish_capture(key),
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<CaptureFrame, String> for App {
+    fn event(
+        app: &mut Self,
+        _: &CaptureFrame,
+        event: capture_frame::Event,
+        key: &String,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            capture_frame::Event::Ready => app.capture_ready(key),
+            capture_frame::Event::Failed { reason } => {
+                eprintln!("{{\"shell\":\"preview-failed\",\"reason\":{:?}}}", format!("{reason:?}"));
+                app.finish_capture(key);
+            }
+            _ => {}
+        }
+    }
+}
+
+delegate_noop!(App: ignore WlBuffer);
+delegate_noop!(App: SourceManager);
+delegate_noop!(App: CaptureManager);
+delegate_noop!(App: CaptureSource);
