@@ -34,7 +34,7 @@ La clave de este repositorio es `A191413DBE59292406D95AE8132AF11659AB4735`. Su h
 
 `config/base/etc/pacman.conf` deja `SigLevel = Required DatabaseRequired`: un paquete o una base de datos sin firma válida de una clave de confianza se rechaza antes de tocar el sistema. `DownloadUser = alpm` descarga sin privilegios, dentro del sandbox de Landlock del propio pacman.
 
-La base instala `grep`, `awk` y `find` como enlaces a los applets de BusyBox: `pacman-key` necesita `grep` y `awk`, y coreutils no los trae. Sin esos enlaces, `pacman` instala pero no puede gestionar el anillo de claves.
+`pacman-key` necesita `grep` y `awk`; la base trae GNU grep y gawk (ver `docs/base/README.md`). Sin ellos, `pacman` instala pero no puede gestionar el anillo de claves.
 
 `scripts/root_image.py` instala los paquetes base con `package_repo.install_base()`, como haría `pacstrap`: copia el sysroot, verifica firmas contra un anillo temporal del equipo de compilación, instala con `pacman -Sy --noscriptlet` en `/var/lib/pacman/local` y genera después el anillo de la imagen desde `cairn-keyring`. Así `pacman -Q`, `-Qkk` y las actualizaciones funcionan desde el primer arranque.
 

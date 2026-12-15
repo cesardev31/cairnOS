@@ -22,7 +22,7 @@ make test-base
 
 Construcción reproducida el 14 de diciembre de 2026 en macOS Intel con kernel Linux 7.3.8, 4096 MiB y 4 vCPU. `make verify-bootstrap` pasó el smoke test del sysroot y auditó 456 binarios ELF; `make test-boot` pasó las pruebas directa y UEFI, tanto smoke como consola interactiva.
 
-`make base-system` construyó ncurses 6.6, zsh 5.9.2 y BusyBox 1.38.0 desde las fuentes verificadas, creó la raíz ext4 con UUID y generó las imágenes EFI. La verificación de zsh registró una firma válida de la clave Dana; ncurses se validó con firma y BusyBox con los dos hashes fijados. `grep`, `awk`, `find`, `xargs`, `mount`, `umount` y `kill` ya no son applets de BusyBox: vienen de GNU grep 3.12, gawk 5.4.2, findutils 4.11.0 (firmas GNU) y util-linux 2.42.4 (firma de Karel Zak sobre el tar sin comprimir, huella fijada `B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284`). De util-linux solo se compilan libblkid, libmount, `mount`, `umount` y `kill`, sin setuid. BusyBox ya no lo usa ningún servicio: la red es dhcpcd y la hora, `cairn-timesync`. `make test-base` pasó las pruebas seed y verify, autenticación, aislamiento del usuario, persistencia entre dos arranques, y comprobación offline del sistema de archivos.
+`make base-system` construye la base desde fuentes con firma PGP verificada: ncurses 6.6, zsh 5.9.2, GNU grep 3.12, gawk 5.4.2 y findutils 4.11.0 (anillo GNU), util-linux 2.42.4 e iproute2 7.3.0 (firmas de kernel.org sobre el tar sin comprimir, con huella fijada) y dhcpcd 10.5.3. Con ellas crea la raíz ext4 con UUID y genera las imágenes EFI. De util-linux solo se compilan libblkid, libmount, `mount`, `umount`, `kill` y `logger`, sin setuid. Lo que era de BusyBox lo cubren componentes propios en Rust (`cairn-login`, `cairn-logd`, `cairn-timesync`) y estos paquetes. BusyBox ya no se descarga ni se compila: `build_base.py` lo borra del sysroot y `root_image.py` se niega a crear una imagen que lo contenga. Todas las fuentes de la base se verifican por firma; ya no hay ninguna verificada solo por hashes fijados. `make test-base` pasó las pruebas seed y verify, autenticación, aislamiento del usuario, persistencia entre dos arranques, y comprobación offline del sistema de archivos.
 
 La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció TCP en el puerto 443, registrando `CAIRN_DNS_RESOLUTION_OK` y `CAIRN_TCP_CONNECT_OK`. El usuario leyó la evidencia `/run/ntp.synced` creada después de que ntpd ajustara la hora; ambas ejecuciones registraron `CAIRN_NTP_SYNC_OK` con fecha UTC del 14 de diciembre de 2026. El apagado pasó al desmontar pseudo-sistemas y remount bind de solo lectura de la raíz.
 
@@ -40,7 +40,7 @@ La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció
 
 ## Inicio de sesión
 
-`cairn-login` (crate `crates/cairn-login`, Rust, binario estático construido por `make initramfs`) sustituye a `busybox login`:
+`cairn-login` (crate `crates/cairn-login`, Rust, binario estático construido por `make initramfs`) sustituye al login de BusyBox:
 
 - El init lanza un `cairn-login` en cada consola de `/sys/class/tty/console/active` que exista de verdad: la pantalla (`tty0` → `/dev/tty1`) y el puerto serie si lo hay. Las comprobaciones de los arranques de prueba siguen en la consola principal.
 - Verifica la credencial SHA-512 crypt (`$6$`) de `/etc/shadow` con comparación en tiempo constante; una cuenta inexistente cuesta lo mismo que una real, y las bloqueadas (`!`, `*`) nunca entran. La lectura de `/etc/passwd`, `/etc/shadow` y `/etc/group` no usa NSS.
