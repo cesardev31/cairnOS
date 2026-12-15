@@ -1,0 +1,16 @@
+# Cargador UEFI de GRUB; cairn-boot lo copia a la ESP y conserva el anterior.
+# package_repo.py copia BOOTX64.EFI y loader-release antes de llamar a makepkg.
+pkgname=cairn-bootloader
+pkgver=2.14
+pkgrel=1
+pkgdesc='Cargador UEFI de GRUB para CairnOS'
+arch=(x86_64)
+license=(GPL-3.0-or-later)
+depends=(cairn-boot)
+source=(BOOTX64.EFI loader-release)
+sha256sums=(SKIP SKIP)
+
+package() {
+  install -Dm644 BOOTX64.EFI "$pkgdir/usr/lib/cairn/boot/BOOTX64.EFI"
+  install -Dm644 loader-release "$pkgdir/usr/lib/cairn/boot/loader-release"
+}

@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = cairn-kernel
+Target = cairn-bootloader
+
+[Action]
+Description = Sincronizando kernel, initramfs y cargador en la ESP...
+When = PostTransaction
+Exec = /usr/bin/cairn-boot sync
