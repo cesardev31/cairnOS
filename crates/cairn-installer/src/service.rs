@@ -421,22 +421,23 @@ fn install(
         )?;
         mount(&espdev, &mountesp, "vfat")?;
         let _mounted_efi = Mounted(mountesp.clone());
-        fs::create_dir_all(mountesp.join("EFI/BOOT"))?;
-        for (source, dest) in [
-            ("BOOTX64.EFI", "EFI/BOOT/BOOTX64.EFI"),
-            ("vmlinuz", "vmlinuz"),
-            ("initramfs.cpio.gz", "initramfs.cpio.gz"),
-        ] {
-            fs::copy(format!("{PAYLOAD}/{source}"), mountesp.join(dest))?;
-        }
-        let result = fs::write(
-            mountesp.join("EFI/BOOT/cairn.cfg"),
-            format!(
-                "serial --unit=0 --speed=115200\nterminal_input console serial\nterminal_output console serial\nset timeout=5\nset default=0\nsearch --fs-uuid --set=root {root_uuid}\nsearch --file --set=esp /EFI/BOOT/cairn.cfg\nmenuentry 'CairnOS' {{\n linux ($esp)/vmlinuz console=ttyS0,115200 console=tty0 rdinit=/init loglevel=4 cairn.rootuuid={root_uuid}\n initrd ($esp)/initramfs.cpio.gz\n}}\nmenuentry 'CairnOS (consola serie)' {{\n linux ($esp)/vmlinuz console=tty0 console=ttyS0,115200 rdinit=/init loglevel=4 cairn.rootuuid={root_uuid}\n initrd ($esp)/initramfs.cpio.gz\n}}\n"
-            ),
-        );
+        let root_dir = mountroot.to_str().ok_or("Ruta de raíz no válida")?;
+        let esp_dir = mountesp.to_str().ok_or("Ruta de ESP no válida")?;
+        command(
+            "/usr/bin/cairn-boot",
+            &[
+                "sync",
+                "--root",
+                root_dir,
+                "--esp",
+                esp_dir,
+                "--root-uuid",
+                &root_uuid,
+                "--esp-uuid",
+                &format!("{}-{}", &fat[..4], &fat[4..]),
+            ],
+        )?;
         let un = unmount(&mountesp);
-        result?;
         un?;
         Ok(())
     })();

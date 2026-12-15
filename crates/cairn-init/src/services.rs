@@ -31,6 +31,19 @@ const CAP_SYSLOG: u64 = 1 << 34;
 
 pub(crate) const UNITS: &[Unit] = &[
     Unit {
+        name: b"bootstatus",
+        pid_file: c"/run/cairn/bootstatus.pid",
+        program: c"/usr/bin/cairn-boot",
+        condition: Some(c"/usr/bin/cairn-boot"),
+        args: &[c"cairn-boot", c"mark-good"],
+        capabilities: CAP_SYS_ADMIN | CAP_DAC_OVERRIDE | CAP_FOWNER,
+        file_limit: 1024 * 1024,
+        // Una sola ejecución: registrar el arranque correcto no se reintenta.
+        restart_limit: 0,
+        restart_delay_ms: 0,
+        writable_sysfs: false,
+    },
+    Unit {
         name: b"installer",
         pid_file: c"/run/cairn/installer.pid",
         program: c"/usr/bin/cairn-installer",
