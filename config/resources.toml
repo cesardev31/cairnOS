@@ -13,6 +13,10 @@ reports_and_margin_budget_gib = 2
 [root]
 uuid = "64183087-7912-45cd-9c90-fbd85f64f313"
 
+[boot]
+kernel_release = "7.3.8-cairn"
+loader_release = "grub-2.14"
+
 [testbed]
 memory_mib = 4096
 vcpus = 4
