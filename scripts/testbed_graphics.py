@@ -41,6 +41,14 @@ def qmp_call(stream, name, arguments=None):
 # segunda pasada con scanout 2D, donde Mesa recurre al renderizado por software.
 # Modo de la salida en ambas pasadas (virtio-vga por defecto).
 OUTPUT = (1280, 800)
+# Centros de los iconos del dock a 1280x800 (prueba `centros_a_1280x800` del
+# shell): nueve apps fijadas, separador y el botón Aplicaciones.
+# Una app abierta sin fijar (la ventana de prueba, si sigue abierta) desplaza
+# 32,5 px las fijadas a la izquierda y el botón a la derecha: se pulsa 16 px
+# hacia ese lado para acertar el mismo icono en ambos casos.
+DOCK = {'archivos': 384 - 16, 'navegador': 440 - 16, 'fotos': 496 - 16, 'terminal': 608 - 16,
+        'lanzador': 897 + 16}
+DOCK_Y = OUTPUT[1] - 44
 
 PASS_CHECKS = {
     'accelerated': None,  # todas salvo window_pixels_visible
@@ -123,7 +131,7 @@ def boot_pass(mode):
                 # Scanout solo valida píxeles con softpipe; la pasada acelerada
                 # conserva 600 callbacks y las capturas completas del escritorio.
                 client_frames = 600 if mode == 'accelerated' else 300
-                compositor_frames = 2700 if mode == 'accelerated' else 900
+                compositor_frames = 3300 if mode == 'accelerated' else 900
                 outgoing = ("export XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_rc=$?; "
                             f"cairn-session --socket cairn-check --frames {compositor_frames} "
                             "--screenshot $HOME/.local/state/cairn/desktop.ppm@420 "
@@ -137,7 +145,11 @@ def boot_pass(mode):
                             "cat /tmp/drm.log /tmp/client.log $HOME/.local/state/cairn/shell.log; "
                             "echo CAIRN_GRAPHICS_CLIENT_RC=$client_rc; echo CAIRN_GRAPHICS_COMPOSITOR_RC=$compositor_rc; "
                             "echo CAIRN_GRAPHICS_FONT_RC=$font_rc; "
-                            "cat $HOME/.local/state/cairn/frames.jsonl; echo CAIRN_GRAPHICS_DONE; "
+                            "cat $HOME/.local/state/cairn/frames.jsonl; "
+                            # El orden del dock persiste; se borra para que la otra
+                            # pasada (misma imagen) empiece con el dock por defecto.
+                            "echo CAIRN_DOCK_CONF; cat $HOME/.config/cairn/dock.conf 2>/dev/null; "
+                            "rm -f $HOME/.config/cairn/dock.conf; echo CAIRN_GRAPHICS_DONE; "
                             # La consola serie se vacía antes de cerrar la sesión.
                             "sleep 2; exit\n")
                 stage = 3
@@ -240,11 +252,15 @@ def boot_pass(mode):
                             time.sleep(.6)
                         # Terminal desde el menú contextual de su icono en el dock.
                         time.sleep(.3)
-                        pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
+                        pointer(DOCK['terminal'], DOCK_Y)
                         button(True, 'right')
                         button(False, 'right')
-                        time.sleep(.4)
-                        pointer(OUTPUT[0] // 2 + 30, OUTPUT[1] - 56)
+                        # Con renderizado por software el menú tarda en tener su
+                        # región de entrada: antes, el clic caería en el dock.
+                        time.sleep(.4 if mode == 'accelerated' else 1.5)
+                        # Menú de tres entradas pegado al borde inferior: la primera
+                        # («Abrir aplicación») ocupa y = H-108..H-74.
+                        pointer(DOCK['terminal'] + 30, OUTPUT[1] - 91)
                         button(True)
                         button(False)
                         if mode == 'accelerated':
@@ -255,7 +271,7 @@ def boot_pass(mode):
                             button(False)
                             time.sleep(.4)
                             # Restaurar desde el dock y volver a pulsar: no crea otra instancia.
-                            pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
+                            pointer(DOCK['terminal'], DOCK_Y)
                             button(True)
                             button(False)
                             time.sleep(.4)
@@ -267,13 +283,13 @@ def boot_pass(mode):
                             button(True)
                             button(False)
                             time.sleep(.4)
-                            pointer(OUTPUT[0] // 2, OUTPUT[1] - 47)
+                            pointer(DOCK['terminal'], DOCK_Y)
                             button(True)
                             button(False)
                             time.sleep(.5)
-                        # Archivos: primer icono (cuatro pasos de 56 px a la izquierda).
+                        # Archivos: primer icono.
                         time.sleep(.3)
-                        pointer(OUTPUT[0] // 2 - 4 * 56, OUTPUT[1] - 47)
+                        pointer(DOCK['archivos'], DOCK_Y)
                         time.sleep(.6)  # la magnificación del dock se asienta bajo el puntero
                         button(True)
                         button(False)
@@ -289,7 +305,7 @@ def boot_pass(mode):
                         button(False)
                         # Navegador: segundo icono.
                         time.sleep(.3)
-                        pointer(OUTPUT[0] // 2 - 3 * 56, OUTPUT[1] - 47)
+                        pointer(DOCK['navegador'], DOCK_Y)
                         time.sleep(.6)  # la magnificación del dock se asienta bajo el puntero
                         button(True)
                         button(False)
@@ -297,15 +313,55 @@ def boot_pass(mode):
                         # Cursor de mano del tema Cairn sobre un icono del dock (Fotos),
                         # visible en la captura de la salida.
                         time.sleep(.3)
-                        pointer(OUTPUT[0] // 2 - 2 * 56, OUTPUT[1] - 47)
+                        pointer(DOCK['fotos'], DOCK_Y)
                         time.sleep(1)
+                        if mode == 'accelerated':
+                            # Lanzador: se abre desde su botón, la búsqueda filtra al
+                            # escribir, Escape borra la búsqueda y un segundo Escape
+                            # lo cierra.
+                            pointer(DOCK['lanzador'], DOCK_Y)
+                            time.sleep(.4)
+                            button(True)
+                            button(False)
+                            time.sleep(.6)
+                            for key in ('a', 'r'):
+                                qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': key}], 'hold-time': 50})
+                                time.sleep(.15)
+                            time.sleep(.3)
+                            for _ in range(2):
+                                qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': 'esc'}], 'hold-time': 50})
+                                time.sleep(.3)
+                            # Vistas previas: el puntero sobre el icono de la Terminal
+                            # (abierta) muestra su ventana capturada; pulsar la miniatura
+                            # (en 592,546 según la prueba del shell) la activa.
+                            pointer(DOCK['terminal'], DOCK_Y)
+                            time.sleep(1.5)
+                            pointer(DOCK['terminal'], 546)
+                            time.sleep(.4)
+                            button(True)
+                            button(False)
+                            time.sleep(.5)
+                            # Arrastrar Navegador sobre Archivos lo pone primero; arrastrar
+                            # Fotos hacia arriba, fuera del dock, lo quita.
+                            for start, end in (((DOCK['navegador'], DOCK_Y), (DOCK['archivos'] - 20, DOCK_Y)),
+                                               ((DOCK['fotos'], DOCK_Y), (DOCK['fotos'], DOCK_Y - 110))):
+                                pointer(*start)
+                                time.sleep(.4)
+                                button(True)
+                                for step in range(1, 9):
+                                    pointer(start[0] + (end[0] - start[0]) * step // 8,
+                                            start[1] + (end[1] - start[1]) * step // 8)
+                                time.sleep(.2)
+                                button(False)
+                                time.sleep(.5)
+                            pointer(OUTPUT[0] // 2, OUTPUT[1] // 2)
                         # Clic derecho dentro del Navegador: su menú contextual es un
                         # xdg_popup con grab y sale en la captura de la salida.
                         time.sleep(2)
                         pointer(OUTPUT[0] // 2 + 60, OUTPUT[1] // 2 + 40)
                         button(True, 'right')
                         button(False, 'right')
-                        time.sleep(1.5)
+                        time.sleep(1.5 if mode == 'accelerated' else 4)
                         # La salida puede tardar unos cuadros en tener scanout; un fallo
                         # de captura se refleja en window_pixels_visible sin abortar la prueba.
                         for _ in range(20):
@@ -440,6 +496,27 @@ def boot_pass(mode):
                                     for r in records),
         'island_closes_on_leave': any(r.get('shell') == 'island' and r.get('open') is False for r in records),
         'shell_mapped': any(r.get('shell') == 'mapped' for r in records),
+        'window_animates_minimize': any(r.get('window') == 'animate' and r.get('kind') == 'Minimize' for r in records),
+        'window_animates_restore': any(r.get('window') == 'animate' and r.get('kind') == 'Restore' for r in records),
+        'window_animates_maximize': any(r.get('window') == 'animate' and r.get('kind') == 'Resize' for r in records),
+        'dock_previews_open': any(r.get('shell') == 'previews' and r.get('app') == 'terminal'
+                                  and r.get('windows', 0) >= 1 for r in records),
+        'window_capture': any(r.get('capture') == 'window' and r.get('w', 0) > 0 for r in records),
+        'dock_preview_captured': any(r.get('shell') == 'preview-captured' for r in records),
+        'dock_preview_activates': any(r.get('shell') == 'preview-activate' for r in records),
+        'dock_order_persisted': 'pinned=navegador,archivos,codigo,terminal' in transcript,
+        'launcher_opened': any(r.get('shell') == 'launcher' and r.get('open') is True
+                               and r.get('apps', 0) >= 2 for r in records),
+        'launcher_search': any(r.get('shell') == 'launcher-query' and r.get('query') == 'ar'
+                               and r.get('results', 0) >= 1 for r in records),
+        'launcher_closed': any(r.get('shell') == 'launcher' and r.get('open') is False for r in records),
+        'dock_drag_reorders': any(r.get('shell') == 'dock-drop' and r.get('outcome') == 'Moved' for r in records)
+                              and any(r.get('shell') == 'dock-saved' and (r.get('pinned') or [''])[0] == 'navegador'
+                                      for r in records),
+        'dock_drag_removes': any(r.get('shell') == 'dock-drop' and r.get('outcome') == 'Removed("fotos")'
+                                 for r in records)
+                             and any(r.get('shell') == 'dock-saved' and 'fotos' not in r.get('pinned', ['fotos'])
+                                     for r in records),
         'shell_glass': any(r.get('shell') == 'glass' and r.get('available') is True for r in records),
         **desktop_checks,
     }

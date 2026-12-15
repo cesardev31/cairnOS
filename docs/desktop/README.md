@@ -74,6 +74,68 @@ Geometría y movimiento de `DockItem` en `App.jsx` (`crates/cairn-shell/src/dock
 - Etiqueta `.tip` con el nombre de la app 12 px por encima del icono bajo el puntero.
 - Rebote al lanzar una app (`y: 0, −18, 0, −9, 0` en 0,75 s) y escala 0,92 mientras se pulsa.
 - Indicadores: punto de 4 px para una app con ventanas visibles y anillo hueco si todas están minimizadas.
+- El icono bajo el puntero se calcula sobre el dock en reposo. La magnificación ensancha el dock, y si se midiera sobre el dock ya ensanchado, el icono se alejaría del puntero y la pulsación caería en el vecino. La prueba `icono_bajo_el_puntero_estable_con_magnificacion` lo comprueba en cada ranura.
+
+### Apps fijadas, apps abiertas y lanzador
+
+El dock tiene tres secciones, como en macOS:
+
+1. Las apps fijadas, en el orden que elija el usuario.
+2. Tras un separador, las apps abiertas que no están fijadas. Aparecen al abrir su primera ventana y desaparecen al cerrar la última.
+3. El botón **Aplicaciones**, que abre el lanzador.
+
+Se gestionan con el ratón:
+
+- **Reordenar:** se mantiene pulsado un icono y se arrastra (a partir de 6 px). Los demás dejan un hueco donde caerá. Soltar una app abierta sin fijar entre las fijadas la fija.
+- **Quitar:** se arrastra el icono más de 48 px por encima del dock. Se vuelve translúcido y aparece «Quitar del Dock»; al soltarlo, la isla avisa con «… quitado del Dock». Una app abierta no desaparece: pasa a la sección de abiertas.
+- **Menú contextual del icono:** «Mantener en el Dock» o «Quitar del Dock», además de elegir una ventana o abrir una nueva.
+
+Las fijadas se guardan en `~/.config/cairn/dock.conf` (`pinned=id,id,…`) y se leen al arrancar y al cambiar el tamaño de la salida.
+
+El id de dock de una ventana sale de su `app_id` Wayland. Si es una app del sistema (`org.cairnos.*`), se usa su nombre corto (`terminal`, `archivos`…). Si no, se busca la entrada de escritorio con ese id o con ese `StartupWMClass`. Si nada coincide, se usa el propio `app_id`.
+
+El **lanzador** (`launcher.rs`) es una capa a pantalla completa con vidrio y teclado exclusivo:
+
+- **Catálogo** (`apps.rs`): las entradas de `~/.local/share/applications` y de `$XDG_DATA_DIRS/applications`, con el nombre localizado (`Name[es_CO]`, `Name[es]`, `Name`). Se ocultan las que llevan `NoDisplay` o `Hidden`, las de foot y Thunar (ya representadas por `org.cairnos.Terminal` y `org.cairnos.Files`) y el instalador fuera del medio live.
+- **Búsqueda al escribir:** no distingue tildes ni mayúsculas, busca en el nombre, el nombre genérico y las palabras clave, y pone primero las que empiezan por el texto.
+- **Navegación:** cuadrícula de 7×5 a 1080p (7×4 a 1280×800) con páginas y puntos de página. Se navega con flechas, RePág y AvPág o la rueda; Intro abre la selección. Escape borra la búsqueda y, con la búsqueda vacía, cierra el lanzador.
+- **Ratón:** un clic fuera de los iconos lo cierra. El clic derecho sobre una app ofrece «Abrir» y «Añadir al Dock» o «Quitar del Dock». Un punto marca las fijadas.
+
+### Vistas previas de ventanas
+
+Con el puntero 0,45 s sobre el icono de una app con ventanas, aparece encima del dock un panel con una miniatura y el título de cada ventana. Las minimizadas se ven atenuadas. Pasar a otro icono con ventanas cambia el panel sin esperar. El panel se cierra 0,3 s después de salir del icono y del panel. Un clic en una miniatura activa esa ventana, y la restaura si estaba minimizada.
+
+Las imágenes las entrega el compositor con protocolos estándar, sin canales propios:
+
+- `ext-foreign-toplevel-list-v1` publica cada ventana con un identificador.
+- `ext-foreign-toplevel-image-capture-source-v1` convierte ese identificador en una fuente.
+- `ext-image-copy-capture-v1` copia el contenido a un búfer `wl_shm` (ARGB8888 o XRGB8888) del cliente.
+
+El compositor compone solo la ventana, sin marco, en una textura propia después de presentar el cuadro. También captura las ventanas minimizadas, con su último contenido. Si la ventana cambió de tamaño entre la sesión y la captura, responde `buffer_constraints`. Las sesiones de cursor se detienen al crearse: el dock no las usa.
+
+El shell reduce la imagen en CPU con un filtro de caja a 220×138 como máximo, conservando la proporción. Para activar la ventana empareja la lista estándar con la de `wlr-foreign-toplevel-management`: las dos anuncian las ventanas en el mismo orden, así que corresponde la n-ésima con el mismo `app_id` y título de cada lista.
+
+### Animaciones de ventana
+
+El compositor anima con el contenido real de la ventana, escalado y desplazado en GPU (`RescaleRenderElement` y `RelocateRenderElement` de Smithay). No hace falta pedir cuadros: el backend compone a ritmo de refresco y el seguimiento de daños presenta mientras la geometría cambia.
+
+- **Minimizar** (300 ms, cúbica de entrada y salida): la ventana sale del espacio al instante (pierde el foco y la entrada), pero se sigue dibujando mientras encoge hasta su icono del dock y se desvanece. El dock publica el rectángulo de cada icono con `set_rectangle` de `wlr-foreign-toplevel-management`. Sin él, el destino es el centro inferior de la salida.
+- **Restaurar** (280 ms, cúbica de salida): el recorrido inverso, desde el icono.
+- **Maximizar y volver al tamaño normal** (220 ms, cúbica de salida): el marco pasa del rectángulo anterior al nuevo, aunque el cliente todavía no haya respondido con un búfer del tamaño final.
+- Con «movimiento reducido» en las preferencias no hay animaciones.
+
+### Comprobación en el banco de pruebas
+
+`make test-graphics-image` recorre todo lo anterior en la pasada acelerada, a 1280×800, con pulsaciones QMP. Las coordenadas de los iconos salen de las pruebas `centros_a_1280x800` y `miniatura_en_la_salida_de_pruebas`. Una app abierta sin fijar desplaza 32,5 px las fijadas; el banco pulsa 16 px hacia ese lado para acertar el mismo icono haya o no ventanas extra.
+
+| Comprobación | Qué exige |
+| --- | --- |
+| `launcher_opened`, `launcher_search`, `launcher_closed` | Abrir el lanzador desde su botón, escribir «ar» (3 resultados) y cerrarlo con dos Escape. |
+| `dock_previews_open`, `window_capture`, `dock_preview_captured`, `dock_preview_activates` | Pasar sobre la Terminal: panel, captura de su ventana en el compositor, miniatura y activación al pulsarla. |
+| `dock_drag_reorders`, `dock_drag_removes`, `dock_order_persisted` | Arrastrar Navegador delante de Archivos y Fotos fuera del dock. `dock.conf` queda con `pinned=navegador,archivos,codigo,terminal,…`. |
+| `window_animates_minimize`, `window_animates_restore`, `window_animates_maximize` | Las tres animaciones al minimizar, restaurar y maximizar. |
+
+Las dos pasadas usan la misma imagen, así que el banco borra `dock.conf` al terminar cada una.
 
 ### Isla dinámica
 
@@ -95,6 +157,18 @@ cairn-shell --render-ppm isla.ppm --island ESTADO --dock-hover 4
 ```
 
 `island-dock.png` reúne la isla compacta (reposo, temporizador y aviso), las tres pestañas abiertas y el dock con la etiqueta sobre Terminal.
+
+Las del lanzador, las apps abiertas y las vistas previas se generan igual:
+
+```sh
+XDG_DATA_DIRS=… cairn-shell --render-ppm lanzador.ppm --launcher ""      # o un texto de búsqueda
+cairn-shell --render-ppm abiertas.ppm --dock-running ID --dock-hover 2
+cairn-shell --render-ppm vistas.ppm --previews 3 --dock-hover 4
+```
+
+- `launcher.png`: el lanzador con las entradas de escritorio del sistema.
+- `dock-running.png`: una app abierta sin fijar tras el separador.
+- `window-previews.png`: tres ventanas de la Terminal. La segunda está minimizada y la tercera aún no tiene miniatura, así que muestra el icono de la app mientras llega la captura.
 
 ## Comparativa de renderizadores
 
@@ -198,7 +272,7 @@ python3 scripts/root_image.py --output images/cairn-graphics.ext4
 make test-graphics-image
 ```
 
-`input-unit-tests.json` y `input-unit-tests.log` conservan las 56 pruebas del
+`input-unit-tests.json` y `input-unit-tests.log` conservan las 75 pruebas del
 compositor y el shell. `docs/graphics/drm-testbed.json` registra el cambio real del cliente de 640 a
 700 px, la vuelta al tamaño inicial, mover y maximizar, menús de las apps,
 menús del fondo y dock, cierre con Escape y lanzamiento de Terminal desde el
