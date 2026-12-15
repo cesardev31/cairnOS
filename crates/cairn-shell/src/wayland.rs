@@ -2010,6 +2010,18 @@ impl App {
 
 /// Clasifica un error de la conexión: `Ok(true)` si el compositor la cerró
 /// (fin normal de la sesión), `Ok(false)` si es transitorio (socket lleno).
+/// Para las ventanas propias (Ajustes, asistente, inicio de sesión):
+/// «Resource temporarily unavailable» (EAGAIN) solo indica que el socket no
+/// admite más datos ahora mismo; se reintenta en la siguiente vuelta en vez de
+/// cerrar la app. Al maximizar llegan muchos eventos a la vez y pasaba.
+pub fn retry_later<T, E: std::fmt::Display>(result: Result<T, E>) -> Result<(), String> {
+    match result {
+        Ok(_) => Ok(()),
+        Err(e) if e.to_string().contains("temporarily unavailable") => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 fn connection_closed(error: impl std::fmt::Display) -> Result<bool, String> {
     let error = error.to_string();
     if error.contains("temporarily unavailable") {
@@ -2269,6 +2281,13 @@ pub fn run(
         let clock = local_clock();
         if clock != app.clock {
             app.clock = clock;
+            app.surfaces[Kind::Island as usize].dirty = true;
+        }
+        let wide = app.clock.0.contains(' ');
+        if app.shell.island.wide_clock != wide {
+            app.shell.island.wide_clock = wide;
+            let reduced = app.shell.reduced_motion;
+            app.shell.island.sync_targets(reduced);
             app.surfaces[Kind::Island as usize].dirty = true;
         }
     }

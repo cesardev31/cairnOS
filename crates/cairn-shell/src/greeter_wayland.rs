@@ -229,14 +229,14 @@ pub fn run() -> Result<(), String> {
             break;
         }
         app.paint(&qh)?;
-        queue.flush().map_err(|e| e.to_string())?;
+        crate::wayland::retry_later(queue.flush())?;
         if let Some(guard) = queue.prepare_read() {
             let fd = guard.connection_fd();
             let mut fds = [rustix::event::PollFd::new(&fd, rustix::event::PollFlags::IN)];
             let wait = if app.ui.animating(now) { 8_000_000 } else { 100_000_000 };
             let timeout = rustix::event::Timespec { tv_sec: 0, tv_nsec: wait };
             if rustix::event::poll(&mut fds, Some(&timeout)).map_err(|e| e.to_string())? > 0 {
-                guard.read().map_err(|e| e.to_string())?;
+                crate::wayland::retry_later(guard.read())?;
             }
         }
         queue.dispatch_pending(&mut app).map_err(|e| e.to_string())?;

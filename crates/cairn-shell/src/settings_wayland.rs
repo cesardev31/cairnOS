@@ -225,7 +225,7 @@ pub fn run() -> Result<(), String> {
             app.dirty = true;
         }
         app.paint(&qh)?;
-        queue.flush().map_err(|e| e.to_string())?;
+        crate::wayland::retry_later(queue.flush())?;
         if let Some(guard) = queue.prepare_read() {
             let fd = guard.connection_fd();
             let mut fds = [rustix::event::PollFd::new(
@@ -238,7 +238,7 @@ pub fn run() -> Result<(), String> {
             };
             let n = rustix::event::poll(&mut fds, Some(&timeout)).map_err(|e| e.to_string())?;
             if n > 0 {
-                guard.read().map_err(|e| e.to_string())?;
+                crate::wayland::retry_later(guard.read())?;
             }
         }
         queue
