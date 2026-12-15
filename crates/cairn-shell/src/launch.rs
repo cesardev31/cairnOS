@@ -25,6 +25,12 @@ pub fn desktop_id(app: &str) -> Option<&'static str> {
     })
 }
 
+/// ¿Está instalada? Las apps del sistema, si existe su entrada de escritorio;
+/// las demás (ids de terceros, como `brave-browser`), siempre.
+pub fn installed(app: &str) -> bool {
+    desktop_file(app).is_none_or(|p| p.exists())
+}
+
 pub fn desktop_file(app: &str) -> Option<PathBuf> {
     desktop_id(app).map(|id| Path::new(APPLICATIONS).join(format!("{id}.desktop")))
 }
