@@ -1,0 +1,538 @@
+//! Barra superior: tres islas de vidrio alineadas con la isla dinámica.
+//!
+//! - Izquierda: marca Cairn, selector de escritorios (en posición fija, su
+//!   píldora activa se desliza y se estira con un muelle) y la app activa con
+//!   el título atenuado.
+//! - Centro: la isla dinámica (`island.rs`), que se dibuja aparte.
+//! - Derecha: bandeja; un resalte común se desliza bajo el icono señalado.
+//!
+//! Todo es geometría y dibujo en CPU sin Wayland, para poder probarlo.
+
+use cairn_theme::motion::{MotionSpec, SpringIntegrator, SpringSpec};
+
+use crate::desktop_render::{TextPainter, TextStyle};
+use crate::island::{ISLAND_CLOSED_HEIGHT, ISLAND_TOP_MARGIN};
+use crate::paint::{Canvas, Color, Rect, Shadow};
+
+/// Alto de las islas laterales: el mismo que la isla dinámica cerrada.
+pub const BAR_H: f32 = ISLAND_CLOSED_HEIGHT;
+/// Borde superior común con la isla dinámica.
+pub const BAR_Y: f32 = ISLAND_TOP_MARGIN;
+/// Zona reservada para que las ventanas maximizadas no queden debajo.
+pub const EXCLUSIVE_ZONE: i32 = 48;
+const SIDE_MARGIN: f32 = 12.0;
+const RADIUS: f32 = BAR_H * 0.5;
+const LOGO: f32 = 20.0;
+const DOT: f32 = 6.0;
+const DOT_GAP: f32 = 7.0;
+const ACTIVE_DOT_W: f32 = 18.0;
+const SLOT_W: f32 = 32.0;
+const TRAY_PAD: f32 = 5.0;
+/// Separación mínima con la isla dinámica.
+const CENTER_GAP: f32 = 16.0;
+
+/// Indicadores de la bandeja. Solo iconos: sin cifras inventadas mientras no
+/// haya un servicio que las dé.
+pub const TRAY: [&str; 4] = ["Search", "Wifi", "Volume2", "Bell"];
+
+/// Muelle del selector: algo flojo para que la píldora se estire y rebote.
+const SWITCHER_SPRING: SpringSpec = SpringSpec {
+    mass: 1.0,
+    stiffness: 340.0,
+    damping: 24.0,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopbarHit {
+    /// Selector de escritorios (abre el panel).
+    Spaces,
+    /// Icono de la bandeja por índice en [`TRAY`].
+    Tray(usize),
+    /// Resto de la isla izquierda.
+    Left,
+}
+
+/// Geometría de un cuadro concreto de la barra.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopbarLayout {
+    pub left: Rect,
+    pub switcher: Rect,
+    pub right: Rect,
+    pub slots: Vec<Rect>,
+}
+
+impl TopbarLayout {
+    pub fn hit(&self, x: f32, y: f32) -> Option<TopbarHit> {
+        let inside = |r: &Rect| x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+        if inside(&self.switcher) {
+            return Some(TopbarHit::Spaces);
+        }
+        if let Some(i) = self.slots.iter().position(inside) {
+            return Some(TopbarHit::Tray(i));
+        }
+        if inside(&self.left) {
+            return Some(TopbarHit::Left);
+        }
+        None
+    }
+
+    /// Zonas que deben recibir el puntero (el resto de la franja lo deja pasar).
+    pub fn input_rects(&self) -> [Rect; 2] {
+        [self.left, self.right]
+    }
+}
+
+/// Ancho del selector para `count` escritorios.
+pub fn switcher_width(count: usize) -> f32 {
+    let n = count.max(1) as f32;
+    // Puntos + píldora activa + icono de capas + márgenes.
+    n * DOT + (n - 1.0) * DOT_GAP + (ACTIVE_DOT_W - DOT) + 10.0 + 20.0 + 22.0
+}
+
+/// Ancho máximo de la isla izquierda sin invadir la isla dinámica.
+pub fn left_max_width(output_w: f32, center_w: f32) -> f32 {
+    ((output_w - center_w) * 0.5 - SIDE_MARGIN - CENTER_GAP).max(120.0)
+}
+
+pub fn layout(output_w: f32, left_w: f32, space_count: usize) -> TopbarLayout {
+    let left = Rect::new(SIDE_MARGIN, BAR_Y, left_w.max(80.0), BAR_H);
+    let sw = switcher_width(space_count);
+    // Fijo tras la marca: no se mueve cuando cambia el título.
+    let switcher = Rect::new(left.x + 8.0 + LOGO + 8.0, left.y + 4.0, sw, BAR_H - 8.0);
+    let right_w = TRAY.len() as f32 * SLOT_W + TRAY_PAD * 2.0;
+    let right = Rect::new(output_w - SIDE_MARGIN - right_w, BAR_Y, right_w, BAR_H);
+    let slots = (0..TRAY.len())
+        .map(|i| Rect::new(right.x + TRAY_PAD + i as f32 * SLOT_W, right.y + 4.0, SLOT_W, BAR_H - 8.0))
+        .collect();
+    TopbarLayout { left, switcher, right, slots }
+}
+
+/// Lo que muestra la barra en este cuadro.
+pub struct TopbarModel<'a> {
+    pub app: &'a str,
+    pub title: &'a str,
+    pub space_count: usize,
+    pub active_space: usize,
+    pub panel_open: bool,
+}
+
+/// Estado animado de la barra.
+#[derive(Debug, Clone)]
+pub struct TopbarState {
+    /// Entrada escalonada de las islas izquierda y derecha.
+    pub intro: [SpringIntegrator; 2],
+    pub elapsed: f32,
+    pub left_w: SpringIntegrator,
+    label: String,
+    previous_label: String,
+    pub crossfade: SpringIntegrator,
+    pub space_pos: SpringIntegrator,
+    pub switcher_hover: SpringIntegrator,
+    pub tray_x: SpringIntegrator,
+    pub tray_alpha: SpringIntegrator,
+    pub tray_hover: Option<usize>,
+    pub press: SpringIntegrator,
+    started: bool,
+}
+
+impl Default for TopbarState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TopbarState {
+    pub fn new() -> Self {
+        Self {
+            intro: [SpringIntegrator::new(0.0, MotionSpec::DESKTOP_PANEL); 2],
+            elapsed: 0.0,
+            left_w: SpringIntegrator::new(220.0, MotionSpec::DYNAMIC_ISLAND),
+            label: String::new(),
+            previous_label: String::new(),
+            crossfade: SpringIntegrator::new(1.0, MotionSpec::TOGGLE),
+            space_pos: SpringIntegrator::new(0.0, SWITCHER_SPRING),
+            switcher_hover: SpringIntegrator::new(0.0, MotionSpec::TOGGLE),
+            tray_x: SpringIntegrator::new(0.0, MotionSpec::SEGMENTED),
+            tray_alpha: SpringIntegrator::new(0.0, MotionSpec::TOGGLE),
+            tray_hover: None,
+            press: SpringIntegrator::new(0.0, MotionSpec::TOGGLE),
+            started: false,
+        }
+    }
+
+    /// Ajusta los objetivos al modelo actual (ancho, título, escritorio activo).
+    pub fn sync(
+        &mut self,
+        model: &TopbarModel,
+        output_w: f32,
+        center_w: f32,
+        text: &mut dyn TextPainter,
+        reduced: bool,
+    ) {
+        let label = format!("{}\u{1}{}", model.app, model.title);
+        if label != self.label {
+            if self.label.is_empty() {
+                self.crossfade.value = 1.0;
+            } else {
+                self.previous_label = std::mem::take(&mut self.label);
+                self.crossfade.value = 0.0;
+                self.crossfade.velocity = 0.0;
+                self.crossfade.set_target(1.0, reduced);
+            }
+            self.label = label;
+        }
+        let max = left_max_width(output_w, center_w);
+        let target = content_width(model, text, max);
+        if !self.started {
+            self.left_w.value = target;
+            self.space_pos.value = model.active_space as f32;
+            self.started = true;
+        }
+        self.left_w.set_target(target, reduced);
+        self.space_pos.set_target(model.active_space as f32, reduced);
+        self.switcher_hover.set_target(
+            if model.panel_open { 1.0 } else { self.switcher_hover.target.min(0.6) },
+            reduced,
+        );
+    }
+
+    pub fn set_switcher_hover(&mut self, hover: bool, panel_open: bool, reduced: bool) {
+        let target = if panel_open { 1.0 } else if hover { 0.6 } else { 0.0 };
+        self.switcher_hover.set_target(target, reduced);
+    }
+
+    pub fn set_tray_hover(&mut self, slot: Option<usize>, layout: &TopbarLayout, reduced: bool) {
+        if slot == self.tray_hover {
+            return;
+        }
+        if let Some(i) = slot {
+            let x = layout.slots[i].x;
+            if self.tray_alpha.value < 0.05 {
+                // Aparece en su sitio; después se desliza de un icono a otro.
+                self.tray_x.value = x;
+                self.tray_x.velocity = 0.0;
+            }
+            self.tray_x.set_target(x, reduced);
+            self.tray_alpha.set_target(1.0, reduced);
+        } else {
+            self.tray_alpha.set_target(0.0, reduced);
+        }
+        self.tray_hover = slot;
+    }
+
+    pub fn press(&mut self, reduced: bool) {
+        self.press.value = 1.0;
+        self.press.velocity = 0.0;
+        self.press.set_target(0.0, reduced);
+    }
+
+    /// Avanza las animaciones; devuelve si hay que volver a dibujar.
+    pub fn tick(&mut self, dt: f32, reduced: bool) -> bool {
+        self.elapsed += dt;
+        let mut moving = false;
+        for (i, intro) in self.intro.iter_mut().enumerate() {
+            if self.elapsed >= 0.08 + i as f32 * 0.09 {
+                intro.set_target(1.0, reduced);
+            }
+            moving |= intro.step(dt, reduced);
+        }
+        moving |= self.left_w.step(dt, reduced);
+        moving |= self.crossfade.step(dt, reduced);
+        moving |= self.space_pos.step(dt, reduced);
+        moving |= self.switcher_hover.step(dt, reduced);
+        moving |= self.tray_x.step(dt, reduced);
+        moving |= self.tray_alpha.step(dt, reduced);
+        moving |= self.press.step(dt, reduced);
+        if self.crossfade.value >= 0.999 {
+            self.previous_label.clear();
+        }
+        moving || self.intro.iter().any(|i| i.value < 1.0)
+    }
+}
+
+fn app_style(alpha: f32) -> TextStyle {
+    TextStyle { size_px: 13.0, weight: 650.0, display: false, color: Color::WHITE.with_alpha(alpha) }
+}
+
+fn title_style(alpha: f32) -> TextStyle {
+    TextStyle { size_px: 12.0, weight: 500.0, display: false, color: Color::WHITE.with_alpha(alpha * 0.55) }
+}
+
+/// Ancho que necesita la isla izquierda para su contenido.
+fn content_width(model: &TopbarModel, text: &mut dyn TextPainter, max: f32) -> f32 {
+    let fixed = 8.0 + LOGO + 8.0 + switcher_width(model.space_count) + 14.0 + 16.0;
+    let app = text.measure(model.app, app_style(1.0));
+    let title = if model.title.is_empty() || model.title == model.app {
+        0.0
+    } else {
+        16.0 + text.measure(model.title, title_style(1.0)).min(220.0)
+    };
+    (fixed + app + title).clamp(fixed + 40.0, max)
+}
+
+/// Recorta `value` con «…» para que quepa en `limit` píxeles.
+fn ellipsize(text: &mut dyn TextPainter, value: &str, style: TextStyle, limit: f32) -> String {
+    if limit <= 0.0 {
+        return String::new();
+    }
+    if text.measure(value, style) <= limit {
+        return value.to_owned();
+    }
+    let mut chars: Vec<char> = value.chars().collect();
+    while !chars.is_empty() {
+        chars.pop();
+        let candidate: String = chars.iter().collect::<String>().trim_end().to_owned() + "…";
+        if text.measure(&candidate, style) <= limit {
+            return candidate;
+        }
+    }
+    String::new()
+}
+
+/// Cápsula de vidrio oscuro común a las islas (la isla dinámica usa el mismo tono).
+pub fn glass_capsule(canvas: &mut Canvas, rect: Rect, radius: f32, alpha: f32, glow: f32) {
+    if alpha <= 0.0 {
+        return;
+    }
+    canvas.drop_shadow(
+        rect,
+        radius,
+        Shadow { offset_x: 0.0, offset_y: 10.0, blur: 28.0, spread: -8.0, color: Color::BLACK.with_alpha(0.38 * alpha) },
+    );
+    canvas.drop_shadow(
+        rect,
+        radius,
+        Shadow { offset_x: 0.0, offset_y: 1.0, blur: 3.0, spread: 0.0, color: Color::BLACK.with_alpha(0.22 * alpha) },
+    );
+    let top = Color::new(0.11, 0.12, 0.27, 0.80);
+    let bottom = Color::new(0.04, 0.045, 0.13, 0.88);
+    canvas.fill_rounded_with(rect, radius, |t| {
+        let c = bottom.mix(top, t);
+        c.with_alpha(c.a * alpha)
+    });
+    // Brillo especular superior y borde fino.
+    canvas.inset_highlight(rect, radius, Color::WHITE.with_alpha((0.20 + glow * 0.10) * alpha));
+    canvas.stroke_rounded(rect, radius, 1.0, Color::WHITE.with_alpha((0.10 + glow * 0.08) * alpha));
+}
+
+/// Dibuja las islas laterales. Devuelve la geometría usada (entrada y vidrio).
+pub fn draw(
+    canvas: &mut Canvas,
+    state: &TopbarState,
+    model: &TopbarModel,
+    output_w: f32,
+    accent: Color,
+    text: &mut dyn TextPainter,
+) -> TopbarLayout {
+    let layout = layout(output_w, state.left_w.value, model.space_count);
+    let [li, ri] = [state.intro[0].value.clamp(0.0, 1.2), state.intro[1].value.clamp(0.0, 1.2)];
+    let drop = |v: f32| (1.0 - v.min(1.0)) * -14.0;
+
+    // ---- Isla izquierda --------------------------------------------------
+    let left = Rect::new(layout.left.x, layout.left.y + drop(li), layout.left.w, layout.left.h);
+    let la = li.min(1.0);
+    glass_capsule(canvas, left, RADIUS, la, 0.0);
+    let cy = left.y + left.h * 0.5;
+    let logo = Rect::new(left.x + 8.0, cy - LOGO * 0.5, LOGO, LOGO);
+    canvas.radial_glow(logo.x + LOGO * 0.5, cy, LOGO, accent.with_alpha(0.35 * la), &[(0.0, 1.0), (1.0, 0.0)]);
+    draw_cairn_mark(canvas, logo, la);
+
+    let switcher = Rect::new(layout.switcher.x, layout.switcher.y + drop(li), layout.switcher.w, layout.switcher.h);
+    let text_x = switcher.x + switcher.w + 14.0;
+    let text_limit = left.x + left.w - 14.0 - text_x;
+    // Texto: el anterior sube y se desvanece, el nuevo entra desde abajo.
+    let fade = state.crossfade.value.clamp(0.0, 1.0);
+    let base = cy + 4.5;
+    let draw_label = |canvas: &mut Canvas, text: &mut dyn TextPainter, label: &str, alpha: f32, dy: f32| {
+        let (app, title) = label.split_once('\u{1}').unwrap_or((label, ""));
+        let app_s = app_style(alpha);
+        let shown = ellipsize(text, app, app_s, text_limit);
+        let w = text.draw(canvas, text_x, base + dy, &shown, app_s);
+        if !title.is_empty() && title != app {
+            let rest = text_limit - w - 16.0;
+            let shown = ellipsize(text, title, title_style(alpha), rest);
+            if !shown.is_empty() {
+                canvas.fill_circle(text_x + w + 8.0, cy + dy, 1.5, Color::WHITE.with_alpha(0.35 * alpha));
+                text.draw(canvas, text_x + w + 16.0, base + dy, &shown, title_style(alpha));
+            }
+        }
+    };
+    if !state.previous_label.is_empty() && fade < 1.0 {
+        draw_label(canvas, text, &state.previous_label, (1.0 - fade) * la, -6.0 * fade);
+    }
+    draw_label(canvas, text, &state.label, fade * la, 6.0 * (1.0 - fade));
+
+    // Separador y selector de escritorios.
+    canvas.fill_rounded(
+        Rect::new(switcher.x + switcher.w + 7.0, cy - 8.0, 1.0, 16.0),
+        0.5,
+        Color::WHITE.with_alpha(0.14 * la),
+    );
+    let hover = state.switcher_hover.value.clamp(0.0, 1.0);
+    let press = state.press.value.clamp(0.0, 1.0) * 0.06;
+    let sw = Rect::new(
+        switcher.x + switcher.w * press * 0.5,
+        switcher.y + switcher.h * press * 0.5,
+        switcher.w * (1.0 - press),
+        switcher.h * (1.0 - press),
+    );
+    if hover > 0.01 {
+        canvas.fill_rounded(sw, sw.h * 0.5, Color::WHITE.with_alpha(0.10 * hover * la));
+        canvas.stroke_rounded(sw, sw.h * 0.5, 1.0, Color::WHITE.with_alpha(0.10 * hover * la));
+    }
+    let n = model.space_count.max(1);
+    let dots_x = sw.x + 10.0;
+    let dot_x = |i: f32| dots_x + i * (DOT + DOT_GAP) + if i > state.space_pos.value { ACTIVE_DOT_W - DOT } else { 0.0 };
+    for i in 0..n {
+        let x = dot_x(i as f32);
+        canvas.fill_circle(x + DOT * 0.5, cy, DOT * 0.5, Color::WHITE.with_alpha((0.32 + hover * 0.18) * la));
+    }
+    // Píldora activa: se desliza con el muelle y se estira según su velocidad.
+    let pos = state.space_pos.value.clamp(0.0, (n - 1) as f32);
+    let stretch = (state.space_pos.velocity.abs() * 3.5).min(14.0);
+    let px = dots_x + pos * (DOT + DOT_GAP) - stretch * 0.5;
+    let pill = Rect::new(px, cy - DOT * 0.5, ACTIVE_DOT_W + stretch, DOT);
+    canvas.drop_shadow(pill, DOT * 0.5, Shadow { offset_x: 0.0, offset_y: 0.0, blur: 10.0, spread: 1.0, color: accent.with_alpha(0.65 * la) });
+    let light = accent.mix(Color::WHITE, 0.6);
+    canvas.fill_rounded_with(pill, DOT * 0.5, |t| accent.mix(light, t).with_alpha(la));
+    let icon_x = sw.x + sw.w - 10.0 - 15.0;
+    crate::icon::draw(canvas, "Layers", Rect::new(icon_x, cy - 7.5, 15.0, 15.0), 1.7, Color::WHITE.with_alpha((0.70 + hover * 0.3) * la));
+
+    // ---- Isla derecha ----------------------------------------------------
+    let right = Rect::new(layout.right.x, layout.right.y + drop(ri), layout.right.w, layout.right.h);
+    let ra = ri.min(1.0);
+    glass_capsule(canvas, right, RADIUS, ra, 0.0);
+    let ta = state.tray_alpha.value.clamp(0.0, 1.0);
+    if ta > 0.01 {
+        let squeeze = state.press.value.clamp(0.0, 1.0) * 3.0;
+        let hl = Rect::new(state.tray_x.value + 2.0 + squeeze, right.y + 4.0 + squeeze, SLOT_W - 4.0 - squeeze * 2.0, BAR_H - 8.0 - squeeze * 2.0);
+        canvas.fill_rounded_with(hl, hl.h * 0.5, |t| Color::WHITE.with_alpha((0.16 - t * 0.06) * ta * ra));
+        canvas.inset_highlight(hl, hl.h * 0.5, Color::WHITE.with_alpha(0.18 * ta * ra));
+    }
+    for (i, name) in TRAY.iter().enumerate() {
+        let slot = layout.slots[i];
+        // El icono señalado crece un poco y se ilumina.
+        let near = if state.tray_hover == Some(i) { ta } else { 0.0 };
+        let size = 16.0 + near * 1.5;
+        let x = slot.x + (SLOT_W - size) * 0.5;
+        crate::icon::draw(
+            canvas,
+            name,
+            Rect::new(x, right.y + (BAR_H - size) * 0.5, size, size),
+            1.7,
+            Color::WHITE.with_alpha((0.72 + near * 0.28) * ra),
+        );
+    }
+    TopbarLayout { left, switcher, right, slots: layout.slots }
+}
+
+/// Marca Cairn (pirámide de losas) en `rect`.
+pub fn draw_cairn_mark(canvas: &mut Canvas, rect: Rect, alpha: f32) {
+    let point = |x: f32, y: f32| (rect.x + x * rect.w / 64.0, rect.y + y * rect.h / 64.0);
+    let slab = |points: &[(f32, f32)]| points.iter().map(|&(x, y)| point(x, y)).collect::<Vec<_>>();
+    let fill = |canvas: &mut Canvas, pts: &[(f32, f32)], c: u32| {
+        canvas.fill_polygon(&slab(pts), Color::hex(c).with_alpha(alpha), |_| 1.0);
+    };
+    fill(canvas, &[(10.8, 45.5), (52.5, 44.0), (59.5, 57.0), (4.5, 57.0)], 0x6669e8);
+    fill(canvas, &[(20.7, 27.0), (42.5, 25.5), (49.8, 39.0), (13.4, 40.5)], 0x9da1ff);
+    fill(canvas, &[(32.0, 7.0), (39.8, 20.5), (23.4, 22.0)], 0xd8d9ff);
+    fill(canvas, &[(32.0, 7.0), (39.8, 20.5), (32.0, 21.25)], 0xffc58d);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::desktop_render::NoText;
+    use crate::island::ISLAND_IDLE_WIDTH;
+
+    fn model(title: &str, spaces: usize, active: usize) -> TopbarModel<'_> {
+        TopbarModel { app: "Terminal", title, space_count: spaces, active_space: active, panel_open: false }
+    }
+
+    #[test]
+    fn islands_share_the_dynamic_island_row_and_never_overlap_it() {
+        for output_w in [1024.0, 1280.0, 1920.0] {
+            let max = left_max_width(output_w, ISLAND_IDLE_WIDTH);
+            let l = layout(output_w, max, 4);
+            let center_x = (output_w - ISLAND_IDLE_WIDTH) * 0.5;
+            assert!(l.left.x + l.left.w <= center_x - CENTER_GAP + 0.5, "{output_w}");
+            assert!(l.right.x >= center_x + ISLAND_IDLE_WIDTH + CENTER_GAP, "{output_w}");
+            assert_eq!((l.left.y, l.left.h), (BAR_Y, BAR_H));
+            assert_eq!((l.right.y, l.right.h), (BAR_Y, BAR_H));
+            assert!(BAR_Y + BAR_H < EXCLUSIVE_ZONE as f32);
+        }
+    }
+
+    #[test]
+    fn hits_resolve_switcher_tray_and_pass_through_elsewhere() {
+        let l = layout(1280.0, 300.0, 2);
+        let s = l.switcher;
+        assert_eq!(l.hit(s.x + 4.0, s.y + 4.0), Some(TopbarHit::Spaces));
+        assert_eq!(l.hit(l.left.x + 20.0, l.left.y + 10.0), Some(TopbarHit::Left));
+        for (i, slot) in l.slots.iter().enumerate() {
+            assert_eq!(l.hit(slot.x + slot.w * 0.5, slot.y + 4.0), Some(TopbarHit::Tray(i)));
+        }
+        // Entre islas y bajo la barra no hay nada: el clic pasa a las ventanas.
+        assert_eq!(l.hit(640.0, 100.0), None);
+        assert_eq!(l.hit(l.left.x + l.left.w + 30.0, 20.0), None);
+        // El selector siempre queda dentro de la isla izquierda.
+        assert!(s.x > l.left.x && s.x + s.w <= l.left.x + l.left.w);
+    }
+
+    #[test]
+    fn left_island_grows_with_the_title_and_stays_clamped() {
+        let mut text = NoText;
+        let max = left_max_width(1280.0, ISLAND_IDLE_WIDTH);
+        let short = content_width(&model("", 1, 0), &mut text, max);
+        let long = content_width(&model("cairn@cairn: ~/proyectos/muy/largo/para/caber", 1, 0), &mut text, max);
+        assert!(long > short);
+        assert!(long <= max);
+        // Más escritorios ensanchan el selector.
+        assert!(switcher_width(4) > switcher_width(1));
+    }
+
+    #[test]
+    fn switcher_pill_springs_to_the_active_space_and_title_crossfades() {
+        let mut state = TopbarState::new();
+        let mut text = NoText;
+        state.sync(&model("a", 3, 0), 1280.0, ISLAND_IDLE_WIDTH, &mut text, false);
+        state.sync(&model("b", 3, 2), 1280.0, ISLAND_IDLE_WIDTH, &mut text, false);
+        assert_eq!(state.space_pos.target, 2.0);
+        assert!(state.crossfade.value < 0.01, "el título nuevo empieza invisible");
+        let mut overshoot = false;
+        for _ in 0..120 {
+            state.tick(1.0 / 60.0, false);
+            overshoot |= state.space_pos.value > 2.0;
+        }
+        assert!(overshoot, "la píldora rebota al llegar");
+        assert!((state.space_pos.value - 2.0).abs() < 0.01);
+        assert!(state.crossfade.value > 0.99);
+        assert!(state.intro.iter().all(|i| (i.value - 1.0).abs() < 0.01));
+    }
+
+    #[test]
+    fn reduced_motion_jumps_without_animating() {
+        let mut state = TopbarState::new();
+        let mut text = NoText;
+        state.sync(&model("a", 2, 0), 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
+        state.sync(&model("b", 2, 1), 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
+        state.tick(0.5, true);
+        assert_eq!(state.space_pos.value, 1.0);
+        assert!(!state.tick(1.0 / 60.0, true));
+    }
+
+    #[test]
+    fn draws_three_glass_islands_without_touching_the_center() {
+        let mut canvas = Canvas::new(1280, 60);
+        let mut state = TopbarState::new();
+        let mut text = NoText;
+        let m = model("~", 2, 0);
+        state.sync(&m, 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
+        state.tick(1.0, true);
+        let l = draw(&mut canvas, &state, &m, 1280.0, Color::hex(0x6366f1), &mut text);
+        let alpha = |x: f32, y: f32| canvas.data[y as usize * 1280 + x as usize][3];
+        assert!(alpha(l.left.x + l.left.w * 0.5, BAR_Y + BAR_H * 0.5) > 0.7);
+        assert!(alpha(l.right.x + l.right.w * 0.5, BAR_Y + BAR_H * 0.5) > 0.7);
+        assert!(alpha(640.0, BAR_Y + BAR_H * 0.5) < 0.05, "el centro es de la isla dinámica");
+    }
+}

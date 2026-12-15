@@ -4,12 +4,13 @@
 //! - `cairn-wallpaper`: capa `Background` a pantalla completa.
 //! - `cairn-dock`: capa `Top`, franja inferior con zona exclusiva; su región de
 //!   entrada se limita al contenedor para no bloquear las ventanas.
-//! - `cairn-island`: capa `Top`, centrada arriba, con zona exclusiva superior.
+//! - `cairn-topbar`: barra superior con tres islas y zona exclusiva.
 //!
 //! Dibuja en CPU (`paint`) sobre buffers `wl_shm` dobles y anima los resortes
 //! del modelo solo mientras hay movimiento, guiado por callbacks de cuadro.
 
 use std::os::fd::AsFd;
+use std::collections::HashMap;
 use std::time::Instant;
 
 use memmap2::MmapMut;
@@ -41,9 +42,20 @@ use wayland_protocols::ext::image_capture_source::v1::client::{
     ext_image_capture_source_v1::ExtImageCaptureSourceV1 as CaptureSource,
 };
 use wayland_protocols::ext::image_copy_capture::v1::client::{
-    ext_image_copy_capture_frame_v1::{self as capture_frame, ExtImageCopyCaptureFrameV1 as CaptureFrame},
-    ext_image_copy_capture_manager_v1::{self as capture_manager, ExtImageCopyCaptureManagerV1 as CaptureManager},
-    ext_image_copy_capture_session_v1::{self as capture_session, ExtImageCopyCaptureSessionV1 as CaptureSession},
+    ext_image_copy_capture_frame_v1::{
+        self as capture_frame, ExtImageCopyCaptureFrameV1 as CaptureFrame,
+    },
+    ext_image_copy_capture_manager_v1::{
+        self as capture_manager, ExtImageCopyCaptureManagerV1 as CaptureManager,
+    },
+    ext_image_copy_capture_session_v1::{
+        self as capture_session, ExtImageCopyCaptureSessionV1 as CaptureSession,
+    },
+};
+use wayland_protocols::ext::workspace::v1::client::{
+    ext_workspace_group_handle_v1::{self as ws_group, ExtWorkspaceGroupHandleV1 as WsGroup},
+    ext_workspace_handle_v1::{self as ws_handle, ExtWorkspaceHandleV1 as WsHandle},
+    ext_workspace_manager_v1::{self as ws_manager, ExtWorkspaceManagerV1 as WsManager},
 };
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
@@ -63,15 +75,15 @@ use wayland_protocols_wlr::foreign_toplevel::v1::client::{
 
 use crate::desktop_render::{self, TextPainter};
 use crate::dock::DockMode;
-use crate::island::{ISLAND_OPEN_WIDTH, IslandAction};
+use crate::island::IslandAction;
 use crate::paint::{Canvas, Rect};
 use crate::scene::DesktopShell;
 use xkbcommon::xkb;
 
 /// Franja del dock: contenedor, iconos magnificados, rebote y etiqueta.
 const DOCK_SURFACE_H: u32 = 160;
-const ISLAND_SURFACE_W: u32 = ISLAND_OPEN_WIDTH as u32 + 40;
-const ISLAND_SURFACE_H: u32 = 236;
+/// Alto de la franja superior: cabe la isla dinámica abierta.
+const TOPBAR_SURFACE_H: u32 = 236;
 const BTN_LEFT: u32 = 0x110;
 const BTN_RIGHT: u32 = 0x111;
 
@@ -104,10 +116,10 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
             exclusive_zone: dock_zone,
         },
         LayerSurfacePlan {
-            namespace: "cairn-island",
+            namespace: "cairn-topbar",
             layer: Layer::Top,
-            anchor: Anchor::Top,
-            exclusive_zone: 48,
+            anchor: Anchor::Top | Anchor::Left | Anchor::Right,
+            exclusive_zone: crate::topbar::EXCLUSIVE_ZONE,
         },
         // El lanzador va antes que el menú: las capas mapeadas después quedan
         // encima, así el menú contextual se ve sobre el lanzador.
@@ -173,9 +185,11 @@ struct Surface {
     frame_pending: bool,
     buffers: Vec<Buffer>,
     input: Option<Rect>,
+    /// Región de entrada compuesta (barra superior: islas sueltas).
+    input_rects: Vec<Rect>,
     /// Objeto de efecto de fondo y última región de vidrio enviada.
     effect: Option<ExtBackgroundEffectSurfaceV1>,
-    glass: Option<(Rect, f32)>,
+    glass: Option<Vec<(Rect, f32)>>,
     /// Margen inferior pedido a la capa (solo las vistas previas lo cambian).
     margin: i32,
 }
@@ -269,6 +283,28 @@ struct App {
     preview_hover: Option<(String, Instant)>,
     /// Cierre diferido: deja pasar del icono al panel.
     preview_hide_at: Option<Instant>,
+    _workspace_manager: Option<WsManager>,
+    workspace_group: Option<WsGroup>,
+    workspaces: Vec<ShellWorkspace>,
+    panel: crate::spaces_panel::PanelAnim,
+    panel_layout: Option<crate::spaces_panel::PanelLayout>,
+    /// Ventanas del escritorio activo, en el orden de las filas del panel.
+    panel_rows: Vec<WorkspaceWindow>,
+    window_spaces: Vec<WorkspaceWindow>,
+    workspace_previews: HashMap<String, Canvas>,
+    /// Fondo reducido para las miniaturas de escritorio.
+    mini_wallpaper: Option<Canvas>,
+    topbar: crate::topbar::TopbarState,
+    /// Geometría del último cuadro dibujado (entrada, vidrio y clics).
+    topbar_layout: crate::topbar::TopbarLayout,
+    island_hovering: bool,
+}
+
+struct ShellWorkspace {
+    handle: WsHandle,
+    id: String,
+    name: String,
+    active: bool,
 }
 
 /// Ventana según `ext-foreign-toplevel-list-v1`.
@@ -284,12 +320,37 @@ struct CaptureJob {
     /// Identificador `ext` de la ventana.
     key: String,
     window: u64,
+    target: CaptureTarget,
     source: CaptureSource,
     session: CaptureSession,
     frame: Option<CaptureFrame>,
     size: Option<(u32, u32)>,
     format: Option<wl_shm::Format>,
     buffer: Option<(WlBuffer, MmapMut, u32)>,
+}
+
+#[derive(Clone)]
+enum CaptureTarget {
+    Dock,
+    Workspace(String),
+}
+
+#[derive(Clone)]
+struct WorkspaceWindow {
+    space: String,
+    key: u64,
+    app_id: String,
+    title: String,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+}
+
+impl WorkspaceWindow {
+    fn preview_key(&self) -> String {
+        format!("{}\0{}\0{}\0{}", self.space, self.key, self.app_id, self.title)
+    }
 }
 
 /// Hora local mediante `localtime_r` de la libc del sistema.
@@ -333,11 +394,11 @@ impl App {
     }
 
     fn origin(&self, kind: Kind) -> (f32, f32) {
-        let (ow, oh) = self.output();
+        let (_ow, oh) = self.output();
         match kind {
             Kind::Wallpaper | Kind::Launcher | Kind::Menu => (0.0, 0.0),
             Kind::Dock => (0.0, oh - DOCK_SURFACE_H as f32),
-            Kind::Island => ((ow - ISLAND_SURFACE_W as f32) * 0.5, 0.0),
+            Kind::Island => (0.0, 0.0),
             Kind::Previews => {
                 let margin = self.surfaces[Kind::Previews as usize].margin as f32;
                 (0.0, oh - margin - PREVIEWS_SURFACE_H as f32)
@@ -365,6 +426,12 @@ impl App {
                 (Some(rect), Some((rect, 16.0)))
             }
             Kind::Launcher => {
+                if self.panel.visible() {
+                    let glass = self.draw_spaces_panel(canvas, ow, oh);
+                    // Mientras se cierra no captura clics.
+                    let input = if self.panel.open { Rect::new(0.0, 0.0, ow, oh) } else { Rect::new(0.0, 0.0, 0.0, 0.0) };
+                    return (Some(input), Some(glass));
+                }
                 if !self.launcher.open {
                     self.launcher_hits.clear();
                     return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
@@ -434,6 +501,7 @@ impl App {
                 )
             }
             Kind::Island => {
+                self.draw_topbar(canvas, ow);
                 let clock = (self.clock.0.clone(), self.clock.1.clone());
                 let (rect, hits) = desktop_render::draw_island(
                     canvas,
@@ -450,6 +518,104 @@ impl App {
         }
     }
 
+    /// Islas laterales de la barra; la central es la isla dinámica.
+    fn draw_topbar(&mut self, canvas: &mut Canvas, ow: f32) {
+        let active = self.toplevels.iter().find(|t| t.active && !t.minimized);
+        let (app, title) = match active {
+            Some(window) => {
+                let id = self.dock_id(&window.app_id);
+                (crate::apps::label_for(&id, &self.catalog), window.title.clone())
+            }
+            None => ("Cairn".to_owned(), String::new()),
+        };
+        let space_count = self.workspaces.len().max(1);
+        let active_space = self.workspaces.iter().position(|s| s.active).unwrap_or(0);
+        let model = crate::topbar::TopbarModel {
+            app: &app,
+            title: &title,
+            space_count,
+            active_space,
+            panel_open: self.panel.open,
+        };
+        let center_w = self.shell.island.rect(ow).w;
+        let reduced = self.shell.reduced_motion;
+        self.topbar.sync(&model, ow, center_w, self.text.as_mut(), reduced);
+        let accent = self.shell.theme.accent.into();
+        self.topbar_layout = crate::topbar::draw(canvas, &self.topbar, &model, ow, accent, self.text.as_mut());
+    }
+
+    /// Panel de escritorios; devuelve su vidrio (rectángulo y radio).
+    fn draw_spaces_panel(&mut self, canvas: &mut Canvas, width: f32, height: f32) -> (Rect, f32) {
+        use crate::spaces_panel as sp;
+        let active_id = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        self.panel_rows = self
+            .window_spaces
+            .iter()
+            .filter(|w| Some(&w.space) == active_id.as_ref())
+            .cloned()
+            .collect();
+        let layout = sp::layout(
+            (width, height),
+            self.topbar_layout.switcher,
+            self.workspaces.len().max(1),
+            self.panel_rows.len(),
+        );
+        let thumb = layout.thumbs[0];
+        let size = (thumb.w as usize, thumb.h as usize);
+        let wall = match self.mini_wallpaper.take() {
+            Some(c) if (c.width, c.height) == size => c,
+            _ => {
+                let mut c = Canvas::new(size.0.max(1), size.1.max(1));
+                desktop_render::draw_wallpaper(&mut c, &desktop_render::LAGO_ALPINO);
+                c
+            }
+        };
+        let ids: Vec<String> = self.window_spaces.iter().map(|w| self.dock_id(&w.app_id)).collect();
+        let row_ids: Vec<String> = self.panel_rows.iter().map(|w| self.dock_id(&w.app_id)).collect();
+        let row_names: Vec<String> =
+            row_ids.iter().map(|id| crate::apps::label_for(id, &self.catalog)).collect();
+        let spaces = if self.workspaces.is_empty() {
+            vec![sp::PanelSpace { name: "Escritorio 1", active: true, windows: Vec::new() }]
+        } else {
+            self.workspaces
+                .iter()
+                .map(|space| sp::PanelSpace {
+                    name: &space.name,
+                    active: space.active,
+                    windows: self
+                        .window_spaces
+                        .iter()
+                        .zip(&ids)
+                        .filter(|(w, _)| w.space == space.id)
+                        .map(|(w, id)| sp::ThumbWindow {
+                            rect: Rect::new(w.x as f32, w.y as f32, w.width as f32, w.height as f32),
+                            image: self.workspace_previews.get(&w.preview_key()),
+                            app: id,
+                        })
+                        .collect(),
+                })
+                .collect()
+        };
+        let rows = self
+            .panel_rows
+            .iter()
+            .zip(row_ids.iter().zip(&row_names))
+            .map(|(w, (id, name))| sp::PanelRow { id, name, title: &w.title })
+            .collect();
+        let active_name = self
+            .workspaces
+            .iter()
+            .find(|s| s.active)
+            .map_or("Escritorio 1", |s| s.name.as_str());
+        let model = sp::PanelModel { output: (width, height), spaces, rows, active_name };
+        let accent = self.shell.theme.accent.into();
+        let glass = sp::draw(canvas, &layout, &model, &self.panel, accent, &wall, self.text.as_mut());
+        drop(model);
+        self.mini_wallpaper = Some(wall);
+        self.panel_layout = Some(layout);
+        glass
+    }
+
     /// Dibuja y confirma las superficies pendientes que no esperan un cuadro.
     fn redraw(&mut self, qh: &QueueHandle<Self>) {
         if self.surfaces[Kind::Wallpaper as usize].width == 0 {
@@ -463,7 +629,19 @@ impl App {
             }
             let (w, h) = (s.width, s.height);
             let mut canvas = Canvas::new(w as usize, h as usize);
-            let (input, glass) = self.paint(kind, &mut canvas);
+            let (mut input, center_glass) = self.paint(kind, &mut canvas);
+            let mut input_rects = Vec::new();
+            let glass = if kind == Kind::Island {
+                let bar = &self.topbar_layout;
+                let radius = crate::topbar::BAR_H * 0.5;
+                let island = center_glass.unwrap_or((Rect::new(0.0, 0.0, 0.0, 0.0), 0.0));
+                // Solo las islas reciben el puntero: entre ellas pasa a las ventanas.
+                input_rects = vec![bar.left, bar.right, island.0];
+                input = None;
+                Some(vec![(bar.left, radius), island, (bar.right, radius)])
+            } else {
+                center_glass.map(|shape| vec![shape])
+            };
             let Some(slot) = self.acquire_buffer(index, w, h, qh) else {
                 continue;
             };
@@ -477,11 +655,12 @@ impl App {
                 }
             }
             if kind == Kind::Launcher {
-                s._layer.set_keyboard_interactivity(if self.launcher.open {
-                    zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
-                } else {
-                    zwlr_layer_surface_v1::KeyboardInteractivity::None
-                });
+                s._layer
+                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open {
+                        zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
+                    } else {
+                        zwlr_layer_surface_v1::KeyboardInteractivity::None
+                    });
             }
             if kind == Kind::Menu {
                 s._layer.set_keyboard_interactivity(if self.menu.is_some() {
@@ -506,17 +685,28 @@ impl App {
                 region.destroy();
                 s.input = Some(rect);
             }
-            if let (Some(effect), Some(glass)) = (&s.effect, glass)
-                && s.glass != Some(glass)
+            if !input_rects.is_empty() && s.input_rects != input_rects {
+                let region = self.compositor.create_region(qh, ());
+                for r in &input_rects {
+                    region.add(r.x.floor() as i32, r.y.floor() as i32, r.w.ceil() as i32 + 1, r.h.ceil() as i32 + 1);
+                }
+                s.surface.set_input_region(Some(&region));
+                region.destroy();
+                s.input_rects = input_rects;
+            }
+            if let (Some(effect), Some(glass)) = (&s.effect, &glass)
+                && s.glass.as_ref() != Some(glass)
             {
                 let region = self.compositor.create_region(qh, ());
-                for (x, y, w, h) in crate::paint::rounded_bands(glass.0, glass.1) {
-                    region.add(x, y, w, h);
+                for (shape, radius) in glass {
+                    for (x, y, w, h) in crate::paint::rounded_bands(*shape, *radius) {
+                        region.add(x, y, w, h);
+                    }
                 }
                 effect.set_blur_region(Some(&region));
                 region.destroy();
-                s.glass = Some(glass);
-            } else if let (Some(effect), None) = (&s.effect, glass)
+                s.glass = Some(glass.clone());
+            } else if let (Some(effect), None) = (&s.effect, &glass)
                 && s.glass.is_some()
             {
                 // Sin vidrio: región vacía.
@@ -619,7 +809,10 @@ impl App {
             if moved < crate::dock::DRAG_THRESHOLD || !self.shell.dock.begin_drag(index, start) {
                 return moved >= crate::dock::DRAG_THRESHOLD;
             }
-            eprintln!("{{\"shell\":\"dock-drag\",\"app\":{:?}}}", self.shell.dock.items[index].id);
+            eprintln!(
+                "{{\"shell\":\"dock-drag\",\"app\":{:?}}}",
+                self.shell.dock.items[index].id
+            );
         }
         self.shell.dock.drag_to(output, (x, y));
         self.surfaces[Kind::Dock as usize].dirty = true;
@@ -632,11 +825,16 @@ impl App {
         };
         if self.shell.dock.drag.is_some() {
             let outcome = self.shell.dock.end_drag();
-            eprintln!("{{\"shell\":\"dock-drop\",\"outcome\":{:?}}}", format!("{outcome:?}"));
+            eprintln!(
+                "{{\"shell\":\"dock-drop\",\"outcome\":{:?}}}",
+                format!("{outcome:?}")
+            );
             if let crate::dock::DropOutcome::Removed(id) = &outcome {
                 let label = crate::apps::label_for(id, &self.catalog);
                 let reduced = self.shell.reduced_motion;
-                self.shell.island.flash(format!("{label} quitado del Dock"), reduced);
+                self.shell
+                    .island
+                    .flash(format!("{label} quitado del Dock"), reduced);
                 self.surfaces[Kind::Island as usize].dirty = true;
             }
             self.save_dock();
@@ -680,7 +878,10 @@ impl App {
 
     /// Ventanas (del shell) de la app del dock `id`, en orden de creación.
     fn windows_of(&self, id: &str) -> Vec<&Toplevel> {
-        self.toplevels.iter().filter(|t| !t.app_id.is_empty() && self.dock_id(&t.app_id) == id).collect()
+        self.toplevels
+            .iter()
+            .filter(|t| !t.app_id.is_empty() && self.dock_id(&t.app_id) == id)
+            .collect()
     }
 
     /// El puntero pasa por el icono `id` (o por ninguno) del dock.
@@ -697,7 +898,11 @@ impl App {
                 if self.previews.is_some() {
                     // Con el panel abierto se pasa de una app a otra sin esperar.
                     self.open_previews(&id);
-                } else if self.preview_hover.as_ref().is_none_or(|(app, _)| *app != id) {
+                } else if self
+                    .preview_hover
+                    .as_ref()
+                    .is_none_or(|(app, _)| *app != id)
+                {
                     self.preview_hover = Some((id, Instant::now()));
                 }
             }
@@ -741,7 +946,10 @@ impl App {
         }
         self.close_previews();
         let windows: Vec<u64> = items.iter().map(|i| i.window).collect();
-        eprintln!("{{\"shell\":\"previews\",\"app\":{id:?},\"windows\":{}}}", items.len());
+        eprintln!(
+            "{{\"shell\":\"previews\",\"app\":{id:?},\"windows\":{}}}",
+            items.len()
+        );
         self.previews = Some(crate::previews::PreviewPanel {
             app: id.to_string(),
             label: self.shell.dock.items[index].label.clone(),
@@ -761,7 +969,12 @@ impl App {
         if self.previews.take().is_some() {
             self.surfaces[Kind::Previews as usize].dirty = true;
         }
-        for key in self.captures.iter().map(|j| j.key.clone()).collect::<Vec<_>>() {
+        for key in self
+            .captures
+            .iter()
+            .map(|j| j.key.clone())
+            .collect::<Vec<_>>()
+        {
             self.finish_capture(&key);
         }
     }
@@ -776,14 +989,23 @@ impl App {
         else {
             return;
         };
-        let Some(window) = self.previews.as_ref().and_then(|p| p.items.get(index)).map(|i| i.window) else {
+        let Some(window) = self
+            .previews
+            .as_ref()
+            .and_then(|p| p.items.get(index))
+            .map(|i| i.window)
+        else {
             return;
         };
-        if let (Some(top), Some(seat)) = (self.toplevels.iter().find(|t| t.id == window), &self.seat)
+        if let (Some(top), Some(seat)) =
+            (self.toplevels.iter().find(|t| t.id == window), &self.seat)
             && let Some(handle) = &top.handle
         {
             handle.activate(seat);
-            eprintln!("{{\"shell\":\"preview-activate\",\"app\":{:?}}}", top.app_id);
+            eprintln!(
+                "{{\"shell\":\"preview-activate\",\"app\":{:?}}}",
+                top.app_id
+            );
         }
         self.close_previews();
     }
@@ -807,6 +1029,13 @@ impl App {
     }
 
     fn start_capture(&mut self, window: u64) {
+        self.start_capture_for(window, CaptureTarget::Dock);
+    }
+
+    fn start_capture_for(&mut self, window: u64, target: CaptureTarget) {
+        if self.captures.iter().any(|job| job.window == window) {
+            return;
+        }
         let (Some(sources), Some(manager)) = (&self.capture_sources, &self.capture_manager) else {
             return;
         };
@@ -826,6 +1055,7 @@ impl App {
         self.captures.push(CaptureJob {
             key,
             window,
+            target,
             source,
             session,
             frame: None,
@@ -833,6 +1063,23 @@ impl App {
             format: None,
             buffer: None,
         });
+    }
+
+    fn start_workspace_captures(&mut self) {
+        let requests: Vec<_> = self
+            .window_spaces
+            .iter()
+            .filter(|window| !self.workspace_previews.contains_key(&window.preview_key()))
+            .filter_map(|window| {
+                let shell_window = self.toplevels.iter().find(|top|
+                    top.app_id == window.app_id && top.title == window.title
+                )?;
+                Some((shell_window.id, window.preview_key()))
+            })
+            .collect();
+        for (window, key) in requests {
+            self.start_capture_for(window, CaptureTarget::Workspace(key));
+        }
     }
 
     /// Tras `done`: búfer `wl_shm` del tamaño anunciado y captura.
@@ -848,7 +1095,9 @@ impl App {
         }
         let stride = w * 4;
         let size = (stride * h) as usize;
-        let Some(fd) = rustix::fs::memfd_create("cairn-preview", rustix::fs::MemfdFlags::CLOEXEC).ok() else {
+        let Some(fd) =
+            rustix::fs::memfd_create("cairn-preview", rustix::fs::MemfdFlags::CLOEXEC).ok()
+        else {
             return;
         };
         if rustix::fs::ftruncate(&fd, size as u64).is_err() {
@@ -859,7 +1108,9 @@ impl App {
         let Ok(map) = (unsafe { MmapMut::map_mut(&file) }) else {
             return;
         };
-        let pool = self.shm.create_pool(file.as_fd(), size as i32, &self.qh, ());
+        let pool = self
+            .shm
+            .create_pool(file.as_fd(), size as i32, &self.qh, ());
         let buffer = pool.create_buffer(0, w as i32, h as i32, stride as i32, format, &self.qh, ());
         pool.destroy();
         let frame = job.session.create_frame(&self.qh, key.to_string());
@@ -879,17 +1130,31 @@ impl App {
             return;
         };
         let opaque = job.format == Some(wl_shm::Format::Xrgb8888);
-        let thumb = crate::previews::thumbnail(map, w as usize, h as usize, *stride as usize, opaque);
+        let thumb =
+            crate::previews::thumbnail(map, w as usize, h as usize, *stride as usize, opaque);
         let window = job.window;
-        if let (Some(panel), Some(thumb)) = (&mut self.previews, thumb)
-            && let Some(item) = panel.items.iter_mut().find(|i| i.window == window)
-        {
-            eprintln!(
-                "{{\"shell\":\"preview-captured\",\"w\":{w},\"h\":{h},\"thumb\":[{},{}]}}",
-                thumb.width, thumb.height
-            );
-            item.image = Some(thumb);
-            self.surfaces[Kind::Previews as usize].dirty = true;
+        let target = job.target.clone();
+        if let Some(thumb) = thumb {
+            match target {
+                CaptureTarget::Dock => {
+                    if let Some(item) = self.previews.as_mut()
+                        .and_then(|panel| panel.items.iter_mut().find(|item| item.window == window))
+                    {
+                        item.image = Some(thumb.clone());
+                        self.surfaces[Kind::Previews as usize].dirty = true;
+                    }
+                    eprintln!(
+                        "{{\"shell\":\"preview-captured\",\"w\":{w},\"h\":{h},\"thumb\":[{},{}]}}",
+                        thumb.width, thumb.height
+                    );
+                }
+                CaptureTarget::Workspace(key) => {
+                    self.workspace_previews.insert(key, thumb);
+                    if self.panel.visible() {
+                        self.surfaces[Kind::Launcher as usize].dirty = true;
+                    }
+                }
+            }
         }
         self.finish_capture(key);
     }
@@ -915,7 +1180,10 @@ impl App {
             match crate::dock::save_pinned(std::path::Path::new(&home), &ids) {
                 Ok(()) => eprintln!("{{\"shell\":\"dock-saved\",\"pinned\":{ids:?}}}"),
                 Err(error) => {
-                    eprintln!("{{\"shell\":\"dock-save\",\"error\":{:?}}}", error.to_string())
+                    eprintln!(
+                        "{{\"shell\":\"dock-save\",\"error\":{:?}}}",
+                        error.to_string()
+                    )
                 }
             }
         }
@@ -1003,7 +1271,11 @@ impl App {
                 .iter()
                 .filter(|t| self.dock_id(&t.app_id) == id)
                 .find(|t| t.minimized)
-                .or_else(|| self.toplevels.iter().find(|t| self.dock_id(&t.app_id) == id));
+                .or_else(|| {
+                    self.toplevels
+                        .iter()
+                        .find(|t| self.dock_id(&t.app_id) == id)
+                });
             if let (Some(target), Some(seat)) = (target, &self.seat) {
                 if let Some(handle) = &target.handle {
                     handle.activate(seat);
@@ -1086,7 +1358,10 @@ impl App {
                 actions.push(if item.pinned {
                     ("Quitar del Dock".into(), MenuAction::Unpin(id))
                 } else {
-                    ("Mantener en el Dock".into(), MenuAction::Pin(id, item.label.clone()))
+                    (
+                        "Mantener en el Dock".into(),
+                        MenuAction::Pin(id, item.label.clone()),
+                    )
                 });
                 actions
             }
@@ -1101,7 +1376,10 @@ impl App {
                 vec![
                     ("Abrir".into(), MenuAction::LaunchEntry(index)),
                     if pinned {
-                        ("Quitar del Dock".into(), MenuAction::Unpin(entry.id.clone()))
+                        (
+                            "Quitar del Dock".into(),
+                            MenuAction::Unpin(entry.id.clone()),
+                        )
                     } else {
                         (
                             "Añadir al Dock".into(),
@@ -1112,8 +1390,13 @@ impl App {
             }
             _ => return,
         };
-        if kind == Kind::Wallpaper && std::path::Path::new("/usr/share/cairnos/installer/manifest.json").exists() {
-            items.push(("Instalar CairnOS".into(), MenuAction::Launch("instalar".into())));
+        if kind == Kind::Wallpaper
+            && std::path::Path::new("/usr/share/cairnos/installer/manifest.json").exists()
+        {
+            items.push((
+                "Instalar CairnOS".into(),
+                MenuAction::Launch("instalar".into()),
+            ));
         }
         items.push(("Cancelar".into(), MenuAction::Cancel));
         let height = items.len() as f32 * 34.0 + 12.0;
@@ -1170,7 +1453,11 @@ impl App {
         let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
         let mut shape = Shape::Default;
         if self.pointer_on == Some(Kind::Dock) && self.dock_press_motion() {
-            let shape = if self.shell.dock.drag.is_some() { Shape::Grabbing } else { Shape::Pointer };
+            let shape = if self.shell.dock.drag.is_some() {
+                Shape::Grabbing
+            } else {
+                Shape::Pointer
+            };
             self.set_shape(shape);
             return;
         }
@@ -1207,8 +1494,48 @@ impl App {
                 shape = Shape::Pointer;
             }
         }
+        if self.pointer_on == Some(Kind::Launcher)
+            && self.panel.open
+            && let Some(layout) = &self.panel_layout
+        {
+            use crate::spaces_panel::PanelHit;
+            let n = self.workspaces.len();
+            let hit = layout.hit(x, y, n > 1, n > 1);
+            if self.panel.set_hover(hit, self.shell.reduced_motion) {
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            if !matches!(hit, PanelHit::Inside | PanelHit::Outside) {
+                shape = Shape::Pointer;
+            }
+        }
         if self.pointer_on == Some(Kind::Island) {
-            shape = Shape::Pointer;
+            use crate::topbar::TopbarHit;
+            let reduced = self.shell.reduced_motion;
+            let hit = self.topbar_layout.hit(x, y);
+            let slot = match hit {
+                Some(TopbarHit::Tray(i)) => Some(i),
+                _ => None,
+            };
+            self.topbar.set_tray_hover(slot, &self.topbar_layout, reduced);
+            self.topbar
+                .set_switcher_hover(hit == Some(TopbarHit::Spaces), self.panel.open, reduced);
+            let dynamic = self.shell.island.rect(self.output().0);
+            let in_dynamic = x >= dynamic.x
+                && x < dynamic.x + dynamic.w
+                && y >= dynamic.y
+                && y < dynamic.y + dynamic.h;
+            if in_dynamic != self.island_hovering {
+                self.island_hovering = in_dynamic;
+                if in_dynamic {
+                    self.shell.island.pointer_enter();
+                } else {
+                    self.shell.island.pointer_leave();
+                }
+            }
+            if matches!(hit, Some(TopbarHit::Spaces | TopbarHit::Tray(_))) || in_dynamic {
+                shape = Shape::Pointer;
+            }
+            self.surfaces[Kind::Island as usize].dirty = true;
         }
         if self.pointer_on == Some(Kind::Menu) {
             if let Some(menu) = &mut self.menu {
@@ -1236,14 +1563,35 @@ impl App {
         }
     }
 
-    /// Pulsación en la isla: la abre si está cerrada o aplica la acción de la zona.
+    /// Pulsación en la barra: selector, bandeja o la isla dinámica.
     fn island_click(&mut self) {
+        use crate::topbar::TopbarHit;
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        match self.topbar_layout.hit(x, y) {
+            Some(TopbarHit::Spaces) => {
+                self.topbar.press(self.shell.reduced_motion);
+                self.set_spaces_panel(!self.panel.open);
+                return;
+            }
+            Some(TopbarHit::Tray(0)) => {
+                self.topbar.press(self.shell.reduced_motion);
+                self.set_spaces_panel(false);
+                self.toggle_launcher();
+                return;
+            }
+            // Red, sonido y avisos aún no tienen servicio: no fingen acciones.
+            Some(TopbarHit::Tray(_) | TopbarHit::Left) => return,
+            None => {}
+        }
+        if self.panel.open {
+            self.set_spaces_panel(false);
+            return;
+        }
         let reduced = self.shell.reduced_motion;
         if !self.shell.island.is_open() {
             self.open_island();
             return;
         }
-        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
         let Some((_, action)) = self
             .island_hits
             .iter()
@@ -1257,15 +1605,172 @@ impl App {
                 if let Some(file) = self.shell.island.recent.get(*index) {
                     match crate::launch::open_path(&file.path) {
                         Ok(pid) => eprintln!("{{\"shell\":\"island-open-file\",\"pid\":{pid}}}"),
-                        Err(error) => eprintln!("{{\"shell\":\"island-open-file\",\"error\":{error:?}}}"),
+                        Err(error) => {
+                            eprintln!("{{\"shell\":\"island-open-file\",\"error\":{error:?}}}")
+                        }
                     }
                 }
                 self.shell.island.escape_close(reduced);
             }
             other => self.shell.island.apply(other, reduced),
         }
-        eprintln!("{{\"shell\":\"island-action\",\"action\":{:?}}}", format!("{action:?}"));
+        eprintln!(
+            "{{\"shell\":\"island-action\",\"action\":{:?}}}",
+            format!("{action:?}")
+        );
         self.surfaces[Kind::Island as usize].dirty = true;
+    }
+
+    fn refresh_window_spaces(&mut self) {
+        use std::io::{Read, Write};
+        let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else {
+            return;
+        };
+        let path = std::path::PathBuf::from(runtime).join("cairn-workspaces.sock");
+        let Ok(mut stream) = std::os::unix::net::UnixStream::connect(path) else {
+            return;
+        };
+        // Si el compositor no contesta, el panel sigue sin la lista.
+        let timeout = Some(std::time::Duration::from_millis(300));
+        let _ = stream.set_read_timeout(timeout);
+        let _ = stream.set_write_timeout(timeout);
+        let _ = stream.write_all(b"list\n");
+        let _ = stream.shutdown(std::net::Shutdown::Write);
+        let mut response = String::new();
+        if stream.read_to_string(&mut response).is_ok() {
+            self.window_spaces = response
+                .lines()
+                .filter_map(|line| {
+                    let mut f = line.splitn(8, '\t');
+                    Some(WorkspaceWindow {
+                        space: f.next()?.to_owned(),
+                        key: f.next()?.parse().ok()?,
+                        app_id: f.next()?.to_owned(),
+                        title: f.next()?.to_owned(),
+                        x: f.next()?.parse().ok()?,
+                        y: f.next()?.parse().ok()?,
+                        width: f.next()?.parse().ok()?,
+                        height: f.next()?.parse().ok()?,
+                    })
+                })
+                .collect();
+        }
+    }
+
+    /// Abre o cierra el panel de escritorios.
+    fn set_spaces_panel(&mut self, open: bool) {
+        if open == self.panel.open {
+            return;
+        }
+        if open {
+            self.close_island();
+            if self.launcher.open {
+                self.toggle_launcher();
+            }
+            self.refresh_window_spaces();
+            self.start_workspace_captures();
+        }
+        self.panel.set_open(open, self.shell.reduced_motion);
+        let reduced = self.shell.reduced_motion;
+        self.topbar.set_switcher_hover(false, open, reduced);
+        eprintln!("{{\"shell\":\"spaces-panel\",\"open\":{open}}}");
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+        self.surfaces[Kind::Island as usize].dirty = true;
+    }
+
+    fn spaces_click(&mut self) {
+        use crate::spaces_panel::{PanelHit, RowAction};
+        let Some(layout) = &self.panel_layout else {
+            self.set_spaces_panel(false);
+            return;
+        };
+        let n = self.workspaces.len();
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        let hit = layout.hit(x, y, n > 1, n > 1);
+        match hit {
+            PanelHit::Outside => self.set_spaces_panel(false),
+            PanelHit::Inside => {}
+            PanelHit::New => {
+                if let Some(group) = &self.workspace_group {
+                    group.create_workspace(format!("Escritorio {}", n + 1));
+                    self.commit_workspaces();
+                }
+            }
+            PanelHit::Activate(i) => {
+                if let Some(space) = self.workspaces.get(i) {
+                    space.handle.activate();
+                    self.commit_workspaces();
+                }
+                self.set_spaces_panel(false);
+            }
+            PanelHit::Remove(i) => {
+                if let Some(space) = self.workspaces.get(i) {
+                    space.handle.remove();
+                    self.commit_workspaces();
+                }
+                self.refresh_window_spaces();
+            }
+            PanelHit::Row(i, action) => {
+                let Some(window) = self.panel_rows.get(i).cloned() else {
+                    return;
+                };
+                let handle = self
+                    .toplevels
+                    .iter()
+                    .find(|t| t.app_id == window.app_id && t.title == window.title)
+                    .and_then(|t| t.handle.clone());
+                match action {
+                    RowAction::Move => {
+                        let at = self.workspaces.iter().position(|s| s.active).unwrap_or(0);
+                        if let Some(target) = self.workspaces.get((at + 1) % n.max(1)) {
+                            let command = format!("move\t{}\t{}\n", target.id, window.key);
+                            self.send_workspace_command(command.as_bytes());
+                        }
+                        self.refresh_window_spaces();
+                    }
+                    RowAction::Maximize => {
+                        if let Some(h) = handle {
+                            h.set_maximized();
+                        }
+                    }
+                    RowAction::Minimize => {
+                        if let Some(h) = handle {
+                            h.set_minimized();
+                        }
+                    }
+                    RowAction::Close => {
+                        if let Some(h) = handle {
+                            h.close();
+                        }
+                    }
+                    RowAction::Focus => {
+                        if let (Some(h), Some(seat)) = (handle, self.seat.as_ref()) {
+                            h.activate(seat);
+                        }
+                        self.set_spaces_panel(false);
+                    }
+                }
+            }
+        }
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    /// Aplica las peticiones `ext-workspace` pendientes.
+    fn commit_workspaces(&self) {
+        if let Some(manager) = &self._workspace_manager {
+            manager.commit();
+        }
+    }
+
+    fn send_workspace_command(&self, command: &[u8]) {
+        use std::io::Write;
+        if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
+            let path = std::path::PathBuf::from(runtime).join("cairn-workspaces.sock");
+            if let Ok(mut stream) = std::os::unix::net::UnixStream::connect(path) {
+                let _ = stream.set_write_timeout(Some(std::time::Duration::from_millis(300)));
+                let _ = stream.write_all(command);
+            }
+        }
     }
 
     fn open_island(&mut self) {
@@ -1339,6 +1844,12 @@ impl App {
         if self.shell.island.tick(dt, reduced) {
             self.surfaces[Kind::Island as usize].dirty = true;
         }
+        if self.panel.tick(dt, reduced) {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+        if self.topbar.tick(dt, reduced) {
+            self.surfaces[Kind::Island as usize].dirty = true;
+        }
     }
 }
 
@@ -1384,6 +1895,7 @@ pub fn run(
         .ok();
     // Vistas previas: lista estándar de ventanas y captura de su contenido.
     let _ext_list = globals.bind::<ExtList, _, _>(&qh, 1..=1, ()).ok();
+    let workspace_manager = globals.bind::<WsManager, _, _>(&qh, 1..=1, ()).ok();
     let capture_sources = globals.bind::<SourceManager, _, _>(&qh, 1..=1, ()).ok();
     let capture_manager = globals.bind::<CaptureManager, _, _>(&qh, 1..=1, ()).ok();
     let cursor_shapes = globals
@@ -1391,14 +1903,16 @@ pub fn run(
         .ok();
 
     let preferences = crate::preferences::load();
-    let reduced_motion = reduced_motion || preferences.as_ref().is_some_and(|p|p.reduced_motion);
+    let reduced_motion = reduced_motion || preferences.as_ref().is_some_and(|p| p.reduced_motion);
     let mut shell = DesktopShell::new(1920.0, 1080.0, reduced_motion);
-    if let Some(p) = &preferences { shell.theme = crate::preferences::theme(p); }
+    if let Some(p) = &preferences {
+        shell.theme = crate::preferences::theme(p);
+    }
     let plan = build_layer_plan(shell.dock.mode);
     let sizes = [
         (0, 0),
         (0, DOCK_SURFACE_H),
-        (ISLAND_SURFACE_W, ISLAND_SURFACE_H),
+        (0, TOPBAR_SURFACE_H),
         (0, 0),
         (0, 0),
         (0, PREVIEWS_SURFACE_H),
@@ -1432,6 +1946,7 @@ pub fn run(
             frame_pending: false,
             buffers: Vec::new(),
             input: None,
+            input_rects: Vec::new(),
             effect: None,
             glass: None,
             margin: 0,
@@ -1485,6 +2000,18 @@ pub fn run(
         preview_hits: Vec::new(),
         preview_hover: None,
         preview_hide_at: None,
+        _workspace_manager: workspace_manager,
+        workspace_group: None,
+        workspaces: Vec::new(),
+        panel: Default::default(),
+        panel_layout: None,
+        panel_rows: Vec::new(),
+        window_spaces: Vec::new(),
+        workspace_previews: HashMap::new(),
+        mini_wallpaper: None,
+        topbar: crate::topbar::TopbarState::new(),
+        topbar_layout: crate::topbar::layout(1920.0, 220.0, 1),
+        island_hovering: false,
     };
     crate::app_icons::register_catalog(&app.catalog);
     let own: Vec<&str> = app
@@ -1531,9 +2058,15 @@ pub fn run(
                 || app.preview_hover.is_some()
                 || app.preview_hide_at.is_some()
             {
-                rustix::event::Timespec { tv_sec: 0, tv_nsec: 20_000_000 }
+                rustix::event::Timespec {
+                    tv_sec: 0,
+                    tv_nsec: 20_000_000,
+                }
             } else {
-                rustix::event::Timespec { tv_sec: 1, tv_nsec: 0 }
+                rustix::event::Timespec {
+                    tv_sec: 1,
+                    tv_nsec: 0,
+                }
             };
             let ready = rustix::event::poll(&mut fds, Some(&timeout)).unwrap_or(0);
             if ready > 0
@@ -1606,7 +2139,9 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                     if (app.shell.output_width, app.shell.output_height) != (w, h) {
                         let reduced = app.shell.reduced_motion;
                         app.shell = DesktopShell::new(w, h, reduced);
-                        if let Some(p) = crate::preferences::load() { app.shell.theme = crate::preferences::theme(&p); }
+                        if let Some(p) = crate::preferences::load() {
+                            app.shell.theme = crate::preferences::theme(&p);
+                        }
                         app.load_dock();
                         for s in &mut app.surfaces {
                             s.dirty = true;
@@ -1703,9 +2238,6 @@ impl Dispatch<WlPointer, ()> for App {
                     .into_iter()
                     .find(|k| app.surfaces[*k as usize].surface == surface);
                 app.pointer = (surface_x, surface_y);
-                if app.pointer_on == Some(Kind::Island) {
-                    app.shell.island.pointer_enter();
-                }
                 if app.pointer_on == Some(Kind::Previews) {
                     app.preview_hide_at = None;
                 }
@@ -1720,8 +2252,16 @@ impl Dispatch<WlPointer, ()> for App {
                 app.pointer_moved();
             }
             wl_pointer::Event::Leave { .. } => {
-                if app.pointer_on == Some(Kind::Island) {
+                if app.pointer_on == Some(Kind::Island) && app.island_hovering {
                     app.shell.island.pointer_leave();
+                    app.island_hovering = false;
+                }
+                if app.pointer_on == Some(Kind::Island) {
+                    let reduced = app.shell.reduced_motion;
+                    let open = app.panel.open;
+                    app.topbar.set_tray_hover(None, &app.topbar_layout, reduced);
+                    app.topbar.set_switcher_hover(false, open, reduced);
+                    app.surfaces[Kind::Island as usize].dirty = true;
                 }
                 if app.pointer_on == Some(Kind::Dock) && app.shell.dock.drag.is_none() {
                     let reduced = app.shell.reduced_motion;
@@ -1778,6 +2318,11 @@ impl Dispatch<WlPointer, ()> for App {
                 app.close_island();
                 app.dock_press_start()
             }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Launcher) && app.panel.open => app.spaces_click(),
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
@@ -1861,6 +2406,10 @@ impl Dispatch<WlKeyboard, ()> for App {
                 state: WEnum::Value(wl_keyboard::KeyState::Pressed),
                 ..
             } => {
+                if key == 1 && app.panel.open {
+                    app.set_spaces_panel(false);
+                    return;
+                }
                 if key == 1 && app.menu.take().is_some() {
                     app.surfaces[Kind::Menu as usize].dirty = true;
                     eprintln!("{{\"shell\":\"context-menu-closed\",\"reason\":\"escape\"}}");
@@ -1899,6 +2448,8 @@ impl App {
     /// Refleja en el dock las apps con ventanas; las que no están fijadas
     /// aparecen en su propia sección, tras el separador.
     fn update_running_apps(&mut self) {
+        // La isla izquierda muestra la app y el título activos.
+        self.surfaces[Kind::Island as usize].dirty = true;
         let mut running: Vec<(String, String, bool)> = Vec::new();
         for top in &self.toplevels {
             if top.app_id.is_empty() {
@@ -2067,7 +2618,9 @@ impl Dispatch<ExtHandle, ()> for App {
             return;
         };
         match event {
-            ext_handle::Event::Identifier { identifier } => app.ext_toplevels[index].identifier = identifier,
+            ext_handle::Event::Identifier { identifier } => {
+                app.ext_toplevels[index].identifier = identifier
+            }
             ext_handle::Event::AppId { app_id } => app.ext_toplevels[index].app_id = app_id,
             ext_handle::Event::Title { title } => app.ext_toplevels[index].title = title,
             ext_handle::Event::Closed => {
@@ -2075,6 +2628,107 @@ impl Dispatch<ExtHandle, ()> for App {
                 handle.destroy();
             }
             _ => {}
+        }
+    }
+}
+
+impl Dispatch<WsManager, ()> for App {
+    fn event(
+        app: &mut Self,
+        _: &WsManager,
+        event: ws_manager::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let ws_manager::Event::Done = event {
+            app.surfaces[Kind::Island as usize].dirty = true;
+        }
+    }
+    wayland_client::event_created_child!(App, WsManager, [
+        ws_manager::EVT_WORKSPACE_GROUP_OPCODE => (WsGroup, ()),
+        ws_manager::EVT_WORKSPACE_OPCODE => (WsHandle, ()),
+    ]);
+}
+
+impl Dispatch<WsGroup, ()> for App {
+    fn event(
+        app: &mut Self,
+        group: &WsGroup,
+        event: ws_group::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            ws_group::Event::Capabilities { .. } => app.workspace_group = Some(group.clone()),
+            ws_group::Event::WorkspaceEnter { workspace } => {
+                if !app.workspaces.iter().any(|s| s.handle == workspace) {
+                    app.workspaces.push(ShellWorkspace {
+                        handle: workspace,
+                        id: String::new(),
+                        name: String::new(),
+                        active: false,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WsHandle, ()> for App {
+    fn event(
+        app: &mut Self,
+        handle: &WsHandle,
+        event: ws_handle::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let i = app.workspaces.iter().position(|s| s.handle == *handle);
+        match event {
+            ws_handle::Event::Id { id } => {
+                if let Some(i) = i {
+                    app.workspaces[i].id = id;
+                } else {
+                    app.workspaces.push(ShellWorkspace {
+                        handle: handle.clone(),
+                        id,
+                        name: String::new(),
+                        active: false,
+                    });
+                }
+            }
+            ws_handle::Event::Name { name } => {
+                if let Some(i) = i {
+                    app.workspaces[i].name = name;
+                } else {
+                    app.workspaces.push(ShellWorkspace {
+                        handle: handle.clone(),
+                        id: String::new(),
+                        name,
+                        active: false,
+                    });
+                }
+            }
+            ws_handle::Event::State {
+                state: WEnum::Value(state),
+            } => {
+                if let Some(i) = i {
+                    app.workspaces[i].active = state.contains(ws_handle::State::Active);
+                }
+            }
+            ws_handle::Event::Removed => {
+                app.workspaces.retain(|s| s.handle != *handle);
+                handle.destroy();
+            }
+            _ => {}
+        }
+        app.surfaces[Kind::Island as usize].dirty = true;
+        if app.panel.visible() {
+            app.refresh_window_spaces();
+            app.surfaces[Kind::Launcher as usize].dirty = true;
         }
     }
 }
@@ -2092,8 +2746,12 @@ impl Dispatch<CaptureSession, String> for App {
             return;
         };
         match event {
-            capture_session::Event::BufferSize { width, height } => job.size = Some((width, height)),
-            capture_session::Event::ShmFormat { format: WEnum::Value(format) } => {
+            capture_session::Event::BufferSize { width, height } => {
+                job.size = Some((width, height))
+            }
+            capture_session::Event::ShmFormat {
+                format: WEnum::Value(format),
+            } => {
                 // ARGB conserva la transparencia de las esquinas; XRGB solo si es lo único.
                 if format == wl_shm::Format::Argb8888
                     || (format == wl_shm::Format::Xrgb8888 && job.format.is_none())
@@ -2120,7 +2778,10 @@ impl Dispatch<CaptureFrame, String> for App {
         match event {
             capture_frame::Event::Ready => app.capture_ready(key),
             capture_frame::Event::Failed { reason } => {
-                eprintln!("{{\"shell\":\"preview-failed\",\"reason\":{:?}}}", format!("{reason:?}"));
+                eprintln!(
+                    "{{\"shell\":\"preview-failed\",\"reason\":{:?}}}",
+                    format!("{reason:?}")
+                );
                 app.finish_capture(key);
             }
             _ => {}
@@ -2132,3 +2793,17 @@ delegate_noop!(App: ignore WlBuffer);
 delegate_noop!(App: SourceManager);
 delegate_noop!(App: CaptureManager);
 delegate_noop!(App: CaptureSource);
+
+#[cfg(test)]
+mod topbar_tests {
+    use super::*;
+
+    #[test]
+    fn topbar_reserves_its_row_and_leaves_room_for_the_open_island() {
+        let plan = build_layer_plan(DockMode::Floating);
+        assert_eq!(plan[2].namespace, "cairn-topbar");
+        assert_eq!(plan[2].exclusive_zone, crate::topbar::EXCLUSIVE_ZONE);
+        let open = crate::island::ISLAND_TOP_MARGIN + crate::island::ISLAND_OPEN_HEIGHT;
+        assert!(TOPBAR_SURFACE_H as f32 >= open);
+    }
+}
