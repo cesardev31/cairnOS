@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-installer",
-      "sha256": "81e61cb529330f047efc92714881b2651159edbb8be7a77566474a18df8c7a3d",
+      "sha256": "dc48f7ae3dcab7a9c05bdf2cb664458a4caf25223e88266dbe8985dbc362701c",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -73,7 +73,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "69593be36d48af0254687881ae5e2f03523700678bcbaa0e5fa77fabcc57d79f",
+  "cargo_lock_sha256": "97f7b6a977b98a4113e959b6c61e8598744d952195ebb6adb3007dda14548d68",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"
