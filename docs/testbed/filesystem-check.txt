@@ -4,14 +4,14 @@ Paso 2: Verificando la estructura de directorios
 Paso 3: Revisando la conectividad de directorios
 Paso 4: Revisando las cuentas de referencia
 Paso 5: Revisando el resumen de información de grupos
-La cuenta de bloques libres es incorrecta (6087652, contados=6087643).
+La cuenta de bloques libres es incorrecta (6087652, contados=6087645).
 ¿Arreglar? no
 
-La cuenta de nodos-i libres es incorrecta (116757, contados=116756).
+La cuenta de nodos-i libres es incorrecta (116754, contados=116753).
 ¿Arreglar? no
 
 La característica orphan_present está puesta pero el fichero huérfano está limpio.
 ¿Borrar? no
 
-CAIRN_ROOT: 15339/132096 ficheros (0.1% no contiguos), 203804/6291456 bloques
+CAIRN_ROOT: 15342/132096 ficheros (0.1% no contiguos), 203804/6291456 bloques
 e2fsck 1.47.4 (6-Mar-2025)
