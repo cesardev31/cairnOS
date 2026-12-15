@@ -23,8 +23,22 @@ recorrido tiene nueve pasos:
 5. Cuenta.
 6. Conexión.
 7. Aplicaciones.
-8. Privacidad.
+8. Privacidad y seguridad.
 9. Revisar e instalar.
+
+El diseño sigue las referencias `docs/design/references/setup-dark-*.png`: una
+ventana flotante sobre el fondo Lago alpino, una barra lateral con los pasos y
+una tarjeta de resumen del paso, y el contenido con encabezado, controles y una
+barra inferior con «Atrás» y «Continuar». El asistente solo muestra opciones
+que el sistema aplica de verdad: no hay redes Wi-Fi, telemetría ni tienda de
+ejemplo. Cada paso se puede previsualizar sin Wayland:
+
+```sh
+cairn-onboarding --render-ppm paso.ppm --step 3 [--advanced] [--menu] [--widgets]
+```
+
+`--widgets` lista el centro de cada control a 1280x800; son las coordenadas
+que usa la prueba de instalación.
 
 El paso de disco lista los discos de bloque detectados en `/sys/class/block` y
 bloquea el que usa el propio medio live, los montados, los de solo lectura, los
@@ -164,6 +178,13 @@ Para arrancar el disco instalado a mano:
 
 ```sh
 make run-installed
+```
+
+Para instalar a mano, como un usuario nuevo, sobre un disco vacío:
+
+```sh
+python3 scripts/run_installer.py --fullscreen
+python3 scripts/run_installed.py --image images/cairn-manual.img --fullscreen
 ```
 
 ## Resultados

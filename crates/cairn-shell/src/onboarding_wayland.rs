@@ -119,6 +119,7 @@ impl App {
             return Ok(());
         };
         let first = self.ui.widgets.is_empty();
+        self.ui.clock = crate::wayland::local_clock();
         let c = self.ui.paint(self.width, self.height, self.text.as_mut());
         c.write_argb8888(&mut self.buffers[index].map);
         self.buffers[index].busy = true;
