@@ -1,0 +1,9 @@
+[package]
+name = "cairn-boot"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Sincroniza kernel, initramfs y cargador con la ESP y registra arranques correctos"
+
+[dependencies]
+libc = "0.2"

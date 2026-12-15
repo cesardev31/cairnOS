@@ -1,0 +1,65 @@
+# Configuración de arranque generada por cairn-boot. No editar a mano.
+#
+# La ESP conserva dos versiones (current y previous). GRUB incrementa el estado
+# antes de cargar el núcleo: si el arranque no llega a los servicios, el segundo
+# intento repite current, el tercero pasa a previous y el último a la consola de
+# recuperación. mark-good devuelve el estado a la versión que arrancó bien.
+insmod part_gpt
+insmod part_msdos
+insmod fat
+insmod ext2
+insmod loadenv
+serial --unit=0 --speed=115200
+terminal_input console serial
+terminal_output console serial
+set timeout=0
+if [ -z "$esp" ]; then
+  search --no-floppy --file --set=esp /EFI/BOOT/cairn.cfg
+fi
+if [ -f ($esp)/EFI/BOOT/grubenv ]; then
+  load_env -f ($esp)/EFI/BOOT/grubenv
+fi
+if [ -z "$cairn_state" ]; then
+  set cairn_state=current
+fi
+if [ "$cairn_state" = "current" ]; then
+  set default=cairn-current
+  set cairn_state=second
+elif [ "$cairn_state" = "second" ]; then
+  set default=cairn-current
+  set cairn_state=previous
+elif [ "$cairn_state" = "previous" ]; then
+  set default=cairn-previous
+  set cairn_state=previous2
+elif [ "$cairn_state" = "previous2" ]; then
+  set default=cairn-previous
+  set cairn_state=rescue
+elif [ "$cairn_state" = "stable" ]; then
+  if [ "$cairn_good" = "$cairn_current" ]; then
+    set default=cairn-current
+  elif [ "$cairn_good" = "$cairn_previous" ]; then
+    set default=cairn-previous
+  else
+    set default=cairn-rescue
+  fi
+else
+  set default=cairn-rescue
+fi
+save_env -f ($esp)/EFI/BOOT/grubenv cairn_state
+
+menuentry 'CairnOS' --id cairn-current {
+  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@CURRENT@ @EXTRA_ARGS@
+  initrd ($esp)/cairn/initramfs-@CURRENT@
+}
+
+menuentry 'CairnOS (versión anterior)' --id cairn-previous {
+  linux ($esp)/cairn/kernel-@PREVIOUS@ console=tty0 console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@PREVIOUS@ @EXTRA_ARGS@
+  initrd ($esp)/cairn/initramfs-@PREVIOUS@
+}
+
+menuentry 'CairnOS (consola de recuperación)' --id cairn-rescue {
+  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 console=ttyS0,115200 rdinit=/bin/sh loglevel=4 panic=-1
+  initrd ($esp)/cairn/initramfs-@CURRENT@
+}
+
+@BOOTLOADER_ENTRY@

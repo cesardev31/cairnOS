@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/cairn-init",
+    "crates/cairn-boot",
     "crates/cairn-installer",
     "crates/cairn-compositor",
     "crates/cairn-wayland-check",
