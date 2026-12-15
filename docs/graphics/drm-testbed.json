@@ -60,10 +60,18 @@
         "dock_drag_reorders": true,
         "dock_drag_removes": true,
         "shell_glass": true,
+        "workspace_created": true,
+        "workspace_terminal_moved": true,
+        "workspace_keyboard_switch": true,
+        "workspace_terminal_hidden_and_restored": true,
+        "spaces_panel_opened": true,
+        "spaces_panel_capture": true,
         "desktop_capture": true,
         "desktop_window_visible": true,
         "desktop_island_visible": true,
         "desktop_wallpaper_visible": true,
+        "topbar_capture": true,
+        "topbar_three_islands": true,
         "renderer_identified": true,
         "accelerated_renderer": true
       },
@@ -123,7 +131,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 56.13
+      "seconds": 81.86
     },
     "scanout": {
       "passed": true,
@@ -141,7 +149,7 @@
         "version": "OpenGL ES 3.1 Mesa 26.3.2",
         "software": true
       },
-      "window_blue_pixels": 393763,
+      "window_blue_pixels": 393623,
       "screendump_error": null,
       "errors": [],
       "command": [
@@ -191,7 +199,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 146.1
+      "seconds": 152.1
     }
   },
   "scope": "virtual-hardware-drm",

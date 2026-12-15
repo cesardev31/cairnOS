@@ -78,6 +78,13 @@ def to_png(width, height, pixels):
     return png + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
 
 
+def crop_ppm(width, height, pixels, box):
+    x, y, w, h = box
+    rows = [pixels[((y + row) * width + x) * 3:((y + row) * width + x + w) * 3]
+            for row in range(h)]
+    return w, h, b''.join(rows)
+
+
 def boot_pass(mode):
     accelerated = mode == 'accelerated' and platform.system() == 'Linux'
     WORK.mkdir(parents=True, exist_ok=True)
@@ -131,10 +138,11 @@ def boot_pass(mode):
                 # Scanout solo valida píxeles con softpipe; la pasada acelerada
                 # conserva 600 callbacks y las capturas completas del escritorio.
                 client_frames = 600 if mode == 'accelerated' else 300
-                compositor_frames = 3300 if mode == 'accelerated' else 900
+                compositor_frames = 5200 if mode == 'accelerated' else 900
                 outgoing = ("export XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_rc=$?; "
                             f"cairn-session --socket cairn-check --frames {compositor_frames} "
                             "--screenshot $HOME/.local/state/cairn/desktop.ppm@420 "
+                            "--screenshot $HOME/.local/state/cairn/spaces.ppm@4900 "
                             "--screenshot $HOME/.local/state/cairn/apps.ppm@2200 >/tmp/drm.log 2>&1 & compositor=$!; "
                             # El escritorio se mapea antes que la ventana, como en una sesión real.
                             "n=0; while ! busybox grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do "
@@ -354,6 +362,33 @@ def boot_pass(mode):
                                 time.sleep(.2)
                                 button(False)
                                 time.sleep(.5)
+                            # Escritorios: el selector va fijo tras la marca de la isla
+                            # izquierda (x=48..118); el panel nace debajo y su botón
+                            # «Nuevo» queda en x=362..454, y=71..101 a 1280x800.
+                            pointer(70, 24)
+                            button(True); button(False)
+                            time.sleep(.6)
+                            pointer(408, 86)
+                            button(True); button(False)
+                            time.sleep(.5)
+                            qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': 'esc'}], 'hold-time': 80})
+                            time.sleep(.3)
+                            # La capa del panel recibe teclado mientras está abierta;
+                            # activar Terminal explícitamente devuelve el foco al toplevel.
+                            pointer(DOCK['terminal'], DOCK_Y)
+                            button(True); button(False)
+                            time.sleep(.4)
+                            qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': key} for key in ('ctrl', 'alt', 'shift', 'right')], 'hold-time': 100})
+                            time.sleep(.5)
+                            qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': key} for key in ('ctrl', 'alt', 'right')], 'hold-time': 100})
+                            time.sleep(.5)
+                            qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': key} for key in ('ctrl', 'alt', 'left')], 'hold-time': 100})
+                            time.sleep(.4)
+                            qmp_call(stream, 'send-key', {'keys': [{'type': 'qcode', 'data': key} for key in ('ctrl', 'alt', 'right')], 'hold-time': 100})
+                            time.sleep(.7)
+                            # Dejar el panel abierto para la captura real spaces.ppm@4900.
+                            pointer(70, 24); button(True); button(False)
+                            time.sleep(.5)
                             pointer(OUTPUT[0] // 2, OUTPUT[1] // 2)
                         # Clic derecho dentro del Navegador: su menú contextual es un
                         # xdg_popup con grab y sale en la captura de la salida.
@@ -413,12 +448,13 @@ def boot_pass(mode):
     desktop_checks = {}
     if mode == 'accelerated':
         desktop_checks = {'desktop_capture': False, 'desktop_window_visible': False,
-                          'desktop_island_visible': False, 'desktop_wallpaper_visible': False}
+                          'desktop_island_visible': False, 'desktop_wallpaper_visible': False,
+                          'topbar_capture': False, 'topbar_three_islands': False}
         if desktop.exists() and desktop.stat().st_size > 0:
             width, height, pixels = read_ppm(desktop)
             at = lambda x, y: pixels[(y * width + x) * 3:(y * width + x) * 3 + 3]
             # Borde interior izquierdo de la isla cerrada (190 px): fuera del texto del reloj.
-            island, sky = at((width - 190) // 2 + 8, 24), at(24, 24)
+            island, sky = at((width - 190) // 2 + 8, 24), at(width - 5, 24)
             desktop_checks = {
                 'desktop_capture': True,
                 'desktop_window_visible': count_color(pixels, (66, 117, 245)) > 1000,
@@ -426,7 +462,23 @@ def boot_pass(mode):
                 'desktop_island_visible': sum(island) < 90 and sky[2] > sky[0] and sky[2] > 60,
                 'desktop_wallpaper_visible': sky[2] > 60 and at(width // 2, height // 2) != island,
             }
+            # Vidrio oscuro en las tres islas y cielo entre ellas.
+            samples = [at(16, 24), island, at(width - 16, 24)]
+            gap = at(width // 2 - 190, 24)
+            desktop_checks['topbar_capture'] = True
+            desktop_checks['topbar_three_islands'] = (all(sum(px) < 150 for px in samples)
+                                                      and sum(gap) > sum(samples[0]) + 60)
+            top_w, top_h, top_pixels = crop_ppm(width, height, pixels, (0, 0, width, min(72, height)))
+            (ROOT / 'docs/desktop/topbar.png').write_bytes(to_png(top_w, top_h, top_pixels))
             (DOCS / 'desktop-drm.png').write_bytes(to_png(width, height, pixels))
+    spaces = WORK / 'spaces.ppm'
+    spaces.unlink(missing_ok=True)
+    run_linux(['debugfs', '-R', f'dump /home/cairn/.local/state/cairn/spaces.ppm {spaces}', image], capture_output=True)
+    spaces_capture = False
+    if mode == 'accelerated' and spaces.exists() and spaces.stat().st_size > 0:
+        sw, sh, sp = read_ppm(spaces)
+        (ROOT / 'docs/desktop/spaces.png').write_bytes(to_png(sw, sh, sp))
+        spaces_capture = True
     # Segunda captura con las aplicaciones abiertas (Terminal y Archivos).
     apps = WORK / 'apps.ppm'
     apps.unlink(missing_ok=True)
@@ -520,6 +572,16 @@ def boot_pass(mode):
                              and any(r.get('shell') == 'dock-saved' and 'fotos' not in r.get('pinned', ['fotos'])
                                      for r in records),
         'shell_glass': any(r.get('shell') == 'glass' and r.get('available') is True for r in records),
+        'workspace_created': any(r.get('workspace') == 'create' and r.get('id') == 'workspace-2' for r in records),
+        'workspace_terminal_moved': any(r.get('workspace') == 'move-window' and r.get('app_id') == 'org.cairnos.Terminal'
+                                        and r.get('to') == 'workspace-2' for r in records),
+        'workspace_keyboard_switch': sum(r.get('workspace') == 'switch' and r.get('to') in ('workspace-1', 'workspace-2') for r in records) >= 3,
+        'workspace_terminal_hidden_and_restored': any(r.get('workspace') == 'window-visibility'
+            and r.get('app_id') == 'org.cairnos.Terminal' and r.get('visible') is False for r in records)
+            and any(r.get('workspace') == 'window-visibility' and r.get('app_id') == 'org.cairnos.Terminal'
+                    and r.get('visible') is True for r in records),
+        'spaces_panel_opened': any(r.get('shell') == 'spaces-panel' and r.get('open') is True for r in records),
+        'spaces_panel_capture': spaces_capture,
         **desktop_checks,
     }
     renderer = next((r for r in records if 'renderer' in r), None)
@@ -543,6 +605,18 @@ def main():
     report = {'passed': all(p['passed'] for p in passes.values()), 'passes': passes,
               'scope': 'virtual-hardware-drm', 'unverified': ['physical-intel-drm', 'physical-amd-drm']}
     (DOCS / 'drm-testbed.json').write_text(json.dumps(report, indent=2) + '\n')
+    workspace_pass = passes.get('accelerated', {})
+    desktop_evidence = {
+        'scope': 'virtual-hardware-drm',
+        'image': 'images/cairn-graphics.ext4',
+        'checks': {name: workspace_pass.get('checks', {}).get(name, False) for name in (
+            'topbar_capture', 'topbar_three_islands', 'spaces_panel_opened', 'workspace_created',
+            'workspace_terminal_moved', 'workspace_keyboard_switch',
+            'workspace_terminal_hidden_and_restored', 'spaces_panel_capture')},
+        'seconds': workspace_pass.get('seconds'),
+        'unverified': ['physical-intel-drm', 'physical-amd-drm'],
+    }
+    (ROOT / 'docs/desktop/workspaces-test.json').write_text(json.dumps(desktop_evidence, indent=2) + '\n')
     print(json.dumps(report, indent=2))
     return 0 if report['passed'] else 1
 
