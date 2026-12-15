@@ -103,3 +103,10 @@ Validación del gestor de paquetes, 14 de diciembre de 2026: pacman 7.1.0 con li
 Validación de la actualización del arranque, 15 de diciembre de 2026: `make test-updates` instaló con pacman un `cairn-kernel` 7.4.0 firmado con un initramfs que no llega a los servicios. GRUB lo intentó dos veces (`current` → `second` → `previous`), volvió a 7.3.8 en el tercer arranque y `cairn-boot mark-good` dejó el estado en `stable`. Pasaron las 11 comprobaciones y siguieron pasando `make test-base`, `make test-boot` y `make test-packages`. Evidencias en `docs/updates/`. Falta repetirlo en hardware físico.
 
 Validación de la barra superior y los escritorios, 15 de diciembre de 2026: `make test-graphics-image` pasó 70/70 comprobaciones aceleradas y 6/6 de scanout con la imagen regenerada. Incluye abrir el panel desde el selector, crear un escritorio, mover la Terminal, cambiar con atajos y ver que la ventana se oculta y vuelve. Evidencias en `docs/desktop/workspaces-test.json`, `topbar.png` y `spaces.png`.
+
+Validación de la base sin BusyBox, 15 de diciembre de 2026: BusyBox ya no se descarga, no se compila ni llega a ninguna imagen (`root_image.py` rechaza un sysroot que lo contenga, y en `cairn-root.ext4` no existe `/usr/bin/busybox`). Sus funciones las cubren:
+- GNU grep, gawk y findutils, y util-linux (`mount`, `umount`, `kill`, `logger`);
+- componentes propios en Rust: `cairn-login` con la pantalla de inicio `cairn-greeter`, `cairn-logd` y `cairn-timesync`;
+- dhcpcd para la red, con iproute2 (`ip`, `ss`) para el diagnóstico.
+
+Todas las fuentes de la base se verifican por firma PGP. Pasaron `make test-base` (seed y verify), `make test-packages`, `make test-updates`, `make test-graphics-image` y `make test-installation` con las imágenes regeneradas desde cero.

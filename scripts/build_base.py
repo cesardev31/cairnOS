@@ -2,7 +2,6 @@
 """Base persistente CairnOS; genera archivos de imagen, nunca particiones físicas."""
 import argparse
 import concurrent.futures
-import hashlib
 import json
 import lzma
 import os
@@ -59,12 +58,13 @@ def sources():
             # GPG antiguo; la verificación de cada firma abajo sigue siendo obligatoria.
             print('Aviso: el importador rechazó entradas auxiliares del keyring; se verificará cada firma.', flush=True)
     old = json.loads((DOCS / 'sources.lock.json').read_text()) if (DOCS / 'sources.lock.json').exists() else {}
-    records = dict(old)
+    # Solo las fuentes actuales: un paquete retirado sale del manifiesto.
+    names = {p['name'] for p in PACKAGES}
+    records = {name: record for name, record in old.items() if name in names}
     def fetch(p):
         archive = ROOT / 'downloads' / p['url'].split('/')[-1]
         download(p.get('download_url', p['url']), archive)
-        if p.get('verification') != 'pinned-sha256-and-sha512':
-            download(p.get('signature_url', p['url'] + p['signature']), Path(str(archive) + p['signature']))
+        download(p.get('signature_url', p['url'] + p['signature']), Path(str(archive) + p['signature']))
         return p, archive
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         packages = list(pool.map(fetch, PACKAGES))
@@ -73,34 +73,26 @@ def sources():
         if p['name'] in old and old[p['name']]['sha256'] != sha:
             raise RuntimeError('Fuente alterada: ' + p['name'])
         signature = Path(str(archive) + p['signature'])
-        if p.get('verification') == 'pinned-sha256-and-sha512':
-            with archive.open('rb') as stream:
-                sha512 = hashlib.file_digest(stream, 'sha512').hexdigest()
-            if sha != p['sha256'] or sha512 != p['sha512']:
-                raise RuntimeError('No coincide la doble verificación de BusyBox.')
-            records[p['name']] = {**p, 'verified': True, 'pgp_verified': False}
-            valid = ['hashes SHA-256 y SHA-512 fijados']
-        else:
-            signed = archive
-            if p.get('signature_uncompressed'):
-                # kernel.org firma el .tar sin comprimir.
-                signed = WORK / 'sources' / (archive.name.rsplit('.', 1)[0])
-                with lzma.open(archive) as src, signed.open('wb') as dst:
-                    shutil.copyfileobj(src, dst)
-            result = subprocess.run(['gpg', '--homedir', str(gnupg), '--batch', '--status-fd', '1',
-                                 '--verify', str(signature), str(signed)], capture_output=True, text=True)
-            if signed != archive:
-                signed.unlink()
-            with (WORK / 'logs/signatures.log').open('a') as stream:
-                stream.write(result.stdout + result.stderr)
-            valid = [line.split()[2] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
-            if result.returncode or not valid:
-                raise RuntimeError('Firma no válida: ' + p['name'] + '\n' + result.stderr)
-            expected = p.get('signing_key', {}).get('fingerprint')
-            primary = [line.split()[-1] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
-            if expected and expected not in valid + primary:
-                raise RuntimeError('Firma de una clave inesperada: ' + p['name'])
-            records[p['name']] = {**p, 'sha256': sha, 'signature_sha256': digest(signature),
+        signed = archive
+        if p.get('signature_uncompressed'):
+            # kernel.org firma el .tar sin comprimir.
+            signed = WORK / 'sources' / (archive.name.rsplit('.', 1)[0])
+            with lzma.open(archive) as src, signed.open('wb') as dst:
+                shutil.copyfileobj(src, dst)
+        result = subprocess.run(['gpg', '--homedir', str(gnupg), '--batch', '--status-fd', '1',
+                             '--verify', str(signature), str(signed)], capture_output=True, text=True)
+        if signed != archive:
+            signed.unlink()
+        with (WORK / 'logs/signatures.log').open('a') as stream:
+            stream.write(result.stdout + result.stderr)
+        valid = [line.split()[2] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
+        if result.returncode or not valid:
+            raise RuntimeError('Firma no válida: ' + p['name'] + '\n' + result.stderr)
+        expected = p.get('signing_key', {}).get('fingerprint')
+        primary = [line.split()[-1] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
+        if expected and expected not in valid + primary:
+            raise RuntimeError('Firma de una clave inesperada: ' + p['name'])
+        records[p['name']] = {**p, 'sha256': sha, 'signature_sha256': digest(signature),
                               'signer_fingerprint': valid[0], 'verified': True}
         source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
         if not source.exists():
@@ -115,8 +107,14 @@ def sources():
     (DOCS / 'sources.lock.json').write_text(json.dumps(records, indent=2) + '\n')
 
 
+# Programas retirados de la base: se borran del sysroot para que no lleguen a la imagen.
+RETIRED = ('busybox',)
+
+
 def packages():
     records = json.loads((DOCS / 'sources.lock.json').read_text())
+    for name in RETIRED:
+        (SYSROOT / 'usr/bin' / name).unlink(missing_ok=True)
     for p in PACKAGES:
         name = p['name']
         assert digest(ROOT / 'downloads' / p['url'].split('/')[-1]) == records[name]['sha256']
@@ -134,27 +132,7 @@ def packages():
         env['CFLAGS'] = '-O2 -g0 -fstack-protector-strong'
         env['CPPFLAGS'] = '-D_FORTIFY_SOURCE=2'
         env['LDFLAGS'] = '-Wl,-z,relro,-z,now'
-        if name == 'busybox':
-            target_cc = f'{ROOT}/build/toolchain/bin/{TARGET}-gcc --sysroot={SYSROOT}'
-            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
-                 f'CC={target_cc}', 'allnoconfig'], ROOT, name, env)
-            config = (build / '.config').read_text()
-            # Solo lo que aún usa la base: red (udhcpc, ifconfig, route) y hora (ntpd).
-            # Login, registro y las herramientas de texto ya son componentes propios o GNU.
-            options = ['BUSYBOX', 'DESKTOP', 'LONG_OPTS', 'SHOW_USAGE', 'FEATURE_VERBOSE_USAGE', 'LFS', 'MULTIUSER', 'PIE',
-                       'IFCONFIG', 'FEATURE_IFCONFIG_STATUS',
-                       'ROUTE', 'UDHCPC', 'FEATURE_UDHCPC_ARPING', 'FEATURE_UDHCPC_SANITIZEOPT',
-                       'NTPD']
-            for option in options:
-                config = config.replace(f'# CONFIG_{option} is not set', f'CONFIG_{option}=y')
-            (build / '.config').write_text(config)
-            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
-                 f'CC={target_cc}', 'oldconfig'], ROOT, name, env, input='\n' * 10000)
-            run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
-                 f'CC={target_cc}', '-j4'], ROOT, name, env)
-            shutil.copy2(build / 'busybox', SYSROOT / 'usr/bin/busybox')
-            shutil.copy2(build / '.config', DOCS / 'busybox.config')
-        elif name == 'iproute2':
+        if name == 'iproute2':
             # Configure propio (no autoconf) y compilación en el árbol de fuentes.
             # Solo los programas de diagnóstico: `ip` (direcciones, rutas, enlaces) y `ss` (sockets).
             env['HOSTCC'] = 'gcc'
@@ -178,11 +156,6 @@ def packages():
                             'zsh_cv_sys_siglist': 'yes', 'zsh_cv_sys_tcsetpgrp': 'yes'})
             else:
                 flags += p.get('configure_options', [])
-            # grep, awk y find eran enlaces a BusyBox: los sustituyen las versiones GNU.
-            for command in ('grep', 'egrep', 'fgrep', 'awk', 'find', 'xargs', 'mount', 'umount', 'kill'):
-                link = SYSROOT / 'usr/bin' / command
-                if link.is_symlink() and os.readlink(link) == 'busybox':
-                    link.unlink()
             run(flags, build, name, env)
             run(['make', '-j4'], build, name, env)
             run(['make', f'DESTDIR={SYSROOT}', 'install'], build, name, env)
