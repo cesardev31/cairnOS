@@ -188,6 +188,23 @@ pub fn draw_app_icon(
     label: &str,
     text: &mut dyn TextPainter,
 ) {
+    // Apps de terceros con icono propio (Brave…): su imagen, sin mosaico.
+    let side = rect.w.round().max(1.0);
+    if let Some(image) = crate::app_icons::image(id, side as u32) {
+        canvas.drop_shadow(
+            Rect::new(rect.x + side * 0.08, rect.y + side * 0.08, side * 0.84, side * 0.84),
+            side * 0.2,
+            Shadow {
+                offset_x: 0.0,
+                offset_y: 4.0,
+                blur: 10.0,
+                spread: -4.0,
+                color: Color::BLACK.with_alpha(0.35),
+            },
+        );
+        canvas.draw_canvas(&image, rect.x.round() as i32, rect.y.round() as i32);
+        return;
+    }
     let hue = app_hue(id);
     let radius = rect.w * 0.23;
     canvas.drop_shadow(

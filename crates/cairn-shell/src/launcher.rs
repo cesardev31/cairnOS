@@ -286,6 +286,7 @@ mod tests {
                 keywords: String::new(),
                 exec: vec!["true".into()],
                 wm_class: None,
+                icon: None,
             })
             .collect()
     }

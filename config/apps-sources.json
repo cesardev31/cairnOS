@@ -748,6 +748,9 @@
     "signing_key": "brave-github-checksums-release.asc",
     "signing_key_url": "https://brave-browser-downloads.s3.brave.com/keys/github-checksums-release.asc",
     "signer_fingerprint": "B840107020F8BED83CF7696DEDC0814C91A8144D",
-    "exception": "Binario oficial firmado: compilar Brave exige el árbol de Chromium (~100 GiB) y toolchains precompilados."
+    "exception": "Binario oficial firmado: compilar Brave exige el árbol de Chromium (~100 GiB) y toolchains precompilados.",
+    "icons": {
+      "brave-browser": "product_logo_{size}.png"
+    }
   }
 ]

@@ -13,6 +13,7 @@ con su propio manifiesto `config/apps-sources.json`, y deja la evidencia en
 """
 import argparse
 import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -257,6 +258,18 @@ def prebuilt_install():
                 if mode & 0o777:
                     Path(path).chmod(mode & 0o777)
         stamp.write_text(p['sha256'] + '\n')
+    for p in PREBUILT:
+        # Iconos propios de la app en el tema hicolor (`Icon=` de su entrada):
+        # `{"brave-browser": "product_logo_{size}.png"}` copia cada tamaño publicado.
+        target = graphics.SYSROOT / 'opt' / p['name']
+        for icon, pattern in p.get('icons', {}).items():
+            for source in target.glob(pattern.replace('{size}', '*')):
+                size = re.fullmatch(pattern.replace('.', r'\.').replace('{size}', r'(\d+)'), source.name)
+                if not size:
+                    continue
+                folder = graphics.SYSROOT / 'usr/share/icons/hicolor' / f'{size[1]}x{size[1]}' / 'apps'
+                folder.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, folder / f'{icon}.png')
 
 
 def icon_theme():

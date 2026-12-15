@@ -39,6 +39,7 @@ fn main() -> ExitCode {
                 .map(String::as_str)
         };
         let catalog = cairn_shell::apps::catalog();
+        cairn_shell::app_icons::register_catalog(&catalog);
         if let Some(id) = value("--dock-running") {
             let label = cairn_shell::apps::label_for(id, &catalog);
             shell.dock.sync_running(&[(id.to_string(), label, false)]);

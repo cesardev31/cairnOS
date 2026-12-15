@@ -10,7 +10,7 @@ default = []
 # Cliente Wayland de capa (wlr-layer-shell) para Linux, desacoplado del compositor.
 # Texto con Fontconfig y FreeType del sistema.
 fonts = []
-wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon"]
+wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon", "dep:png"]
 
 [dependencies]
 cairn-installer = { path = "../cairn-installer" }
@@ -25,3 +25,5 @@ wayland-protocols = { version = "0.32.13", features = ["client", "staging", "uns
 memmap2 = { version = "0.9.12", optional = true }
 
 xkbcommon = { version = "0.8", optional = true }
+# Iconos PNG de apps de terceros (tema hicolor), p. ej. el de Brave.
+png = { version = "0.17", optional = true }
