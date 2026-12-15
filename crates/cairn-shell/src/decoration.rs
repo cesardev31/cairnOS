@@ -141,9 +141,9 @@ pub fn draw_frame(
     canvas.drop_shadow(window, radius, shadow(SHADOWS.window_secondary));
     canvas.clear_rounded(window, radius);
 
-    // Superficie opaca: la cabecera no deja ver lo que hay detrás y se funde
-    // con las apps de su mismo tono (claro u oscuro).
-    canvas.fill_rounded(window, radius, opaque(theme));
+    // `.glass`: superficie translúcida; el compositor pone debajo el fondo
+    // desenfocado (`glass_bands`), como `backdrop-filter` en el prototipo.
+    canvas.fill_rounded(window, radius, theme.surface.into());
     canvas.stroke_rounded(window, radius, 1.0, theme.edge.into());
     canvas.inset_highlight(window, radius, theme.hi.into());
 
@@ -192,6 +192,14 @@ pub fn draw_frame(
         text.draw(&mut canvas, x, cy + 4.5, &title, title_style);
     }
     canvas
+}
+
+/// Franjas (x, y, ancho, alto) de la ventana entera, cabecera incluida, con
+/// sus esquinas redondeadas: ahí el compositor dibuja el vidrio desenfocado.
+pub fn glass_bands(x: i32, content_y: i32, w: i32, content_h: i32, maximized: bool) -> Vec<(i32, i32, i32, i32)> {
+    let radius = if maximized { MAXIMIZED_RADIUS } else { RADII.window_px };
+    let rect = Rect::new(x as f32, (content_y - TITLEBAR_H) as f32, w as f32, (content_h + TITLEBAR_H) as f32);
+    crate::paint::rounded_bands(rect, radius)
 }
 
 /// Color sólido de ventana y cabecera: la superficie del tema sobre el tono
@@ -256,8 +264,8 @@ mod tests {
         let below = at(MARGIN.left as usize + 160, (MARGIN.top + TITLEBAR_H + 200 + 30) as usize);
         assert!(below[3] > 0.1, "{below:?}");
         assert!(at(MARGIN.left as usize + 160, 2)[3] < 0.05);
-        // El marco es opaco: no se ve lo que hay detrás de la ventana.
+        // El interior es vidrio translúcido (el desenfoque lo pone el compositor).
         let inside = at(MARGIN.left as usize + 160, (MARGIN.top + TITLEBAR_H + 100) as usize);
-        assert!(inside[3] > 0.98, "{inside:?}");
+        assert!((inside[3] - theme.surface.a).abs() < 0.02, "{inside:?}");
     }
 }

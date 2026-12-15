@@ -37,6 +37,7 @@ render_elements! {
     pub SceneWindowElement<=GlowRenderer>;
     Plain=WindowElement,
     Animated=RelocateRenderElement<RescaleRenderElement<WindowElement>>,
+    Glass=TextureShaderElement,
 }
 
 render_elements! {
@@ -51,6 +52,10 @@ render_elements! {
 thread_local! {
     /// Programas y texturas de vidrio del renderer de este hilo (una salida).
     static BLUR: RefCell<Option<Blur>> = const { RefCell::new(None) };
+    /// Vidrio de las ventanas: el fondo (capas `Bottom`/`Background`)
+    /// desenfocado. Solo se recalcula si cambia el fondo, así que cuesta lo
+    /// mismo con una ventana que con veinte.
+    static WINDOW_BLUR: RefCell<Option<Blur>> = const { RefCell::new(None) };
     /// Con un renderer por software el desenfoque cuesta cientos de ms por
     /// cuadro: se omite y las superficies quedan con su relleno translúcido.
     static SOFTWARE: Cell<bool> = const { Cell::new(false) };
@@ -156,6 +161,7 @@ fn window_elements(
     renderer: &mut GlowRenderer,
     state: &CairnState,
     scale: f64,
+    mut glass: Option<&mut Blur>,
 ) -> Vec<SceneWindowElement> {
     let now = Instant::now();
     let mut out = Vec::new();
@@ -203,11 +209,30 @@ fn window_elements(
                 let elements = single_window(renderer, state, window, content, scale, frame.alpha);
                 out.extend(animate(elements, frame_of(content), frame.rect, scale));
             }
-            None => out.extend(
-                single_window(renderer, state, window, content, scale, 1.0)
+            None => {
+                let elements = single_window(renderer, state, window, content, scale, 1.0);
+                // Solo las ventanas con marco del servidor llevan vidrio, bajo el marco.
+                let framed = elements.iter().any(|e| matches!(e, WindowElement::Decoration(_)));
+                out.extend(elements.into_iter().map(SceneWindowElement::Plain));
+                if framed && let Some(blur) = glass.as_deref_mut() {
+                    let maximized = window.toplevel().is_some_and(|t| {
+                        t.with_pending_state(|s| {
+                            s.states.contains(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized)
+                        })
+                    });
+                    let rects: Vec<Rectangle<i32, Logical>> = cairn_shell::decoration::glass_bands(
+                        content.loc.x,
+                        content.loc.y,
+                        content.size.w,
+                        content.size.h,
+                        maximized,
+                    )
                     .into_iter()
-                    .map(SceneWindowElement::Plain),
-            ),
+                    .map(|(x, y, w, h)| Rectangle::new((x, y).into(), (w, h).into()))
+                    .collect();
+                    out.extend(blur.elements(renderer, &rects).into_iter().map(SceneWindowElement::Glass));
+                }
+            }
         }
     }
     out
@@ -233,7 +258,27 @@ fn scene_elements(
         .unwrap_or_default();
     let area = Rectangle::from_size(output_size.to_logical(1));
     let _ = area;
-    let mut below = window_elements(renderer, state, 1.0);
+    let software = SOFTWARE.with(Cell::get);
+    let mut below = if !software && output_size.w > 1 && output_size.h > 1 {
+        let backdrop: Vec<_> = layer_elements(
+            renderer,
+            state,
+            &[Layer::Bottom, Layer::Background],
+            0.5,
+            state.workspace_background_offset(0.5),
+        );
+        WINDOW_BLUR.with(|cell| -> Result<Vec<SceneWindowElement>, String> {
+            let mut slot = cell.borrow_mut();
+            if slot.is_none() {
+                *slot = Some(Blur::new(renderer)?);
+            }
+            let blur = slot.as_mut().expect("vidrio de ventanas inicializado");
+            blur.update(renderer, &backdrop, output_size)?;
+            Ok(window_elements(renderer, state, 1.0, Some(blur)))
+        })?
+    } else {
+        window_elements(renderer, state, 1.0, None)
+    };
     below.extend(
         layer_elements(
             renderer,
@@ -249,7 +294,7 @@ fn scene_elements(
     if !SOFTWARE.with(Cell::get) && !rects.is_empty() && output_size.w > 1 && output_size.h > 1 {
         // El vidrio parte de la escena a media resolución: el desenfoque borra
         // ese detalle y el coste de componerla baja a la cuarta parte.
-        let mut half = window_elements(renderer, state, 0.5);
+        let mut half = window_elements(renderer, state, 0.5, None);
         half.extend(
             layer_elements(
                 renderer,
