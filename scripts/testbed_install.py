@@ -100,14 +100,24 @@ def install(mode):
   prepare();private_write(SECRETS/('installation-'+mode+'.json'),json.dumps({'username':'cairnuser','password':password,'root_uuid':root_uuid})+'\n')
  return {'passed':all(checks.values()),'checks':checks,'installer_command':vm.args,'boot_command':boot['command'],'root_uuid':root_uuid,'disk_image':str(target),'mode':mode}
 def boot_installed(target,password,root_uuid,mode):
+ qmp=WORK/(mode+'-installed-qmp.sock');qmp.unlink(missing_ok=True)
  accel,cpu,code,variables=qemu_host();vars_file=WORK/(mode+'-OVMF.fd');shutil.copy2(variables,vars_file)
- args=[qemu_binary('qemu-system-x86_64'),'-machine',f'q35,accel={accel}','-cpu',cpu,'-m','4096','-smp','4','-display','none','-serial','stdio','-monitor','none','-no-reboot','-drive',f'if=pflash,format=raw,readonly=on,file={code}','-drive',f'if=pflash,format=raw,file={vars_file}','-drive',f'file={target},format=raw,if=none,id=installed','-device','virtio-blk-pci,drive=installed,bootindex=1','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0','-device','virtio-vga']
+ args=[qemu_binary('qemu-system-x86_64'),'-machine',f'q35,accel={accel}','-cpu',cpu,'-m','4096','-smp','4','-display','none','-serial','stdio','-monitor','none','-no-reboot','-drive',f'if=pflash,format=raw,readonly=on,file={code}','-drive',f'if=pflash,format=raw,file={vars_file}','-drive',f'file={target},format=raw,if=none,id=installed','-device','virtio-blk-pci,drive=installed,bootindex=1','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0','-vga','none','-device','virtio-vga,id=video0','-device','virtio-keyboard-pci','-device','virtio-tablet-pci','-qmp',f'unix:{qmp},server=on,wait=off']
  vm=VM(args,password)
  try:
-  vm.wait('Booting `CairnOS',40);vm.wait('login:',90);vm.p.stdin.write(b'cairnuser\n');vm.p.stdin.flush();vm.wait('Password:',20);vm.p.stdin.write((password+'\n').encode());vm.p.stdin.flush();vm.wait('cairnuser$ ',20)
-  cmd="id; test \"$HOME\" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f /etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairnos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/installed; cat $HOME/.config/cairn/desktop.conf; cairn-session --frames 360 >/tmp/desktop.log 2>&1; rc=$?; echo CAIRN_INSTALLED_DESKTOP_RC=$rc; cat $HOME/.local/state/cairn/shell.log; sleep 2; echo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; exit\n"
+  vm.wait('Booting `CairnOS',40)
+  # Pantalla de inicio gráfica: rechaza una contraseña errónea y abre el escritorio con la buena.
+  vm.wait('CAIRN_GREETER_READY',120);vm.pump(2)
+  with socket.socket(socket.AF_UNIX)as c:
+   c.settimeout(10);c.connect(str(qmp))
+   with c.makefile('rwb')as s:
+    s.readline();qmp_call(s,'qmp_capabilities');screenshot(s,mode+'-greeter')
+    text(s,'incorrecta');key(s,'ret');vm.wait('CAIRN_GREETER_LOGIN_FAILED',30);vm.pump(2.7);screenshot(s,mode+'-greeter-error');vm.pump(.5)
+    text(s,password);key(s,'ret');vm.wait('CAIRN_GREETER_LOGIN user=cairnuser',30);vm.pump(12);screenshot(s,mode+'-desktop-after-greeter')
+  vm.wait('login:',90);vm.p.stdin.write(b'cairnuser\n');vm.p.stdin.flush();vm.wait('Password:',20);vm.p.stdin.write((password+'\n').encode());vm.p.stdin.flush();vm.wait('cairnuser$ ',20)
+  cmd="id; test \"$HOME\" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f /etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairnos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/installed; cat $HOME/.config/cairn/desktop.conf; n=0; while ! grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do n=$((n+1)); test $n -lt 120 || break; sleep 0.5; done; grep -q mapped $HOME/.local/state/cairn/shell.log; echo CAIRN_INSTALLED_DESKTOP_RC=$?; cat $HOME/.local/state/cairn/shell.log; sleep 2; echo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; exit\n"
   vm.p.stdin.write(cmd.encode());vm.p.stdin.flush();vm.wait('CAIRN_POWEROFF',90);vm.p.wait(timeout=15)
-  transcript=vm.clean();checks={k:m in transcript for k,m in {'uefi_root_boot':'CAIRN_PERSISTENT_ROOT_READY','new_account_login':'CAIRN_ACCOUNT_OK','installed_root':'CAIRN_INSTALLED_ROOT_OK','installer_media_removed':'CAIRN_INSTALL_MEDIA_ABSENT','uuid_matches':'root_uuid='+str(root_uuid),'preferences_persisted':'accent=azul','installed_desktop':'CAIRN_INSTALLED_DESKTOP_RC=0','desktop_mapped':'"shell":"mapped"','clean_shutdown':'CAIRN_ROOT_READONLY'}.items()};checks['boot_without_source_media']=not any(v in args for v in ['-kernel','-initrd','-append'])and vm.p.returncode==0
+  transcript=vm.clean();checks={k:m in transcript for k,m in {'uefi_root_boot':'CAIRN_PERSISTENT_ROOT_READY','new_account_login':'CAIRN_ACCOUNT_OK','installed_root':'CAIRN_INSTALLED_ROOT_OK','installer_media_removed':'CAIRN_INSTALL_MEDIA_ABSENT','uuid_matches':'root_uuid='+str(root_uuid),'preferences_persisted':'accent=azul','greeter_shown':'CAIRN_GREETER_READY','greeter_rejects_wrong_password':'CAIRN_GREETER_LOGIN_FAILED','greeter_login':'CAIRN_GREETER_LOGIN user=cairnuser','installed_desktop':'CAIRN_INSTALLED_DESKTOP_RC=0','desktop_mapped':'"shell":"mapped"','clean_shutdown':'CAIRN_ROOT_READONLY'}.items()};checks['boot_without_source_media']=not any(v in args for v in ['-kernel','-initrd','-append'])and vm.p.returncode==0
  finally:vm.stop(mode+'-installed-uefi.log')
  return {'checks':checks,'command':vm.args}
 def inspect_disk(target,mode):

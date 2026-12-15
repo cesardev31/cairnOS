@@ -122,6 +122,23 @@ Error encontrado y corregido durante la validación: con alguna ventana abierta,
 
 Sin validar todavía: la barra y los escritorios en la Iris Xe física.
 
+## Pantalla de inicio de sesión
+
+En la consola gráfica de un sistema instalado, `cairn-login` muestra `cairn-greeter` en lugar de la petición de texto:
+
+- **Aislamiento.** La pantalla corre con la cuenta `cairn-greeter` (uid 960, sin contraseña ni shell, grupos `seat` y `render`) mediante `/usr/bin/cairn-greeter-session`, que arranca el compositor en la pantalla con la distribución de teclado de `/etc/cairn/keyboard` (la elegida al instalar). La cuenta no puede leer `/etc/shadow`: envía usuario y contraseña (en hexadecimal) por un socket heredado a `cairn-login`, que verifica como root y solo responde `ok` o `fail`. Tras un fallo, `cairn-login` espera 2 s antes de responder. La contraseña se sobrescribe en memoria después de enviarla.
+- **Ciclo.** Con una contraseña correcta, la pantalla se funde hacia el escritorio y `cairn-login` abre la sesión de la cuenta en la misma consola, donde `zprofile` lanza `cairn-session`. Al cerrar la sesión vuelve la pantalla de inicio. El botón de apagado pide a `cairn-login` que termine y el init apaga el equipo. Si la pantalla no puede arrancar (sin compositor, sin GPU), `cairn-login` vuelve a la petición de texto: nunca se queda sin forma de entrar.
+- **Diseño.** Fondo Lago alpino desenfocado y oscurecido, con una luz que respira detrás de la cuenta. Reloj grande en Bricolage Grotesque, avatar con degradado según la cuenta y aro de vidrio, y una cápsula de vidrio para la contraseña. Animaciones:
+  - entrada escalonada (reloj, cuenta, campo);
+  - cada punto de la contraseña aparece con un pequeño rebote;
+  - mientras se verifica, un anillo gira alrededor del avatar y los puntos ondulan;
+  - si la contraseña es incorrecta, la cápsula tiembla con un resorte amortiguado y su borde se vuelve rojo;
+  - al entrar, la escena se funde con «Hola, <nombre>».
+  Varias cuentas aparecen como avatares pequeños, que se eligen con clic, ←/→ o Tab. Avisa de Bloq Mayús y muestra el equipo y la distribución de teclado. Sin animación pendiente dibuja solo dos cuadros por segundo.
+- **Capturas de referencia.** `cairn-greeter --render-ppm RUTA [--state reposo|escribiendo|error|verificando|entrando] [--at SEGUNDOS]`.
+
+`make test-installation` arranca cada disco instalado por UEFI y espera `CAIRN_GREETER_READY` en la consola serie. Después escribe por QMP una contraseña errónea (`CAIRN_GREETER_LOGIN_FAILED`) y luego la buena (`CAIRN_GREETER_LOGIN user=cairnuser`), y comprueba desde la consola serie que el escritorio de la cuenta queda mapeado. Capturas: `docs/install/<modo>-greeter.png`, `-greeter-error.png` y `-desktop-after-greeter.png`.
+
 ## Dock e isla dinámica
 
 ### Dock

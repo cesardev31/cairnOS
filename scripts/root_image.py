@@ -109,8 +109,10 @@ def build(image=IMAGE, installer_payload=None):
         (root / directory).mkdir(parents=True, exist_ok=True)
     (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n'
                                   # pacman descarga sin privilegios con este usuario (DownloadUser).
-                                  'alpm:x:946:946:Descargas de pacman:/var/lib/pacman:/bin/false\n')
-    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn\ninput:x:29:\nseat:x:30:cairn\ncairn:x:1000:\nalpm:x:946:\n')
+                                  'alpm:x:946:946:Descargas de pacman:/var/lib/pacman:/bin/false\n'
+                                  # Pantalla de inicio de sesión: sin contraseña ni shell; solo usa el asiento.
+                                  'cairn-greeter:x:960:960:Pantalla de inicio:/run/user/960:/bin/false\n')
+    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\ncairn:x:1000:\nalpm:x:946:\ncairn-greeter:x:960:\n')
     (root / 'etc/shadow').write_text(shadow(HASH.read_text().strip() if HASH.exists() else '!'))
     (root / 'etc/shadow').chmod(0o600)
     (root / 'etc/securetty').write_text('')
@@ -132,6 +134,7 @@ def build(image=IMAGE, installer_payload=None):
     (root / 'var/log/messages').touch(mode=0o640)
     for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
     (root / 'usr/bin/cairn-session').chmod(0o755)
+    (root / 'usr/bin/cairn-greeter-session').chmod(0o755)
     # Mantener el ownership saneado antes de crear la imagen.
     for path in root.rglob('*'):
         if path.lstat().st_uid != os.getuid(): raise RuntimeError('Propietario inesperado: ' + str(path))
