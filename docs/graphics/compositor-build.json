@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "eedffc26c6357235913ed2a4ee23af748fa6c4accded64c744c533fc6da505ca",
+      "sha256": "8d9f261c1489cd3e66844b1d26e943569c0940edea7c86eded6afafb86ade07c",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "0b43687987f74caaef046d3f1ff536bb4cd8e3b149d2312bec65a6eac8bb0509",
+      "sha256": "1111a5f141a3cfbf966cbb4f1feb28587eba73b733722db62951a39ce26cc968",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "7eafc067a4b7ca67ba312ffb4bd13c9ef5865da98047d1ecf4a55f698a9e7ea3",
+      "sha256": "4596cc875db9b5d8a0a056d51e610a97ac8718609a25706ed2c257c891fb0ed0",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-installer",
-      "sha256": "dc48f7ae3dcab7a9c05bdf2cb664458a4caf25223e88266dbe8985dbc362701c",
+      "sha256": "d23e49245f4c7bc6ed612c4b06f2d08b03dc9a67dc4c0d777666c20f686c3c56",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -73,7 +73,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "97f7b6a977b98a4113e959b6c61e8598744d952195ebb6adb3007dda14548d68",
+  "cargo_lock_sha256": "f7856b1d2b1c624b175a462758b00d950853843d5f420492ea829cc6fe95cc58",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"

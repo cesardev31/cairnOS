@@ -10,15 +10,15 @@ CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 # pacman -V
-udevd[99]: specified group 'dialout' unknown
-udevd[99]: specified group 'kmem' unknown
-udevd[99]: specified group 'sgx' unknown
-udevd[99]: specified group 'audio' unknown
-udevd[99]: specified group 'lp' unknown
-udevd[99]: specified group 'disk' unknown
-udevd[99]: specified group 'cdrom' unknown
-udevd[99]: specified group 'tape' unknown
-udevd[99]: specified group 'kvm' unknown
+udevd[97]: specified group 'dialout' unknown
+udevd[97]: specified group 'kmem' unknown
+udevd[97]: specified group 'sgx' unknown
+udevd[97]: specified group 'audio' unknown
+udevd[97]: specified group 'lp' unknown
+udevd[97]: specified group 'disk' unknown
+udevd[97]: specified group 'cdrom' unknown
+udevd[97]: specified group 'tape' unknown
+udevd[97]: specified group 'kvm' unknown
 [?25l
  .--.                  Pacman v7.1.0 - libalpm v16.0.0
 / _.-' .-.  .-.  .-.   Copyright (C) 2006-2025 Pacman Development Team
@@ -43,7 +43,7 @@ uid           [ultimate] Repositorio de CairnOS
 
 # pacman-key --verify /srv/cairn-pruebas/inicial/cairn/os/x86_64/cairn.db.sig
 [1m[32m==>[0m[1m Checking /srv/cairn-pruebas/inicial/cairn/os/x86_64/cairn.db.sig... (detached)[0m
-gpg: Signature made Tue Dec 15 16:22:43 2026 UTC
+gpg: Signature made Tue Dec 15 16:43:02 2026 UTC
 gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
 gpg: Good signature from "Repositorio de CairnOS" [ultimate]
 CAIRN_PKG_KEYRING_TOOL_OK
@@ -200,11 +200,12 @@ removing cairn-prueba...
 error: package 'cairn-prueba' was not found
 [?25l[?25hCAIRN_PKG_REMOVE_OK
 # grep -E installed|upgraded|downgraded|removed /var/log/pacman.log
-[2026-12-15T16:22:46+0000] [ALPM] installed cairn-prueba (1.0-1)
-[2026-12-15T16:22:46+0000] [ALPM] upgraded cairn-prueba (1.0-1 -> 1.1-1)
-[2026-12-15T16:23:23+0000] [ALPM] downgraded cairn-prueba (1.1-1 -> 1.0-1)
-[2026-12-15T16:23:23+0000] [ALPM] removed cairn-prueba (1.0-1)
+[2026-12-15T16:43:04+0000] [ALPM] installed cairn-prueba (1.0-1)
+[2026-12-15T16:43:04+0000] [ALPM] upgraded cairn-prueba (1.0-1 -> 1.1-1)
+[2026-12-15T16:43:41+0000] [ALPM] downgraded cairn-prueba (1.1-1 -> 1.0-1)
+[2026-12-15T16:43:41+0000] [ALPM] removed cairn-prueba (1.0-1)
 CAIRN_PACKAGES_ROOT_OK
+
 cairn login: cairn
 Password: 
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hssh /usr/libexec/cairn-tests/packages-user.sh; echo CAIRN_USER_RC=$?; exit [K[K[?1l>[?2004l
@@ -222,7 +223,7 @@ Depends On      : None
 Optional Deps   : None
 Conflicts With  : None
 Replaces        : None
-Download Size   : 1194.00 B
+Download Size   : 1197.00 B
 Installed Size  : 38.00 B
 Packager        : CairnOS <repositorio>
 Build Date      : Thu Jan 1 00:00:00 2026

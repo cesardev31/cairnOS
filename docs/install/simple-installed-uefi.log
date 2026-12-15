@@ -15,6 +15,7 @@ CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
+
 cairn login: udevd[100]: specified group 'dialout' unknown
 udevd[100]: specified group 'kmem' unknown
 udevd[100]: specified group 'sgx' unknown
@@ -31,7 +32,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),28(render),30(sea
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=3ce89603-2cbe-465b-8439-81d72e62ce50
+root_uuid=032298f5-d310-440d-a213-99219e3e2fa2
 dark=false
 accent=azul
 reduced_motion=true
