@@ -3,6 +3,7 @@
 import argparse
 import concurrent.futures
 import gzip
+import hashlib
 import json
 import os
 import posixpath
@@ -25,13 +26,25 @@ TOOLS = ROOT / 'build/toolchain'
 BOOT = ROOT / 'build/boot-tools'
 TARGET = 'x86_64-cairn-linux-gnu'
 CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())
+KERNEL_RELEASE = CONFIG['boot']['kernel_release']
+LOADER_RELEASE = CONFIG['boot']['loader_release']
 SOURCE = ROOT / 'build/bootstrap/sources/linux-7.3.8'
 KERNEL = ROOT / 'build/kernel'
 PACKAGES = json.loads((ROOT / 'config/boot-sources.json').read_text())
 
 
 def env():
-    return {'PATH': f'{BOOT}/bin:{TOOLS}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': str(WORK / 'home'),
+    cargo = shutil.which('cargo')
+    path = f'{BOOT}/bin:{TOOLS}/bin:'
+    if cargo:
+        path += str(Path(cargo).parent) + ':'
+    path += '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+    extra = {}
+    for name, default in (('RUSTUP_HOME', '.rustup'), ('CARGO_HOME', '.cargo')):
+        value = os.environ.get(name, str(Path.home() / default))
+        if Path(value).is_dir():
+            extra[name] = value
+    return {'PATH': path, 'HOME': str(WORK / 'home'), **extra,
             'LC_ALL': 'C', 'TZ': 'UTC', 'SOURCE_DATE_EPOCH': '1767225600',
             'CFLAGS': '-O2 -g0', 'CXXFLAGS': '-O2 -g0', 'CC': 'gcc -std=gnu17',
             'CONFIG_SITE': '/dev/null'}
@@ -129,7 +142,7 @@ def kernel():
     KERNEL.mkdir(exist_ok=True)
     config_stamp = KERNEL / '.platform-fragment.sha256'
     fragment_hash = digest(ROOT / 'config/kernel-platform.fragment')
-    kernel_image = IMAGES / 'vmlinuz-7.3.8-cairn'
+    kernel_image = IMAGES / f'vmlinuz-{KERNEL_RELEASE}'
     if kernel_image.exists() and config_stamp.exists() and config_stamp.read_text().strip() == fragment_hash:
         print('Kernel vigente para la configuración de plataforma.', flush=True)
         return
@@ -240,46 +253,105 @@ def initramfs():
     print('Initramfs listo:', (IMAGES / 'initramfs.cpio.gz').stat().st_size, 'bytes', flush=True)
 
 
+def tool():
+    # Binario estático: el mismo archivo sirve en el anfitrión de pruebas y en el
+    # sistema instalado, sin depender de la versión de libc de ninguno de los dos.
+    command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
+             'x86_64-unknown-linux-gnu', '-p', 'cairn-boot', '--',
+             '-C', 'target-feature=+crt-static'], ROOT, 'boot-tool')
+    binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release/cairn-boot'
+    dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
+    program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
+    assert 'NEEDED' not in dynamic and 'INTERP' not in program
+    shutil.copy2(binary, IMAGES / 'cairn-boot')
+    (IMAGES / 'cairn-boot').chmod(0o755)
+    print('Herramienta de arranque lista:', IMAGES / 'cairn-boot', flush=True)
+
+
+def loader():
+    command([BOOT / 'bin/grub-mkstandalone', '-O', 'x86_64-efi',
+             '-d', BOOT / 'lib/grub/x86_64-efi', '--locales=', '--fonts=',
+             '-o', IMAGES / 'BOOTX64.EFI',
+             f'boot/grub/grub.cfg={ROOT / "config/boot/loader.cfg"}'], ROOT, 'loader')
+    print('Cargador EFI listo:', IMAGES / 'BOOTX64.EFI', flush=True)
+
+
+def boot_root(mode):
+    """Raíz de preparación con los artefactos y la plantilla que lee cairn-boot."""
+    root = WORK / ('boot-root-' + mode)
+    if root.exists():
+        shutil.rmtree(root)
+    for name in ('usr/lib/cairn/boot', 'usr/share/cairn/boot', 'etc/cairn'):
+        (root / name).mkdir(parents=True)
+    artifacts = root / 'usr/lib/cairn/boot'
+    shutil.copy2(IMAGES / f'vmlinuz-{KERNEL_RELEASE}', artifacts / 'vmlinuz')
+    shutil.copy2(IMAGES / 'initramfs.cpio.gz', artifacts / 'initramfs.cpio.gz')
+    (artifacts / 'kernel-release').write_text(KERNEL_RELEASE + '\n')
+    shutil.copy2(IMAGES / 'BOOTX64.EFI', artifacts / 'BOOTX64.EFI')
+    (artifacts / 'loader-release').write_text(LOADER_RELEASE + '\n')
+    shutil.copy2(ROOT / 'config/boot/cairn.cfg.in', root / 'usr/share/cairn/boot/cairn.cfg.in')
+    if mode.startswith('base'):
+        (root / 'etc/cairn/installed').write_text(f'root_uuid={CONFIG["root"]["uuid"]}\n')
+    args = []
+    if mode == 'base-test':
+        args.append('cairn.selftest=base')
+    if mode == 'test':
+        args.append('cairn.test=1')
+    if mode == 'updates':
+        args.append('cairn.selftest=updates')
+    if args:
+        (root / 'etc/cairn/boot-args').write_text(' '.join(args) + '\n')
+    return root
+
+
 def efi(profile='rescue'):
+    if not (IMAGES / 'cairn-boot').exists():
+        tool()
+    if not (IMAGES / 'BOOTX64.EFI').exists():
+        loader()
     for testing in (False, True):
         mode = ('test' if testing else 'rescue') if profile == 'rescue' else ('base-test' if testing else 'base')
-        disk = WORK / ('efi-' + mode)
-        (disk / 'EFI/BOOT').mkdir(parents=True, exist_ok=True)
-        shutil.copy2(IMAGES / 'vmlinuz-7.3.8-cairn', disk / 'vmlinuz')
-        shutil.copy2(IMAGES / 'initramfs.cpio.gz', disk / 'initramfs.cpio.gz')
-        cfg = WORK / ('grub-' + mode + '.cfg')
-        cfg.write_text('serial --unit=0 --speed=115200\nterminal_input serial\nterminal_output serial\n'
-                       'set timeout=0\ninsmod part_gpt\ninsmod part_msdos\ninsmod fat\n'
-                       'search --file --set=root /vmlinuz\n'
-                       'linux /vmlinuz console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 '
-                       + (f'cairn.rootuuid={CONFIG["root"]["uuid"]} ' if profile == 'base' else '')
-                       + (('cairn.selftest=base ' if profile == 'base' else 'cairn.test=1 ') if testing else '')
-                       + '\ninitrd /initramfs.cpio.gz\nboot\n')
-        command([BOOT / 'bin/grub-mkstandalone', '-O', 'x86_64-efi',
-                 '-d', BOOT / 'lib/grub/x86_64-efi', '--locales=', '--fonts=',
-                 '-o', disk / 'EFI/BOOT/BOOTX64.EFI', f'boot/grub/grub.cfg={cfg}'], ROOT, 'efi')
-        # ESP FAT real en un archivo para mantener la estructura EFI uniforme.
         esp = IMAGES / ('efi-' + mode + '.img')
+        if esp.exists():
+            esp.unlink()
         with esp.open('wb') as stream:
             stream.truncate(64 * 1024**2)
-        command(['mkfs.vfat', '-F', '32', '-n', 'CAIRN_EFI', esp], ROOT, 'efi')
-        command(['mmd', '-i', esp, '::/EFI', '::/EFI/BOOT'], ROOT, 'efi')
-        for source, destination in [(disk / 'EFI/BOOT/BOOTX64.EFI', '::/EFI/BOOT/BOOTX64.EFI'),
-                                    (disk / 'vmlinuz', '::/vmlinuz'),
-                                    (disk / 'initramfs.cpio.gz', '::/initramfs.cpio.gz')]:
-            command(['mcopy', '-i', esp, source, destination], ROOT, 'efi')
+        # UUID estable por banco y distinto entre ellos; el instalador deja que
+        # mkfs.fat elija uno aleatorio en el disco real.
+        serial_hex = hashlib.sha256(f'cairn-{mode}'.encode()).hexdigest()[:8]
+        command(['mkfs.vfat', '-F', '32', '-n', 'CAIRN_EFI', '-i', serial_hex, esp], ROOT, 'efi')
+        with esp.open('rb') as stream:
+            stream.seek(67)
+            serial = int.from_bytes(stream.read(4), 'little')
+        fat = f'{serial:08X}'
+        directory = WORK / ('efi-' + mode)
+        if directory.exists():
+            shutil.rmtree(directory)
+        directory.mkdir(parents=True)
+        root = boot_root(mode)
+        args = [IMAGES / 'cairn-boot', 'sync', '--root', root, '--esp', directory,
+                '--esp-uuid', f'{fat[:4]}-{fat[4:]}']
+        if mode.startswith('base'):
+            args += ['--root-uuid', CONFIG['root']['uuid']]
+        command(args, ROOT, 'efi')
+        for required in ('EFI/BOOT/BOOTX64.EFI', 'EFI/BOOT/cairn.cfg', 'EFI/BOOT/grubenv',
+                         f'cairn/kernel-{KERNEL_RELEASE}', f'cairn/initramfs-{KERNEL_RELEASE}'):
+            if not (directory / required).is_file():
+                raise RuntimeError('La ESP quedó incompleta: ' + required)
+        command(['mcopy', '-i', esp, '-s', *sorted(directory.iterdir()), '::/'], ROOT, 'efi')
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['tools', 'kernel', 'initramfs', 'efi', 'build'])
+    parser.add_argument('action', choices=['tools', 'kernel', 'initramfs', 'tool', 'loader', 'efi', 'build'])
     parser.add_argument('--profile', choices=['rescue', 'base'], default='rescue')
     args = parser.parse_args()
     for directory in (WORK, WORK / 'home', WORK / 'logs', WORK / 'sources', DOCS, IMAGES, BOOT):
         directory.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(ROOT).free < CONFIG['build']['minimum_host_free_gib'] * 1024**3:
         raise RuntimeError('Espacio libre por debajo del mínimo.')
-    actions = {'tools': tools, 'kernel': kernel, 'initramfs': initramfs, 'efi': lambda: efi(args.profile)}
+    actions = {'tools': tools, 'kernel': kernel, 'initramfs': initramfs, 'tool': tool,
+               'loader': loader, 'efi': lambda: efi(args.profile)}
     for action in (actions.values() if args.action == 'build' else [actions[args.action]]):
         used = int(subprocess.check_output(['du', '-sk', str(ROOT)], text=True).split()[0])
         if used > CONFIG['build']['workspace_budget_gib'] * 1024**2:

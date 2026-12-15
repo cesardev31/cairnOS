@@ -8,6 +8,8 @@ fn selftest() -> Option<&'static core::ffi::CStr> {
         Some(c"/usr/libexec/cairn-tests/security-root.sh")
     } else if kernel_arg(b"cairn.selftest=packages") {
         Some(c"/usr/libexec/cairn-tests/packages-root.sh")
+    } else if kernel_arg(b"cairn.selftest=updates") {
+        Some(c"/usr/libexec/cairn-tests/updates-root.sh")
     } else {
         None
     }
@@ -97,6 +99,17 @@ pub(crate) fn boot(uuid: &str) -> ! {
         }
         for (index, count) in restarts.iter_mut().enumerate() {
             if pid == services::pid(index) {
+                services::clear(index);
+                if services::UNITS[index].restart_limit == 0 {
+                    // Unidad de una sola ejecución; su salida es lo esperado.
+                    if status != 0 {
+                        write(b"CAIRN_SERVICE_FAILED ");
+                        write(services::UNITS[index].name);
+                        write(b" status=");
+                        let mut bytes=[0u8;24];write(crate::linux::number(status as usize,&mut bytes));write(b"\n");
+                    }
+                    continue;
+                }
                 write(b"CAIRN_SERVICE_EXIT ");write(services::UNITS[index].name);write(b" status=");
                 let mut bytes=[0u8;24];write(crate::linux::number(status as usize,&mut bytes));write(b"\n");
                 services::clear(index);
