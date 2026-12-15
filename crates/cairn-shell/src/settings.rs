@@ -631,8 +631,8 @@ impl Settings {
         let (wf, hf) = (w as f32, h as f32);
         let mut c = Canvas::new(w as usize, h as usize);
         self.widgets.clear();
-        let bg = crate::decoration::opaque(&theme);
-        c.fill_rect_vgradient(Rect::new(0., 0., wf, hf), &[(0., bg), (1., bg)]);
+        // Fondo transparente: debajo están la superficie translúcida del marco
+        // y el vidrio desenfocado del compositor (`.glass` del prototipo).
 
         // Cuerpo primero (se recorta por debajo de la cabecera), después la
         // cabecera y la barra lateral encima.
@@ -687,7 +687,6 @@ impl Settings {
         // Cabecera de la sección.
         let cur = section_info(self.section);
         let mut p = P { c: &mut c, t: text, k: &k };
-        p.c.fill_rect(Rect::new(body_x, 0., wf - body_x, head_h), bg);
         p.c.fill_rect(Rect::new(body_x, head_h - 1., wf - body_x, 1.), k.line);
         chip(p.c, cur, body_x + 24., 15., 30.);
         p.text(body_x + 64., 30., cur.label, 19., 700., k.fg);
@@ -1457,9 +1456,8 @@ impl Kit {
     fn new(t: &ThemeTokens) -> Self {
         let bg = crate::decoration::opaque(t);
         let card: Color = t.card.into();
-        // `--side` del prototipo compuesto sobre el fondo de la ventana.
-        let side_tok: Color = t.side.into();
-        let side = side_tok.with_alpha(1.0).mix(bg, side_tok.a);
+        // `--side` del prototipo, translúcido sobre el vidrio de la ventana.
+        let side: Color = t.side.into();
         Self {
             fg: t.text.into(),
             muted: t.muted.into(),

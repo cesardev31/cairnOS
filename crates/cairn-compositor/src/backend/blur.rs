@@ -94,6 +94,9 @@ pub struct Blur {
     key: Vec<(Id, CommitCounter, Rectangle<i32, Physical>)>,
     /// Identificadores estables por región; se renuevan al recalcular.
     ids: Vec<Id>,
+    /// Primera región libre en este cuadro: varias llamadas a `elements` (una
+    /// por ventana) no comparten identificadores.
+    next: usize,
 }
 
 impl Blur {
@@ -113,6 +116,7 @@ impl Blur {
             levels: Vec::new(),
             key: Vec::new(),
             ids: Vec::new(),
+            next: 0,
         })
     }
 
@@ -141,6 +145,7 @@ impl Blur {
         below: &[E],
         size: Size<i32, Physical>,
     ) -> Result<(), String> {
+        self.next = 0;
         let resized = self.size != size || self.scene.is_none();
         self.ensure_textures(renderer, size)?;
         let scale = Scale::from(1.0);
@@ -180,11 +185,14 @@ impl Blur {
         let tex_size = texture.size();
         let scale_x = tex_size.w as f64 / self.size.w.max(1) as f64;
         let scale_y = tex_size.h as f64 / self.size.h.max(1) as f64;
+        let first = self.next;
+        let rects: Vec<_> = rects.iter().filter(|r| r.size.w > 0 && r.size.h > 0).collect();
+        self.next += rects.len();
         rects
-            .iter()
-            .filter(|r| r.size.w > 0 && r.size.h > 0)
+            .into_iter()
             .enumerate()
             .map(|(index, rect)| {
+                let index = first + index;
                 if self.ids.len() <= index {
                     self.ids.push(Id::new());
                 }

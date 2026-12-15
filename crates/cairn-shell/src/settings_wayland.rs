@@ -112,7 +112,7 @@ impl App {
                     self.width as i32,
                     self.height as i32,
                     self.width as i32 * 4,
-                    wl_shm::Format::Xrgb8888,
+                    wl_shm::Format::Argb8888,
                     qh,
                     (self.generation, index),
                 );
