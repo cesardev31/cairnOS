@@ -42,7 +42,8 @@ def sync_configuration(image):
     for source in sorted((ROOT / 'config/base').rglob('*')):
         if not source.is_file(): continue
         destination = '/' + str(source.relative_to(ROOT / 'config/base'))
-        mode = '0100755' if source.parent.name == 'cairn' or source.name == 'cairn-session' else '0100644'
+        executable = source.parent.name in ('cairn', 'bin') or source.stat().st_mode & 0o111
+        mode = '0100755' if executable else '0100644'
         lines += [f'rm {destination}', f'write {source} {destination}',
                   f'set_inode_field {destination} uid 0', f'set_inode_field {destination} gid 0',
                   f'set_inode_field {destination} mode {mode}']

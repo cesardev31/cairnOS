@@ -1,6 +1,141 @@
+# zsh interactivo de CairnOS. Cada usuario puede ampliarlo en ~/.zshrc.
 umask 077
-PROMPT='%n$ '
+
+# ── Historial ──────────────────────────────────────────────────────────────
 HISTFILE=$HOME/.zsh_history
-HISTSIZE=500
-SAVEHIST=500
-setopt HIST_IGNORE_SPACE
+HISTSIZE=10000
+SAVEHIST=10000
+setopt HIST_IGNORE_SPACE HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS
+setopt INC_APPEND_HISTORY SHARE_HISTORY EXTENDED_HISTORY
+
+# ── Comportamiento ─────────────────────────────────────────────────────────
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+setopt INTERACTIVE_COMMENTS NO_BEEP NO_FLOW_CONTROL PROMPT_SUBST
+WORDCHARS=${WORDCHARS//[\/.-]}
+
+# ── Completado: menú navegable, sin distinguir mayúsculas ──────────────────
+autoload -Uz compinit
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}" 2>/dev/null
+# -i: nunca preguntar en el arranque; omite directorios inseguros.
+compinit -i -d "${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump" 2>/dev/null || compinit -i -D
+zmodload zsh/complist
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*:descriptions' format '%F{8}── %d%f'
+zstyle ':completion:*' list-colors 'di=34' 'ln=36' 'ex=32'
+zstyle ':completion:*' squeeze-slashes true
+bindkey -M menuselect '^[[Z' reverse-menu-complete
+
+# ── Teclas: Inicio, Fin, Supr, Ctrl+flechas y búsqueda por prefijo ─────────
+bindkey -e
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+typeset -gA cairn_keys
+cairn_keys=(
+    Home      "${terminfo[khome]}"  End       "${terminfo[kend]}"
+    Delete    "${terminfo[kdch1]}"  Up        "${terminfo[kcuu1]}"
+    Down      "${terminfo[kcud1]}"  PageUp    "${terminfo[kpp]}"
+    PageDown  "${terminfo[knp]}"
+)
+[[ -n ${cairn_keys[Home]} ]] && bindkey -- "${cairn_keys[Home]}" beginning-of-line
+[[ -n ${cairn_keys[End]} ]] && bindkey -- "${cairn_keys[End]}" end-of-line
+[[ -n ${cairn_keys[Delete]} ]] && bindkey -- "${cairn_keys[Delete]}" delete-char
+[[ -n ${cairn_keys[Up]} ]] && bindkey -- "${cairn_keys[Up]}" up-line-or-beginning-search
+[[ -n ${cairn_keys[Down]} ]] && bindkey -- "${cairn_keys[Down]}" down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+bindkey '^[[H' beginning-of-line '^[[F' end-of-line '^[[3~' delete-char
+bindkey '^[[1;5D' backward-word '^[[1;5C' forward-word
+bindkey '^[[3;5~' kill-word '^H' backward-kill-word
+# Las teclas de cursor envían otra secuencia en modo aplicación.
+if (( ${+terminfo[smkx]} && ${+terminfo[rmkx]} )); then
+    function zle-line-init { echoti smkx }
+    function zle-line-finish { echoti rmkx }
+    zle -N zle-line-init
+    zle -N zle-line-finish
+fi
+
+# ── Integración con la Terminal (como la de Ghostty) ───────────────────────
+# OSC 7: carpeta actual, para abrir ventanas nuevas en el mismo sitio.
+# OSC 133: marcas de orden, para saltar entre órdenes y copiar su salida.
+# Título de la ventana: la orden en curso o la carpeta actual.
+autoload -Uz add-zsh-hook
+function _cairn_osc7 {
+    emulate -L zsh
+    setopt EXTENDED_GLOB
+    local LC_ALL=C
+    printf '\e]7;file://%s%s\e\\' "${HOST}" \
+        "${PWD//(#m)([^@-Z_a-z0-9\/.~-])/%${(l:2::0:)$(([##16]#MATCH))}}"
+}
+function _cairn_precmd {
+    local status_code=$?
+    # Fin de la orden anterior, con su código de salida, y comienzo del prompt.
+    (( ${+_cairn_running} )) && printf '\e]133;D;%s\e\\' "$status_code"
+    unset _cairn_running
+    print -Pn '\e]0;%~\a'
+    _cairn_osc7
+    printf '\e]133;A\e\\'
+}
+function _cairn_preexec {
+    _cairn_running=1
+    local title=${1[(w)1]}
+    [[ $title == (sudo|doas|exec|nohup|time) ]] && title=${1[(w)2]}
+    print -n "\e]0;${title//[[:cntrl:]]/}\a"
+    printf '\e]133;C\e\\'
+}
+if [[ $TERM != linux && -n ${WAYLAND_DISPLAY:-} ]]; then
+    add-zsh-hook precmd _cairn_precmd
+    add-zsh-hook preexec _cairn_preexec
+fi
+
+# ── Prompt con los colores de la Terminal del prototipo ────────────────────
+# usuario@cairn verde, carpeta azul, rama de git en acento y «$» rojo si la
+# orden anterior falló.
+autoload -Uz vcs_info
+zstyle ':vcs_info:*' enable git
+zstyle ':vcs_info:git:*' formats ' %F{5}%b%f'
+zstyle ':vcs_info:git:*' actionformats ' %F{5}%b%f %F{3}(%a)%f'
+function _cairn_vcs { (( ${+commands[git]} )) && vcs_info 2>/dev/null || vcs_info_msg_0_= }
+add-zsh-hook precmd _cairn_vcs
+# Las consolas de texto (TTY y serie) conservan el prompt corto «usuario$ ».
+if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
+    PROMPT='%F{2}%n@%m%f%F{8}:%f%F{4}%~%f${vcs_info_msg_0_}%(?.%F{8}.%F{1})$%f '
+else
+    PROMPT='%n$ '
+fi
+# Duración de órdenes largas a la derecha.
+zmodload zsh/datetime
+function _cairn_timer_start { _cairn_started=$EPOCHREALTIME }
+function _cairn_timer_stop {
+    RPROMPT=
+    (( ${+_cairn_started} )) || return
+    local elapsed=$(( EPOCHREALTIME - _cairn_started ))
+    unset _cairn_started
+    (( elapsed >= 3 )) && RPROMPT="%F{8}$(printf '%.1f' $elapsed) s%f"
+}
+add-zsh-hook preexec _cairn_timer_start
+add-zsh-hook precmd _cairn_timer_stop
+
+# ── Alias prácticos ────────────────────────────────────────────────────────
+alias ls='ls --color=auto'
+alias ll='ls -lh --color=auto'
+alias la='ls -lAh --color=auto'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias abrir='xdg-open'
+
+# Atajos de la Terminal.
+function atajos {
+    print -P '%F{5}Atajos de la Terminal%f'
+    print -P '  %F{2}Ctrl+Mayús+C / V%f      copiar / pegar'
+    print -P '  %F{2}Ctrl+Mayús+N%f          nueva ventana en esta carpeta'
+    print -P '  %F{2}Ctrl+Mayús+F%f          buscar en el historial (Ctrl+R/S: anterior/siguiente)'
+    print -P '  %F{2}Ctrl+Mayús+Z / X%f      saltar a la orden anterior / siguiente'
+    print -P '  %F{2}Ctrl+Mayús+O / Y%f      abrir / copiar un enlace con el teclado'
+    print -P '  %F{2}Ctrl + / - / 0%f        tamaño de letra'
+    print -P '  %F{2}Mayús+RePág / AvPág%f   desplazar el historial'
+    print -P '  %F{2}F11%f                   pantalla completa'
+    print -P '  %F{2}abrir RUTA|URL%f        abrir con la aplicación del sistema'
+}
