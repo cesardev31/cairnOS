@@ -23,7 +23,7 @@ Prototipo vertical de una ventana, el dock (`flotante`, `barra`, `lateral`), la 
 Se opta por implementar `cairn-shell` como un **cliente Wayland de capa (`wlr-layer-shell`)** separado de `cairn-compositor`, en lugar de incrustar la interfaz del escritorio dentro del proceso del compositor:
 
 1. **Aislamiento de fallos**: un reinicio o actualización del shell no derriba el servidor Wayland ni cierra las aplicaciones abiertas del usuario.
-2. **Separación de responsabilidades**: `cairn-compositor` se centra en DRM/KMS, entrada y gestión `xdg-shell`; `cairn-shell` consume `cairn-theme` y declara sus superficies (`cairn-dock` con zona exclusiva y `cairn-island` centrada en capa `Top`).
+2. **Separación de responsabilidades**: `cairn-compositor` se centra en DRM/KMS, entrada y gestión `xdg-shell`; `cairn-shell` consume `cairn-theme` y declara superficies separadas para fondo, barra, dock y paneles.
 3. **Pruebas rápidas y portables**: el modelo de estado, la geometría y las animaciones compilan y pasan pruebas unitarias en macOS y Linux sin dependencias de GPU; la conexión `wlr-layer-shell` vive detrás de `#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]`.
 
 ## Escritorio sobre el compositor
@@ -31,16 +31,16 @@ Se opta por implementar `cairn-shell` como un **cliente Wayland de capa (`wlr-la
 Primer tramo de integración: el escritorio se ve y responde dentro de CairnOS.
 
 - **Compositor**: implementa `wlr-layer-shell`. Las capas `Top`/`Overlay` tapan las ventanas, y `Bottom`/`Background` quedan debajo, en el hit test y al dibujar. Las ventanas se colocan y maximizan dentro de la zona no exclusiva. Los clics sobre el dock o la isla no roban el foco de la ventana de debajo. Las capas reciben callbacks de cuadro.
-- **Shell** (`cairn-shell --features wayland-layer-shell`): cliente con tres superficies.
+- **Shell** (`cairn-shell --features wayland-layer-shell`): cliente con superficies independientes para fondo, dock, barra, lanzador, menús y vistas previas.
   - `cairn-wallpaper`: capa `Background`.
   - `cairn-dock`: capa `Top`, zona exclusiva de 92 px y región de entrada limitada al contenedor.
-  - `cairn-island`: capa `Top`, zona exclusiva de 48 px.
+  - `cairn-topbar`: capa `Top`, franja de 236 px de alto (cabe la isla dinámica abierta) con zona exclusiva de 48 px. La región de entrada se limita a las tres islas: entre ellas y bajo la barra el puntero pasa a las ventanas. Geometría, dibujo y zonas de clic en `topbar.rs`, con pruebas unitarias.
 
   Dibuja en CPU (`paint.rs`) sobre buffers `wl_shm` dobles y solo redibuja mientras un resorte se mueve. La magnificación del dock sigue al puntero, y un clic abre o cierra la isla.
 - **Fidelidad**: `desktop_render.rs` porta del prototipo el fondo «Lago alpino» (paleta, crestas con la misma semilla, sol y líneas del lago), el estilo `.app-icon` de las 9 aplicaciones de `SYSTEM_APPS` y la isla con hora y fecha en español. El reflejo del SVG no se dibuja: su máscara se aplica en el espacio ya espejado y en el prototipo no es visible.
 - **Iconos**: los glifos de `.app-icon` son los de lucide, como en el prototipo. `scripts/build_icons.py` descarga `lucide-react` 0.460.0 (la versión del lockfile del prototipo) y verifica su integridad SHA-512 de npm y su SHA-256. Después genera `crates/cairn-shell/src/lucide.rs` con los 110 iconos que importa el prototipo, con cada elemento SVG reescrito como trazado. `icon.rs` aplana los trazados (líneas, Bézier y arcos) y los dibuja con trazo 2 sobre 24, extremos y uniones redondeados, a un 52 % del mosaico y con la sombra `0 1px 1px rgba(0,0,0,.25)`. El manifiesto está en `icons.json` y la licencia ISC en `licenses/lucide-react/`.
 - **Texto**: `text.rs` usa Fontconfig y FreeType de CairnOS con Onest y Bricolage Grotesque, y fija el eje `wght` de las fuentes variables. Lee los campos públicos de `FT_FaceRec`/`FT_GlyphSlotRec` (ABI LP64) y valida un glifo al iniciar.
-- **Vidrio**: el compositor anuncia `ext-background-effect-v1` (capacidad `blur`). El shell declara como región de desenfoque el contenedor del dock y la píldora de la isla, con sus esquinas redondeadas aproximadas por bandas de filas. Debajo de las capas `Top`/`Overlay`, el compositor dibuja un recorte de la escena inferior (ventanas y capas `Bottom`/`Background`). Esa escena se compone a 1/2 de resolución, pasa por dual Kawase (bajada a 1/16 y subida a 1/4) y lleva saturación 1.9, el equivalente a `backdrop-filter: blur(38px) saturate(1.9)`. El desenfoque solo se recalcula cuando cambia algo debajo (commit o geometría); si nada cambia, el vidrio no genera daño. Con un renderer por software (llvmpipe/softpipe) el vidrio se desactiva: en softpipe costaba unos 250 ms por cuadro. Las superficies conservan entonces su relleno translúcido.
+- **Vidrio**: el compositor anuncia `ext-background-effect-v1` (capacidad `blur`). El shell declara regiones independientes para las tres islas superiores y el dock, con esquinas aproximadas por bandas de filas. Cada cápsula lleva sombra en capas, brillo interior y borde luminoso. Debajo de `Top`/`Overlay`, el compositor dibuja un recorte de la escena inferior (ventanas y capas `Bottom`/`Background`). Esa escena se compone a 1/2 de resolución, pasa por dual Kawase (bajada a 1/16 y subida a 1/4) y lleva saturación 1.9, el equivalente a `backdrop-filter: blur(38px) saturate(1.9)`. El desenfoque solo se recalcula cuando cambia algo debajo (commit o geometría); si nada cambia, el vidrio no genera daño. Con un renderer por software (llvmpipe/softpipe) el vidrio se desactiva: en softpipe costaba unos 250 ms por cuadro. Las superficies conservan entonces su relleno translúcido.
 - **Marco de ventana**: el compositor anuncia `xdg-decoration` y decora todas las ventanas en el servidor (`ServerSide`).
   - Aspecto: `cairn_shell::decoration` dibuja en CPU el `.glass.window` del prototipo. Cabecera de 44 px con línea fina inferior, semáforo cerrar/minimizar/maximizar (13 px, con los glifos lucide x, − y + al pasar el puntero) y título de 13 px seminegrita centrado y recortado con «…». Vidrio con borde y brillo, radio 26 px (12 px maximizada) y las dos sombras de ventana. Sin foco, el semáforo y el título se apagan.
   - Rendimiento: el marco se sube como `MemoryRenderBuffer` y solo se redibuja cuando cambian el título, el foco, el realce o el tamaño.
@@ -59,9 +59,68 @@ Pendiente en esta fase:
 
 - Medir el coste del vidrio en la Iris Xe física.
 - Marco de ventana: esquinas inferiores redondeadas sobre el contenido del cliente (hace falta recortarlo con un shader), vidrio desenfocado en la cabecera, minimizar (falta dónde recuperar la ventana), redimensionar por los bordes y menú de acoplamiento.
-- Ventana de bienvenida, barra superior, widgets, espacios y notificaciones en pantalla.
+- Repetir en la Iris Xe física las interacciones de la barra y los espacios.
+- Widgets y notificaciones en pantalla conectados a sus servicios reales.
 - Zona horaria: el invitado muestra UTC hasta que se configure `/etc/localtime`.
 - Comparación sistemática con las capturas de referencia y medición a 1080p (escenas del protocolo siguiente) en el banco de pruebas y en la Iris Xe física.
+
+## Barra superior y escritorios
+
+### Barra (`topbar.rs`)
+
+Tres islas de vidrio en la misma fila que la isla dinámica (34 px de alto, 7 px desde arriba):
+
+- **Izquierda**: marca Cairn, selector de escritorios y app activa con su título atenuado (datos de `wlr-foreign-toplevel-management-v1`). El selector va fijo tras la marca para que no se mueva al cambiar el título. Muestra un punto por escritorio; la píldora del activo se desliza con un muelle poco amortiguado, se estira según su velocidad y rebota al llegar. La isla ajusta su ancho al contenido con muelle, sin invadir la isla dinámica. El título anterior sube y se desvanece mientras el nuevo entra desde abajo.
+- **Centro**: la isla dinámica de siempre (`DynamicIslandState`, `draw_island`).
+- **Derecha**: búsqueda (abre el lanzador), red, sonido y avisos. Red, sonido y avisos aún no tienen servicio: se muestran solo como iconos, sin cifras inventadas ni acciones falsas. Un resalte común se desliza con muelle bajo el icono señalado; ese icono crece y se ilumina, y la pulsación lo comprime.
+- **Vidrio**: degradado oscuro translúcido, brillo especular superior, borde de 1 px y dos sombras (ambiente y contacto). Las tres islas declaran su forma exacta en `ext-background-effect-v1` para el desenfoque del compositor.
+- **Entrada**: las islas laterales caen escalonadas al iniciar la sesión.
+
+### Panel de escritorios (`spaces_panel.rs`)
+
+Popover de vidrio que nace del selector con escala y opacidad. Su tamaño se ajusta al número de escritorios y de ventanas. Contenido:
+
+- Miniatura de cada escritorio: fondo «Lago alpino» reducido y sus ventanas en su posición real. Cada ventana usa su captura (`ext-image-copy-capture-v1`) o, si no la hay, una tarjeta con el color de la app.
+- El activo lleva anillo y halo del acento. Al señalar una tarjeta se eleva y muestra el botón de quitar (no aparece si solo queda un escritorio).
+- Contador de ventanas, botón «Nuevo» y el atajo `Ctrl+Alt+← →`.
+- Lista de ventanas del escritorio activo con icono real, nombre y título, y con las acciones mover al siguiente escritorio, maximizar, minimizar y cerrar (cerrar se resalta en rojo).
+- Tarjetas y filas entran escalonadas. El resalte de cada elemento se anima con muelle.
+- Se cierra con Escape, con un clic fuera o al elegir un escritorio. Mientras se cierra no captura clics.
+- Con movimiento reducido todo salta a su estado final sin animar.
+
+### Escritorios en el compositor
+
+El compositor crea cada ventana en el escritorio activo y conserva su pertenencia aunque no esté mapeada. Solo los toplevels del escritorio activo se mapean en el `Space`: son los únicos que se dibujan, reciben entrada y foco, y obtienen callbacks de cuadro. El dock mantiene el inventario global; al activar una ventana oculta, primero cambia a su escritorio.
+
+- **Protocolo**: el compositor anuncia `ext-workspace-v1`, y el shell lo usa para crear, activar y eliminar escritorios y para conocer su nombre y estado. El shell confirma cada petición con `commit()`; el compositor las aplica al momento.
+- **Canal privado**: `ext-workspace-v1` no asocia los `xdg_toplevel` a un escritorio. Para eso el compositor abre `$XDG_RUNTIME_DIR/cairn-workspaces.sock` (permisos 0600) con dos órdenes de una línea: `list` (escritorio, clave, app, título y geometría de cada ventana) y `move<TAB>escritorio<TAB>clave`.
+  - Cada conexión es una fuente no bloqueante del bucle de eventos.
+  - La petición se limita a 4 KiB.
+  - La conexión se cierra en fin de archivo, error, UTF-8 inválido o exceso de tamaño.
+  - Un cliente que conecta y no escribe no bloquea el escritorio.
+- **Atajos**: `Ctrl+Alt+←/→` cambia de escritorio. `Ctrl+Alt+Shift+←/→` mueve la ventana enfocada al escritorio contiguo y, si no hay otro, lo crea.
+- **Animación**: al cambiar, las ventanas salen y entran con un deslizamiento horizontal y el fondo hace un parallax breve. Con movimiento reducido es un fundido de 110 ms.
+
+### Validación
+
+Validación del 15 de diciembre de 2026 (banco de pruebas, KVM + virgl, 1280x800):
+
+- `make graphics-compositor`, imagen regenerada desde cero (`make graphics-system`) y `make test-graphics-image`. La pasada acelerada superó 70 de 70 comprobaciones en 81,9 s; la de scanout 2D, 6 de 6.
+- Comprobaciones nuevas:
+  - `topbar_three_islands`: vidrio en las tres islas y cielo entre ellas.
+  - `spaces_panel_opened`: el panel se abre desde el selector.
+  - `workspace_created`: el botón «Nuevo» crea `workspace-2`.
+  - `workspace_terminal_moved`: `Ctrl+Alt+Shift+→` mueve la Terminal.
+  - `workspace_keyboard_switch`: tres cambios con `Ctrl+Alt+←/→`.
+  - `workspace_terminal_hidden_and_restored`: la Terminal se oculta al cambiar y vuelve.
+  - `spaces_panel_capture`: captura del panel abierto.
+- Siguen pasando las comprobaciones anteriores de la isla (temporizador), del lanzador y del dock.
+- Resumen en `workspaces-test.json`; capturas de la VM en `topbar.png` y `spaces.png`. En `spaces.png` la miniatura del escritorio 1 muestra las capturas vivas de Brave y Archivos.
+- `cargo test`: 19 pruebas del compositor (incluido el canal de control con un cliente mudo, fin de archivo, basura y peticiones largas) y 79 del shell (geometría, zonas de clic, muelles y dibujo de la barra y el panel).
+
+Error encontrado y corregido durante la validación: con alguna ventana abierta, `list` llamaba a `window.geometry()` dentro de `with_states` de la misma superficie. Como `geometry()` vuelve a bloquear ese estado, el compositor se quedaba colgado al abrir el panel. Ahora la geometría se lee fuera, y el shell abandona la espera a los 300 ms si el compositor no contesta.
+
+Sin validar todavía: la barra y los escritorios en la Iris Xe física.
 
 ## Dock e isla dinámica
 

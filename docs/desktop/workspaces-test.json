@@ -1,0 +1,19 @@
+{
+  "scope": "virtual-hardware-drm",
+  "image": "images/cairn-graphics.ext4",
+  "checks": {
+    "topbar_capture": true,
+    "topbar_three_islands": true,
+    "spaces_panel_opened": true,
+    "workspace_created": true,
+    "workspace_terminal_moved": true,
+    "workspace_keyboard_switch": true,
+    "workspace_terminal_hidden_and_restored": true,
+    "spaces_panel_capture": true
+  },
+  "seconds": 81.86,
+  "unverified": [
+    "physical-intel-drm",
+    "physical-amd-drm"
+  ]
+}
