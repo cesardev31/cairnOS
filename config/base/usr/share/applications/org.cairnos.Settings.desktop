@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes
+GenericName=Ajustes del sistema
+Comment=Tema, color de acento, movimiento y teclado
+Exec=cairn-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;System;
+StartupWMClass=org.cairnos.Settings

@@ -28,8 +28,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SYSROOT = ROOT / 'sysroot'
 KERNEL = ROOT / 'images/vmlinuz-7.3.8-cairn'
 FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
-         ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-installer')}
+         ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
+          'cairn-installer')}
 FILES['usr/bin/cairn-session'] = ROOT / 'config/base/usr/bin/cairn-session'
+FILES['usr/share/applications/org.cairnos.Settings.desktop'] = (
+    ROOT / 'config/base/usr/share/applications/org.cairnos.Settings.desktop')
 
 
 def payload(directory):

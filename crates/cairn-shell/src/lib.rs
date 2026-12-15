@@ -17,6 +17,7 @@
 pub mod app_icons;
 pub mod apps;
 pub mod clipboard;
+pub mod clock;
 pub mod cursor_theme;
 pub mod decoration;
 pub mod desktop_render;
@@ -56,3 +57,7 @@ pub mod greeter_wayland;
 pub mod onboarding;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod onboarding_wayland;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod settings;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod settings_wayland;
