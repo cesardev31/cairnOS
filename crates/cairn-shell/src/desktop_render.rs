@@ -8,7 +8,7 @@ use cairn_theme::surfaces::RADII;
 
 use crate::dock::{DockMode, DockState, Slot};
 use crate::island::{
-    DynamicIslandState, ISLAND_CLOSED_HEIGHT, ISLAND_OPEN_WIDTH, IslandAction, IslandMode, IslandTab,
+    DynamicIslandState, ISLAND_CLOSED_HEIGHT, NOTICE_HEIGHT, ISLAND_OPEN_WIDTH, IslandAction, IslandMode, IslandTab,
 };
 use crate::paint::{Canvas, Color, Rect, Shadow};
 
@@ -541,7 +541,20 @@ fn draw_island_compact(
             text.draw(canvas, left + 22.0 + gap, cy + 5.0, clock.0, time);
             text.draw(canvas, right - wc, cy + 4.5, &label, count);
         }
+        IslandMode::Notice(_) => {}
         IslandMode::Idle | IslandMode::Media { .. } => {
+            // Avisos sin leer: contador a la derecha, que se lleva su hueco.
+            let right = if island.unread > 0 {
+                let label = island.unread.min(9).to_string();
+                let s = style(10.5, 700.0, false, Color::hex(0x14163f));
+                let bx = right - 8.0;
+                canvas.fill_circle(bx, cy, 8.5, island_ink::accent());
+                let w = text.measure(&label, s);
+                text.draw(canvas, bx - w * 0.5, cy + 3.8, &label, s);
+                right - 22.0
+            } else {
+                right
+            };
             // Hora alineada a la derecha, punto central y fecha a la izquierda.
             // Si la fecha no cabe en su mitad, el grupo entero se centra.
             let time = style(14.5, 700.0, true, island_ink::text());
@@ -605,7 +618,7 @@ fn draw_island_open(
     match island.tab {
         IslandTab::Ahora => draw_island_now(canvas, x0, inner, body, text),
         IslandTab::Timer => draw_island_timer(canvas, island, x0, inner, body, text, hits),
-        IslandTab::Avisos => draw_island_notices(canvas, island, x0, inner, body, text),
+        IslandTab::Avisos => draw_island_notices(canvas, island, x0, inner, body, text, hits),
         IslandTab::Bandeja => draw_island_tray(canvas, island, x0, inner, body, text, hits),
     }
 }
@@ -618,29 +631,93 @@ fn draw_island_notices(
     inner: f32,
     body: f32,
     text: &mut dyn TextPainter,
+    hits: &mut Vec<IslandHit>,
 ) {
     let caption = style(11.5, 500.0, false, island_ink::dim());
     text.draw(canvas, x0, body + 12.0, "Notificaciones", caption);
     if island.notices.is_empty() {
+        icon(canvas, "Bell", x0 + inner * 0.5 - 11.0, body + 46.0, 22.0, island_ink::dim());
         let s = style(12.0, 450.0, false, island_ink::dim());
-        text.draw(canvas, x0, body + 40.0, "No hay notificaciones.", s);
+        let msg = "No hay notificaciones";
+        let w = text.measure(msg, s);
+        text.draw(canvas, x0 + (inner - w) * 0.5, body + 92.0, msg, s);
         return;
     }
-    for (index, notice) in island.notices.iter().take(3).enumerate() {
-        let r = Rect::new(x0, body + 20.0 + index as f32 * 44.0, inner, 40.0);
+    // «Limpiar»: pastilla a la derecha del encabezado.
+    let ls = style(11.5, 600.0, false, island_ink::text());
+    let lw = text.measure("Limpiar", ls) + 20.0;
+    let clear = Rect::new(x0 + inner - lw, body - 4.0, lw, 22.0);
+    canvas.fill_rounded(clear, 11.0, Color::WHITE.with_alpha(0.12));
+    text.draw(canvas, clear.x + 10.0, clear.y + 15.0, "Limpiar", ls);
+    hits.push((clear, IslandAction::ClearNotices));
+    let shown_count = 3;
+    for (index, notice) in island.notices.iter().take(shown_count).enumerate() {
+        let r = Rect::new(x0, body + 22.0 + index as f32 * 44.0, inner, 40.0);
         canvas.fill_rounded(r, 12.0, island_ink::card());
-        icon(canvas, "Bell", r.x + 12.0, r.y + 12.5, 15.0, island_ink::accent());
+        if let Some(id) = &notice.icon {
+            draw_app_icon(canvas, Rect::new(r.x + 8.0, r.y + 8.0, 24.0, 24.0), id, &notice.app, text);
+        } else {
+            canvas.fill_circle(r.x + 20.0, r.y + 20.0, 12.0, island_ink::accent().with_alpha(0.22));
+            icon(canvas, "Bell", r.x + 13.5, r.y + 13.5, 13.0, island_ink::accent());
+        }
         let title = style(12.0, 650.0, false, island_ink::text());
         let line = if notice.app.is_empty() {
             notice.title.clone()
         } else {
             format!("{} · {}", notice.app, notice.title)
         };
-        let shown = fit(&line, r.w - 50.0, title, text);
-        text.draw(canvas, r.x + 38.0, r.y + 17.0, &shown, title);
+        let shown = fit(&line, r.w - 76.0, title, text);
+        text.draw(canvas, r.x + 40.0, r.y + 17.0, &shown, title);
         let s = style(11.5, 450.0, false, island_ink::muted());
-        let shown = fit(&notice.body, r.w - 50.0, s, text);
-        text.draw(canvas, r.x + 38.0, r.y + 32.0, &shown, s);
+        let shown = fit(&notice.body, r.w - 76.0, s, text);
+        text.draw(canvas, r.x + 40.0, r.y + 32.0, &shown, s);
+        // × para descartarla; va antes en `hits` para ganar a la tarjeta.
+        let close = Rect::new(r.x + r.w - 32.0, r.y + 8.0, 24.0, 24.0);
+        icon(canvas, "X", close.x + 6.0, close.y + 6.0, 12.0, island_ink::dim());
+        hits.push((close, IslandAction::DismissNotice(notice.id)));
+        hits.push((r, IslandAction::OpenNotice(notice.id)));
+    }
+    let more = island.notices.len().saturating_sub(shown_count);
+    if more > 0 {
+        let s = style(11.0, 500.0, false, island_ink::dim());
+        let label = format!("+{more} más");
+        let w = text.measure(&label, s);
+        text.draw(canvas, x0 + inner - lw - 10.0 - w, body + 12.0, &label, s);
+    }
+}
+
+/// Tarjeta compacta de una notificación entrante. `grow` (0–1) es cuánto se
+/// ha desplegado la isla: el contenido sube y aparece con ella.
+fn draw_island_notice(canvas: &mut Canvas, notice: &crate::island::Notice, rect: Rect, grow: f32, text: &mut dyn TextPainter) {
+    let lift = (1.0 - grow) * 10.0;
+    let cy = rect.y + rect.h * 0.5 + lift;
+    let left = rect.x + 14.0;
+    let right = rect.x + rect.w - 18.0;
+    let bubble = 18.0;
+    if let Some(id) = &notice.icon {
+        // Icono propio de la app (Brave…), que crece con la tarjeta.
+        let side = (bubble * 2.0 * (0.7 + 0.3 * grow)).round();
+        let c = left + bubble;
+        draw_app_icon(canvas, Rect::new(c - side * 0.5, cy - side * 0.5, side, side), id, &notice.app, text);
+    } else {
+        canvas.fill_circle(left + bubble, cy, bubble, Color::hex(0x5b5fd6));
+        canvas.fill_circle(left + bubble, cy - 2.0, bubble - 3.0, Color::hex(0x7479f0).with_alpha(0.5));
+        icon(canvas, "Bell", left + bubble - 8.5, cy - 8.5, 17.0, Color::WHITE);
+    }
+    let from = left + bubble * 2.0 + 12.0;
+    let meta = style(11.0, 500.0, false, island_ink::dim());
+    let app = if notice.app.is_empty() { String::from("ahora") } else { format!("{} · ahora", notice.app) };
+    let app = fit(&app, 120.0, meta, text);
+    let mw = text.measure(&app, meta);
+    text.draw(canvas, right - mw, cy - 6.0, &app, meta);
+    let title = style(13.5, 650.0, false, island_ink::text());
+    let shown = fit(&notice.title, right - mw - 10.0 - from, title, text);
+    let one_line = notice.body.is_empty();
+    text.draw(canvas, from, if one_line { cy + 5.0 } else { cy - 4.0 }, &shown, title);
+    if !one_line {
+        let s = style(12.0, 450.0, false, island_ink::muted());
+        let shown = fit(&notice.body, right - from, s, text);
+        text.draw(canvas, from, cy + 13.0, &shown, s);
     }
 }
 
@@ -809,9 +886,22 @@ pub fn draw_island(
     canvas.fill_rounded(rect, radius, Color::new(10.0 / 255.0, 12.0 / 255.0, 32.0 / 255.0, 0.88));
     canvas.stroke_rounded(rect, radius, 1.0, Color::WHITE.with_alpha(0.14));
 
-    let open = island.openness();
     let mut hits = Vec::new();
-    let compact = (1.0 - open * 4.0).clamp(0.0, 1.0);
+    // Tarjeta de notificación: crece desde la burbuja y se recoge en ella.
+    let grow = if island.is_open() {
+        0.0
+    } else {
+        ((rect.h - ISLAND_CLOSED_HEIGHT) / (NOTICE_HEIGHT - ISLAND_CLOSED_HEIGHT)).clamp(0.0, 1.0)
+    };
+    let open = if island.is_open() || rect.h > NOTICE_HEIGHT + 1.0 { island.openness() } else { 0.0 };
+    let notice = island.banner().or_else(|| island.notices.first()).filter(|_| grow > 0.0);
+    if let Some(notice) = notice {
+        let mut layer = Canvas::new(canvas.width, canvas.height);
+        draw_island_notice(&mut layer, notice, rect, grow, text);
+        layer.mask_rounded(rect, radius, grow * grow);
+        canvas.draw_canvas(&layer, 0, 0);
+    }
+    let compact = (1.0 - open * 4.0).clamp(0.0, 1.0) * if notice.is_some() { (1.0 - grow * 2.0).max(0.0) } else { 1.0 };
     if compact > 0.0 {
         let mut layer = Canvas::new(canvas.width, canvas.height);
         draw_island_compact(&mut layer, island, rect, clock, text);

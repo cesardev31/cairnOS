@@ -1658,6 +1658,14 @@ impl App {
         }
         let reduced = self.shell.reduced_motion;
         if !self.shell.island.is_open() {
+            // Pulsar la tarjeta de una notificación la abre en su aplicación.
+            if let Some(id) = self.shell.island.banner().map(|n| n.id) {
+                crate::notify_server::invoke(id);
+                self.shell.island.dismiss(id, reduced);
+                eprintln!("{{\"shell\":\"notification-invoked\",\"id\":{id}}}");
+                self.surfaces[Kind::Island as usize].dirty = true;
+                return;
+            }
             self.open_island();
             return;
         }
@@ -1679,6 +1687,21 @@ impl App {
                         }
                     }
                 }
+                self.shell.island.escape_close(reduced);
+            }
+            IslandAction::ClearNotices => {
+                for notice in &self.shell.island.notices {
+                    crate::notify_server::closed(notice.id, 2);
+                }
+                self.shell.island.apply(&action, reduced);
+            }
+            IslandAction::DismissNotice(id) => {
+                crate::notify_server::closed(*id, 2);
+                self.shell.island.apply(&action, reduced);
+            }
+            IslandAction::OpenNotice(id) => {
+                crate::notify_server::invoke(*id);
+                self.shell.island.apply(&action, reduced);
                 self.shell.island.escape_close(reduced);
             }
             other => self.shell.island.apply(other, reduced),
@@ -1876,11 +1899,15 @@ impl App {
         let reduced = self.shell.reduced_motion;
         for event in events {
             match event {
-                crate::notify_server::Event::Notify { id, app, title, body } => {
-                    eprintln!("{{\"shell\":\"notification\",\"id\":{id},\"app\":{app:?},\"title\":{title:?}}}");
-                    self.shell.island.notify(crate::island::Notice { id, app, title, body }, reduced);
+                crate::notify_server::Event::Notify { id, app, entry, title, body } => {
+                    let icon = crate::apps::notification_app(&self.catalog, &entry, &app);
+                    eprintln!("{{\"shell\":\"notification\",\"id\":{id},\"app\":{app:?},\"entry\":{entry:?},\"icon\":{icon:?},\"title\":{title:?}}}");
+                    self.shell.island.notify(crate::island::Notice { id, app, title, body, icon }, reduced);
                 }
-                crate::notify_server::Event::Close { id } => self.shell.island.dismiss(id),
+                crate::notify_server::Event::Close { id } => {
+                    self.shell.island.dismiss(id, reduced);
+                    crate::notify_server::closed(id, 3);
+                }
             }
             self.surfaces[Kind::Island as usize].dirty = true;
         }

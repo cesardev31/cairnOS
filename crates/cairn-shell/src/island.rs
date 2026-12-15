@@ -26,6 +26,10 @@ pub const FLASH_SECS: f32 = 2.2;
 pub const NOTICE_SECS: f32 = 5.0;
 /// Notificaciones que conserva la pestaña Avisos.
 pub const NOTICE_LIMIT: usize = 20;
+/// Tarjeta de una notificación entrante en la isla compacta.
+pub const NOTICE_WIDTH: f32 = 372.0;
+pub const NOTICE_HEIGHT: f32 = 64.0;
+pub const NOTICE_RADIUS: f32 = 24.0;
 
 /// Notificación recibida por `org.freedesktop.Notifications`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,6 +38,8 @@ pub struct Notice {
     pub app: String,
     pub title: String,
     pub body: String,
+    /// Id de dock de la aplicación que la envió, para pintar su icono.
+    pub icon: Option<String>,
 }
 /// Duraciones rápidas del temporizador (`PRESETS`).
 pub const TIMER_PRESETS: [(u32, &str); 4] =
@@ -75,6 +81,8 @@ pub enum IslandMode {
     Media { title: String, playing: bool },
     Timer { left_secs: u32, total_secs: u32, done: bool },
     Flash { text: String },
+    /// Notificación entrante: la isla crece a una tarjeta y luego se recoge.
+    Notice(Notice),
 }
 
 /// Temporizador de la isla (`useTimer`): cuenta atrás real, con pausa.
@@ -151,6 +159,12 @@ pub enum IslandAction {
     TimerResume,
     TimerReset,
     OpenFile(usize),
+    /// Borra todas las notificaciones.
+    ClearNotices,
+    /// Descarta una notificación.
+    DismissNotice(u32),
+    /// Abre la notificación en su aplicación.
+    OpenNotice(u32),
 }
 
 /// Archivo de la Bandeja (recientes del usuario).
@@ -177,6 +191,8 @@ pub struct DynamicIslandState {
     pub recent: Vec<RecentFile>,
     /// Notificaciones, la más reciente primero.
     pub notices: Vec<Notice>,
+    /// Notificaciones que llegaron sin que se abriera la pestaña Avisos.
+    pub unread: usize,
     /// Cambio de `hover` pendiente y segundos que faltan para aplicarlo.
     pending_hover: Option<(bool, f32)>,
     flash_left: f32,
@@ -203,6 +219,7 @@ impl DynamicIslandState {
             timer: IslandTimer::default(),
             recent: Vec::new(),
             notices: Vec::new(),
+            unread: 0,
             pending_hover: None,
             flash_left: 0.0,
         }
@@ -219,9 +236,13 @@ impl DynamicIslandState {
             return ISLAND_OPEN_WIDTH;
         }
         match &self.mode {
-            IslandMode::Idle if self.wide_clock => ISLAND_IDLE_WIDE_WIDTH,
-            IslandMode::Idle => ISLAND_IDLE_WIDTH,
+            // El contador de avisos sin leer ocupa 22 px más.
+            IslandMode::Idle => {
+                let base = if self.wide_clock { ISLAND_IDLE_WIDE_WIDTH } else { ISLAND_IDLE_WIDTH };
+                base + if self.unread > 0 { 22.0 } else { 0.0 }
+            }
             IslandMode::Flash { text } => (96.0 + (text.chars().count() as f32) * 7.4).min(360.0),
+            IslandMode::Notice(_) => NOTICE_WIDTH,
             IslandMode::Media { .. } | IslandMode::Timer { .. } => ISLAND_ACTIVITY_WIDTH,
         }
     }
@@ -234,13 +255,26 @@ impl DynamicIslandState {
 
     pub fn sync_targets(&mut self, reduced_motion: bool) {
         let open = self.is_open();
+        let notice = matches!(self.mode, IslandMode::Notice(_));
         self.width.set_target(self.target_width(), reduced_motion);
         self.height.set_target(
-            if open { ISLAND_OPEN_HEIGHT } else { ISLAND_CLOSED_HEIGHT },
+            if open {
+                ISLAND_OPEN_HEIGHT
+            } else if notice {
+                NOTICE_HEIGHT
+            } else {
+                ISLAND_CLOSED_HEIGHT
+            },
             reduced_motion,
         );
         self.radius.set_target(
-            if open { RADII.island_open_px } else { RADII.island_closed_px },
+            if open {
+                RADII.island_open_px
+            } else if notice {
+                NOTICE_RADIUS
+            } else {
+                RADII.island_closed_px
+            },
             reduced_motion,
         );
     }
@@ -249,8 +283,10 @@ impl DynamicIslandState {
         if matches!(mode, IslandMode::Timer { done: true, .. }) {
             self.tab = IslandTab::Timer;
         }
-        if matches!(mode, IslandMode::Flash { .. }) {
-            self.flash_left = FLASH_SECS;
+        match mode {
+            IslandMode::Flash { .. } => self.flash_left = FLASH_SECS,
+            IslandMode::Notice(_) => self.flash_left = NOTICE_SECS,
+            _ => {}
         }
         self.mode = mode;
         self.sync_targets(reduced_motion);
@@ -283,21 +319,34 @@ impl DynamicIslandState {
     /// Muestra una notificación en la isla y la guarda en Avisos. Si `id`
     /// ya existe, la sustituye (`replaces_id`).
     pub fn notify(&mut self, notice: Notice, reduced_motion: bool) {
-        let text = if notice.body.is_empty() {
-            notice.title.clone()
-        } else {
-            format!("{} · {}", notice.title, notice.body)
-        };
+        let replaced = self.notices.iter().any(|n| n.id == notice.id);
         self.notices.retain(|n| n.id != notice.id);
-        self.notices.insert(0, notice);
+        self.notices.insert(0, notice.clone());
         self.notices.truncate(NOTICE_LIMIT);
-        self.set_mode(IslandMode::Flash { text }, reduced_motion);
-        self.flash_left = NOTICE_SECS;
+        if !replaced && !(self.is_open() && self.tab == IslandTab::Avisos) {
+            self.unread = (self.unread + 1).min(self.notices.len());
+        }
+        self.set_mode(IslandMode::Notice(notice), reduced_motion);
     }
 
-    /// Retira una notificación (`CloseNotification`).
-    pub fn dismiss(&mut self, id: u32) {
+    /// Retira una notificación (`CloseNotification` o la × de Avisos).
+    pub fn dismiss(&mut self, id: u32, reduced_motion: bool) {
         self.notices.retain(|n| n.id != id);
+        self.unread = self.unread.min(self.notices.len());
+        if matches!(&self.mode, IslandMode::Notice(n) if n.id == id) {
+            self.flash_left = 0.0;
+            self.mode = IslandMode::Idle;
+            self.refresh_mode(reduced_motion);
+            self.sync_targets(reduced_motion);
+        }
+    }
+
+    /// Notificación que muestra ahora la tarjeta compacta.
+    pub fn banner(&self) -> Option<&Notice> {
+        match &self.mode {
+            IslandMode::Notice(n) => Some(n),
+            _ => None,
+        }
     }
 
     /// ¿Hay un aviso visible en la isla compacta?
@@ -307,6 +356,15 @@ impl DynamicIslandState {
 
     pub fn click_open(&mut self, reduced_motion: bool) {
         if !self.is_open() && !self.suppressed {
+            // Con avisos sin leer (o uno en pantalla) se abre directamente en Avisos.
+            if self.unread > 0 || self.banner().is_some() {
+                self.tab = IslandTab::Avisos;
+                self.unread = 0;
+            }
+            if self.banner().is_some() {
+                self.flash_left = 0.0;
+                self.mode = IslandMode::Idle;
+            }
             self.pinned = true;
             self.hover = true;
             self.pending_hover = None;
@@ -345,11 +403,20 @@ impl DynamicIslandState {
     pub fn apply(&mut self, action: &IslandAction, reduced_motion: bool) {
         match action {
             IslandAction::Tab(tab) => self.tab = *tab,
+            IslandAction::ClearNotices => {
+                self.notices.clear();
+                self.unread = 0;
+            }
+            IslandAction::DismissNotice(id) | IslandAction::OpenNotice(id) => self.dismiss(*id, reduced_motion),
             IslandAction::TimerPreset(secs) => self.timer.start(*secs),
             IslandAction::TimerPause => self.timer.pause(),
             IslandAction::TimerResume => self.timer.resume(),
             IslandAction::TimerReset => self.timer.reset(),
             IslandAction::OpenFile(_) => {}
+        }
+        if self.is_open() && self.tab == IslandTab::Avisos {
+            self.unread = 0;
+            self.sync_targets(reduced_motion);
         }
         self.refresh_mode(reduced_motion);
     }
@@ -371,6 +438,10 @@ impl DynamicIslandState {
                     self.pinned = false;
                 }
                 self.hover = open;
+                if open && self.unread > 0 {
+                    self.tab = IslandTab::Avisos;
+                    self.unread = 0;
+                }
                 self.sync_targets(reduced_motion);
                 changed = true;
             } else {
@@ -382,6 +453,7 @@ impl DynamicIslandState {
             if self.flash_left <= 0.0 {
                 self.flash_left = 0.0;
                 self.mode = IslandMode::Idle;
+                self.sync_targets(reduced_motion);
                 changed = true;
             }
         }
@@ -526,6 +598,30 @@ mod tests {
         assert!(matches!(island.mode, IslandMode::Flash { .. }));
         island.advance(1.3, true);
         assert!(matches!(island.mode, IslandMode::Timer { .. }));
+    }
+
+    #[test]
+    fn notificacion_crece_se_recoge_y_queda_sin_leer() {
+        let mut island = DynamicIslandState::new();
+        island.notify(Notice { id: 7, app: "Brave".into(), title: "Hola".into(), body: "cuerpo".into(), icon: None }, true);
+        island.tick(1.0, true);
+        assert_eq!(island.height.value, NOTICE_HEIGHT);
+        assert_eq!(island.width.value, NOTICE_WIDTH);
+        assert_eq!(island.unread, 1);
+        island.advance(NOTICE_SECS + 0.1, true);
+        island.tick(1.0, true);
+        assert_eq!(island.height.value, ISLAND_CLOSED_HEIGHT);
+        assert!(island.banner().is_none());
+        // Al abrirla va a Avisos y los marca como leídos.
+        island.click_open(true);
+        island.apply(&IslandAction::Tab(IslandTab::Avisos), true);
+        assert_eq!(island.tab, IslandTab::Avisos);
+        assert_eq!(island.unread, 0);
+        island.apply(&IslandAction::DismissNotice(7), true);
+        assert!(island.notices.is_empty());
+        island.notify(Notice { id: 8, app: String::new(), title: "a".into(), body: String::new(), icon: None }, true);
+        island.apply(&IslandAction::ClearNotices, true);
+        assert!(island.notices.is_empty() && island.unread == 0);
     }
 
     #[test]

@@ -14,7 +14,7 @@ fn main() -> ExitCode {
                --reduced-motion   Activa el modo de movimiento reducido\n\
                --frames N         Termina tras N cuadros confirmados (pruebas)\n\
                --render-ppm RUTA  Compone fondo, dock e isla en CPU y guarda un PPM 1920x1080\n\
-               --island ESTADO    Con --render-ppm: reposo, temporizador, aviso, ahora,\n\
+               --island ESTADO    Con --render-ppm: reposo, temporizador, aviso, notificacion, avisos, sin-leer, ahora,\n\
                                   reloj (pestaña Temporizador) o bandeja\n\
                --dock-hover N     Con --render-ppm: puntero sobre el icono N del dock\n\
                --dock-running ID  Con --render-ppm: añade ID como app abierta sin fijar\n\
@@ -182,6 +182,35 @@ fn stage_render(
             state.advance(72.0, reduced);
         }
         "aviso" => state.flash("Copiado al portapapeles", reduced),
+        "notificacion" | "avisos" | "sin-leer" => {
+            use cairn_shell::island::Notice;
+            let samples = [
+                ("Brave", "Hola", "desde Brave", Some("navegador")),
+                ("Terminal", "Compilación terminada", "cargo build en 42 s", Some("terminal")),
+                ("Ajustes", "Tema cambiado", "Modo oscuro activado", Some("ajustes")),
+                ("pacman", "Actualizaciones", "3 paquetes listos para instalar", None),
+            ];
+            for (id, (app, title, body, icon)) in samples.iter().enumerate().rev() {
+                let notice = Notice {
+                    id: id as u32 + 1,
+                    app: app.to_string(),
+                    title: title.to_string(),
+                    body: body.to_string(),
+                    icon: icon.map(String::from),
+                };
+                state.notify(notice, reduced);
+            }
+            match island {
+                Some("avisos") => {
+                    state.click_open(reduced);
+                    state.apply(&IslandAction::Tab(IslandTab::Avisos), reduced);
+                }
+                Some("sin-leer") => {
+                    state.advance(cairn_shell::island::NOTICE_SECS + 0.1, reduced);
+                }
+                _ => {}
+            }
+        }
         "ahora" | "reloj" | "bandeja" => {
             state.apply(&IslandAction::TimerPreset(1500), reduced);
             state.advance(312.0, reduced);

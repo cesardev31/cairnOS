@@ -199,6 +199,24 @@ pub fn dock_id_for(app_id: &str, catalog: &[AppEntry]) -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn notificacion_encuentra_su_app() {
+        let brave = AppEntry {
+            id: "navegador".into(),
+            desktop_id: "brave-browser.desktop".into(),
+            name: "Brave".into(),
+            generic: String::new(),
+            keywords: String::new(),
+            exec: Vec::new(),
+            wm_class: Some("brave-browser".into()),
+            icon: Some("brave-browser".into()),
+        };
+        let catalog = vec![brave];
+        assert_eq!(notification_app(&catalog, "brave-browser", "Brave").as_deref(), Some("navegador"));
+        assert_eq!(notification_app(&catalog, "", "Brave").as_deref(), Some("navegador"));
+        assert_eq!(notification_app(&catalog, "", "otra"), None);
+    }
+
     const MOUSEPAD: &str = "[Desktop Entry]\nType=Application\nName=Mousepad\nName[es]=Editor de texto\nGenericName=Text Editor\nGenericName[es]=Editor\nKeywords[es]=texto;notas;\nExec=mousepad %F\nStartupWMClass=Mousepad\n\n[Desktop Action new]\nName=Nueva\nExec=mousepad --new\n";
 
     #[test]
@@ -232,6 +250,30 @@ mod tests {
         assert_eq!(dock_id_for("Mousepad", &catalog), "org.xfce.mousepad");
         assert_eq!(dock_id_for("desconocida", &catalog), "desconocida");
     }
+}
+
+/// Id de dock de la app que envió una notificación, a partir de la pista
+/// `desktop-entry` (`brave-browser`) o del nombre (`Brave`), para pintar su icono.
+pub fn notification_app(catalog: &[AppEntry], entry: &str, app: &str) -> Option<String> {
+    let entry = entry.trim_end_matches(".desktop").to_lowercase();
+    let app = app.trim().to_lowercase();
+    if entry.is_empty() && app.is_empty() {
+        return None;
+    }
+    let stem = |a: &AppEntry| a.desktop_id.trim_end_matches(".desktop").to_lowercase();
+    let exact = catalog.iter().find(|a| {
+        !entry.is_empty()
+            && (stem(a) == entry || a.wm_class.as_deref().is_some_and(|c| c.to_lowercase() == entry) || a.id == entry)
+    });
+    let named = || {
+        catalog.iter().find(|a| {
+            !app.is_empty()
+                && (a.name.to_lowercase() == app
+                    || label_for(&a.id, catalog).to_lowercase() == app
+                    || stem(a).split(['-', '.']).any(|part| part == app))
+        })
+    };
+    exact.or_else(named).map(|a| a.id.clone())
 }
 
 /// Nombre visible de un id de dock: app del sistema, entrada del catálogo o el id.
