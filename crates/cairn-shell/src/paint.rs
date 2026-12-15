@@ -117,6 +117,60 @@ impl Canvas {
         }
     }
 
+    /// Compone `src` en el rectángulo destino con muestreo bilineal, recorte
+    /// al lienzo y opacidad global (miniaturas y paneles que crecen).
+    pub fn draw_canvas_scaled(&mut self, src: &Canvas, rect: Rect, opacity: f32) {
+        let opacity = opacity.clamp(0.0, 1.0);
+        if opacity <= 0.0 {
+            return;
+        }
+        let width = rect.w.round().max(1.0) as usize;
+        let height = rect.h.round().max(1.0) as usize;
+        if src.width == 0 || src.height == 0 {
+            return;
+        }
+        for dy in 0..height {
+            let y = (dy as f32 + 0.5) * src.height as f32 / height as f32 - 0.5;
+            let y0 = y.floor().max(0.0) as usize;
+            let y1 = (y0 + 1).min(src.height - 1);
+            let fy = (y - y.floor()).clamp(0.0, 1.0);
+            let ty = rect.y.round() as i32 + dy as i32;
+            if ty < 0 || ty as usize >= self.height {
+                continue;
+            }
+            for dx in 0..width {
+                let x = (dx as f32 + 0.5) * src.width as f32 / width as f32 - 0.5;
+                let x0 = x.floor().max(0.0) as usize;
+                let x1 = (x0 + 1).min(src.width - 1);
+                let fx = (x - x.floor()).clamp(0.0, 1.0);
+                let samples = [
+                    src.data[y0 * src.width + x0],
+                    src.data[y0 * src.width + x1],
+                    src.data[y1 * src.width + x0],
+                    src.data[y1 * src.width + x1],
+                ];
+                let tx = rect.x.round() as i32 + dx as i32;
+                if tx < 0 || tx as usize >= self.width {
+                    continue;
+                }
+                let dst = &mut self.data[ty as usize * self.width + tx as usize];
+                let mut color = [0.0; 4];
+                for channel in 0..4 {
+                    let top = samples[0][channel] * (1.0 - fx) + samples[1][channel] * fx;
+                    let bottom = samples[2][channel] * (1.0 - fx) + samples[3][channel] * fx;
+                    color[channel] = top * (1.0 - fy) + bottom * fy;
+                }
+                for c in color.iter_mut() {
+                    *c *= opacity;
+                }
+                let inverse = 1.0 - color[3];
+                for channel in 0..4 {
+                    dst[channel] = color[channel] + dst[channel] * inverse;
+                }
+            }
+        }
+    }
+
     /// Bytes ARGB8888 premultiplicados listos para `wl_shm`.
     pub fn write_argb8888(&self, out: &mut [u8]) {
         for (px, dst) in self.data.iter().zip(out.as_chunks_mut::<4>().0) {

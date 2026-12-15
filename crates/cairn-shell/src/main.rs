@@ -20,6 +20,7 @@ fn main() -> ExitCode {
                --dock-running ID  Con --render-ppm: añade ID como app abierta sin fijar\n\
                --launcher TEXTO   Con --render-ppm: lanzador abierto buscando TEXTO (\"\" = todo)\n\
                --previews N       Con --render-ppm: vistas previas de N ventanas de la Terminal\n\
+               --spaces N         Con --render-ppm: barra y panel con N escritorios\n\
                -h, --help         Muestra esta ayuda"
         );
         return ExitCode::SUCCESS;
@@ -67,6 +68,9 @@ fn main() -> ExitCode {
                 }
                 if let Some(count) = value("--previews").and_then(|n| n.parse::<usize>().ok()) {
                     draw_previews(&mut canvas, &shell, count, &mut fonts);
+                }
+                if let Some(count) = value("--spaces").and_then(|n| n.parse::<usize>().ok()) {
+                    draw_spaces(&mut canvas, &shell, count.max(1), &mut fonts);
                 }
                 canvas
             }
@@ -271,4 +275,59 @@ fn draw_previews(
     previews::draw(&mut strip, &panel, text);
     let top = h - previews::surface_margin(shell.dock.reach()) as f32 - previews::SURFACE_H as f32;
     canvas.draw_canvas(&strip, 0, top as i32);
+}
+
+/// Barra con `count` escritorios y su panel abierto, con ventanas de ejemplo.
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+fn draw_spaces(
+    canvas: &mut cairn_shell::paint::Canvas,
+    shell: &DesktopShell,
+    count: usize,
+    text: &mut dyn cairn_shell::desktop_render::TextPainter,
+) {
+    use cairn_shell::paint::{Canvas, Rect};
+    use cairn_shell::spaces_panel as panel;
+    use cairn_shell::topbar;
+    let (w, h) = (shell.output_width, shell.output_height);
+    let accent = shell.theme.accent.into();
+    let model = topbar::TopbarModel {
+        app: "Terminal",
+        title: "cairn@cairn: ~",
+        space_count: count,
+        active_space: 0,
+        panel_open: true,
+    };
+    let mut state = topbar::TopbarState::new();
+    state.sync(&model, w, shell.island.rect(w).w, text, true);
+    state.tick(1.0, true);
+    let bar = topbar::draw(canvas, &state, &model, w, accent, text);
+    let names: Vec<String> = (1..=count).map(|i| format!("Escritorio {i}")).collect();
+    let spaces = names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| panel::PanelSpace {
+            name,
+            active: i == 0,
+            windows: match i {
+                0 => vec![
+                    panel::ThumbWindow { rect: Rect::new(w * 0.08, h * 0.12, w * 0.42, h * 0.5), image: None, app: "terminal" },
+                    panel::ThumbWindow { rect: Rect::new(w * 0.4, h * 0.2, w * 0.5, h * 0.55), image: None, app: "archivos" },
+                ],
+                1 => vec![panel::ThumbWindow { rect: Rect::new(0.0, 48.0, w, h - 140.0), image: None, app: "navegador" }],
+                _ => vec![],
+            },
+        })
+        .collect();
+    let rows = vec![
+        panel::PanelRow { id: "terminal", name: "Terminal", title: "cairn@cairn: ~" },
+        panel::PanelRow { id: "archivos", name: "Archivos", title: "Documentos" },
+    ];
+    let layout = panel::layout((w, h), bar.switcher, count, rows.len());
+    let model = panel::PanelModel { output: (w, h), spaces, rows, active_name: "Escritorio 1" };
+    let mut anim = panel::PanelAnim::default();
+    anim.set_open(true, true);
+    anim.set_hover(panel::PanelHit::Activate(1), true);
+    let mut wall = Canvas::new(320, (320.0 * h / w) as usize);
+    cairn_shell::desktop_render::draw_wallpaper(&mut wall, &cairn_shell::desktop_render::LAGO_ALPINO);
+    panel::draw(canvas, &layout, &model, &anim, accent, &wall, text);
 }

@@ -773,6 +773,17 @@ pub fn render_desktop(
     let mut canvas = Canvas::new(w as usize, h as usize);
     draw_wallpaper(&mut canvas, &LAGO_ALPINO);
     draw_dock(&mut canvas, &shell.dock, &shell.theme, (w, h), 0.0, text);
+    let model = crate::topbar::TopbarModel {
+        app: "Cairn",
+        title: "",
+        space_count: 1,
+        active_space: 0,
+        panel_open: false,
+    };
+    let mut topbar = crate::topbar::TopbarState::new();
+    topbar.sync(&model, w, shell.island.rect(w).w, text, true);
+    topbar.tick(1.0, true);
+    crate::topbar::draw(&mut canvas, &topbar, &model, w, shell.theme.accent.into(), text);
     draw_island(
         &mut canvas,
         &shell.island,
