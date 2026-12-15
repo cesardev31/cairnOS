@@ -465,7 +465,8 @@ fn draw_island_compact(
     let (left, right) = (rect.x + 14.0, rect.x + rect.w - 14.0);
     match &island.mode {
         IslandMode::Flash { text: message } => {
-            icon(canvas, "Info", left, cy - 7.5, 15.0, island_ink::accent());
+            let glyph = if island.notices.is_empty() { "Info" } else { "Bell" };
+            icon(canvas, glyph, left, cy - 7.5, 15.0, island_ink::accent());
             let s = style(12.5, 600.0, false, island_ink::text());
             let from = left + 15.0 + 10.0;
             let shown = fit(message, right - from, s, text);
@@ -550,7 +551,42 @@ fn draw_island_open(
     match island.tab {
         IslandTab::Ahora => draw_island_now(canvas, x0, inner, body, text),
         IslandTab::Timer => draw_island_timer(canvas, island, x0, inner, body, text, hits),
+        IslandTab::Avisos => draw_island_notices(canvas, island, x0, inner, body, text),
         IslandTab::Bandeja => draw_island_tray(canvas, island, x0, inner, body, text, hits),
+    }
+}
+
+/// Avisos: las últimas notificaciones de las aplicaciones.
+fn draw_island_notices(
+    canvas: &mut Canvas,
+    island: &DynamicIslandState,
+    x0: f32,
+    inner: f32,
+    body: f32,
+    text: &mut dyn TextPainter,
+) {
+    let caption = style(11.5, 500.0, false, island_ink::dim());
+    text.draw(canvas, x0, body + 12.0, "Notificaciones", caption);
+    if island.notices.is_empty() {
+        let s = style(12.0, 450.0, false, island_ink::dim());
+        text.draw(canvas, x0, body + 40.0, "No hay notificaciones.", s);
+        return;
+    }
+    for (index, notice) in island.notices.iter().take(3).enumerate() {
+        let r = Rect::new(x0, body + 20.0 + index as f32 * 44.0, inner, 40.0);
+        canvas.fill_rounded(r, 12.0, island_ink::card());
+        icon(canvas, "Bell", r.x + 12.0, r.y + 12.5, 15.0, island_ink::accent());
+        let title = style(12.0, 650.0, false, island_ink::text());
+        let line = if notice.app.is_empty() {
+            notice.title.clone()
+        } else {
+            format!("{} · {}", notice.app, notice.title)
+        };
+        let shown = fit(&line, r.w - 50.0, title, text);
+        text.draw(canvas, r.x + 38.0, r.y + 17.0, &shown, title);
+        let s = style(11.5, 450.0, false, island_ink::muted());
+        let shown = fit(&notice.body, r.w - 50.0, s, text);
+        text.draw(canvas, r.x + 38.0, r.y + 32.0, &shown, s);
     }
 }
 
