@@ -926,13 +926,16 @@ impl App {
         let Some(home) = std::env::var_os("HOME") else {
             return;
         };
-        if let Some(ids) = crate::dock::load_pinned(std::path::Path::new(&home)) {
-            let pinned: Vec<_> = ids
-                .iter()
-                .map(|id| (id.clone(), crate::apps::label_for(id, &self.catalog)))
-                .collect();
-            self.shell.dock.set_pinned(&pinned);
-        }
+        // Solo se fijan apps instaladas: las del sistema que aún no existen
+        // (fotos, notas…) aparecen solas cuando se instale su entrada.
+        let ids = crate::dock::load_pinned(std::path::Path::new(&home))
+            .unwrap_or_else(|| self.shell.dock.pinned_ids());
+        let pinned: Vec<_> = ids
+            .iter()
+            .filter(|id| crate::launch::installed(id))
+            .map(|id| (id.clone(), crate::apps::label_for(id, &self.catalog)))
+            .collect();
+        self.shell.dock.set_pinned(&pinned);
         self.update_running_apps();
     }
 
