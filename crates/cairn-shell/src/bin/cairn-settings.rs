@@ -1,0 +1,91 @@
+//! Ajustes de CairnOS: tema, color de acento, movimiento y teclado.
+//!
+//! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|idioma|apps|almacenamiento|privacidad|atajos|acerca]
+//!  [--light] [--size AxB] [--menu] [--search TEXTO] [--scroll PX]`
+//! dibuja una sección en CPU para capturas de referencia.
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
+    if let Some(path) = value("--render-ppm") {
+        #[cfg(all(target_os = "linux", feature = "fonts", feature = "wayland-layer-shell"))]
+        {
+            use cairn_shell::preferences::{Desktop, Mode};
+            use cairn_shell::settings::{Disk, Interface, Package, Section, Settings, System};
+            let (w, h) = value("--size")
+                .and_then(|s| s.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))))
+                .unwrap_or((980u32, 660u32));
+            let mut prefs = Desktop::default();
+            if args.iter().any(|a| a == "--light") {
+                prefs.mode = Mode::Light;
+            }
+            prefs.name = "Ana Restrepo".into();
+            let home = std::path::PathBuf::from("/home/ana");
+            // Datos de ejemplo: las capturas no deben depender del anfitrión.
+            let sys = System {
+                user: "ana".into(),
+                admin: true,
+                host: "cairn".into(),
+                kernel: "7.3.8-cairn".into(),
+                cpu: "Intel Core i5-1135G7 · 8 hilos".into(),
+                memory: 16 * 1024 * 1024 * 1024,
+                version: "en desarrollo".into(),
+                timezone: "America/Bogota".into(),
+                interfaces: vec![
+                    Interface { name: "enp2s0".into(), wireless: false, up: true, ipv4: vec!["192.168.1.24/24".into()], mac: "52:54:00:12:34:56".into() },
+                    Interface { name: "wlan0".into(), wireless: true, up: false, ipv4: vec![], mac: "52:54:00:ab:cd:ef".into() },
+                ],
+                packages: vec![
+                    Package { name: "bash".into(), version: "5.2.37-1".into(), desc: "The GNU Bourne Again shell".into(), bytes: 9_400_000 },
+                    Package { name: "cairn-desktop".into(), version: "0.1-1".into(), desc: "Escritorio de CairnOS".into(), bytes: 14_800_000 },
+                    Package { name: "linux-cairn".into(), version: "7.3.8-1".into(), desc: "Núcleo de CairnOS".into(), bytes: 142_000_000 },
+                    Package { name: "mesa".into(), version: "25.3.1-1".into(), desc: "Open-source OpenGL drivers".into(), bytes: 96_000_000 },
+                    Package { name: "pacman".into(), version: "7.0.0-1".into(), desc: "A library-based package manager".into(), bytes: 5_100_000 },
+                ],
+                disk: Disk { total: 256_000_000_000, free: 231_000_000_000, system: 3_900_000_000, home: 18_600_000_000, trash: 420_000_000, trash_items: 7, measured: true },
+                signed_repo: true,
+                encrypted: false,
+            };
+            let mut ui = Settings::new(prefs, sys, home);
+            ui.section = match value("--section").as_deref() {
+                Some("cuenta") => Section::Account,
+                Some("red") => Section::Network,
+                Some("idioma") => Section::Language,
+                Some("apps") => Section::Apps,
+                Some("almacenamiento") => Section::Storage,
+                Some("privacidad") => Section::Privacy,
+                Some("atajos") => Section::Shortcuts,
+                Some("acerca") => Section::About,
+                _ => Section::Appearance,
+            };
+            ui.keyboard_menu = args.iter().any(|a| a == "--menu");
+            if let Some(q) = value("--search") {
+                ui.focus = Some(cairn_shell::settings::Field::Search);
+                ui.input(&q);
+            }
+            if let Some(s) = value("--scroll").and_then(|v| v.parse::<f32>().ok()) {
+                let _ = ui.paint(w, h, &mut cairn_shell::desktop_render::NoText);
+                ui.scroll_by(s);
+            }
+            let mut text = cairn_shell::text::FontText::new().unwrap_or_else(|e| {
+                eprintln!("cairn-settings: {e}");
+                std::process::exit(1)
+            });
+            if let Err(e) = std::fs::write(&path, ui.paint(w, h, &mut text).to_ppm()) {
+                eprintln!("cairn-settings: {e}");
+                std::process::exit(1)
+            }
+            return;
+        }
+        #[cfg(not(all(target_os = "linux", feature = "fonts", feature = "wayland-layer-shell")))]
+        {
+            let _ = path;
+            eprintln!("cairn-settings: compilado sin fuentes");
+            std::process::exit(1)
+        }
+    }
+    #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+    if let Err(e) = cairn_shell::settings_wayland::run() {
+        eprintln!("cairn-settings: {e}");
+        std::process::exit(1)
+    }
+}

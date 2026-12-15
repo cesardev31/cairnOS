@@ -1,31 +1,3 @@
 $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer
-   Compiling libc v0.2.191
-   Compiling version_check v0.9.5
-   Compiling generic-array v0.14.7
-   Compiling block-buffer v0.10.4
-   Compiling crypto-common v0.1.7
-   Compiling digest v0.10.7
-   Compiling sha2 v0.10.9
-   Compiling memmap2 v0.9.12
-   Compiling getrandom v0.3.4
-   Compiling cairn-login v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-login)
-   Compiling cairn-installer v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-installer)
-   Compiling xkbcommon v0.8.0
-   Compiling rand_core v0.9.5
-   Compiling io-lifetimes v1.0.11
-   Compiling libudev-sys v0.1.4
-   Compiling rand_chacha v0.9.0
-   Compiling udev v0.9.3
-   Compiling getrandom v0.4.4
    Compiling cairn-shell v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-shell)
-   Compiling gbm-sys v0.4.0
-   Compiling errno v0.3.15
-   Compiling gbm v0.18.0
-   Compiling libseat v0.2.4
-   Compiling rand v0.9.5
-   Compiling input v0.9.1
-   Compiling tempfile v3.27.0
-   Compiling smithay v0.7.0
-   Compiling cairn-wayland-check v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-wayland-check)
-   Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 28.42s
+    Finished `release` profile [optimized] target(s) in 0.31s

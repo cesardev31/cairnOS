@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "3e62d4000f070db43c54744b4041e7fecb520cceefa572ff0ba8d1b324623301",
+      "sha256": "6eaec572388a92788185a10e90d9138bc0414b1f59d825a067e562a6b2e3909d",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -21,7 +21,7 @@
     },
     {
       "file": "usr/bin/cairn-wayland-check",
-      "sha256": "8d0a8af3ee0bbbb209ac120e664cf7a1ec1a79d829a4119f35e4eb62b10de54f",
+      "sha256": "401f1d8036cd468edb7c38f24a4433e20b2f8d5864d79ee3cafe68fcc1d8c38c",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "dfedb1e2959b57f69891ba55de22572e02fcb643e908375ac37c10089417609c",
+      "sha256": "c5f6ee325c555c9dab34373faa98d99153a8e597f77e1e3d6160d8656473ae35",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "bfd63173591f76366cc3b228b37a1ce6c77bd2ab648b52bcdcfbcd2c2b794403",
+      "sha256": "ee1846ec72374aa9226f8c94789592ec1c63ab553384840bee1250340fa4ddf7",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,20 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "059ee802c347abc31ee00829d1db057a74418fec8abe293b33b8305da35c3f86",
+      "sha256": "a95ecccb22427483f962d2d93f5f2469ed2cd37c16e44619df74fbb7498ff82a",
+      "needed": [
+        "libfontconfig.so.1",
+        "libfreetype.so.6",
+        "libxkbcommon.so.0",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "file": "usr/bin/cairn-settings",
+      "sha256": "202579dfc64bd4dedea32bbfaf1da3bce7ee4307181821140f25e111cd0a5450",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -72,7 +85,7 @@
     },
     {
       "file": "usr/bin/cairn-installer",
-      "sha256": "6ee4c2dcd9004eddb57e761febe41a37e84eb202542d0efe88c424ff2bf8493c",
+      "sha256": "923641505d2f497cfd53788e4f7792cc96c942fd075401649910ded9eb35a858",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -86,7 +99,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "4f48e49aabb3d088276cdff481a0b09974046d43244cf888921ad50ec47cb265",
+  "cargo_lock_sha256": "9860f3d228c313bc3eddbeace7cb4f0ffc7089fb44cbd2693fd64d35d28420e4",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"
