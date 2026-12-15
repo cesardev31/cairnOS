@@ -505,6 +505,8 @@ def boot_pass(mode):
         'dock_preview_captured': any(r.get('shell') == 'preview-captured' for r in records),
         'dock_preview_activates': any(r.get('shell') == 'preview-activate' for r in records),
         'dock_order_persisted': 'pinned=navegador,archivos,codigo,terminal' in transcript,
+        'browser_own_icon': any(r.get('shell') == 'app-icons' and 'navegador' in r.get('own', [])
+                                for r in records),
         'launcher_opened': any(r.get('shell') == 'launcher' and r.get('open') is True
                                and r.get('apps', 0) >= 2 for r in records),
         'launcher_search': any(r.get('shell') == 'launcher-query' and r.get('query') == 'ar'
