@@ -153,7 +153,8 @@ impl App {
         }
     }
 }
-pub fn run() -> Result<(), String> {
+/// Devuelve `true` si la instalación terminó antes de cerrar el asistente.
+pub fn run() -> Result<bool, String> {
     let conn = Connection::connect_to_env().map_err(|e| e.to_string())?;
     let mut queue = conn.new_event_queue();
     let qh = queue.handle();
@@ -239,7 +240,7 @@ pub fn run() -> Result<(), String> {
     xdg.destroy();
     surface.destroy();
     conn.flush().map_err(|e| e.to_string())?;
-    Ok(())
+    Ok(app.ui.done)
 }
 impl Dispatch<wl_registry::WlRegistry, ()> for App {
     fn event(
