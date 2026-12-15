@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "816a5453ead01144488189a9ccd1ebd48dac54f979723e6453d7c19065e45c7a",
+      "sha256": "4675baf8938ea5ee0bca4b77bdc5388e7709a738f948cfa4fc2a137e9e6c70f0",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,10 +33,11 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "59224b669a231cb003e5db7fb7a963b3a5c91236a0409eca26b092d151c99e9b",
+      "sha256": "ee214a2fc336d49ec605081af1a2d39d1368fddde4f7004129912f89b59d9131",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
+        "libxkbcommon.so.0",
         "libgcc_s.so.1",
         "libm.so.6",
         "libc.so.6",
@@ -45,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "da39d7a426b05029f4faba93b603d2956a1cf05af866e32224803090fd8e3df5",
+      "sha256": "79b71ff62558ff8f6a4641c23f9ceb1460fa507ea79264c75bd269baf6f7ab28",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
