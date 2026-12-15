@@ -81,7 +81,7 @@ def boot_test(image, password, stage, uefi=False):
               'returncode': process.returncode,
               'timeout': timeout, 'missing': missing, 'failures': failures,
               'checks': {'dns_resolution_as_user': 'CAIRN_DNS_RESOLUTION_OK' in transcript,
-                         'ntpd_clock_sync_visible_to_user': 'CAIRN_NTP_SYNC_OK' in transcript,
+                         'clock_sync_visible_to_user': 'CAIRN_NTP_SYNC_OK' in transcript,
                          'tcp_connection_as_user': 'CAIRN_TCP_CONNECT_OK' in transcript},
               'seconds': round(time.monotonic() - started, 2)}
     (DOCS / (name + '.json')).write_text(json.dumps(report, indent=2) + '\n')

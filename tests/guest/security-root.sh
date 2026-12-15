@@ -17,15 +17,15 @@ for attempt in $(seq 1 100); do
     sleep 0.1
 done
 test -e /run/network.ready
-for unit in logd kernel-log dhcp ntpd; do
+for unit in logd kernel-log dhcp timesync; do
     pid=$(cat "/run/cairn/$unit.pid")
     test -d "/proc/$pid"
     test "$(awk '/^NoNewPrivs:/ {print $2}' "/proc/$pid/status")" -eq 1
     case "$unit" in
         logd) expected=0000000000000000;;
         kernel-log) expected=0000000400000000;;
-        dhcp) expected=0000000000003000;;
-        ntpd) expected=0000000002000000;;
+        dhcp) expected=0000000000003400;;
+        timesync) expected=0000000002000000;;
     esac
     test "$(awk '/^CapEff:/ {print $2}' "/proc/$pid/status")" = "$expected"
     test "$(awk '/^Max file size/ {print $4}' "/proc/$pid/limits")" -eq 1048576
@@ -54,7 +54,18 @@ for attempt in $(seq 1 120); do
     sleep 0.5
 done
 test "$year" -ge 2026
-printf 'ntpd synchronized\n' > /run/ntp.synced
+# La hora la fijó cairn-timesync y quedó en el registro.
+for attempt in $(seq 1 100); do
+    grep -q 'cairn-timesync: hora sincronizada con' /var/log/messages && break
+    sleep 0.2
+done
+grep -q 'cairn-timesync: hora sincronizada con' /var/log/messages
+# Diagnóstico de red con iproute2: dirección IPv4 y ruta por defecto en la interfaz de DHCP.
+interface=$(cat /run/network.ready)
+ip -4 addr show dev "$interface" | grep -q 'inet '
+ip route show default | grep -q "dev $interface"
+ss -tan >/dev/null
+printf 'cairn-timesync synchronized\n' > /run/ntp.synced
 chmod 0444 /run/ntp.synced
 # El registro recibe mensajes tras reiniciarse, con el uid real del remitente,
 # y los mensajes del kernel. Un usuario no puede leerlo.

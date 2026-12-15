@@ -100,5 +100,44 @@
       "--without-btrfs",
       "--runstatedir=/run"
     ]
+  },
+  {
+    "name": "dhcpcd",
+    "version": "10.5.3",
+    "url": "https://github.com/NetworkConfiguration/dhcpcd/releases/download/v10.5.3/dhcpcd-10.5.3.tar.xz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/A785ED2755955D9E93EA59F6597F97EA9AD45549",
+      "fingerprint": "A785ED2755955D9E93EA59F6597F97EA9AD45549"
+    },
+    "license": "BSD-2-Clause",
+    "configure_options": [
+      "--sbindir=/usr/bin",
+      "--sysconfdir=/etc",
+      "--dbdir=/var/lib/dhcpcd",
+      "--runstatedir=/run",
+      "--libexecdir=/usr/lib/dhcpcd",
+      "--disable-privsep",
+      "--without-udev",
+      "--without-openssl"
+    ],
+    "in_tree": true
+  },
+  {
+    "name": "iproute2",
+    "version": "7.3.0",
+    "url": "https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x9F6FC345B05BE7E766B83C8F80A77F6095CDE47E",
+      "fingerprint": "9F6FC345B05BE7E766B83C8F80A77F6095CDE47E"
+    },
+    "license": "GPL-2.0-or-later",
+    "programs": [
+      "ip",
+      "ss"
+    ]
   }
 ]

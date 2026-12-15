@@ -24,6 +24,7 @@ const CAP_FOWNER: u64 = 1 << 3;
 const CAP_SYS_ADMIN: u64 = 1 << 21;
 const CAP_SYS_TTY_CONFIG: u64 = 1 << 26;
 const CAP_MKNOD: u64 = 1 << 27;
+const CAP_NET_BIND_SERVICE: u64 = 1 << 10;
 const CAP_NET_ADMIN: u64 = 1 << 12;
 const CAP_NET_RAW: u64 = 1 << 13;
 const CAP_SYS_TIME: u64 = 1 << 25;
@@ -82,33 +83,23 @@ pub(crate) const UNITS: &[Unit] = &[
     Unit {
         name: b"dhcp",
         pid_file: c"/run/cairn/dhcp.pid",
-        program: c"/usr/bin/busybox",
+        program: c"/usr/bin/dhcpcd",
         condition: None,
-        args: &[
-            c"busybox",
-            c"udhcpc",
-            c"-f",
-            c"-i",
-            c"eth0",
-            c"-s",
-            c"/etc/cairn/udhcpc.script",
-            c"-t",
-            c"5",
-            c"-T",
-            c"2",
-        ],
-        capabilities: CAP_NET_ADMIN | CAP_NET_RAW,
+        // Todas las interfaces de red, en primer plano y sin pedir el nombre del equipo.
+        args: &[c"dhcpcd", c"-B", c"-f", c"/etc/dhcpcd.conf"],
+        // Raw/BPF para el descubrimiento, puerto 68 para renovar y netlink para rutas.
+        capabilities: CAP_NET_ADMIN | CAP_NET_RAW | CAP_NET_BIND_SERVICE,
         file_limit: 1024 * 1024,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
     },
     Unit {
-        name: b"ntpd",
-        pid_file: c"/run/cairn/ntpd.pid",
-        program: c"/usr/bin/busybox",
+        name: b"timesync",
+        pid_file: c"/run/cairn/timesync.pid",
+        program: c"/usr/bin/cairn-timesync",
         condition: None,
-        args: &[c"busybox", c"ntpd", c"-n", c"-p", c"time.cloudflare.com"],
+        args: &[c"cairn-timesync", c"time.cloudflare.com", c"pool.ntp.org"],
         capabilities: CAP_SYS_TIME,
         file_limit: 1024 * 1024,
         restart_limit: 5,

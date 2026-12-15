@@ -12,7 +12,7 @@ test "$(ulimit -u)" -eq 256
 test -n "$('/usr/bin/zsh' -c 'print -r -- $ZSH_VERSION')"
 test "$(sh -c 'printf sh-ok')" = sh-ok
 /usr/bin/network-check
-test "$(cat /run/ntp.synced)" = 'ntpd synchronized'
+test "$(cat /run/ntp.synced)" = 'cairn-timesync synchronized'
 test "$(date -u +%Y)" -ge 2026
 printf 'CAIRN_NTP_SYNC_OK utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 logger -t cairn-user 'CAIRN_USER_LOG_OK'

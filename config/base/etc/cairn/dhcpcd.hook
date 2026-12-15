@@ -1,0 +1,26 @@
+#!/bin/sh
+# Gancho de dhcpcd: dhcpcd configura direcciones y rutas por su cuenta; aquí
+# solo se escriben los servidores DNS y el aviso de red lista. Sirve para
+# cualquier interfaz (cable o wifi), sin nombres fijos.
+set -eu
+valid_ip() { case "$1" in ''|*[!0-9.]*) return 1;; esac; }
+case "${reason:-}" in
+    BOUND|RENEW|REBIND|REBOOT|STATIC)
+        valid_ip "${new_ip_address:-}"
+        : > /run/resolv.conf.new
+        for server in ${new_domain_name_servers:-}; do
+            valid_ip "$server"
+            printf 'nameserver %s\n' "$server" >> /run/resolv.conf.new
+        done
+        printf 'options timeout:2 attempts:2\n' >> /run/resolv.conf.new
+        cp /run/resolv.conf.new /etc/resolv.conf
+        chmod 644 /etc/resolv.conf
+        printf '%s\n' "${interface:-}" > /run/network.ready
+        logger -t cairn-network "IPv4 y DNS configurados por DHCP en ${interface:-?}"
+        ;;
+    EXPIRE|NAK|NOCARRIER|STOP|RELEASE|DEPARTED)
+        if test "$(cat /run/network.ready 2>/dev/null)" = "${interface:-}"; then
+            rm -f /run/network.ready
+        fi
+        ;;
+esac

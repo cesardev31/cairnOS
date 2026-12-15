@@ -255,9 +255,10 @@ def initramfs():
 
 
 def login():
-    """`cairn-login` y `cairn-logd` estáticos en la raíz: leen las cuentas y
-    escriben el registro sin NSS ni bibliotecas de la raíz."""
-    for crate in ('cairn-login', 'cairn-logd'):
+    """`cairn-login`, `cairn-logd` y `cairn-timesync` estáticos en la raíz: leen
+    las cuentas, escriben el registro y resuelven nombres sin NSS ni bibliotecas
+    de la raíz."""
+    for crate in ('cairn-login', 'cairn-logd', 'cairn-timesync'):
         command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
                  'x86_64-unknown-linux-gnu', '-p', crate, '--bin', crate, '--',
                  '-C', 'target-feature=+crt-static'], ROOT, crate)

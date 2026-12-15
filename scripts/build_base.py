@@ -122,11 +122,12 @@ def packages():
         assert digest(ROOT / 'downloads' / p['url'].split('/')[-1]) == records[name]['sha256']
         stamp = WORK / (name + '.complete')
         # Las opciones forman parte del sello: cambiarlas recompila el paquete.
-        options = ' '.join(p.get('configure_options', [])))
+        options = ' '.join(p.get('configure_options', []) + p.get('programs', []))
         expected = records[name]['sha256'] + ('\n' + options if options else '') + '\n'
         if stamp.exists() and (not options or stamp.read_text() == expected): continue
         source = WORK / 'sources' / f'{name}-{p["version"]}'
-        build = WORK / 'objects' / name
+        # Algunos paquetes (dhcpcd) solo se compilan dentro de su árbol de fuentes.
+        build = source if p.get('in_tree') else WORK / 'objects' / name
         build.mkdir(parents=True, exist_ok=True)
         env = target_env()
         env['HOME'] = str(WORK / 'home')
@@ -153,6 +154,16 @@ def packages():
                  f'CC={target_cc}', '-j4'], ROOT, name, env)
             shutil.copy2(build / 'busybox', SYSROOT / 'usr/bin/busybox')
             shutil.copy2(build / '.config', DOCS / 'busybox.config')
+        elif name == 'iproute2':
+            # Configure propio (no autoconf) y compilación en el árbol de fuentes.
+            # Solo los programas de diagnóstico: `ip` (direcciones, rutas, enlaces) y `ss` (sockets).
+            env['HOSTCC'] = 'gcc'
+            run(['sh', 'configure', '--prefix=/usr'], source, name, env)
+            run(['make', '-j4', 'SUBDIRS=lib ip misc', f'CC={env["CC"]}', 'HOSTCC=gcc'], source, name, env)
+            for program, path in (('ip', 'ip/ip'), ('ss', 'misc/ss')):
+                if program in p['programs']:
+                    shutil.copy2(source / path, SYSROOT / 'usr/bin' / program)
+                    (SYSROOT / 'usr/bin' / program).chmod(0o755)
         else:
             flags = [source / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=x86_64-pc-linux-gnu']
             if name == 'ncurses':

@@ -13,7 +13,8 @@ set_value /proc/sys/fs/protected_symlinks 1
 set_value /proc/sys/fs/protected_fifos 2
 set_value /proc/sys/fs/protected_regular 2
 set_value /proc/sys/net/ipv4/tcp_syncookies 1
-for scope in all default eth0; do
+for conf in /proc/sys/net/ipv4/conf/*; do
+    scope=${conf##*/}
     set_value "/proc/sys/net/ipv4/conf/$scope/accept_redirects" 0
     set_value "/proc/sys/net/ipv4/conf/$scope/accept_source_route" 0
     set_value "/proc/sys/net/ipv4/conf/$scope/rp_filter" 1

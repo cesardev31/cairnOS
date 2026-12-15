@@ -231,6 +231,13 @@ name = "cairn-theme"
 version = "0.1.0"
 
 [[package]]
+name = "cairn-timesync"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "cairn-wayland-check"
 version = "0.1.0"
 dependencies = [
