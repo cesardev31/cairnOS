@@ -9,53 +9,52 @@ CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 cairn login: cairn
-Password: [redacted]
-
-udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'audio' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
+Password: 
+udevd[93]: specified group 'dialout' unknown
+udevd[93]: specified group 'kmem' unknown
+udevd[93]: specified group 'sgx' unknown
+udevd[93]: specified group 'audio' unknown
+udevd[93]: specified group 'lp' unknown
+udevd[93]: specified group 'disk' unknown
+udevd[93]: specified group 'cdrom' unknown
+udevd[93]: specified group 'tape' unknown
+udevd[93]: specified group 'kvm' unknown
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heexport XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_ [Krrc=$?; cairn-session --socket cairn-check --frames 900 --screenshot $HOME/.local [K//state/cairn/desktop.ppm@420 --screenshot $HOME/.local/state/cairn/apps.ppm@2200 [K  >/tmp/drm.log 2>&1 & compositor=$!; n=0; while ! busybox grep -q mapped $HOME/. [Kllocal/state/cairn/shell.log 2>/dev/null; do sleep 0.1; n=$((n+1)); test $n -lt 1 [K550 || break; done; WAYLAND_DISPLAY=cairn-check cairn-wayland-check 300 >/tmp/cli [Keent.log 2>&1 & checker=$!; sleep 2; echo CAIRN_GRAPHICS_INPUT_READY; wait $check [Keer; client_rc=$?; wait $compositor; compositor_rc=$?; cat /tmp/drm.log /tmp/clie [Knnt.log $HOME/.local/state/cairn/shell.log; echo CAIRN_GRAPHICS_CLIENT_RC=$client [K__rc; echo CAIRN_GRAPHICS_COMPOSITOR_RC=$compositor_rc; echo CAIRN_GRAPHICS_FONT_ [KRRC=$font_rc; cat $HOME/.local/state/cairn/frames.jsonl; echo CAIRN_DOCK_CONF; ca [Ktt $HOME/.config/cairn/dock.conf 2>/dev/null; rm -f $HOME/.config/cairn/dock.conf [K;; echo CAIRN_GRAPHICS_DONE; sleep 2; exit[?1l>[?2004l
 CAIRN_FONT_SHAPING_OK family=Onest glyphs=7
 CAIRN_FONT_SHAPING_OK family=Bricolage Grotesque glyphs=7
-[1] 147
-[2] 171
+[1] 141
+[2] 165
 CAIRN_GRAPHICS_INPUT_READY
-udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'audio' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
+udevd[93]: specified group 'dialout' unknown
+udevd[93]: specified group 'kmem' unknown
+udevd[93]: specified group 'sgx' unknown
+udevd[93]: specified group 'audio' unknown
+udevd[93]: specified group 'lp' unknown
+udevd[93]: specified group 'disk' unknown
+udevd[93]: specified group 'cdrom' unknown
+udevd[93]: specified group 'tape' unknown
+udevd[93]: specified group 'kvm' unknown
 [2]  + done       WAYLAND_DISPLAY=cairn-check cairn-wayland-check 300 > /tmp/client.log 2>&1
 [1]  + done       cairn-session --socket cairn-check --frames 900 --screenshot  --screenshot  >
 {"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
 cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-check
 {"window":"map","title":"CairnOS Wayland check","app_id":"org.cairnos.WaylandCheck"}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-44ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-44ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-57ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-53ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-53ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-66ms), your system is too slow
 {"cursor":"default"}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-50ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-79ms), your system is too slow
 {"cursor":"ew-resize"}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-189ms), your system is too slow
+{"window":"resize","x":72,"y":156,"w":660,"h":400}
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-154ms), your system is too slow
 libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
-{"window":"resize","x":72,"y":156,"w":650,"h":400}
 {"cursor":"ew-resize"}
-{"window":"resize","x":72,"y":156,"w":690,"h":400}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 137ms, your system is too slow
+{"window":"resize","x":72,"y":156,"w":670,"h":400}
 {"window":"move","x":172,"y":256,"w":640,"h":400}
 {"window":"animate","kind":"Resize","ms":220}
 {"window":"maximize","x":0,"y":92,"w":1280,"h":616}
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 331ms, your system is too slow
 {"cursor":"pointer"}
 {"cursor":"default"}
 {"cursor":"pointer"}
@@ -72,12 +71,11 @@ libinput error: event1  - QEMU Virtio Tablet: client bug: event processing laggi
 {"cursor":"pointer"}
 {"window":"map","title":"Sin título - Brave","app_id":"brave-browser"}
 {"cursor":"default"}
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 94ms, your system is too slow
 {"session":"paused"}
 {"session":"active"}
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
 {"screenshot":"/home/cairn/.local/state/cairn/desktop.ppm","size":[1280,800]}
-{"backend":"drm-idle","frames":900,"idle_frames":548}
+{"backend":"drm-idle","frames":900,"idle_frames":551}
 {"event":"resized","w":640,"h":400}
 {"event":"configured"}
 {"event":"motion","x":123.3125,"y":14.8984375}
@@ -114,6 +112,8 @@ cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) mod
 {"event":"configured"}
 {"event":"resized","w":1280,"h":616}
 {"event":"configured"}
+{"event":"key","code":1,"state":1}
+{"event":"key","code":1,"state":0}
 {"event":"button","code":272,"state":1}
 {"event":"motion","x":1219.9609375,"y":27.9921875}
 {"event":"button","code":272,"state":0}
@@ -123,9 +123,9 @@ cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) mod
 {"event":"button","code":273,"state":0}
 {"event":"key","code":29,"state":1}
 {"event":"key","code":56,"state":1}
-{"event":"key","code":60,"state":0}
-{"event":"key","code":56,"state":0}
 {"event":"key","code":29,"state":0}
+{"event":"key","code":56,"state":0}
+{"event":"key","code":60,"state":0}
 {"event":"complete","frames":300}
 {"shell":"glass","available":true}
 {"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
@@ -136,51 +136,51 @@ cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) mod
 {"shell":"context-menu-closed"}
 {"shell":"context-menu","source":"Dock"}
 {"shell":"context-menu-closed"}
-{"shell":"launch","app":"terminal","pid":175}
+{"shell":"launch","app":"terminal","pid":170}
 warn: wayland.c:1871: compositor does not implement the primary selection interface
 warn: wayland.c:1874: compositor does not implement XDG activation, bell.urgent will fall back to coloring the window margins red
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
 {"shell":"dock-state","app":"terminal","running":true,"minimized":false,"pinned":true}
-{"shell":"launch","app":"archivos","pid":188}
+{"shell":"launch","app":"archivos","pid":183}
 
-(thunar:188): Gtk-WARNING **: 02:44:25.800: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
+(thunar:183): Gtk-WARNING **: 03:16:54.677: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
 
-(thunar:188): Gtk-WARNING **: 02:44:25.800: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
+(thunar:183): Gtk-WARNING **: 03:16:54.677: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
 
-(thunar:188): thunar-WARNING **: 02:44:25.800: ThunarThumbnailer: Failed to retrieve supported types: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.thumbnails.Thumbnailer1 was not provided by any .service files
+(thunar:183): thunar-WARNING **: 03:16:54.678: ThunarThumbnailer: Failed to retrieve supported types: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.thumbnails.Thumbnailer1 was not provided by any .service files
 {"shell":"dock-state","app":"archivos","running":true,"minimized":false,"pinned":true}
-{"shell":"launch","app":"navegador","pid":203}
-[203:226:1215/024430.227002:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+{"shell":"launch","app":"navegador","pid":198}
+[198:221:1215/031658.372019:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
 Fontconfig warning: We will not regenerate the cache because some cache files were generated by a newer version (0x2012004) of Fontconfig. Please regenerate the cache with the latest version of Fontconfig to avoid any unexpected behavior. (current version: 0x2012003)
-[203:226:1215/024431.394282:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[203:226:1215/024431.394345:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[203:226:1215/024431.394358:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[245:245:1215/024431.444401:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[245:245:1215/024431.444696:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[245:245:1215/024431.445713:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[245:245:1215/024431.445752:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[245:245:1215/024431.445782:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[245:245:1215/024431.445806:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[245:245:1215/024431.445834:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[245:245:1215/024431.446753:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
-[203:226:1215/024431.541254:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[203:226:1215/024431.541598:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[203:203:1215/024431.552659:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
-[320:320:1215/024431.588326:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[320:320:1215/024431.588425:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[320:320:1215/024431.589268:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[320:320:1215/024431.589311:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[320:320:1215/024431.589337:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[320:320:1215/024431.589356:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[320:320:1215/024431.589377:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[320:320:1215/024431.590507:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[198:221:1215/031659.652216:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[198:221:1215/031659.652617:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[198:221:1215/031659.652634:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[240:240:1215/031659.714691:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[240:240:1215/031659.716606:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[240:240:1215/031659.717616:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[240:240:1215/031659.717675:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[240:240:1215/031659.717720:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[240:240:1215/031659.717750:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[240:240:1215/031659.717780:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[240:240:1215/031659.719781:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[198:221:1215/031659.792465:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[198:221:1215/031659.792505:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[198:198:1215/031659.797879:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[312:312:1215/031659.843757:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[312:312:1215/031659.843856:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[312:312:1215/031659.844592:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[312:312:1215/031659.844632:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[312:312:1215/031659.844659:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[312:312:1215/031659.844685:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[312:312:1215/031659.844705:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[312:312:1215/031659.845814:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
 {"shell":"dock-state","app":"org.cairnos.WaylandCheck","running":false,"minimized":false,"pinned":false}
 Io error: Broken pipe (os error 32)
 {"shell":"compositor-closed"}
  err: wayland.c:1769: failed to read events from the Wayland socket: Broken pipe
-Gdk-Message: 02:46:26.866: Error reading events from display: Tubería rota
+Gdk-Message: 03:19:00.270: Error reading events from display: Tubería rota
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
@@ -188,12 +188,12 @@ Gdk-Message: 02:46:26.866: Error reading events from display: Tubería rota
 CAIRN_GRAPHICS_CLIENT_RC=0
 CAIRN_GRAPHICS_COMPOSITOR_RC=0
 CAIRN_GRAPHICS_FONT_RC=0
-{"ts_ms":1797302702093,"backend":"drm","samples":120,"total_frames":120,"dropped_frames":120,"min_ms":44.270,"p50_ms":387.668,"p95_ms":599.870,"p99_ms":623.825,"max_ms":673.662,"mean_ms":388.883}
-{"ts_ms":1797302703244,"backend":"drm-interval","samples":120,"total_frames":120,"dropped_frames":120,"min_ms":53.310,"p50_ms":400.000,"p95_ms":613.157,"p99_ms":626.729,"max_ms":680.022,"mean_ms":396.752}
-{"ts_ms":1797302748322,"backend":"drm","samples":240,"total_frames":240,"dropped_frames":240,"min_ms":44.270,"p50_ms":381.512,"p95_ms":537.644,"p99_ms":610.726,"max_ms":673.662,"mean_ms":383.678}
-{"ts_ms":1797302749475,"backend":"drm-interval","samples":240,"total_frames":240,"dropped_frames":240,"min_ms":53.310,"p50_ms":386.729,"p95_ms":533.251,"p99_ms":621.515,"max_ms":680.022,"mean_ms":391.003}
-{"ts_ms":1797302786865,"backend":"drm-interval","samples":330,"total_frames":330,"dropped_frames":308,"min_ms":13.304,"p50_ms":386.751,"p95_ms":520.056,"p99_ms":613.392,"max_ms":680.022,"mean_ms":368.253}
-{"ts_ms":1797302786866,"backend":"drm","samples":352,"total_frames":352,"dropped_frames":311,"min_ms":0.754,"p50_ms":381.290,"p95_ms":517.668,"p99_ms":602.520,"max_ms":673.662,"mean_ms":341.591}
+{"ts_ms":1797304653528,"backend":"drm","samples":120,"total_frames":120,"dropped_frames":120,"min_ms":31.946,"p50_ms":405.095,"p95_ms":632.868,"p99_ms":674.776,"max_ms":718.132,"mean_ms":411.343}
+{"ts_ms":1797304654763,"backend":"drm-interval","samples":120,"total_frames":120,"dropped_frames":120,"min_ms":39.952,"p50_ms":413.381,"p95_ms":640.016,"p99_ms":677.536,"max_ms":720.037,"mean_ms":419.241}
+{"ts_ms":1797304702101,"backend":"drm","samples":240,"total_frames":240,"dropped_frames":240,"min_ms":31.946,"p50_ms":398.369,"p95_ms":565.576,"p99_ms":659.862,"max_ms":718.132,"mean_ms":404.640}
+{"ts_ms":1797304703367,"backend":"drm-interval","samples":240,"total_frames":240,"dropped_frames":240,"min_ms":39.952,"p50_ms":400.170,"p95_ms":574.070,"p99_ms":661.516,"max_ms":720.037,"mean_ms":412.137}
+{"ts_ms":1797304740269,"backend":"drm-interval","samples":326,"total_frames":326,"dropped_frames":304,"min_ms":13.221,"p50_ms":400.145,"p95_ms":560.160,"p99_ms":653.345,"max_ms":720.037,"mean_ms":386.489}
+{"ts_ms":1797304740269,"backend":"drm","samples":349,"total_frames":349,"dropped_frames":307,"min_ms":0.710,"p50_ms":396.389,"p95_ms":550.412,"p99_ms":648.465,"max_ms":718.132,"mean_ms":357.643}
 CAIRN_DOCK_CONF
 CAIRN_GRAPHICS_DONE
 CAIRN_SESSION_CLOSED
