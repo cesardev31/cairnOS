@@ -1,0 +1,9 @@
+[package]
+name = "cairn-logd"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Registro del sistema de CairnOS: /dev/log y mensajes del kernel en /var/log/messages"
+
+[dependencies]
+libc = "0.2"

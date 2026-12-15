@@ -192,6 +192,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "cairn-logd"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "cairn-login"
 version = "0.1.0"
 dependencies = [

@@ -90,7 +90,7 @@ def build(image=IMAGE, installer_payload=None):
     if image.exists():
         print('Imagen existente preservada:', image)
         return
-    for name in ('busybox', 'zsh', 'cairn-login'):
+    for name in ('busybox', 'zsh', 'cairn-login', 'cairn-logd', 'logger'):
         if not (SYSROOT / 'usr/bin' / name).is_file():
             raise RuntimeError('Falta ' + name + '; primero ejecutar make base-packages.')
     for name in ('logs', 'home'): (WORK / name).mkdir(parents=True, exist_ok=True)

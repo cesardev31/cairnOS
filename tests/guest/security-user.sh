@@ -1,6 +1,5 @@
 #!/bin/sh
 set -eu
-bb=/usr/bin/busybox
 test "$(id -u)" -eq 1000
 test "$(id -g)" -eq 1000
 test "$HOME" = /home/cairn
@@ -16,7 +15,8 @@ test "$(sh -c 'printf sh-ok')" = sh-ok
 test "$(cat /run/ntp.synced)" = 'ntpd synchronized'
 test "$(date -u +%Y)" -ge 2026
 printf 'CAIRN_NTP_SYNC_OK utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-"$bb" logger -t cairn-user 'CAIRN_USER_LOG_OK'
+logger -t cairn-user 'CAIRN_USER_LOG_OK'
+test ! -r /var/log/messages
 if test "$1" = seed; then
     printf 'persistente\n' > "$HOME/persistence-proof"
 else

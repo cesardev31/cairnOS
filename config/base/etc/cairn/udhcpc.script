@@ -26,6 +26,6 @@ case "$1" in
         cp /run/resolv.conf.new /etc/resolv.conf
         chmod 644 /etc/resolv.conf
         printf 'ready\n' > /run/network.ready
-        "$bb" logger -t cairn-network 'IPv4 y DNS configurados por DHCP'
+        logger -t cairn-network 'IPv4 y DNS configurados por DHCP'
         ;;
 esac

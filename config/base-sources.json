@@ -82,6 +82,7 @@
       "--enable-libmount",
       "--enable-mount",
       "--enable-kill",
+      "--enable-logger",
       "--disable-makeinstall-chown",
       "--disable-makeinstall-setuid",
       "--disable-bash-completion",

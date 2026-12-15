@@ -1,6 +1,5 @@
 #!/bin/sh
 set -eu
-bb=/usr/bin/busybox
 test "$(id -u)" -eq 0
 test "$(cat /proc/sys/kernel/randomize_va_space)" -eq 2
 test "$(cat /proc/sys/kernel/kptr_restrict)" -eq 2
@@ -18,13 +17,13 @@ for attempt in $(seq 1 100); do
     sleep 0.1
 done
 test -e /run/network.ready
-for unit in syslogd klogd dhcp ntpd; do
+for unit in logd kernel-log dhcp ntpd; do
     pid=$(cat "/run/cairn/$unit.pid")
     test -d "/proc/$pid"
     test "$(awk '/^NoNewPrivs:/ {print $2}' "/proc/$pid/status")" -eq 1
     case "$unit" in
-        syslogd) expected=0000000000000000;;
-        klogd) expected=0000000400000000;;
+        logd) expected=0000000000000000;;
+        kernel-log) expected=0000000400000000;;
         dhcp) expected=0000000000003000;;
         ntpd) expected=0000000002000000;;
     esac
@@ -33,11 +32,11 @@ for unit in syslogd klogd dhcp ntpd; do
 done
 test "$(awk -F: '$1=="root" {print $2}' /etc/shadow)" = '!'
 awk '$2=="/sys" {if ($4 !~ /(^|,)ro(,|$)/) exit 1; found=1} END {if (!found) exit 1}' /proc/mounts
-pid=$(cat /run/cairn/syslogd.pid)
+pid=$(cat /run/cairn/logd.pid)
 test "$(awk '/^CapEff:/ {print $2}' "/proc/$pid/status")" = 0000000000000000
 kill -TERM "$pid"
 for attempt in $(seq 1 100); do
-    next=$(cat /run/cairn/syslogd.pid)
+    next=$(cat /run/cairn/logd.pid)
     test "$next" = "$pid" || break
     sleep 0.1
 done
@@ -57,5 +56,23 @@ done
 test "$year" -ge 2026
 printf 'ntpd synchronized\n' > /run/ntp.synced
 chmod 0444 /run/ntp.synced
-"$bb" logger -t cairn-check 'CAIRN_PRIVILEGED_LOG_OK'
+# El registro recibe mensajes tras reiniciarse, con el uid real del remitente,
+# y los mensajes del kernel. Un usuario no puede leerlo.
+for attempt in $(seq 1 50); do
+    test -S /dev/log && break
+    sleep 0.1
+done
+logger -t cairn-check 'CAIRN_PRIVILEGED_LOG_OK'
+for attempt in $(seq 1 50); do
+    grep -q 'uid=0\] cairn-check: CAIRN_PRIVILEGED_LOG_OK' /var/log/messages && break
+    sleep 0.1
+done
+grep -q 'uid=0\] cairn-check: CAIRN_PRIVILEGED_LOG_OK' /var/log/messages
+grep -q ' kern\.[a-z]*.* kernel: Linux version' /var/log/messages
+test "$(stat -c %a /var/log/messages)" = 640
+if grep -q 'CAIRN_USER_LOG_OK' /var/log/messages; then
+    # Arranque de verificación: el mensaje del usuario del arranque anterior persiste.
+    grep -q 'uid=1000\] cairn-user: CAIRN_USER_LOG_OK' /var/log/messages
+    printf 'CAIRN_USER_LOG_PERSISTED\n'
+fi
 printf 'CAIRN_PRIVILEGED_OK\n'

@@ -121,7 +121,10 @@ def packages():
         name = p['name']
         assert digest(ROOT / 'downloads' / p['url'].split('/')[-1]) == records[name]['sha256']
         stamp = WORK / (name + '.complete')
-        if stamp.exists(): continue
+        # Las opciones forman parte del sello: cambiarlas recompila el paquete.
+        options = ' '.join(p.get('configure_options', [])))
+        expected = records[name]['sha256'] + ('\n' + options if options else '') + '\n'
+        if stamp.exists() and (not options or stamp.read_text() == expected): continue
         source = WORK / 'sources' / f'{name}-{p["version"]}'
         build = WORK / 'objects' / name
         build.mkdir(parents=True, exist_ok=True)
@@ -131,19 +134,16 @@ def packages():
         env['CPPFLAGS'] = '-D_FORTIFY_SOURCE=2'
         env['LDFLAGS'] = '-Wl,-z,relro,-z,now'
         if name == 'busybox':
-            if '\t\t\t\t\t0666);' in (source / 'sysklogd/syslogd.c').read_text():
-                run(['patch', '-N', '-p1', '-i', ROOT / 'patches/busybox-private-log-mode.patch'], source, name, env)
             target_cc = f'{ROOT}/build/toolchain/bin/{TARGET}-gcc --sysroot={SYSROOT}'
             run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
                  f'CC={target_cc}', 'allnoconfig'], ROOT, name, env)
             config = (build / '.config').read_text()
+            # Solo lo que aún usa la base: red (udhcpc, ifconfig, route) y hora (ntpd).
+            # Login, registro y las herramientas de texto ya son componentes propios o GNU.
             options = ['BUSYBOX', 'DESKTOP', 'LONG_OPTS', 'SHOW_USAGE', 'FEATURE_VERBOSE_USAGE', 'LFS', 'MULTIUSER', 'PIE',
-                       'MKPASSWD', 'FEATURE_SHADOWPASSWDS', 'USE_BB_CRYPT', 'USE_BB_CRYPT_SHA', 'LOGIN',
-                       'FEATURE_SECURETTY', 'FEATURE_NOLOGIN', 'SYSLOGD', 'FEATURE_SYSLOG',
-                       'FEATURE_ROTATE_LOGFILE', 'KLOGD', 'LOGGER', 'IFCONFIG', 'FEATURE_IFCONFIG_STATUS',
+                       'IFCONFIG', 'FEATURE_IFCONFIG_STATUS',
                        'ROUTE', 'UDHCPC', 'FEATURE_UDHCPC_ARPING', 'FEATURE_UDHCPC_SANITIZEOPT',
-                       'NTPD', 'NSLOOKUP', 'NC', 'NC_EXTRA', 'MOUNT', 'UMOUNT', 'READLINK',
-                       'TOUCH', 'KILL', 'GREP', 'FEATURE_GREP_EGREP_ALIAS', 'AWK', 'FIND', 'FEATURE_FIND_PERM']
+                       'NTPD']
             for option in options:
                 config = config.replace(f'# CONFIG_{option} is not set', f'CONFIG_{option}=y')
             (build / '.config').write_text(config)
@@ -178,7 +178,7 @@ def packages():
             if name == 'ncurses':
                 run(['tic', '-x', '-e', 'vt100,linux,xterm,xterm-256color', '-o', SYSROOT / 'usr/share/terminfo',
                      source / 'misc/terminfo.src'], ROOT, name, os.environ.copy())
-        stamp.write_text(records[name]['sha256'] + '\n')
+        stamp.write_text(expected)
 
 
 # Locales UTF-8 del sistema: neutro y el idioma por omisión del escritorio
