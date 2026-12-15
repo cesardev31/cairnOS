@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Repositorio firmado [cairn] para pacman.
+
+Construye con makepkg los PKGBUILD de `packages/`, firma cada paquete y la base
+de datos con la clave del repositorio y deja el árbol listo para publicar en
+`build/package-manager/repo/cairn/os/x86_64/`. Usa pacman, makepkg y repo-add
+compilados por `build_package_manager.py tools` desde las mismas fuentes
+verificadas.
+
+La clave privada vive solo en `build/package-manager/signing/` (fuera de git).
+Al sistema llega la clave pública dentro del paquete `cairn-keyring`, que
+`install_base()` instala en la raíz de la imagen igual que lo haría pacstrap.
+
+- `key`: crea la clave si no existe y muestra su huella.
+- `build`: construye y firma los paquetes y la base de datos del repositorio.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+WORK = ROOT / 'build/package-manager'
+NATIVE = WORK / 'native'
+SIGNING = WORK / 'signing'
+REPO_NAME = 'cairn'
+ARCH = 'x86_64'
+REPO = WORK / 'repo' / REPO_NAME / 'os' / ARCH
+DOCS = ROOT / 'docs/packages'
+KEY_NAME = 'Repositorio de CairnOS'
+# Paquetes que la imagen trae instalados y registrados en la base local de pacman.
+BASE = ('cairn-keyring',)
+# Fecha fija de los paquetes para que dos construcciones den el mismo archivo.
+SOURCE_DATE_EPOCH = '1767225600'
+
+
+def tool(name):
+    path = NATIVE / 'bin' / name
+    if not path.exists():
+        raise RuntimeError('Falta ' + name + '; ejecuta `build_package_manager.py tools`')
+    return path
+
+
+def gpg(home, *args, **kwargs):
+    return subprocess.run(['gpg', '--homedir', str(home), '--batch', '--no-autostart', *args],
+                          check=True, **kwargs)
+
+
+def signing_key(home=SIGNING, name=KEY_NAME):
+    """Huella de la clave de firma; la crea (ed25519, solo firma) si no existe."""
+    home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    home.chmod(0o700)
+    listed = subprocess.run(['gpg', '--homedir', str(home), '--batch', '--with-colons',
+                             '--list-secret-keys'], capture_output=True, text=True).stdout
+    if 'sec:' not in listed:
+        subprocess.run(['gpg', '--homedir', str(home), '--batch', '--passphrase', '',
+                        '--pinentry-mode', 'loopback', '--quick-gen-key', name, 'ed25519', 'sign',
+                        'never'], check=True, capture_output=True)
+        listed = subprocess.run(['gpg', '--homedir', str(home), '--batch', '--with-colons',
+                                 '--list-secret-keys'], capture_output=True, text=True).stdout
+    lines = listed.splitlines()
+    sec = next(i for i, line in enumerate(lines) if line.startswith('sec:'))
+    return next(line.split(':')[9] for line in lines[sec:] if line.startswith('fpr:'))
+
+
+def makepkg_conf(directory, fingerprint):
+    """makepkg.conf de CairnOS: zstd, sin depuración ni strip del anfitrión y firma."""
+    conf = directory / 'makepkg.conf'
+    conf.write_text((NATIVE / 'etc/makepkg.conf').read_text() + f"""
+# --- CairnOS ---
+CARCH='{ARCH}'
+CHOST='x86_64-pc-linux-gnu'
+BUILDENV=(!distcc color !ccache !check !sign)
+OPTIONS=(!strip docs !libtool !staticlibs emptydirs zipman purge !debug !lto)
+PKGEXT='.pkg.tar.zst'
+SRCEXT='.src.tar.zst'
+COMPRESSZST=(zstd -c -T0 -19 -)
+PACKAGER='CairnOS <repositorio>'
+GPGKEY='{fingerprint}'
+""")
+    return conf
+
+
+def environment(home):
+    return {**os.environ, 'PATH': f'{NATIVE}/bin:' + os.environ['PATH'], 'GNUPGHOME': str(home),
+            'SOURCE_DATE_EPOCH': SOURCE_DATE_EPOCH, 'LC_ALL': 'C', 'LANG': 'C'}
+
+
+def makepkg(recipe, output, home=SIGNING, fingerprint=None, extra_env=None, files=()):
+    """Construye y firma el PKGBUILD de `recipe` y deja paquete y .sig en `output`."""
+    fingerprint = fingerprint or signing_key(home)
+    with tempfile.TemporaryDirectory(dir=WORK) as temporary:
+        start = Path(temporary) / recipe.name
+        shutil.copytree(recipe, start)
+        for source in files:
+            shutil.copy2(source, start / source.name)
+        output.mkdir(parents=True, exist_ok=True)
+        env = {**environment(home), 'MAKEPKG_CONF': str(makepkg_conf(Path(temporary), fingerprint)),
+               'PKGDEST': str(output), 'BUILDDIR': str(Path(temporary) / 'build'),
+               'SRCDEST': str(Path(temporary) / 'sources'), **(extra_env or {})}
+        before = set(output.glob('*.pkg.tar.zst'))
+        subprocess.run([str(tool('makepkg')), '--force', '--nodeps', '--sign', '--key', fingerprint,
+                        '--noconfirm'], cwd=start, env=env, check=True)
+        built = sorted(set(output.glob('*.pkg.tar.zst')) - before) or sorted(
+            output.glob(f'{recipe.name}-*.pkg.tar.zst'))
+    return built
+
+
+def repo_add(directory, packages, home=SIGNING, fingerprint=None):
+    """Base de datos firmada `cairn.db` con los paquetes indicados (ya en `directory`)."""
+    fingerprint = fingerprint or signing_key(home)
+    for stale in directory.glob(f'{REPO_NAME}.*'):
+        stale.unlink()
+    subprocess.run([str(tool('repo-add')), '--sign', '--key', fingerprint, '--quiet',
+                    str(directory / f'{REPO_NAME}.db.tar.gz'), *map(str, packages)],
+                   env=environment(home), check=True)
+
+
+def keyring_files(directory, home=SIGNING):
+    """Clave pública y archivos de confianza con el formato de pacman-key --populate."""
+    fingerprint = signing_key(home)
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / f'{REPO_NAME}.gpg').open('wb') as stream:
+        gpg(home, '--export', fingerprint, stdout=stream)
+    (directory / f'{REPO_NAME}-trusted').write_text(f'{fingerprint}:4:\n')
+    (directory / f'{REPO_NAME}-revoked').write_text('')
+    return [directory / f'{REPO_NAME}{suffix}' for suffix in ('.gpg', '-trusted', '-revoked')]
+
+
+def build():
+    fingerprint = signing_key()
+    if REPO.exists():
+        shutil.rmtree(REPO)
+    REPO.mkdir(parents=True)
+    packages = []
+    for recipe in sorted((ROOT / 'packages').iterdir()):
+        files = keyring_files(WORK / 'keyring') if recipe.name == 'cairn-keyring' else ()
+        packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files)
+    repo_add(REPO, packages, fingerprint=fingerprint)
+    record = {
+        'repository': REPO_NAME,
+        'architecture': ARCH,
+        'signing_key': fingerprint,
+        'packages': [{'file': p.name, 'signature': (p.parent / (p.name + '.sig')).exists()}
+                     for p in packages],
+        'database': sorted(p.name for p in REPO.glob(f'{REPO_NAME}.db*')),
+    }
+    DOCS.mkdir(parents=True, exist_ok=True)
+    (DOCS / 'repository.json').write_text(json.dumps(record, indent=2, ensure_ascii=False) + '\n')
+    print('Repositorio firmado:', REPO, f'({fingerprint})')
+
+
+def trust_keyring(root):
+    """Anillo de pacman en `root/etc/pacman.d/gnupg` con las claves de confianza de
+    `usr/share/pacman/keyrings`. Solo contiene claves públicas: la confianza se fija
+    con ownertrust, sin clave maestra local que viajara dentro de la imagen.
+    `pacman-key --init && pacman-key --populate cairn` sigue disponible."""
+    keyrings = root / 'usr/share/pacman/keyrings'
+    home = root / 'etc/pacman.d/gnupg'
+    if home.exists():
+        shutil.rmtree(home)
+    home.mkdir(parents=True, mode=0o755)
+    (home / 'gpg.conf').write_text('no-greeting\nno-permission-warning\nlock-never\n'
+                                   'keyserver-options timeout=10\nkeyserver-options import-clean\n')
+    ownertrust = ''
+    for keyring in sorted(keyrings.glob('*.gpg')):
+        gpg(home, '--quiet', '--import', str(keyring), capture_output=True)
+        trusted = keyring.with_name(keyring.stem + '-trusted')
+        for line in trusted.read_text().split() if trusted.exists() else []:
+            ownertrust += line.split(':')[0] + ':6:\n'
+    gpg(home, '--import-ownertrust', input=ownertrust.encode(), capture_output=True)
+    gpg(home, '--check-trustdb', capture_output=True)
+    # pacman comprueba `pubring.gpg` y `trustdb.gpg`, igual que `pacman-key --init`
+    # (GnuPG 2.4 guarda las claves en `pubring.kbx` y deja `pubring.gpg` vacío).
+    (home / 'pubring.gpg').touch()
+    for leftover in list(home.glob('S.*')) + list(home.glob('*~')) + [home / 'random_seed']:
+        leftover.unlink(missing_ok=True)
+    for path in home.iterdir():
+        path.chmod(0o644)
+
+
+def install_base(root):
+    """Instala los paquetes base del repositorio en la raíz de la imagen con pacman
+    (como pacstrap): quedan en `/var/lib/pacman/local` y pacman puede actualizarlos."""
+    if not (REPO / f'{REPO_NAME}.db').exists():
+        raise RuntimeError('Falta el repositorio; ejecuta `make package-repo`')
+    database = root / 'var/lib/pacman'
+    for directory in (database, root / 'var/cache/pacman/pkg', root / 'etc/pacman.d/hooks'):
+        directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=WORK) as temporary:
+        # Caché propia de esta instalación: el repositorio es local y así un paquete
+        # reconstruido no se confunde con la copia que dejó una imagen anterior.
+        cache = Path(temporary) / 'cache'
+        cache.mkdir()
+        conf = Path(temporary) / 'pacman.conf'
+        conf.write_text(f"""[options]
+Architecture = {ARCH}
+SigLevel = Required DatabaseRequired
+LocalFileSigLevel = Required
+[{REPO_NAME}]
+Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
+""")
+        # Anillo temporal en el equipo de compilación para verificar los paquetes antes
+        # de instalarlos; el de la imagen se genera después desde el propio paquete.
+        staging = Path(temporary) / 'stage'
+        (staging / 'usr/share/pacman/keyrings').mkdir(parents=True)
+        keyring_files(staging / 'usr/share/pacman/keyrings')
+        trust_keyring(staging)
+        command = [str(tool('pacman')), '--config', str(conf), '--root', str(root),
+                   '--dbpath', str(database), '--cachedir', str(cache),
+                   '--gpgdir', str(staging / 'etc/pacman.d/gnupg'),
+                   '--noconfirm', '--noscriptlet', '--disable-sandbox', '--noprogressbar']
+        env = environment(SIGNING)
+        subprocess.run(['fakeroot', *command, '-Sy', *BASE], env=env, check=True)
+    trust_keyring(root)
+    (database / 'sync').exists() and shutil.rmtree(database / 'sync')
+    (database / 'db.lck').unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Repositorio firmado [cairn] para pacman')
+    parser.add_argument('action', choices=['key', 'build'])
+    args = parser.parse_args()
+    WORK.mkdir(parents=True, exist_ok=True)
+    if args.action == 'key':
+        print(signing_key())
+    else:
+        build()
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (RuntimeError, subprocess.CalledProcessError) as error:
+        raise SystemExit(str(error))

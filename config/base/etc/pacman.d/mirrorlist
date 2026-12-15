@@ -1,0 +1,8 @@
+#
+# Servidores del repositorio [cairn]
+#
+# El repositorio se construye con scripts/package_repo.py y se publica como un
+# directorio estático: <servidor>/$repo/os/$arch/cairn.db, cairn.db.sig y los
+# paquetes con sus firmas. Añade aquí los servidores, del preferido al último:
+#
+#Server = https://servidor.ejemplo/$repo/os/$arch
