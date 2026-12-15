@@ -49,13 +49,42 @@ Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independi
 - fondo `#0e102c` con alfa 0.88;
 - texto `#e8eaff`;
 - JetBrains Mono de 13 px con interlineado de 21 px;
-- la paleta `T_C` en los colores ANSI;
+- la paleta `T_C` en los colores ANSI, y también en enlaces, etiquetas de salto, búsqueda e indicador de desplazamiento;
 - cursor de barra en el acento `#b8bcff`;
 - tamaño inicial de 780x426, que con la cabecera de 44 px da los 780x470 del prototipo.
 
-foot pide decoración de servidor, así que lleva el marco Cairn del compositor con el título «Terminal». Cada usuario puede sobrescribir la configuración en `~/.config/foot/foot.ini`.
+### Uso práctico, al estilo de Ghostty
+
+foot no tiene pestañas ni divisiones; el resto del comportamiento cotidiano de Ghostty se cubre así:
+
+| Función | Cómo |
+| --- | --- |
+| Copiar / pegar | Ctrl+Mayús+C / V (y las teclas dedicadas); la selección va también al portapapeles principal |
+| Nueva ventana en la misma carpeta | Ctrl+Mayús+N; zsh informa la carpeta con OSC 7 |
+| Saltar entre órdenes | Ctrl+Mayús+Z / X (o Ctrl+Mayús+RePág / AvPág); zsh marca cada orden con OSC 133 |
+| Buscar en el historial | Ctrl+Mayús+F (o Ctrl+Mayús+R); dentro, Ctrl+R / Ctrl+S |
+| Enlaces | Ctrl+Mayús+O abre y Ctrl+Mayús+Y copia, mediante etiquetas de teclado; se abren con `xdg-open` |
+| Tamaño de letra | Ctrl + / − / 0 |
+| Historial | 10 000 líneas, Mayús+RePág / AvPág / Inicio / Fin e indicador de línea |
+| Otros | Ocultar el puntero al escribir, redimensionado por píxeles con la rejilla centrada, F11 a pantalla completa, Ctrl+Retroceso borra la palabra anterior |
+
+`/etc/zsh/zshrc` completa la integración:
+
+- Prompt del prototipo en la Terminal: `usuario@cairn` en verde, carpeta en azul, rama de git en acento si hay git, y `$` en rojo si la orden anterior falló. Las órdenes de más de 3 s muestran su duración a la derecha. En las consolas de texto (TTY y serie) el prompt sigue siendo `usuario$ `.
+- Título de la ventana: la orden en curso o la carpeta actual. Lo usan el marco y el menú del dock para distinguir ventanas.
+- Completado con menú navegable y sin distinguir mayúsculas; historial compartido de 10 000 órdenes sin duplicados; búsqueda por prefijo con las flechas; Inicio, Fin, Supr y Ctrl+flechas.
+- Alias `ll`, `la`, `..` y `abrir`, y la orden `atajos`, que lista los atajos de la Terminal.
+
+`/usr/bin/xdg-open` abre las URL en el Navegador y las carpetas y archivos con Archivos. Thunar abre cada archivo con su aplicación.
+
+foot pide decoración de servidor, así que lleva el marco Cairn del compositor. Cada usuario puede sobrescribir la configuración en `~/.config/foot/foot.ini` y ampliar la de zsh en `~/.zshrc`.
 
 foot exige un locale UTF-8. El sistema compila ahora `C.UTF-8` y `es_CO.UTF-8` desde las fuentes de glibc (`python3 scripts/build_base.py locales`, ver `docs/base/locales.json`) y usa `LANG=C.UTF-8` por omisión.
+
+Comprobaciones de la configuración (`terminal-config.json`):
+
+- `foot --check-config` del sysroot valida `foot.ini`; con una opción inválida falla.
+- El zsh del sysroot, en un pseudoterminal, carga `zshrc`. Se comprobó el prompt con `$` en rojo tras un error, OSC 7 con la ruta codificada, las marcas OSC 133 (A, C y D con el código de salida), el título, la duración de una orden de 3,2 s y el completado con Tab. Sin `WAYLAND_DISPLAY`, el prompt es `usuario$ `.
 
 Evidencias:
 
@@ -69,6 +98,9 @@ Evidencias:
 - `/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml` define la vista de iconos, sin barra de menús, con panel de accesos.
 - GTK3 pide el marco por `org_kde_kwin_server_decoration`; el compositor responde siempre «servidor», así que Thunar lleva el marco Cairn.
 - `cairn-session` arranca un bus D-Bus de sesión (xfconf lo necesita) y usa `LANG=es_CO.UTF-8`; Thunar sale en español.
+- Carpetas personales: en la primera sesión, `cairn-session` crea Escritorio, Descargas, Plantillas, Público, Documentos, Música, Imágenes y Vídeos, junto con `~/.config/user-dirs.dirs`. También pone accesos a Documentos, Descargas, Imágenes, Música y Vídeos en el panel lateral (`~/.config/gtk-3.0/bookmarks`). Después respeta lo que cambie el usuario.
+- Menú contextual: **Abrir Terminal aquí** abre foot en la carpeta (complemento `thunar-uca`, `/etc/xdg/Thunar/uca.xml`). Además de mover a la papelera, se ofrece **Eliminar**, porque aún no hay servicio de papelera (gvfs).
+- Tema: barra de ruta en pastillas, selección por arrastre en el acento, pestañas y barras de progreso con los tokens de Cairn.
 
 Evidencias:
 
@@ -92,8 +124,7 @@ Pendiente:
 
 Pendiente en Archivos:
 
-- Miniaturas, montaje de unidades (gvfs/udisks) y papelera.
+- Miniaturas (tumbler), montaje de unidades (gvfs/udisks) y vista de la papelera.
 
 - Desenfocar el fondo translúcido de las ventanas: foot no implementa `ext-background-effect-v1`, así que el compositor tendría que hacerlo por su cuenta.
-- Indicador de app abierta en el dock.
 - Esquinas inferiores redondeadas del marco.

@@ -493,7 +493,6 @@
       "--disable-apr-plugin",
       "--disable-sbr-plugin",
       "--disable-tpa-plugin",
-      "--disable-uca-plugin",
       "--disable-wallpaper-plugin"
     ],
     "patches": [

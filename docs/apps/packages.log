@@ -2297,3 +2297,69 @@ Installing header files into /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/us
 make: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/cups-2.4.21/cups'
 
 $ install -Dm644 cups.pc /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig/cups.pc
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/thunar-4.20.11/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-gudev --disable-notifications --disable-exif --disable-introspection --disable-gtk-doc --disable-debug --disable-apr-plugin --disable-sbr-plugin --disable-tpa-plugin --disable-wallpaper-plugin
+returncode=0
+Additional Plugins:
+
+* Advanced Properties:                no
+* Simple Builtin Renamers:            no
+* Trash Panel Applet:                 no
+* User Customizable Actions:          yes
+* Wallpaper support:                  no
+
+
+$ make -j4
+returncode=0
+  GEN      org.xfce.Thunar.FileManager1.service
+  GEN      thunar.service
+  GEN      thunar.desktop
+  GEN      thunar-bulk-rename.desktop
+  GEN      org.xfce.thunar.policy
+rm org.xfce.thunar.policy.in thunar-bulk-rename.desktop.in thunar.desktop.in
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=2
+libtool: warning: '../thunarx/libthunarx-3.la' has not been installed in '/usr/lib'
+libtool: install: /usr/bin/install -c .libs/thunar /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/thunar
+make[3]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar/thunar'
+make[2]: *** [Makefile:2604: install-am] Error 2
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar/thunar'
+make[1]: *** [Makefile:2597: install] Error 2
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar/thunar'
+make: *** [Makefile:771: install-recursive] Error 1
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/thunar-4.20.11/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-gudev --disable-notifications --disable-exif --disable-introspection --disable-gtk-doc --disable-debug --disable-apr-plugin --disable-sbr-plugin --disable-tpa-plugin --disable-wallpaper-plugin
+returncode=0
+Additional Plugins:
+
+* Advanced Properties:                no
+* Simple Builtin Renamers:            no
+* Trash Panel Applet:                 no
+* User Customizable Actions:          yes
+* Wallpaper support:                  no
+
+
+$ make -j4
+returncode=0
+  GEN      org.xfce.Thunar.FileManager1.service
+  GEN      thunar.service
+  GEN      thunar.desktop
+  GEN      thunar-bulk-rename.desktop
+  GEN      org.xfce.thunar.policy
+rm org.xfce.thunar.policy.in thunar-bulk-rename.desktop.in thunar.desktop.in
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/install -c -m 644 org.xfce.thunar.appdata.xml '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/metainfo'
+ /usr/bin/install -c -m 644 thunar.desktop thunar-bulk-rename.desktop '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/applications'
+ /usr/bin/install -c -m 644 org.xfce.thunar.policy '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/polkit-1/actions'
+ /usr/bin/install -c -m 644 org.xfce.FileManager.service org.xfce.Thunar.service org.xfce.Thunar.FileManager1.service '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/dbus-1/services'
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/systemd/user'
+ /usr/bin/install -c -m 644 thunar.service '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/systemd/user'
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
