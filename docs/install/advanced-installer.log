@@ -3,22 +3,22 @@ CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
 CAIRN_SERVICE_STARTED bootstatus
 CAIRN_SERVICE_STARTED installer
-CAIRN_SERVICE_STARTED syslogd
-CAIRN_SERVICE_STARTED klogd
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
 CAIRN_SERVICE_STARTED dhcp
 CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
-udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'audio' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
+udevd[106]: specified group 'dialout' unknown
+udevd[106]: specified group 'kmem' unknown
+udevd[106]: specified group 'sgx' unknown
+udevd[106]: specified group 'audio' unknown
+udevd[106]: specified group 'lp' unknown
+udevd[106]: specified group 'disk' unknown
+udevd[106]: specified group 'cdrom' unknown
+udevd[106]: specified group 'tape' unknown
+udevd[106]: specified group 'kvm' unknown
 {"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
 cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
@@ -26,22 +26,28 @@ cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
 {"window":"map","title":"Instalar CairnOS","app_id":"org.cairnos.Onboarding"}
 CAIRN_ONBOARDING_READY
 {"cursor":"pointer"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 56ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-31ms), your system is too slow
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 53ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-29ms), your system is too slow
 CAIRN_ONBOARDING_STEP=1
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-62ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-75ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-91ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-40ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-64ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-78ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-118ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-63ms), your system is too slow
 libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
 CAIRN_ONBOARDING_STEP=2
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 127ms, your system is too slow
 libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 56ms, your system is too slow
 CAIRN_ONBOARDING_STEP=3
+{"cursor":"default"}
+{"cursor":"pointer"}
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 75ms, your system is too slow
 CAIRN_ONBOARDING_STEP=4
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 77ms, your system is too slow
+libinput error: event1  - QEMU Virtio Tablet: WARNING: log rate limit exceeded (5 msgs per 60min). Discarding future messages.
 {"cursor":"text"}
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 126ms, your system is too slow
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 137ms, your system is too slow
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 26ms, your system is too slow
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 102ms, your system is too slow
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 130ms, your system is too slow
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 124ms, your system is too slow
 {"cursor":"pointer"}
 CAIRN_ONBOARDING_STEP=5
 CAIRN_ONBOARDING_STEP=6
@@ -50,29 +56,27 @@ CAIRN_ONBOARDING_STEP=8
 {"cursor":"default"}
 {"cursor":"pointer"}
 CAIRN_ONBOARDING_CONFIRM=true
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 115ms, your system is too slow
 CAIRN_INSTALL_PROGRESS=2 Verificando el sistema de instalación
 {"cursor":"default"}
 CAIRN_INSTALL_PROGRESS=8 Creando la tabla de particiones GPT
 CAIRN_INSTALL_PROGRESS=15 Preparando las particiones
 CAIRN_INSTALL_PROGRESS=25 Copiando CairnOS
-udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'audio' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
+udevd[106]: specified group 'dialout' unknown
+udevd[106]: specified group 'kmem' unknown
+udevd[106]: specified group 'sgx' unknown
+udevd[106]: specified group 'audio' unknown
+udevd[106]: specified group 'lp' unknown
+udevd[106]: specified group 'disk' unknown
+udevd[106]: specified group 'cdrom' unknown
+udevd[106]: specified group 'tape' unknown
+udevd[106]: specified group 'kvm' unknown
 CAIRN_INSTALL_PROGRESS=70 Preparando el sistema de archivos
 CAIRN_INSTALL_PROGRESS=85 Creando tu cuenta y guardando tus preferencias
 CAIRN_INSTALL_PROGRESS=100 CairnOS está instalado. Puedes apagar y retirar el medio de instalación.
-CAIRN_INSTALLATION_COMPLETE root_uuid=e3515b40-44a8-43a3-a51d-6bd1c53e1a5a
-{"backend":"drm-idle","frames":793,"idle_frames":655}
+CAIRN_INSTALLATION_COMPLETE root_uuid=292acb8f-0643-4b4c-9ad8-e6c6046dd230
+{"backend":"drm-idle","frames":842,"idle_frames":709}
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
 CAIRN_ROOT_READONLY
 CAIRN_POWEROFF
-ACPI: PM: Preparing to enter system sleep state S5
 reboot: Power down
