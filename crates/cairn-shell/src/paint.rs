@@ -232,6 +232,10 @@ impl Canvas {
         }
     }
 
+    pub fn fill_rect(&mut self, rect: Rect, color: Color) {
+        self.fill_rect_vgradient(rect, &[(0.0, color), (1.0, color)]);
+    }
+
     pub fn fill_rounded(&mut self, rect: Rect, radius: f32, color: Color) {
         self.fill_rounded_with(rect, radius, |_| color);
     }

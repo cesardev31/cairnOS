@@ -19,7 +19,7 @@ log="$XDG_RUNTIME_DIR/greeter.log"
 keyboard=es
 if test -r /etc/cairn/keyboard; then
     read -r value < /etc/cairn/keyboard || true
-    case "${value:-}" in latam|es|us) keyboard=$value ;; esac
+    case "${value:-}" in latam|es|us|us-intl|br) keyboard=$value ;; esac
 fi
 socket=cairn-greeter
 /usr/bin/cairn-compositor --backend drm --socket "$socket" --xkb-layout "$keyboard" >>"$log" 2>&1 &

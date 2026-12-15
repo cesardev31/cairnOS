@@ -267,8 +267,12 @@ fn configure(root: &Path, a: &Account, hash: &str, root_uuid: &str) -> Result<()
     fs::write(
         config.join("desktop.conf"),
         format!(
-            "dark={}\naccent={}\nreduced_motion={}\nkeyboard={}\n",
-            a.dark, a.accent, a.reduced_motion, a.keyboard
+            "name={}\ndark={}\naccent={}\nreduced_motion={}\nkeyboard={}\n",
+            a.display_name.replace(['\n', '\r'], " "),
+            a.dark,
+            a.accent,
+            a.reduced_motion,
+            a.keyboard
         ),
     )?;
     // La pantalla de inicio usa la distribución de teclado elegida al instalar.
