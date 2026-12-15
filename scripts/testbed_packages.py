@@ -28,7 +28,7 @@ DOCS = ROOT / 'docs/packages'
 STAGES = repo.WORK / 'test-repos'
 FOREIGN = repo.WORK / 'test-foreign-key'
 RECIPE = ROOT / 'tests/packages/cairn-prueba'
-MARKERS = ['CAIRN_PKG_BASE_OK', 'CAIRN_PKG_INSTALL_OK', 'CAIRN_PKG_UPDATE_OK',
+MARKERS = ['CAIRN_PKG_BASE_OK', 'CAIRN_PKG_KEYRING_TOOL_OK', 'CAIRN_PKG_INSTALL_OK', 'CAIRN_PKG_UPDATE_OK',
            'CAIRN_PKG_BAD_SIGNATURE_REJECTED', 'CAIRN_PKG_CONFLICT_REJECTED',
            'CAIRN_PKG_FOREIGN_DATABASE_REJECTED', 'CAIRN_PKG_ROLLBACK_OK', 'CAIRN_PKG_REMOVE_OK',
            'CAIRN_PACKAGES_ROOT_OK', 'CAIRN_PKG_USER_DENIED', 'CAIRN_USER_RC=0']
@@ -149,6 +149,7 @@ def test():
     failures = [m for m in FAILURES if m in transcript]
     checks = {
         'base_package_registered': 'CAIRN_PKG_BASE_OK' in transcript,
+        'keyring_tool_available': 'CAIRN_PKG_KEYRING_TOOL_OK' in transcript,
         'install_from_signed_repo': 'CAIRN_PKG_INSTALL_OK' in transcript,
         'update': 'CAIRN_PKG_UPDATE_OK' in transcript,
         'tampered_package_rejected_without_changes': 'CAIRN_PKG_BAD_SIGNATURE_REJECTED' in transcript,

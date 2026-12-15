@@ -38,7 +38,7 @@
   ],
   "returncode": 0,
   "timeout": false,
-  "seconds": 42.73,
+  "seconds": 42.38,
   "signing_key": "A191413DBE59292406D95AE8132AF11659AB4735",
   "foreign_key": "616AF1881ADC348323C1275E526246276E5439B7",
   "stages": {
@@ -67,6 +67,7 @@
   "failures": [],
   "checks": {
     "base_package_registered": true,
+    "keyring_tool_available": true,
     "install_from_signed_repo": true,
     "update": true,
     "tampered_package_rejected_without_changes": true,

@@ -19,6 +19,11 @@ run pacman -Q cairn-keyring
 run pacman -Qkk cairn-keyring
 echo CAIRN_PKG_BASE_OK
 
+# El anillo se puede gestionar en el sistema: pacman-key usa grep y awk.
+run pacman-key --list-keys
+run pacman-key --verify "$repos/inicial/cairn/os/x86_64/cairn.db.sig"
+echo CAIRN_PKG_KEYRING_TOOL_OK
+
 use inicial
 run pacman -Sy $opts
 run pacman -S $opts cairn-prueba

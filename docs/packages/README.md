@@ -26,13 +26,15 @@ Los programas del equipo de compilación (pacman, makepkg y repo-add) se compila
 - `packages/` contiene las recetas. `cairn-keyring` lleva la clave pública del repositorio a `/usr/share/pacman/keyrings`.
 - `scripts/package_repo.py key` crea, si falta, la clave de firma. Vive solo en `build/package-manager/signing/`, fuera de git.
 - `scripts/package_repo.py build` construye cada receta con `makepkg --sign`, firma la base de datos con `repo-add --sign` y deja el árbol publicable en `build/package-manager/repo/cairn/os/x86_64/`: `cairn.db`, sus enlaces`.sig`, los paquetes y las firmas. Los paquetes usan `SOURCE_DATE_EPOCH` fijo para que dos construcciones den el mismo archivo.
-- La clave privada nunca se copia a la imagen. La raíz lleva solo claves públicas en `/etc/pacman.d/gnupg`, con la confianza fijada por `ownertrust`; `pacman-key --init && pacman-key --populate cairn` sigue disponible.
+- La clave privada nunca se copia a la imagen. La raíz lleva solo claves públicas en `/etc/pacman.d/gnupg`, con la confianza fijada por `ownertrust`. Para regenerar el anillo, `pacman-key --init` crea la clave maestra local que `pacman-key --populate cairn` necesita para firmar las claves importadas; la imagen no trae esa clave maestra.
 
 La clave de este repositorio es `A191413DBE59292406D95AE8132AF11659AB4735`. Su huella, los paquetes y las firmas están en [repository.json](repository.json).
 
 ## En la imagen
 
 `config/base/etc/pacman.conf` deja `SigLevel = Required DatabaseRequired`: un paquete o una base de datos sin firma válida de una clave de confianza se rechaza antes de tocar el sistema. `DownloadUser = alpm` descarga sin privilegios, dentro del sandbox de Landlock del propio pacman.
+
+La base instala `grep`, `awk` y `find` como enlaces a los applets de BusyBox: `pacman-key` necesita `grep` y `awk`, y coreutils no los trae. Sin esos enlaces, `pacman` instala pero no puede gestionar el anillo de claves.
 
 `scripts/root_image.py` instala los paquetes base con `package_repo.install_base()`, como haría `pacstrap`: copia el sysroot, verifica firmas contra un anillo temporal del equipo de compilación, instala con `pacman -Sy --noscriptlet` en `/var/lib/pacman/local` y genera después el anillo de la imagen desde `cairn-keyring`. Así `pacman -Q`, `-Qkk` y las actualizaciones funcionan desde el primer arranque.
 
@@ -58,7 +60,7 @@ make test-packages
 
 `scripts/testbed_packages.py` prepara cinco repositorios de prueba firmados (versión inicial, actualización, paquete alterado después de firmarlo, actualización que pisaría `/etc/os-release` y base de datos firmada por otra clave), los inyecta en una copia de la raíz y arranca con `cairn.selftest=packages`. El init ejecuta `tests/guest/packages-root.sh` como root y después la sesión del usuario ejecuta `tests/guest/packages-user.sh`.
 
-Comprobaciones: la clave del repositorio está registrada y sus archivos intactos; se instala desde el repositorio firmado; se actualiza; se rechaza un paquete con firma rota y otro con conflicto de archivos sin dejar cambios; se rechaza una base de datos de otra clave; se vuelve a la versión anterior desde la caché; se elimina el paquete; el usuario sin privilegios no puede instalar; la base local no tiene claves desconocidas (delata mezclar versiones de `libalpm`); el apagado es limpio y `e2fsck` no encuentra daños.
+Comprobaciones: la clave del repositorio está registrada y sus archivos intactos; `pacman-key` lista el anillo y verifica la firma de una base de datos; se instala desde el repositorio firmado; se actualiza; se rechaza un paquete con firma rota y otro con conflicto de archivos sin dejar cambios; se rechaza una base de datos de otra clave; se vuelve a la versión anterior desde la caché; se elimina el paquete; el usuario sin privilegios no puede instalar; la base local no tiene claves desconocidas (delata mezclar versiones de `libalpm`); el apagado es limpio y `e2fsck` no encuentra daños.
 
 Evidencias: [testbed.json](testbed.json) y la transcripción completa en [testbed.log](testbed.log). La verificación de fuentes está en [sources.lock.json](sources.lock.json) y [signatures.log](signatures.log), el registro de compilación en [packages.log](packages.log), las dependencias enlazadas en [packages-validation.json](packages-validation.json) y las licencias en `licenses/`.
 
