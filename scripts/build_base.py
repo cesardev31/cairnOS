@@ -135,6 +135,13 @@ def packages():
             run(['make', '-C', source, f'O={build}', f'CROSS_COMPILE={ROOT}/build/toolchain/bin/{TARGET}-',
                  f'CC={target_cc}', '-j4'], ROOT, name, env)
             shutil.copy2(build / 'busybox', SYSROOT / 'usr/bin/busybox')
+            # Comandos que la base necesita y coreutils no aporta: enlaces a los
+            # applets de BusyBox. `pacman-key` usa grep y awk; `find` lo usan las
+            # recetas y los scripts de administración.
+            for applet in ('grep', 'awk', 'find'):
+                link = SYSROOT / 'usr/bin' / applet
+                if not link.exists():
+                    link.symlink_to('busybox')
             shutil.copy2(build / '.config', DOCS / 'busybox.config')
         else:
             flags = [source / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=x86_64-pc-linux-gnu']

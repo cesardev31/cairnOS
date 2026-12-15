@@ -47,5 +47,5 @@
     "ntpd_clock_sync_visible_to_user": true,
     "tcp_connection_as_user": true
   },
-  "seconds": 11.75
+  "seconds": 12.78
 }
