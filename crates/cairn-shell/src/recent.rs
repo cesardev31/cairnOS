@@ -122,7 +122,7 @@ fn newest_in(home: &Path) -> Vec<RecentFile> {
             found.push((time, RecentFile { name, path: entry.path() }));
         }
     }
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|f| std::cmp::Reverse(f.0));
     found.into_iter().take(LIMIT).map(|(_, f)| f).collect()
 }
 

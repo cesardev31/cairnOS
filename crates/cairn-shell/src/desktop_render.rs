@@ -6,7 +6,7 @@
 use cairn_theme::colors::ThemeTokens;
 use cairn_theme::surfaces::RADII;
 
-use crate::dock::{DockMode, DockState};
+use crate::dock::{DockMode, DockState, Slot};
 use crate::island::{
     DynamicIslandState, ISLAND_CLOSED_HEIGHT, ISLAND_OPEN_WIDTH, IslandAction, IslandMode, IslandTab,
 };
@@ -170,7 +170,13 @@ pub fn app_hue(id: &str) -> Color {
         "calculadora" => 0x8a7df0,
         "monitor" => 0xe5565f,
         "ajustes" => 0x9a7df0,
-        _ => 0x8a8fb8,
+        crate::dock::LAUNCHER_ID => 0x6b6fd8,
+        // Otras apps: un matiz estable a partir de su id.
+        other => {
+            const HUES: [u32; 6] = [0x5b8df5, 0x2bb3a3, 0xf0883e, 0xe7b043, 0x8a7df0, 0xe5565f];
+            let hash = other.bytes().fold(5381u32, |h, b| h.wrapping_mul(33) ^ b as u32);
+            HUES[hash as usize % HUES.len()]
+        }
     })
 }
 
@@ -207,7 +213,9 @@ pub fn draw_app_icon(
     // `.app-glyph`: lucide a 52 % con trazo 2 y `drop-shadow(0 1px 1px rgba(0,0,0,.25))`.
     let side = rect.w * 0.52;
     let glyph = Rect::new(rect.x + (rect.w - side) * 0.5, rect.y + (rect.h - side) * 0.5, side, side);
-    let name = crate::icon::app_icon_name(id);
+    // Las apps sin glifo propio llevan su inicial.
+    let known = crate::launch::desktop_id(id).is_some() || id == crate::dock::LAUNCHER_ID;
+    let name = if known { crate::icon::app_icon_name(id) } else { "" };
     let shadow = Rect::new(glyph.x, glyph.y + 1.0, glyph.w, glyph.h);
     crate::icon::draw(canvas, name, shadow, 2.0, Color::BLACK.with_alpha(0.25));
     if !crate::icon::draw(canvas, name, glyph, 2.0, Color::WHITE) {
@@ -256,16 +264,26 @@ pub fn draw_dock(
     canvas.inset_highlight(rect, radius, theme.hi.into());
 
     let padding = crate::dock::DOCK_PADDING;
-    let gap = crate::dock::DOCK_GAP;
     let vertical = dock.mode == DockMode::Lateral;
-    let mut cursor = if vertical {
-        rect.y + padding
-    } else {
-        rect.x + padding
-    };
+    let origin = if vertical { rect.y + padding } else { rect.x + padding };
     let mut tip = None;
-    for (index, item) in dock.items.iter().enumerate() {
-        let size = item.size.value;
+    for (slot, start, size) in dock.layout(true) {
+        let cursor = origin + start;
+        let index = match slot {
+            Slot::Item(index) => index,
+            Slot::Placeholder => continue,
+            Slot::Separator => {
+                let line = Color::from(theme.line_strong);
+                let r = if vertical {
+                    Rect::new(rect.x + 10.0, cursor, rect.w - 20.0, 1.0)
+                } else {
+                    Rect::new(cursor, rect.y + 10.0, 1.0, rect.h - 20.0)
+                };
+                canvas.fill_rect_vgradient(r, &[(0.0, line)]);
+                continue;
+            }
+        };
+        let item = &dock.items[index];
         let hop = item.bounce_offset();
         // Los iconos crecen hacia fuera del dock, alineados al borde inferior/izquierdo.
         let slot = if vertical {
@@ -297,7 +315,23 @@ pub fn draw_dock(
         if dock.hover == Some(index) {
             tip = Some((slot, item.label.as_str()));
         }
-        cursor += size + gap;
+    }
+    // Icono arrastrado bajo el puntero; translúcido y con «Quitar» si se suelta fuera.
+    if let Some(drag) = &dock.drag {
+        let item = &dock.items[drag.index];
+        let s = dock.base_icon_px;
+        let ghost = Rect::new(drag.pointer.0 - s * 0.5, drag.pointer.1 - origin_y - s * 0.5, s, s);
+        let mut layer = Canvas::new(canvas.width, canvas.height);
+        draw_app_icon(&mut layer, ghost, &item.id, &item.label, text);
+        layer.mask_rounded(
+            Rect::new(ghost.x - 20.0, ghost.y - 20.0, s + 40.0, s + 40.0),
+            0.0,
+            if drag.remove { 0.55 } else { 0.92 },
+        );
+        canvas.draw_canvas(&layer, 0, 0);
+        if drag.remove && item.pinned {
+            draw_tooltip(canvas, theme, ghost, "Quitar del Dock", false, text);
+        }
     }
     if let Some((slot, label)) = tip {
         draw_tooltip(canvas, theme, slot, label, vertical, text);

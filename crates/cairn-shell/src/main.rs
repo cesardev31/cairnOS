@@ -17,6 +17,9 @@ fn main() -> ExitCode {
                --island ESTADO    Con --render-ppm: reposo, temporizador, aviso, ahora,\n\
                                   reloj (pestaña Temporizador) o bandeja\n\
                --dock-hover N     Con --render-ppm: puntero sobre el icono N del dock\n\
+               --dock-running ID  Con --render-ppm: añade ID como app abierta sin fijar\n\
+               --launcher TEXTO   Con --render-ppm: lanzador abierto buscando TEXTO (\"\" = todo)\n\
+               --previews N       Con --render-ppm: vistas previas de N ventanas de la Terminal\n\
                -h, --help         Muestra esta ayuda"
         );
         return ExitCode::SUCCESS;
@@ -35,25 +38,51 @@ fn main() -> ExitCode {
                 .and_then(|i| args.get(i + 1))
                 .map(String::as_str)
         };
+        let catalog = cairn_shell::apps::catalog();
+        if let Some(id) = value("--dock-running") {
+            let label = cairn_shell::apps::label_for(id, &catalog);
+            shell.dock.sync_running(&[(id.to_string(), label, false)]);
+        }
         if let Err(err) = stage_render(&mut shell, value("--island"), value("--dock-hover")) {
             eprintln!("cairn-shell: {err}");
             return ExitCode::FAILURE;
         }
+        let launcher = value("--launcher").map(|query| {
+            let mut state = cairn_shell::launcher::LauncherState::default();
+            state.open(&catalog);
+            for c in query.chars() {
+                state.key(cairn_shell::launcher::LauncherKey::Text(c.to_string()), &catalog);
+            }
+            state
+        });
         let clock = ("15:00", "dom, 13 de dic");
         #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
         let canvas = match cairn_shell::text::FontText::new() {
-            Ok(mut fonts) => cairn_shell::desktop_render::render_desktop(&shell, clock, &mut fonts),
+            Ok(mut fonts) => {
+                let mut canvas = cairn_shell::desktop_render::render_desktop(&shell, clock, &mut fonts);
+                if let Some(mut state) = launcher {
+                    let pinned = shell.dock.pinned_ids();
+                    cairn_shell::launcher::draw(&mut canvas, &mut state, &catalog, &pinned, &mut fonts);
+                }
+                if let Some(count) = value("--previews").and_then(|n| n.parse::<usize>().ok()) {
+                    draw_previews(&mut canvas, &shell, count, &mut fonts);
+                }
+                canvas
+            }
             Err(err) => {
                 eprintln!("cairn-shell: {err}");
                 return ExitCode::FAILURE;
             }
         };
         #[cfg(not(all(target_os = "linux", feature = "wayland-layer-shell")))]
-        let canvas = cairn_shell::desktop_render::render_desktop(
-            &shell,
-            clock,
-            &mut cairn_shell::desktop_render::NoText,
-        );
+        let canvas = {
+            let _ = launcher;
+            cairn_shell::desktop_render::render_desktop(
+                &shell,
+                clock,
+                &mut cairn_shell::desktop_render::NoText,
+            )
+        };
         if let Err(err) = std::fs::write(path, canvas.to_ppm()) {
             eprintln!("cairn-shell: {err}");
             return ExitCode::FAILURE;
@@ -169,9 +198,10 @@ fn stage_render(
     }
     if let Some(index) = dock_hover {
         let index: usize = index.parse().map_err(|_| format!("--dock-hover: {index}"))?;
+        let output = (shell.output_width, shell.output_height);
         let dock = &mut shell.dock;
-        let axis = index as f32 * (dock.base_icon_px + cairn_shell::dock::DOCK_GAP)
-            + dock.base_icon_px * 0.5;
+        let rect = dock.icon_rect(output, index).ok_or(format!("--dock-hover: no hay icono {index}"))?;
+        let axis = dock.axis(output, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5);
         dock.set_pointer_axis(Some(axis), false);
         for _ in 0..120 {
             dock.tick(1.0 / 60.0, false);
@@ -185,4 +215,59 @@ fn stage_render(
         }
     }
     Ok(())
+}
+
+/// Vistas previas de referencia: `count` ventanas de la Terminal con un
+/// contenido de ejemplo (la última aún sin miniatura, como mientras llega).
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+fn draw_previews(
+    canvas: &mut cairn_shell::paint::Canvas,
+    shell: &DesktopShell,
+    count: usize,
+    text: &mut dyn cairn_shell::desktop_render::TextPainter,
+) {
+    use cairn_shell::desktop_render::TextStyle;
+    use cairn_shell::paint::{Canvas, Color, Rect};
+    use cairn_shell::previews::{self, PreviewPanel, WindowPreview};
+    let (w, h) = (shell.output_width, shell.output_height);
+    let index = shell.dock.index_of("terminal").unwrap_or(0);
+    let anchor_x = shell.dock.icon_rect((w, h), index).map_or(w * 0.5, |r| r.x + r.w * 0.5);
+    let lines = [
+        ("cairn@cairnos:~$ ls", 0x9aa3ff),
+        ("Documentos  Descargas  Imágenes  Música", 0xe6e8ff),
+        ("cairn@cairnos:~$ git status", 0x9aa3ff),
+        ("En la rama main", 0xe6e8ff),
+        ("nada para hacer commit", 0x7ee0a3),
+    ];
+    let mut items = Vec::new();
+    for i in 0..count {
+        let image = (i + 1 < count || count == 1).then(|| {
+            let mut window = Canvas::new(880, 560);
+            window.fill_rounded(Rect::new(0.0, 0.0, 880.0, 560.0), 0.0, Color::hex(0x14162a));
+            for (line, (content, color)) in lines.iter().enumerate().take(2 + i * 3 % 4) {
+                let style = TextStyle { size_px: 26.0, weight: 400.0, display: false, color: Color::hex(*color) };
+                text.draw(&mut window, 28.0, 56.0 + line as f32 * 40.0, content, style);
+            }
+            let mut bytes = vec![0u8; 880 * 560 * 4];
+            window.write_argb8888(&mut bytes);
+            previews::thumbnail(&bytes, 880, 560, 880 * 4, false)
+        });
+        items.push(WindowPreview {
+            window: i as u64,
+            title: format!("cairn@cairnos: ~/proyecto-{}", i + 1),
+            minimized: i == 1,
+            image: image.flatten(),
+        });
+    }
+    let panel = PreviewPanel {
+        app: "terminal".into(),
+        label: "Terminal".into(),
+        anchor_x,
+        items,
+        hover: Some(0),
+    };
+    let mut strip = Canvas::new(w as usize, previews::SURFACE_H as usize);
+    previews::draw(&mut strip, &panel, text);
+    let top = h - previews::surface_margin(shell.dock.reach()) as f32 - previews::SURFACE_H as f32;
+    canvas.draw_canvas(&strip, 0, top as i32);
 }
