@@ -16,15 +16,15 @@ CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
-udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'audio' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
+udevd[100]: specified group 'dialout' unknown
+udevd[100]: specified group 'kmem' unknown
+udevd[100]: specified group 'sgx' unknown
+udevd[100]: specified group 'audio' unknown
+udevd[100]: specified group 'lp' unknown
+udevd[100]: specified group 'disk' unknown
+udevd[100]: specified group 'cdrom' unknown
+udevd[100]: specified group 'tape' unknown
+udevd[100]: specified group 'kvm' unknown
 CAIRN_UPDATES_BOOT entry=7.3.8-cairn running=7.3.8-cairn installed=7.3.8-cairn current=7.3.8-cairn previous=7.3.8-cairn state=stable good=7.3.8-cairn
 [?25l:: Synchronizing package databases...
  cairn downloading...
@@ -79,6 +79,7 @@ BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x2
 
 
 CAIRN_BROKEN_INIT
+
 ===== vuelta-atras =====
 [2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001HBdsDxe: loading Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x2,0x0)
 BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x2,0x0)
@@ -97,15 +98,15 @@ CAIRN_SERVICE_STARTED ntpd
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
-udevd[99]: specified group 'dialout' unknown
-udevd[99]: specified group 'kmem' unknown
-udevd[99]: specified group 'sgx' unknown
-udevd[99]: specified group 'audio' unknown
-udevd[99]: specified group 'lp' unknown
-udevd[99]: specified group 'disk' unknown
-udevd[99]: specified group 'cdrom' unknown
-udevd[99]: specified group 'tape' unknown
-udevd[99]: specified group 'kvm' unknown
+udevd[98]: specified group 'dialout' unknown
+udevd[98]: specified group 'kmem' unknown
+udevd[98]: specified group 'sgx' unknown
+udevd[98]: specified group 'audio' unknown
+udevd[98]: specified group 'lp' unknown
+udevd[98]: specified group 'disk' unknown
+udevd[98]: specified group 'cdrom' unknown
+udevd[98]: specified group 'tape' unknown
+udevd[98]: specified group 'kvm' unknown
 CAIRN_UPDATES_BOOT entry=7.3.8-cairn running=7.3.8-cairn installed=7.4.0-cairn current=7.4.0-cairn previous=7.3.8-cairn state=stable good=7.3.8-cairn
 CAIRN_UPDATES_FALLBACK_OK current=7.4.0-cairn previous=7.3.8-cairn state=stable good=7.3.8-cairn entry=7.3.8-cairn
 cairn login: cairn
@@ -113,9 +114,10 @@ Password:
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heexit[?1l>[?2004l
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
-tsc: Refined TSC clocksource calibration: 2419.254 MHz
-clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x22df440dfe3, max_idle_ns: 440795320513 ns
+tsc: Refined TSC clocksource calibration: 2419.251 MHz
+clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x22df4161f4f, max_idle_ns: 440795305071 ns
 clocksource: Switched to clocksource tsc
+clocksource: Watchdog remote CPU 2 read timed out
 CAIRN_ROOT_READONLY
 CAIRN_POWEROFF
 ACPI: PM: Preparing to enter system sleep state S5

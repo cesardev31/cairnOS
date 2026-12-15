@@ -26,23 +26,25 @@ cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
 {"window":"map","title":"Instalar CairnOS","app_id":"org.cairnos.Onboarding"}
 CAIRN_ONBOARDING_READY
 {"cursor":"pointer"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 51ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-27ms), your system is too slow
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 60ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-35ms), your system is too slow
 CAIRN_ONBOARDING_STEP=1
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-54ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-68ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-103ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-28ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-66ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-79ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-33ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-79ms), your system is too slow
 libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
 CAIRN_ONBOARDING_STEP=2
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 109ms, your system is too slow
 CAIRN_ONBOARDING_STEP=3
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 53ms, your system is too slow
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 114ms, your system is too slow
 CAIRN_ONBOARDING_STEP=4
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 98ms, your system is too slow
 {"cursor":"text"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 63ms, your system is too slow
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 89ms, your system is too slow
-{"cursor":"pointer"}
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 145ms, your system is too slow
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 140ms, your system is too slow
 CAIRN_ONBOARDING_STEP=5
+{"cursor":"pointer"}
 CAIRN_ONBOARDING_STEP=6
 CAIRN_ONBOARDING_STEP=7
 CAIRN_ONBOARDING_STEP=8
@@ -66,8 +68,8 @@ udevd[100]: specified group 'kvm' unknown
 CAIRN_INSTALL_PROGRESS=70 Preparando el sistema de archivos
 CAIRN_INSTALL_PROGRESS=85 Creando tu cuenta y guardando tus preferencias
 CAIRN_INSTALL_PROGRESS=100 CairnOS está instalado. Puedes apagar y retirar el medio de instalación.
-CAIRN_INSTALLATION_COMPLETE root_uuid=f6e22d2f-e352-44e5-af84-a6898608dfe1
-{"backend":"drm-idle","frames":829,"idle_frames":684}
+CAIRN_INSTALLATION_COMPLETE root_uuid=afbbf2f7-bb44-44b0-8ad1-bee208e78b3d
+{"backend":"drm-idle","frames":843,"idle_frames":709}
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
 CAIRN_ROOT_READONLY
