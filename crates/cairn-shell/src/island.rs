@@ -20,6 +20,19 @@ pub const HOVER_OPEN_SECS: f32 = 0.12;
 pub const HOVER_CLOSE_SECS: f32 = 0.24;
 /// Duración de un aviso breve (`flashMsg`).
 pub const FLASH_SECS: f32 = 2.2;
+/// Tiempo que una notificación queda visible en la isla compacta.
+pub const NOTICE_SECS: f32 = 5.0;
+/// Notificaciones que conserva la pestaña Avisos.
+pub const NOTICE_LIMIT: usize = 20;
+
+/// Notificación recibida por `org.freedesktop.Notifications`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Notice {
+    pub id: u32,
+    pub app: String,
+    pub title: String,
+    pub body: String,
+}
 /// Duraciones rápidas del temporizador (`PRESETS`).
 pub const TIMER_PRESETS: [(u32, &str); 4] =
     [(60, "1 min"), (300, "5 min"), (600, "10 min"), (1500, "Pomodoro 25")];
@@ -28,16 +41,18 @@ pub const TIMER_PRESETS: [(u32, &str); 4] =
 pub enum IslandTab {
     Ahora,
     Timer,
+    Avisos,
     Bandeja,
 }
 
 impl IslandTab {
-    pub const ALL: [IslandTab; 3] = [IslandTab::Ahora, IslandTab::Timer, IslandTab::Bandeja];
+    pub const ALL: [IslandTab; 4] = [IslandTab::Ahora, IslandTab::Timer, IslandTab::Avisos, IslandTab::Bandeja];
 
     pub fn label(self) -> &'static str {
         match self {
             IslandTab::Ahora => "Ahora",
             IslandTab::Timer => "Temporizador",
+            IslandTab::Avisos => "Avisos",
             IslandTab::Bandeja => "Bandeja",
         }
     }
@@ -46,6 +61,7 @@ impl IslandTab {
         match self {
             IslandTab::Ahora => "Music2",
             IslandTab::Timer => "Timer",
+            IslandTab::Avisos => "Bell",
             IslandTab::Bandeja => "Inbox",
         }
     }
@@ -155,6 +171,8 @@ pub struct DynamicIslandState {
     pub radius: SpringIntegrator,
     pub timer: IslandTimer,
     pub recent: Vec<RecentFile>,
+    /// Notificaciones, la más reciente primero.
+    pub notices: Vec<Notice>,
     /// Cambio de `hover` pendiente y segundos que faltan para aplicarlo.
     pending_hover: Option<(bool, f32)>,
     flash_left: f32,
@@ -179,6 +197,7 @@ impl DynamicIslandState {
             radius: SpringIntegrator::new(RADII.island_closed_px, MotionSpec::DYNAMIC_ISLAND),
             timer: IslandTimer::default(),
             recent: Vec::new(),
+            notices: Vec::new(),
             pending_hover: None,
             flash_left: 0.0,
         }
@@ -253,6 +272,31 @@ impl DynamicIslandState {
     /// Aviso breve (`flashMsg`): se muestra 2,2 s y vuelve al modo anterior.
     pub fn flash(&mut self, text: impl Into<String>, reduced_motion: bool) {
         self.set_mode(IslandMode::Flash { text: text.into() }, reduced_motion);
+    }
+
+    /// Muestra una notificación en la isla y la guarda en Avisos. Si `id`
+    /// ya existe, la sustituye (`replaces_id`).
+    pub fn notify(&mut self, notice: Notice, reduced_motion: bool) {
+        let text = if notice.body.is_empty() {
+            notice.title.clone()
+        } else {
+            format!("{} · {}", notice.title, notice.body)
+        };
+        self.notices.retain(|n| n.id != notice.id);
+        self.notices.insert(0, notice);
+        self.notices.truncate(NOTICE_LIMIT);
+        self.set_mode(IslandMode::Flash { text }, reduced_motion);
+        self.flash_left = NOTICE_SECS;
+    }
+
+    /// Retira una notificación (`CloseNotification`).
+    pub fn dismiss(&mut self, id: u32) {
+        self.notices.retain(|n| n.id != id);
+    }
+
+    /// ¿Hay un aviso visible en la isla compacta?
+    pub fn flashing(&self) -> bool {
+        self.flash_left > 0.0
     }
 
     pub fn click_open(&mut self, reduced_motion: bool) {

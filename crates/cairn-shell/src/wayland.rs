@@ -177,6 +177,19 @@ const CREATION_ORDER: [Kind; 6] = [
     Kind::Previews,
 ];
 
+/// Alto de la franja del borde que vuelve a mostrar el dock y las islas.
+const EDGE_PX: f32 = 4.0;
+
+/// Multiplica la opacidad de todo el lienzo por `alpha`.
+fn fade(canvas: &mut Canvas, alpha: f32) {
+    let a = alpha.clamp(0.0, 1.0);
+    for px in canvas.data.iter_mut() {
+        for c in px.iter_mut() {
+            *c *= a;
+        }
+    }
+}
+
 const PREVIEWS_SURFACE_H: u32 = crate::previews::SURFACE_H;
 
 struct Buffer {
@@ -246,6 +259,8 @@ struct Toplevel {
     title: String,
     minimized: bool,
     active: bool,
+    /// Maximizada o a pantalla completa: el escritorio se oculta.
+    maximized: bool,
     /// Último rectángulo del icono enviado con `set_rectangle`.
     icon: Option<(i32, i32, i32, i32)>,
 }
@@ -270,6 +285,10 @@ struct App {
     last_tick: Instant,
     /// Último avance de los retardos y el temporizador de la isla.
     last_timers: Instant,
+    /// Ocultación de dock, islas laterales e isla central (0 visible, 1 oculta).
+    hide: [f32; 3],
+    /// Avisos del servidor `org.freedesktop.Notifications`.
+    notices: Option<(std::sync::mpsc::Receiver<crate::notify_server::Event>, std::os::unix::net::UnixStream)>,
     /// Zonas pulsables de la isla abierta (coordenadas de su superficie).
     island_hits: Vec<desktop_render::IslandHit>,
     clock: (String, String),
@@ -491,6 +510,7 @@ impl App {
                 // El primer clic fuera descarta el menú sin pulsar otra superficie.
                 (Some(Rect::new(0.0, 0.0, ow, oh)), None)
             }
+            Kind::Dock if self.hide[0] >= 0.999 => (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None),
             Kind::Dock => {
                 let r = desktop_render::draw_dock(
                     canvas,
@@ -507,16 +527,35 @@ impl App {
                 } else {
                     cairn_theme::surfaces::RADII.popover_px
                 };
+                if self.hide[0] > 0.0 {
+                    fade(canvas, 1.0 - self.hide[0]);
+                    return (Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow)), None);
+                }
                 (
                     Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow)),
                     Some((r, radius)),
                 )
             }
             Kind::Island => {
-                self.draw_topbar(canvas, ow);
+                let [_, bar_hide, island_hide] = self.hide;
+                if bar_hide < 0.999 {
+                    if bar_hide > 0.0 {
+                        let mut layer = Canvas::new(canvas.width, canvas.height);
+                        self.draw_topbar(&mut layer, ow);
+                        fade(&mut layer, 1.0 - bar_hide);
+                        canvas.draw_canvas(&layer, 0, 0);
+                    } else {
+                        self.draw_topbar(canvas, ow);
+                    }
+                }
+                if island_hide >= 0.999 {
+                    self.island_hits.clear();
+                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                }
                 let clock = (self.clock.0.clone(), self.clock.1.clone());
+                let mut layer = (island_hide > 0.0).then(|| Canvas::new(canvas.width, canvas.height));
                 let (rect, hits) = desktop_render::draw_island(
-                    canvas,
+                    layer.as_mut().unwrap_or(canvas),
                     &self.shell.island,
                     &self.shell.theme,
                     ow,
@@ -525,6 +564,11 @@ impl App {
                     self.text.as_mut(),
                 );
                 self.island_hits = hits;
+                if let Some(mut layer) = layer {
+                    fade(&mut layer, 1.0 - island_hide);
+                    canvas.draw_canvas(&layer, 0, 0);
+                    return (Some(rect), None);
+                }
                 (Some(rect), Some((rect, self.shell.island.radius.value)))
             }
         }
@@ -643,14 +687,36 @@ impl App {
             let mut canvas = Canvas::new(w as usize, h as usize);
             let (mut input, center_glass) = self.paint(kind, &mut canvas);
             let mut input_rects = Vec::new();
+            let auto = self.autohide_active() || self.hide.iter().any(|v| *v > 0.0);
             let glass = if kind == Kind::Island {
                 let bar = &self.topbar_layout;
                 let radius = crate::topbar::BAR_H * 0.5;
-                let island = center_glass.unwrap_or((Rect::new(0.0, 0.0, 0.0, 0.0), 0.0));
+                let zero = Rect::new(0.0, 0.0, 0.0, 0.0);
+                let island_input = input.unwrap_or(zero);
                 // Solo las islas reciben el puntero: entre ellas pasa a las ventanas.
-                input_rects = vec![bar.left, bar.right, island.0];
+                // Ocultas, una franja en el borde superior las vuelve a mostrar.
+                input_rects = vec![island_input];
+                let mut shapes: Vec<(Rect, f32)> = center_glass.into_iter().collect();
+                if self.hide[1] < 0.999 {
+                    input_rects.extend([bar.left, bar.right]);
+                    if self.hide[1] == 0.0 {
+                        shapes.extend([(bar.left, radius), (bar.right, radius)]);
+                    }
+                }
+                if auto {
+                    input_rects.push(Rect::new(0.0, 0.0, w as f32, EDGE_PX));
+                }
                 input = None;
-                Some(vec![(bar.left, radius), island, (bar.right, radius)])
+                Some(shapes)
+            } else if kind == Kind::Dock && auto {
+                // Franja inferior: al llegar al borde, el dock vuelve a salir.
+                input_rects = vec![Rect::new(0.0, h as f32 - EDGE_PX, w as f32, EDGE_PX)];
+                if let Some(rect) = input.take()
+                    && rect.w > 0.0
+                {
+                    input_rects.push(rect);
+                }
+                center_glass.map(|shape| vec![shape])
             } else {
                 center_glass.map(|shape| vec![shape])
             };
@@ -1814,11 +1880,70 @@ impl App {
     }
 
     /// Retardos de apertura y cierre, avisos y temporizador de la isla.
+    /// Recibe los avisos del servidor de notificaciones.
+    fn drain_notices(&mut self) {
+        let Some((rx, wake)) = &mut self.notices else { return };
+        let mut buf = [0u8; 64];
+        while matches!(std::io::Read::read(wake, &mut buf), Ok(n) if n > 0) {}
+        let events: Vec<_> = rx.try_iter().collect();
+        let reduced = self.shell.reduced_motion;
+        for event in events {
+            match event {
+                crate::notify_server::Event::Notify { id, app, title, body } => {
+                    eprintln!("{{\"shell\":\"notification\",\"id\":{id},\"app\":{app:?},\"title\":{title:?}}}");
+                    self.shell.island.notify(crate::island::Notice { id, app, title, body }, reduced);
+                }
+                crate::notify_server::Event::Close { id } => self.shell.island.dismiss(id),
+            }
+            self.surfaces[Kind::Island as usize].dirty = true;
+        }
+    }
+
+    /// Objetivos de ocultación: con la ventana activa maximizada, el dock y
+    /// las islas se esconden y vuelven al acercar el puntero al borde. La isla
+    /// central sale sola si llega una notificación.
+    fn hide_targets(&self) -> [f32; 3] {
+        let maximized = self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized);
+        let overlay = self.launcher.open || self.panel.open || self.menu.is_some() || self.previews.is_some();
+        let hide = maximized && !overlay;
+        let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews)) || self.dock_press.is_some();
+        let on_top = self.pointer_on == Some(Kind::Island);
+        let island_busy = self.shell.island.is_open() || self.shell.island.flashing();
+        [
+            (hide && !on_dock) as u8 as f32,
+            (hide && !on_top) as u8 as f32,
+            (hide && !on_top && !island_busy) as u8 as f32,
+        ]
+    }
+
+    fn autohide_active(&self) -> bool {
+        self.hide_targets()[0] > 0.0 || self.hide_targets()[1] > 0.0
+            || self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized)
+    }
+
+    fn hide_animating(&self) -> bool {
+        self.hide.iter().zip(self.hide_targets()).any(|(v, t)| (v - t).abs() > 0.001)
+    }
+
+    fn advance_hide(&mut self, dt: f32) {
+        let step = if self.shell.reduced_motion { 1.0 } else { dt / 0.18 };
+        for (i, target) in self.hide_targets().into_iter().enumerate() {
+            let v = self.hide[i];
+            if (v - target).abs() <= 0.001 {
+                continue;
+            }
+            self.hide[i] = if target > v { (v + step).min(target) } else { (v - step).max(target) };
+            let kind = if i == 0 { Kind::Dock } else { Kind::Island };
+            self.surfaces[kind as usize].dirty = true;
+        }
+    }
+
     fn advance_timers(&mut self) {
         let now = Instant::now();
         let dt = now.duration_since(self.last_timers).as_secs_f32();
         self.last_timers = now;
         let reduced = self.shell.reduced_motion;
+        self.advance_hide(dt);
         let was_open = self.shell.island.is_open();
         let (changed, finished) = self.shell.island.advance(dt, reduced);
         let open = self.shell.island.is_open();
@@ -1998,6 +2123,8 @@ pub fn run(
         shape: None,
         last_tick: Instant::now(),
         last_timers: Instant::now(),
+        hide: [0.0; 3],
+        notices: None,
         island_hits: Vec::new(),
         clock: local_clock(),
         closed: false,
@@ -2041,6 +2168,16 @@ pub fn run(
     app.load_dock();
     eprintln!("{{\"shell\":\"started\",\"surfaces\":6}}");
 
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        if let Ok((wake, read)) = std::os::unix::net::UnixStream::pair()
+            && read.set_nonblocking(true).is_ok()
+        {
+            crate::notify_server::spawn(tx, wake);
+            app.notices = Some((rx, read));
+        }
+    }
+
     let mut announced = false;
     while !app.closed {
         app.advance_timers();
@@ -2066,12 +2203,16 @@ pub fn run(
         // Despierta al menos cada segundo para actualizar el reloj de la isla.
         if let Some(guard) = queue.prepare_read() {
             let fd = guard.connection_fd();
-            let mut fds = [rustix::event::PollFd::new(
+            let mut fds = vec![rustix::event::PollFd::new(
                 &fd,
                 rustix::event::PollFlags::IN,
             )];
-            // Con retardos o cuentas atrás en curso, despierta cada 20 ms.
+            if let Some((_, wake)) = &app.notices {
+                fds.push(rustix::event::PollFd::new(wake, rustix::event::PollFlags::IN));
+            }
+            // Con retardos, cuentas atrás o animaciones en curso, despierta cada 20 ms.
             let timeout = if app.shell.island.wants_timers()
+                || app.hide_animating()
                 || app.preview_hover.is_some()
                 || app.preview_hide_at.is_some()
             {
@@ -2086,13 +2227,17 @@ pub fn run(
                 }
             };
             let ready = rustix::event::poll(&mut fds, Some(&timeout)).unwrap_or(0);
+            let wayland_ready = !fds[0].revents().is_empty();
+            drop(fds);
             if ready > 0
+                && wayland_ready
                 && let Err(error) = guard.read()
                 && connection_closed(error)?
             {
                 break;
             }
         }
+        app.drain_notices();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {
@@ -2587,6 +2732,8 @@ impl Dispatch<Handle, ()> for App {
                     .collect();
                 top.minimized = flags.contains(&1);
                 top.active = flags.contains(&2);
+                // 0: maximizada; 3: pantalla completa (wlr-foreign-toplevel).
+                top.maximized = flags.contains(&0) || flags.contains(&3);
             }
             handle::Event::Done => app.update_running_apps(),
             handle::Event::Closed => {
