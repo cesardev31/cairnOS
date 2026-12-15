@@ -61,7 +61,7 @@
       },
       "returncode": 0,
       "ended": true,
-      "seconds": 7.22,
+      "seconds": 7.59,
       "markers": [
         "CAIRN_UPDATES_BOOT",
         "CAIRN_UPDATES_INSTALLED",
@@ -125,7 +125,7 @@
       },
       "returncode": -9,
       "ended": true,
-      "seconds": 2.15,
+      "seconds": 2.14,
       "markers": [
         "CAIRN_BROKEN_INIT"
       ],
@@ -187,7 +187,7 @@
       },
       "returncode": -9,
       "ended": true,
-      "seconds": 2.2,
+      "seconds": 2.04,
       "markers": [
         "CAIRN_BROKEN_INIT"
       ],
@@ -249,7 +249,7 @@
       },
       "returncode": 0,
       "ended": true,
-      "seconds": 6.55,
+      "seconds": 6.5,
       "markers": [
         "CAIRN_UPDATES_BOOT",
         "CAIRN_UPDATES_FALLBACK_OK",
