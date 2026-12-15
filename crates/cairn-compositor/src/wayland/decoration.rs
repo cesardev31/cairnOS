@@ -301,9 +301,16 @@ impl CairnState {
         self.decorations.hover_lights = hover;
     }
 
-    /// Área para el contenido maximizado: el área útil menos la cabecera.
+    /// Área para el contenido maximizado: toda la salida menos la cabecera.
+    /// El escritorio oculta el dock y las islas mientras la ventana activa
+    /// está maximizada y los muestra al acercar el puntero al borde.
     fn maximized_rect(&self) -> Rectangle<i32, Logical> {
-        let area = self.work_area();
+        let size = self
+            .output
+            .current_mode()
+            .map(|mode| mode.size.to_logical(1))
+            .unwrap_or_default();
+        let area = Rectangle::<i32, Logical>::from_size(size);
         Rectangle::new(
             (area.loc.x, area.loc.y + TITLEBAR_H).into(),
             (area.size.w, (area.size.h - TITLEBAR_H).max(1)).into(),
