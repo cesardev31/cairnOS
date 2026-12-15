@@ -7,7 +7,7 @@ Pass 4: Checking reference counts
 Pass 5: Checking group summary information
 
 CAIRN_ROOT: ***** FILE SYSTEM WAS MODIFIED *****
-CAIRN_ROOT: 15459/132096 files (0.1% non-contiguous), 209921/6291456 blocks
+CAIRN_ROOT: 15460/132096 files (0.1% non-contiguous), 210272/6291456 blocks
 resize2fs 1.47.2 (1-Jan-2025)
 Resizing the filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/build/installer/payload/root.ext4 to 734588 (4k) blocks.
 The filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/build/installer/payload/root.ext4 is now 734588 (4k) blocks long.
