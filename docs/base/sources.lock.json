@@ -126,5 +126,52 @@
     "signature_sha256": "d3b4e930a38c3b4512761708d0d226a55a1420995e3996c1efca0910d7effd3e",
     "signer_fingerprint": "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284",
     "verified": true
+  },
+  "dhcpcd": {
+    "name": "dhcpcd",
+    "version": "10.5.3",
+    "url": "https://github.com/NetworkConfiguration/dhcpcd/releases/download/v10.5.3/dhcpcd-10.5.3.tar.xz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/A785ED2755955D9E93EA59F6597F97EA9AD45549",
+      "fingerprint": "A785ED2755955D9E93EA59F6597F97EA9AD45549"
+    },
+    "license": "BSD-2-Clause",
+    "configure_options": [
+      "--sbindir=/usr/bin",
+      "--sysconfdir=/etc",
+      "--dbdir=/var/lib/dhcpcd",
+      "--runstatedir=/run",
+      "--libexecdir=/usr/lib/dhcpcd",
+      "--disable-privsep",
+      "--without-udev",
+      "--without-openssl"
+    ],
+    "in_tree": true,
+    "sha256": "d6ed68a8ab4abe8759c5ec35545d2b3e4abbb9bf3c184d2c7a88eb4cac887fe1",
+    "signature_sha256": "54324a87cf67b554a08c17474a1655d1b4eeff6af86d03a65c1476ab2082f688",
+    "signer_fingerprint": "A785ED2755955D9E93EA59F6597F97EA9AD45549",
+    "verified": true
+  },
+  "iproute2": {
+    "name": "iproute2",
+    "version": "7.3.0",
+    "url": "https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x9F6FC345B05BE7E766B83C8F80A77F6095CDE47E",
+      "fingerprint": "9F6FC345B05BE7E766B83C8F80A77F6095CDE47E"
+    },
+    "license": "GPL-2.0-or-later",
+    "programs": [
+      "ip",
+      "ss"
+    ],
+    "sha256": "5c1789d290bba048a6135ed1ab81b0402dd0fb528d1f1421765c42b1fc3d6289",
+    "signature_sha256": "face18ce82d1438919f556d86502de4f0fe83d2f7db8695420a9902df2c4bc3c",
+    "signer_fingerprint": "110B8614708F62B83DD19F23F028172EC6AEB2B3",
+    "verified": true
   }
 }

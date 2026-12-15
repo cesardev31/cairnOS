@@ -81,6 +81,8 @@ def trim(root):
                 with path.open('rb') as stream:
                     if stream.read(4) == b'\x7fELF':
                         elf.append(str(path))
+                # Algunos paquetes instalan binarios de solo lectura (dhcpcd: 0555).
+                path.chmod(path.stat().st_mode | 0o200)
     for start in range(0, len(elf), 200):
         subprocess.run([str(STRIP), '--strip-unneeded', *elf[start:start + 200]],
                        check=True, capture_output=True)
@@ -90,7 +92,7 @@ def build(image=IMAGE, installer_payload=None):
     if image.exists():
         print('Imagen existente preservada:', image)
         return
-    for name in ('busybox', 'zsh', 'cairn-login', 'cairn-logd', 'logger'):
+    for name in ('busybox', 'zsh', 'cairn-login', 'cairn-logd', 'cairn-timesync', 'logger', 'dhcpcd', 'ip', 'ss'):
         if not (SYSROOT / 'usr/bin' / name).is_file():
             raise RuntimeError('Falta ' + name + '; primero ejecutar make base-packages.')
     for name in ('logs', 'home'): (WORK / name).mkdir(parents=True, exist_ok=True)

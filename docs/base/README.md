@@ -22,7 +22,7 @@ make test-base
 
 Construcción reproducida el 14 de diciembre de 2026 en macOS Intel con kernel Linux 7.3.8, 4096 MiB y 4 vCPU. `make verify-bootstrap` pasó el smoke test del sysroot y auditó 456 binarios ELF; `make test-boot` pasó las pruebas directa y UEFI, tanto smoke como consola interactiva.
 
-`make base-system` construyó ncurses 6.6, zsh 5.9.2 y BusyBox 1.38.0 desde las fuentes verificadas, creó la raíz ext4 con UUID y generó las imágenes EFI. La verificación de zsh registró una firma válida de la clave Dana; ncurses se validó con firma y BusyBox con los dos hashes fijados. `grep`, `awk`, `find`, `xargs`, `mount`, `umount` y `kill` ya no son applets de BusyBox: vienen de GNU grep 3.12, gawk 5.4.2, findutils 4.11.0 (firmas GNU) y util-linux 2.42.4 (firma de Karel Zak sobre el tar sin comprimir, huella fijada `B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284`). De util-linux solo se compilan libblkid, libmount, `mount`, `umount` y `kill`, sin setuid. BusyBox queda solo para la red (`udhcpc`, `ifconfig`, `route`) y la hora (`ntpd`); su configuración ya no incluye login, registro ni herramientas de texto. `make test-base` pasó las pruebas seed y verify, autenticación, aislamiento del usuario, persistencia entre dos arranques, y comprobación offline del sistema de archivos.
+`make base-system` construyó ncurses 6.6, zsh 5.9.2 y BusyBox 1.38.0 desde las fuentes verificadas, creó la raíz ext4 con UUID y generó las imágenes EFI. La verificación de zsh registró una firma válida de la clave Dana; ncurses se validó con firma y BusyBox con los dos hashes fijados. `grep`, `awk`, `find`, `xargs`, `mount`, `umount` y `kill` ya no son applets de BusyBox: vienen de GNU grep 3.12, gawk 5.4.2, findutils 4.11.0 (firmas GNU) y util-linux 2.42.4 (firma de Karel Zak sobre el tar sin comprimir, huella fijada `B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284`). De util-linux solo se compilan libblkid, libmount, `mount`, `umount` y `kill`, sin setuid. BusyBox ya no lo usa ningún servicio: la red es dhcpcd y la hora, `cairn-timesync`. `make test-base` pasó las pruebas seed y verify, autenticación, aislamiento del usuario, persistencia entre dos arranques, y comprobación offline del sistema de archivos.
 
 La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció TCP en el puerto 443, registrando `CAIRN_DNS_RESOLUTION_OK` y `CAIRN_TCP_CONNECT_OK`. El usuario leyó la evidencia `/run/ntp.synced` creada después de que ntpd ajustara la hora; ambas ejecuciones registraron `CAIRN_NTP_SYNC_OK` con fecha UTC del 14 de diciembre de 2026. El apagado pasó al desmontar pseudo-sistemas y remount bind de solo lectura de la raíz.
 
@@ -68,3 +68,25 @@ La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció
 - contiene `kernel: Linux version`, con permisos 0640;
 - el usuario puede enviar mensajes pero no leer el registro;
 - en el arranque de verificación sigue presente el mensaje con `uid=1000` del arranque anterior (`CAIRN_USER_LOG_PERSISTED`).
+
+## Red y hora
+
+- **Red: dhcpcd 10.5.3.** Firma de Roy Marples con la huella fijada `A785ED2755955D9E93EA59F6597F97EA9AD45549`. Se compila sin privsep, porque el init ya lo encierra, sin udev y sin OpenSSL.
+  - La unidad `dhcp` ejecuta `dhcpcd -B -f /etc/dhcpcd.conf` con `CAP_NET_ADMIN`, `CAP_NET_RAW` y `CAP_NET_BIND_SERVICE`, y gestiona todas las interfaces (cable o wifi) sin nombres fijos.
+  - dhcpcd pone direcciones y rutas. El gancho `/etc/cairn/dhcpcd.hook` solo escribe `/etc/resolv.conf` y `/run/network.ready` (con el nombre de la interfaz), y lo anota en el registro.
+  - Los ajustes de red de `hardening.sh` se aplican a todas las interfaces presentes, no a `eth0`.
+- **Diagnóstico: iproute2 7.3.0.** Firma de Stephen Hemminger sobre el tar sin comprimir, con la huella primaria fijada `9F6FC345B05BE7E766B83C8F80A77F6095CDE47E`. Solo se instalan `ip` (direcciones, rutas, enlaces, vecinos) y `ss` (sockets).
+- **Hora: `cairn-timesync`** (crate `crates/cairn-timesync`, Rust, estático). Cliente SNTP (RFC 4330) en la unidad `timesync`, con solo `CAP_SYS_TIME`.
+  - Resuelve el servidor con su propia consulta DNS de tipo A (`nameserver` de `/etc/resolv.conf`), porque un binario estático no puede usar NSS.
+  - Envía un nonce como marca de transmisión y descarta respuestas que no lo devuelvan, de otro origen, «kiss-of-death», no sincronizadas o de estrato > 15.
+  - Un desfase > 128 ms se corrige con `clock_settime`; uno menor, con `adjtime`.
+  - Reintenta de 2 a 64 s hasta sincronizar y después consulta cada 17 minutos. Servidores: `time.cloudflare.com` y `pool.ntp.org`.
+  - Cada ajuste queda en el registro del sistema.
+- Algunos paquetes instalan binarios de solo lectura; `root_image.py` les da permiso de escritura al dueño antes de quitarles los símbolos.
+
+`make test-base` comprueba lo siguiente:
+- las capacidades efectivas de `dhcp` (`0x3400`) y `timesync` (`0x2000000`);
+- que el registro contiene `cairn-timesync: hora sincronizada con`;
+- que `ip -4 addr` muestra la dirección y `ip route` la ruta por defecto en la interfaz que anunció dhcpcd;
+- que `ss` funciona;
+- que el usuario ve la red y la hora correctas.

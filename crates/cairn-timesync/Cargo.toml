@@ -1,0 +1,9 @@
+[package]
+name = "cairn-timesync"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Cliente SNTP de CairnOS: ajusta el reloj del sistema"
+
+[dependencies]
+libc = "0.2"
