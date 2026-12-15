@@ -14,6 +14,9 @@ fn main() -> ExitCode {
                --reduced-motion   Activa el modo de movimiento reducido\n\
                --frames N         Termina tras N cuadros confirmados (pruebas)\n\
                --render-ppm RUTA  Compone fondo, dock e isla en CPU y guarda un PPM 1920x1080\n\
+               --island ESTADO    Con --render-ppm: reposo, temporizador, aviso, ahora,\n\
+                                  reloj (pestaña Temporizador) o bandeja\n\
+               --dock-hover N     Con --render-ppm: puntero sobre el icono N del dock\n\
                -h, --help         Muestra esta ayuda"
         );
         return ExitCode::SUCCESS;
@@ -25,7 +28,17 @@ fn main() -> ExitCode {
             eprintln!("cairn-shell: falta la ruta de --render-ppm");
             return ExitCode::FAILURE;
         };
-        let shell = DesktopShell::new(1920.0, 1080.0, true);
+        let mut shell = DesktopShell::new(1920.0, 1080.0, true);
+        let value = |flag: &str| {
+            args.iter()
+                .position(|a| a == flag)
+                .and_then(|i| args.get(i + 1))
+                .map(String::as_str)
+        };
+        if let Err(err) = stage_render(&mut shell, value("--island"), value("--dock-hover")) {
+            eprintln!("cairn-shell: {err}");
+            return ExitCode::FAILURE;
+        }
         let clock = ("15:00", "dom, 13 de dic");
         #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
         let canvas = match cairn_shell::text::FontText::new() {
@@ -117,4 +130,59 @@ fn main() -> ExitCode {
         );
         ExitCode::from(1)
     }
+}
+
+/// Prepara el estado de la isla y del dock para una captura de referencia.
+fn stage_render(
+    shell: &mut DesktopShell,
+    island: Option<&str>,
+    dock_hover: Option<&str>,
+) -> Result<(), String> {
+    use cairn_shell::island::{IslandAction, IslandTab, RecentFile};
+    let reduced = true;
+    let state = &mut shell.island;
+    match island.unwrap_or("reposo") {
+        "reposo" => {}
+        "temporizador" => {
+            state.apply(&IslandAction::TimerPreset(300), reduced);
+            state.advance(72.0, reduced);
+        }
+        "aviso" => state.flash("Copiado al portapapeles", reduced),
+        "ahora" | "reloj" | "bandeja" => {
+            state.apply(&IslandAction::TimerPreset(1500), reduced);
+            state.advance(312.0, reduced);
+            state.recent = ["informe-trimestral.odt", "cima-al-amanecer.png", "notas.txt", "build.rs"]
+                .iter()
+                .map(|name| RecentFile {
+                    name: name.to_string(),
+                    path: std::path::PathBuf::from(name),
+                })
+                .collect();
+            state.click_open(reduced);
+            state.tab = match island {
+                Some("reloj") => IslandTab::Timer,
+                Some("bandeja") => IslandTab::Bandeja,
+                _ => IslandTab::Ahora,
+            };
+        }
+        other => return Err(format!("estado de isla desconocido: {other}")),
+    }
+    if let Some(index) = dock_hover {
+        let index: usize = index.parse().map_err(|_| format!("--dock-hover: {index}"))?;
+        let dock = &mut shell.dock;
+        let axis = index as f32 * (dock.base_icon_px + cairn_shell::dock::DOCK_GAP)
+            + dock.base_icon_px * 0.5;
+        dock.set_pointer_axis(Some(axis), false);
+        for _ in 0..120 {
+            dock.tick(1.0 / 60.0, false);
+        }
+        if let Some(item) = dock.items.get_mut(index) {
+            item.running = true;
+        }
+        if let Some(item) = dock.items.get_mut(0) {
+            item.running = true;
+            item.minimized = true;
+        }
+    }
+    Ok(())
 }

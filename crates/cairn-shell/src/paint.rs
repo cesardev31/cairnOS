@@ -198,6 +198,28 @@ impl Canvas {
         }
     }
 
+    /// Conserva solo el interior de un rectángulo redondeado y lo multiplica por
+    /// `opacity` (recorte con antialiasing y fundido de una capa).
+    pub fn mask_rounded(&mut self, rect: Rect, radius: f32, opacity: f32) {
+        let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
+        let opacity = opacity.clamp(0.0, 1.0);
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let px = &mut self.data[y * self.width + x];
+                if px[3] <= 0.0 {
+                    continue;
+                }
+                let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, rect, radius);
+                let keep = (0.5 - d).clamp(0.0, 1.0) * opacity;
+                if keep < 1.0 {
+                    for c in px.iter_mut() {
+                        *c *= keep;
+                    }
+                }
+            }
+        }
+    }
+
     /// Borra (deja transparente) el interior de un rectángulo redondeado.
     pub fn clear_rounded(&mut self, rect: Rect, radius: f32) {
         let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);

@@ -63,6 +63,39 @@ Pendiente en esta fase:
 - Zona horaria: el invitado muestra UTC hasta que se configure `/etc/localtime`.
 - Comparación sistemática con las capturas de referencia y medición a 1080p (escenas del protocolo siguiente) en el banco de pruebas y en la Iris Xe física.
 
+## Dock e isla dinámica
+
+### Dock
+
+Geometría y movimiento de `DockItem` en `App.jsx` (`crates/cairn-shell/src/dock.rs`):
+
+- Mosaicos de `max(30, min(48, (ancho − 120) / (n × 1,15)))` px: 48 px con nueve apps desde 1366 px de ancho. Separación y relleno de 8 px, radio 22 px y 12 px sobre el borde.
+- Magnificación lineal hasta `base × 1,65` (79 px) a menos de 120 px del puntero, con el resorte `masa 0,1 / rigidez 170 / amortiguación 14`. Solo en el dock flotante y nunca con movimiento reducido.
+- Etiqueta `.tip` con el nombre de la app 12 px por encima del icono bajo el puntero.
+- Rebote al lanzar una app (`y: 0, −18, 0, −9, 0` en 0,75 s) y escala 0,92 mientras se pulsa.
+- Indicadores: punto de 4 px para una app con ventanas visibles y anillo hueco si todas están minimizadas.
+
+### Isla dinámica
+
+`island.rs` y `desktop_render.rs` siguen `islands/DynamicIsland.jsx`:
+
+- **Reposo:** hora a la derecha, punto central y fecha a la izquierda. Si la fecha no cabe en su mitad, el grupo se centra.
+- **Apertura:** se abre tras 120 ms con el puntero encima o al pulsarla, con resortes 380/34 hasta 448×214 y radio 28. Se cierra 240 ms después de salir, con un clic en el fondo o en el dock. El contenido compacto y el abierto se funden y se recortan a la forma de la isla mientras se anima.
+  - Diferencia con el prototipo: el shell no recibe los clics dentro de otras ventanas, así que salir de la isla también la cierra aunque se abriera con un clic.
+- **Pestañas:**
+  - **Temporizador:** funciona de verdad. Duraciones de 1, 5, 10 y 25 min, pausar, reanudar y reiniciar. Mientras cuenta, la isla compacta muestra el anillo de progreso, la hora y el tiempo restante; al terminar muestra «¡Listo!», cambia a esta pestaña y avisa con «Temporizador terminado».
+  - **Bandeja:** hasta seis archivos recientes, tomados del registro estándar `~/.local/share/recently-used.xbel` que escriben GTK y Thunar. Si el registro no existe, toma los archivos más recientes de las carpetas personales. Un clic abre el archivo con `xdg-open`.
+  - **Ahora:** todavía no hay servicio de reproducción (MPRIS) ni de calendario. Muestra el estado vacío, con «Nada en reproducción», controles inactivos y «Sin más eventos hoy»; no presenta una pista de ejemplo como si fuera real.
+
+Capturas de referencia (CPU, con las fuentes del sysroot):
+
+```sh
+cairn-shell --render-ppm isla.ppm --island ESTADO --dock-hover 4
+# ESTADO: reposo, temporizador, aviso, ahora, reloj (pestaña Temporizador) o bandeja
+```
+
+`island-dock.png` reúne la isla compacta (reposo, temporizador y aviso), las tres pestañas abiertas y el dock con la etiqueta sobre Terminal.
+
 ## Comparativa de renderizadores
 
 | Criterio | Smithay GLES directo | Rust 2D nativo (`tiny-skia` / `vello`) en `wlr-layer-shell` | Mantener React en WebView (WebKitGTK / Chromium) |
@@ -165,7 +198,7 @@ python3 scripts/root_image.py --output images/cairn-graphics.ext4
 make test-graphics-image
 ```
 
-`input-unit-tests.json` y `input-unit-tests.log` conservan las 43 pruebas del
+`input-unit-tests.json` y `input-unit-tests.log` conservan las 56 pruebas del
 compositor y el shell. `docs/graphics/drm-testbed.json` registra el cambio real del cliente de 640 a
 700 px, la vuelta al tamaño inicial, mover y maximizar, menús de las apps,
 menús del fondo y dock, cierre con Escape y lanzamiento de Terminal desde el
@@ -190,7 +223,7 @@ reconecta. Los cambios se envían con `done`; los handles cerrados se retiran.
 - Un clic en el icono restaura una ventana minimizada de esa app o activa una
   existente; si no tiene ventanas, la lanza.
 - El menú del icono permite elegir una ventana concreta o abrir una nueva.
-- El punto indica una app con ventanas visibles; una raya indica que todas
+- El punto indica una app con ventanas visibles; un anillo hueco indica que todas
   sus ventanas están minimizadas. Al cerrar la última, desaparece el indicador.
 - `Super+Tab` recupera primero la última ventana minimizada, incluidas las apps
   que todavía no tienen icono propio en el dock; después continúa el ciclo de
