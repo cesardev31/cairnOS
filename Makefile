@@ -180,3 +180,7 @@ test-browser-portals:
 .PHONY: test-user-apps
 test-user-apps:
 	python3 scripts/testbed_user_apps.py
+
+.PHONY: test-controls
+test-controls:
+	python3 scripts/testbed_controls.py
