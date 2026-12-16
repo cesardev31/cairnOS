@@ -1,0 +1,40 @@
+# Programas: `cairn`
+
+`cairn` instala programas de terminal ya compilados de **Nixpkgs estable**. Es propio (`crates/cairn-programs`), no incluye Nix y nunca compila: si un programa no existe ya compilado, lo dice.
+
+| Orden | Alias | Qué hace |
+| --- | --- | --- |
+| `cairn install git` | `instalar` | Instala |
+| `cairn remove git` | `quitar` | Quita |
+| `cairn search editor` | `buscar` | Busca en el catálogo |
+| `cairn info git` | | Detalles |
+| `cairn list` | `lista` | Instalados |
+| `cairn update` | `actualizar` | Actualiza todos |
+| `cairn rollback` | `deshacer` | Deshace el último cambio |
+| `cairn clean` | `limpiar` | Libera espacio y olvida las versiones anteriores |
+
+pacman queda solo para los componentes del propio CairnOS (`docs/packages/README.md`).
+
+## Cómo funciona
+
+- **Catálogo:** `packages.json.br` del canal estable (`CHANNEL` en `catalog.rs`), guardado un día en `~/.cache/cairn/programs`. Hydra, el servidor que compila Nixpkgs, da la ruta exacta de los binarios x86_64 de cada nombre.
+- **Paquetes:** salen de `cache.nixos.org`. Cada uno vive en `/nix/store/<hash>-<nombre>` con referencias exactas a sus bibliotecas, así que no usa ni modifica las de CairnOS.
+- **Perfil:** cada cuenta tiene sus programas en `~/.local/state/cairn/programs`. Cada cambio crea una versión nueva, con enlaces al almacén, y se activa con un solo `rename`. `/etc/profile` y `/etc/zsh/zshenv` ponen `current/bin` al comienzo de `PATH`.
+
+## Seguridad
+
+- La descarga corre sin privilegios. Solo la escritura en `/nix/store`, que es de root, pasa por `sudo`.
+- El lado con privilegios no confía en lo descargado: vuelve a leer cada ficha, exige la firma Ed25519 de `cache.nixos.org-1` (nombre, contenido, tamaño y dependencias), descomprime como `nobody` y compara tamaño y SHA-256 al extraer. Los paquetes entran completos y después de sus dependencias.
+- Se bloquean los programas que Nixpkgs marca con fallos de seguridad conocidos.
+- **Límite:** la relación entre nombre y ruta llega de Hydra por HTTPS y no está firmada. Quien controlara ese servidor podría ofrecer otro paquete, aunque solo uno firmado por Nixpkgs.
+
+## Prueba
+
+`make test-programs` arranca una copia de la raíz con internet. Una cuenta normal instala `git`, hace un commit y clona por HTTPS; instala `htop`, `ripgrep`, `neovim` y Python; comprueba los rechazos, deshace y limpia. Al final los archivos de `/usr/bin` y `/usr/lib` tienen que ser idénticos. Evidencia en `testbed.json` y `testbed.log`.
+
+## Pendiente
+
+- Aplicaciones de escritorio: irán por Flathub, después de terminar los portales.
+- Índice propio y firmado de nombres, para no depender de Hydra.
+- El canal cambia dos veces al año y hay que subirlo en `CHANNEL`.
+- `neovim` se instala desde `neovim-unwrapped`; no hay binarios de `terraform`, `claude-code` ni `firefox`.

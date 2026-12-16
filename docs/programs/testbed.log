@@ -1,0 +1,76 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+udevd[100]: specified group 'dialout' unknown
+udevd[100]: specified group 'kmem' unknown
+udevd[100]: specified group 'sgx' unknown
+udevd[100]: specified group 'audio' unknown
+udevd[100]: specified group 'lp' unknown
+udevd[100]: specified group 'disk' unknown
+udevd[100]: specified group 'cdrom' unknown
+udevd[100]: specified group 'tape' unknown
+udevd[100]: specified group 'kvm' unknown
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004huuntil test -f /run/network.ready; do sleep 1; done; sudo -v; echo CAIRN_A [KUUTH_"DONE"[?1l>[?2004l
+[sudo] contraseña de cairn: 
+CAIRN_AUTH_DONE
+sh /usr/libexec/cairn-tests/programs-user.sh; echo CAIRN_PROGRAMS_RC=$?; sync; echo CAIRN_"SYNCED"
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[67C[38m5.1 s[39m[72D[?1h=[?2004hssh /usr/libexec/cairn-tests/programs-user.sh; echo CAIRN_PROGRAMS_R[KC=$?;  [Kssync; echo CAIRN_"SYNCED"[?1l>[?2004l
+Actualizando el catálogo…
+Instalando git 2.56.1
+Descarga: 103.1 MB en 87 paquetes · Ocupará: 386.1 MB
+DL% UL%  Dled  Uled  Xfers  Live Total     Current  Left    Speed
+--  --      0     0    16     1                                 0      --  --  11.2M     0    23    16                             22.2M      --  --  25.1M     0    85    16           00:00:01          25.0M       35 --  36.8M     0    87     7  00:00:04 00:00:01 00:00:02 24.5M       47 --  49.0M     0    87     5  00:00:04 00:00:02 00:00:02 24.4M       57 --  59.4M     0    87     3  00:00:04 00:00:02 00:00:01 23.6M       66 --  68.3M     0    87     3  00:00:04 00:00:03 00:00:01 22.7M       76 --  79.0M     0    87     2  00:00:04 00:00:03 00:00:01 22.4M       88 --  90.7M     0    87     2  00:00:04 00:00:04          22.5M      100 --   103M     0    87     0  00:00:04 00:00:04          22.7M     
+Comprobando firmas e instalando…
+✓ git 2.56.1 · 10 órdenes
+git version 2.56.1
+CAIRN_PROGRAMS_INSTALL_OK
+CAIRN_PROGRAMS_GIT_OK
+Instalando htop 3.5.3
+Instalando ripgrep 15.2.0
+Instalando neovim 0.12.7
+Instalando python3 3.14.10
+Descarga: 12.0 MB en 26 paquetes · Ocupará: 50.9 MB
+DL% UL%  Dled  Uled  Xfers  Live Total     Current  Left    Speed
+--  --      0     0    16     1                                 0       90 --  10.8M     0    26     3                             21.7M      100 --  12.0M     0    26     0                             22.0M     
+Comprobando firmas e instalando…
+✓ htop 3.5.3 · orden: htop
+✓ ripgrep 15.2.0 · orden: rg
+✓ neovim 0.12.7 · orden: nvim
+✓ python3 3.14.10 · 12 órdenes
+ripgrep 15.2.0
+NVIM v0.12.7
+python OpenSSL 3.5.9 29 Sep 2026
+htop 3.5.3
+git 2.56.1
+htop 3.5.3
+ripgrep 15.2.0
+neovim 0.12.7
+python3 3.14.10
+CAIRN_PROGRAMS_MORE_OK
+cairn: spotify: es un programa propietario y Nixpkgs no lo distribuye ya compilado
+cairn: no encontré «no-existe-este-programa». Prueba con: cairn search no-existe-este-programa
+✓ Deshecho. Ahora tienes: git
+git version 2.56.1
+CAIRN_PROGRAMS_ROLLBACK_OK
+476M	/nix/store
+Paquetes que ya nadie usaba, borrados: 26
+419M	/nix/store
+git version 2.56.1
+✓ Quitado: git. Para recuperar el espacio: cairn clean
+Paquetes que ya nadie usaba, borrados: 87
+CAIRN_PROGRAMS_CLEAN_OK
+CAIRN_PROGRAMS_SYSTEM_UNTOUCHED
+CAIRN_PROGRAMS_RC=0
+CAIRN_SYNCED
+[1m[7m%[m[1m

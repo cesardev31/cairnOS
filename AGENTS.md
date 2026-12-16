@@ -24,13 +24,15 @@ CairnOS es una distribución Linux propia que se construye desde fuentes upstrea
 
 - Todo se compila desde fuentes verificadas (firma o hash) y con manifiesto y licencias. Nunca se copian binarios del anfitrión.
   - Única excepción aprobada: el navegador Brave, que se instala desde su binario oficial con la firma PGP verificada (ver `docs/apps/README.md`).
+  - Esta regla es para el sistema. Los programas que el usuario instala con `cairn` no forman parte de él.
 - En macOS la compilación se hace dentro de un contenedor Linux (colima). En Linux se hace igual o de forma nativa. Las recetas tienen que dar el mismo resultado en ambos.
 - Respeta "Control del espacio" de `PLAN.md`.
 - Componentes propios en Rust, dentro del workspace Cargo común.
 
 ## Paquetes
 
-La gestión de paquetes usará **pacman** (formato y repositorio al estilo de Arch), con repositorio propio firmado. No inventes otro gestor.
+- Los componentes de CairnOS (kernel, cargador, base) se distribuyen con **pacman** y el repositorio propio firmado `[cairn]`.
+- Los programas que instala el usuario van por **`cairn`** (`crates/cairn-programs`, ver `docs/programs/README.md`): binarios firmados de Nixpkgs, fuera de la base. No se empaquetan uno a uno, no se compilan en el equipo del usuario y no modifican CairnOS.
 
 ## Git
 

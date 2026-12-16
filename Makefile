@@ -109,7 +109,7 @@ endif
 test-graphics-image:
 	python3 scripts/testbed_graphics.py
 
-.PHONY: package-manager-sources package-manager package-tools package-repo test-packages test-updates
+.PHONY: package-manager-sources package-manager package-tools package-repo test-programs test-packages test-updates
 ifeq ($(IN_BUILDER),1)
 package-manager-sources:
 	python3 scripts/build_package_manager.py sources
@@ -126,6 +126,9 @@ else
 package-manager-sources package-manager package-tools package-repo:
 	./scripts/in_builder.sh make IN_BUILDER=1 $@
 endif
+
+test-programs:
+	python3 scripts/testbed_programs.py
 
 test-packages:
 	python3 scripts/testbed_packages.py
