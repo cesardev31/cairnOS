@@ -1,6 +1,8 @@
 #[cfg(any(feature = "backend-drm", feature = "backend-winit"))]
 mod blur;
 #[cfg(any(feature = "backend-drm", feature = "backend-winit"))]
+mod clip;
+#[cfg(any(feature = "backend-drm", feature = "backend-winit"))]
 mod render;
 // Selección de backend gráfico en Linux según configuración y features habilitadas.
 

@@ -174,7 +174,7 @@ impl TopbarState {
         if label != self.label {
             if self.label.is_empty() {
                 self.crossfade.value = 1.0;
-            } else {
+            } else if self.previous_label.is_empty() {
                 self.previous_label = std::mem::take(&mut self.label);
                 self.crossfade.value = 0.0;
                 self.crossfade.velocity = 0.0;
@@ -221,6 +221,11 @@ impl TopbarState {
         self.tray_hover = slot;
     }
 
+    /// Lo que el puntero resalta ahora; si no cambia no hay que repintar.
+    pub fn hover_state(&self) -> (Option<usize>, f32) {
+        (self.tray_hover, self.switcher_hover.target)
+    }
+
     pub fn press(&mut self, reduced: bool) {
         self.press.value = 1.0;
         self.press.velocity = 0.0;
@@ -237,11 +242,11 @@ impl TopbarState {
             }
             moving |= intro.step(dt, reduced);
         }
-        moving |= self.left_w.step(dt, reduced);
+        moving |= self.left_w.step_px(dt, reduced);
         moving |= self.crossfade.step(dt, reduced);
         moving |= self.space_pos.step(dt, reduced);
         moving |= self.switcher_hover.step(dt, reduced);
-        moving |= self.tray_x.step(dt, reduced);
+        moving |= self.tray_x.step_px(dt, reduced);
         moving |= self.tray_alpha.step(dt, reduced);
         moving |= self.press.step(dt, reduced);
         if self.crossfade.value >= 0.999 {

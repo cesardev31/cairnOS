@@ -470,8 +470,8 @@ impl DynamicIslandState {
     }
 
     pub fn tick(&mut self, dt_secs: f32, reduced_motion: bool) -> bool {
-        let a = self.width.step(dt_secs, reduced_motion);
-        let b = self.height.step(dt_secs, reduced_motion);
+        let a = self.width.step_px(dt_secs, reduced_motion);
+        let b = self.height.step_px(dt_secs, reduced_motion);
         let c = self.radius.step(dt_secs, reduced_motion);
         a || b || c
     }

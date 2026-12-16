@@ -225,6 +225,8 @@ struct Surface {
     dirty: bool,
     frame_pending: bool,
     buffers: Vec<Buffer>,
+    /// Búfer del último cuadro confirmado, para saber qué cambia el siguiente.
+    shown: Option<usize>,
     input: Option<Rect>,
     /// Región de entrada compuesta (barra superior: islas sueltas).
     input_rects: Vec<Rect>,
@@ -299,6 +301,8 @@ struct App {
     enter_serial: u32,
     shape: Option<Shape>,
     last_tick: Instant,
+    /// El último avance dejó algún muelle en movimiento.
+    animating: bool,
     /// Último avance de los retardos y el temporizador de la isla.
     last_timers: Instant,
     /// Fecha de `desktop.conf` ya aplicada; si cambia, Ajustes guardó algo.
@@ -349,6 +353,12 @@ struct App {
     /// Geometría del último cuadro dibujado (entrada, vidrio y clics).
     topbar_layout: crate::topbar::TopbarLayout,
     island_hovering: bool,
+    /// App y título que muestra la isla izquierda.
+    topbar_window: (String, String),
+    /// Memoria del último lienzo, para no pedirla en cada cuadro.
+    scratch: Vec<[f32; 4]>,
+    /// Transparencia ya aplicada a las terminales abiertas.
+    transparency: u8,
 }
 
 struct ShellWorkspace {
@@ -596,16 +606,20 @@ impl App {
         }
     }
 
-    /// Islas laterales de la barra; la central es la isla dinámica.
-    fn draw_topbar(&mut self, canvas: &mut Canvas, ow: f32) {
-        let active = self.toplevels.iter().find(|t| t.active && !t.minimized);
-        let (app, title) = match active {
+    /// Nombre de la app y título de la ventana activa.
+    fn active_window(&self) -> (String, String) {
+        match self.toplevels.iter().find(|t| t.active && !t.minimized) {
             Some(window) => {
                 let id = self.dock_id(&window.app_id);
                 (crate::apps::label_for(&id, &self.catalog), window.title.clone())
             }
             None => ("Cairn".to_owned(), String::new()),
-        };
+        }
+    }
+
+    /// Islas laterales de la barra; la central es la isla dinámica.
+    fn draw_topbar(&mut self, canvas: &mut Canvas, ow: f32) {
+        let (app, title) = self.active_window();
         let space_count = self.workspaces.len().max(1);
         let active_space = self.workspaces.iter().position(|s| s.active).unwrap_or(0);
         let model = crate::topbar::TopbarModel {
@@ -706,7 +720,12 @@ impl App {
                 continue;
             }
             let (w, h) = (s.width, s.height);
-            let mut canvas = Canvas::new(w as usize, h as usize);
+            // Sin búfer libre no se pinta: se reintenta cuando el compositor lo suelte.
+            let Some(slot) = self.acquire_buffer(index, w, h, qh) else {
+                continue;
+            };
+            let mut canvas =
+                Canvas::recycled(std::mem::take(&mut self.scratch), w as usize, h as usize);
             let (mut input, center_glass) = self.paint(kind, &mut canvas);
             let mut input_rects = Vec::new();
             let auto = self.autohide_active() || self.hide.iter().any(|v| *v > 0.0);
@@ -746,9 +765,6 @@ impl App {
             } else {
                 center_glass.map(|shape| vec![shape])
             };
-            let Some(slot) = self.acquire_buffer(index, w, h, qh) else {
-                continue;
-            };
             let s = &mut self.surfaces[index];
             if kind == Kind::Previews {
                 // Por encima de los iconos magnificados y de su etiqueta.
@@ -774,6 +790,20 @@ impl App {
                 });
             }
             canvas.write_argb8888(&mut s.buffers[slot].map);
+            self.scratch = canvas.data;
+            // Solo se anuncia lo que cambió: el compositor no recompone el resto.
+            let damage = match s.shown {
+                Some(last) if last != slot && last < s.buffers.len() => {
+                    let (old, new) = (&s.buffers[last], &s.buffers[slot]);
+                    if (old.width, old.height) == (w, h) {
+                        crate::paint::changed_rects(&old.map, &new.map, w as usize)
+                    } else {
+                        vec![[0, 0, w as i32, h as i32]]
+                    }
+                }
+                _ => vec![[0, 0, w as i32, h as i32]],
+            };
+            s.shown = Some(slot);
             s.buffers[slot].busy = true;
             if let Some(rect) = input
                 && s.input != Some(rect)
@@ -820,11 +850,17 @@ impl App {
                 s.glass = None;
             }
             s.surface.attach(Some(&s.buffers[slot].buffer), 0, 0);
-            s.surface.damage_buffer(0, 0, w as i32, h as i32);
+            for [x, y, w, h] in damage {
+                s.surface.damage_buffer(x, y, w, h);
+            }
             s.surface.frame(qh, kind);
             s.frame_pending = true;
             s.dirty = false;
             s.surface.commit();
+        }
+        // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
+        if !self.panel.visible() && !self.launcher.open {
+            self.scratch = Vec::new();
         }
     }
 
@@ -836,6 +872,7 @@ impl App {
         qh: &QueueHandle<Self>,
     ) -> Option<usize> {
         let s = &mut self.surfaces[index];
+        let kept = s.buffers.len();
         s.buffers.retain(|b| {
             let keep = b.busy || (b.width == w && b.height == h);
             if !keep {
@@ -843,6 +880,10 @@ impl App {
             }
             keep
         });
+        if s.buffers.len() != kept {
+            // Cambian las posiciones: el siguiente cuadro se anuncia entero.
+            s.shown = None;
+        }
         if let Some(i) = s
             .buffers
             .iter()
@@ -1645,6 +1686,7 @@ impl App {
                 Some(TopbarHit::Tray(i)) => Some(i),
                 _ => None,
             };
+            let before = self.topbar.hover_state();
             self.topbar.set_tray_hover(slot, &self.topbar_layout, reduced);
             self.topbar
                 .set_switcher_hover(hit == Some(TopbarHit::Spaces), self.panel.open, reduced);
@@ -1653,6 +1695,9 @@ impl App {
                 && x < dynamic.x + dynamic.w
                 && y >= dynamic.y
                 && y < dynamic.y + dynamic.h;
+            if in_dynamic != self.island_hovering || self.topbar.hover_state() != before {
+                self.surfaces[Kind::Island as usize].dirty = true;
+            }
             if in_dynamic != self.island_hovering {
                 self.island_hovering = in_dynamic;
                 if in_dynamic {
@@ -1664,7 +1709,6 @@ impl App {
             if matches!(hit, Some(TopbarHit::Spaces | TopbarHit::Tray(_))) || in_dynamic {
                 shape = Shape::Pointer;
             }
-            self.surfaces[Kind::Island as usize].dirty = true;
         }
         if self.pointer_on == Some(Kind::Menu) {
             if let Some(menu) = &mut self.menu {
@@ -2030,6 +2074,11 @@ impl App {
         self.shell.theme = crate::preferences::theme(&p);
         self.shell.reduced_motion = p.reduced_motion;
         self.clock = local_clock();
+        if p.transparency != self.transparency {
+            self.transparency = p.transparency;
+            let terminals = crate::terminal::update_open(p.transparency);
+            eprintln!("{{\"shell\":\"terminals-transparency\",\"updated\":{terminals}}}");
+        }
         let mode = dock_mode(&p.dock);
         if mode != self.shell.dock.mode {
             self.apply_dock_mode(mode);
@@ -2109,21 +2158,30 @@ impl App {
 
     fn animate(&mut self) {
         let now = Instant::now();
-        let dt = now.duration_since(self.last_tick).as_secs_f32().min(0.05);
+        // Tras el reposo la animación empieza desde su primer cuadro; en marcha,
+        // recupera el tiempo de un cuadro lento.
+        let limit = if self.animating { 0.05 } else { 1.0 / 60.0 };
+        let dt = now.duration_since(self.last_tick).as_secs_f32().min(limit);
         self.last_tick = now;
         let reduced = self.shell.reduced_motion;
+        let mut animating = false;
         if self.shell.dock.tick(dt, reduced) {
             self.surfaces[Kind::Dock as usize].dirty = true;
+            animating = true;
         }
         if self.shell.island.tick(dt, reduced) {
             self.surfaces[Kind::Island as usize].dirty = true;
+            animating = true;
         }
         if self.panel.tick(dt, reduced) {
             self.surfaces[Kind::Launcher as usize].dirty = true;
+            animating = true;
         }
         if self.topbar.tick(dt, reduced) {
             self.surfaces[Kind::Island as usize].dirty = true;
+            animating = true;
         }
+        self.animating = animating;
     }
 }
 
@@ -2233,6 +2291,7 @@ pub fn run(
             dirty: true,
             frame_pending: false,
             buffers: Vec::new(),
+            shown: None,
             input: None,
             input_rects: Vec::new(),
             effect: None,
@@ -2269,6 +2328,7 @@ pub fn run(
         enter_serial: 0,
         shape: None,
         last_tick: Instant::now(),
+        animating: false,
         last_timers: Instant::now(),
         prefs_stamp: crate::preferences::stamp(),
         hide: [0.0; 3],
@@ -2305,6 +2365,9 @@ pub fn run(
         topbar: crate::topbar::TopbarState::new(),
         topbar_layout: crate::topbar::layout(1920.0, 220.0, 1),
         island_hovering: false,
+        topbar_window: Default::default(),
+        scratch: Vec::new(),
+        transparency: preferences.unwrap_or_default().transparency,
     };
     crate::app_icons::register_catalog(&app.catalog);
     let own: Vec<&str> = app
@@ -2771,7 +2834,11 @@ impl App {
     /// aparecen en su propia sección, tras el separador.
     fn update_running_apps(&mut self) {
         // La isla izquierda muestra la app y el título activos.
-        self.surfaces[Kind::Island as usize].dirty = true;
+        let window = self.active_window();
+        if window != self.topbar_window {
+            self.topbar_window = window;
+            self.surfaces[Kind::Island as usize].dirty = true;
+        }
         let mut running: Vec<(String, String, bool)> = Vec::new();
         for top in &self.toplevels {
             // Los diálogos del sistema hablan en nombre de otra app.

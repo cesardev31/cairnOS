@@ -59,6 +59,17 @@ pub enum Hit {
     Title,
 }
 
+/// Relleno del marco, visible donde la app no pinta.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fill {
+    /// Apps de CairnOS: vidrio entero.
+    Glass,
+    /// Apps de terceros: vidrio solo en la cabecera.
+    SolidBody,
+    /// Emergentes de terceros: nada se transparenta.
+    Solid,
+}
+
 /// Estado visual que determina el contenido de la decoración.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameStyle {
@@ -67,6 +78,7 @@ pub struct FrameStyle {
     /// El puntero está sobre el semáforo: se muestran los glifos.
     pub lights_hover: bool,
     pub maximized: bool,
+    pub fill: Fill,
 }
 
 /// Tamaño del lienzo para un contenido de `w`x`h` píxeles.
@@ -141,9 +153,19 @@ pub fn draw_frame(
     canvas.drop_shadow(window, radius, shadow(SHADOWS.window_secondary));
     canvas.clear_rounded(window, radius);
 
+    // Lo que la app no pinta se ve sólido si ella no está hecha para el vidrio.
+    let solid = opaque(theme);
+    match style.fill {
+        Fill::Glass => canvas.fill_rounded(window, radius, theme.surface.into()),
+        Fill::Solid => canvas.fill_rounded(window, radius, solid),
+        Fill::SolidBody => {
+            let header = TITLEBAR_H as f32 / window.h;
+            let (glass, dark): (Color, Color) = (theme.surface.into(), solid);
+            canvas.fill_rounded_with(window, radius, |t| if t < header { glass } else { dark });
+        }
+    }
     // `.glass`: superficie translúcida; el compositor pone debajo el fondo
-    // desenfocado (`glass_bands`), como `backdrop-filter` en el prototipo.
-    canvas.fill_rounded(window, radius, theme.surface.into());
+    // desenfocado (`glass_shape`), como `backdrop-filter` en el prototipo.
     canvas.stroke_rounded(window, radius, 1.0, theme.edge.into());
     canvas.inset_highlight(window, radius, theme.hi.into());
 
@@ -194,12 +216,11 @@ pub fn draw_frame(
     canvas
 }
 
-/// Franjas (x, y, ancho, alto) de la ventana entera, cabecera incluida, con
-/// sus esquinas redondeadas: ahí el compositor dibuja el vidrio desenfocado.
-pub fn glass_bands(x: i32, content_y: i32, w: i32, content_h: i32, maximized: bool) -> Vec<(i32, i32, i32, i32)> {
+/// Contorno (x, y, ancho, alto) de la ventana entera, cabecera incluida, y el
+/// radio de sus esquinas: ahí el compositor dibuja el vidrio desenfocado.
+pub fn glass_shape(x: i32, content_y: i32, w: i32, content_h: i32, maximized: bool) -> ((i32, i32, i32, i32), f32) {
     let radius = if maximized { MAXIMIZED_RADIUS } else { RADII.window_px };
-    let rect = Rect::new(x as f32, (content_y - TITLEBAR_H) as f32, w as f32, (content_h + TITLEBAR_H) as f32);
-    crate::paint::rounded_bands(rect, radius)
+    ((x, content_y - TITLEBAR_H, w, content_h + TITLEBAR_H), radius)
 }
 
 /// Color sólido de ventana y cabecera: la superficie del tema sobre el tono
@@ -254,6 +275,7 @@ mod tests {
             active: true,
             lights_hover: false,
             maximized: false,
+            fill: Fill::Glass,
         };
         let canvas = draw_frame(320, 200, &style, &theme, &mut NoText);
         assert_eq!((canvas.width, canvas.height), (440, 354));
