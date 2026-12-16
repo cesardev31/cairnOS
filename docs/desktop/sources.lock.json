@@ -74,9 +74,9 @@
     "build_system": "make",
     "size_bytes": 374332,
     "verified": true,
-    "license_files": [
-      "README"
-    ]
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": []
   },
   "alsa-lib": {
     "name": "alsa-lib",
@@ -110,16 +110,50 @@
     "build_system": "meson",
     "meson_options": [
       "-Dsession-managers=[]",
-      "-Dsystemd=disabled",
+      "-Dsystemd-user-service=disabled",
+      "-Dlibsystemd=disabled",
+      "-Dlogind=disabled",
+      "-Dselinux=disabled",
       "-Dtests=disabled",
       "-Dexamples=disabled",
       "-Ddocs=disabled",
       "-Dman=disabled",
       "-Dpipewire-alsa=enabled",
-      "-Dpipewire-jack=disabled"
+      "-Dpipewire-jack=disabled",
+      "-Dpipewire-v4l2=disabled",
+      "-Djack=disabled",
+      "-Dbluez5=disabled",
+      "-Dalsa=enabled",
+      "-Dudev=enabled",
+      "-Dudevrulesdir=/usr/lib/udev/rules.d",
+      "-Dgstreamer=disabled",
+      "-Dgstreamer-device-provider=disabled",
+      "-Dv4l2=disabled",
+      "-Dlibcamera=disabled",
+      "-Dsdl2=disabled",
+      "-Dsndfile=disabled",
+      "-Dpw-cat=disabled",
+      "-Dlibmysofa=disabled",
+      "-Dlibpulse=disabled",
+      "-Droc=disabled",
+      "-Davahi=disabled",
+      "-Decho-cancel-webrtc=disabled",
+      "-Dlibusb=disabled",
+      "-Draop=disabled",
+      "-Dlv2=disabled",
+      "-Dx11=disabled",
+      "-Dlibcanberra=disabled",
+      "-Dreadline=disabled",
+      "-Davb=disabled",
+      "-Dsnap=disabled",
+      "-Dlibffado=disabled",
+      "-Dopus=disabled",
+      "-Dflatpak=enabled"
     ],
     "size_bytes": 2074152,
     "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
     "license_files": [
       "COPYING",
       "LICENSE"
@@ -136,13 +170,18 @@
     "sha512": "323c4dbd47fdd511278ce2d766cba902fe1de615a1e150a1affb1ebf74870751db3192f230aa753f06d5f2fe7c271f48a7fe75506de965b9e49177591de244c6",
     "build_system": "meson",
     "meson_options": [
+      "-Dintrospection=disabled",
+      "-Ddoc=disabled",
       "-Dsystem-lua=true",
       "-Dsystemd=disabled",
-      "-Ddoc=disabled",
-      "-Dtests=false"
+      "-Delogind=disabled",
+      "-Dtests=false",
+      "-Ddbus-tests=false"
     ],
     "size_bytes": 560916,
     "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
     "license_files": [
       "LICENSE"
     ]
@@ -189,10 +228,153 @@
       "-Dman-pages=disabled",
       "-Dtests=disabled",
       "-Dgeoclue=disabled",
-      "-Dflatpak-interfaces=disabled"
+      "-Dflatpak-interfaces=disabled",
+      "-Dgudev=disabled",
+      "--force-fallback-for=libglnx,gvdb"
+    ],
+    "patches": [
+      "xdg-desktop-portal-sin-gstreamer.patch"
     ],
     "size_bytes": 1264992,
     "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "json-glib": {
+    "name": "json-glib",
+    "version": "1.10.8",
+    "archive": "json-glib-1.10.8.tar.xz",
+    "url": "https://download.gnome.org/sources/json-glib/1.10/json-glib-1.10.8.tar.xz",
+    "license": "LGPL-2.1-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "55c5c141a564245b8f8fbe7698663c87a45a7333c2a2c56f06f811ab73b212dd",
+    "sha512": "f4ba8660b586a4e738803e4dbfdfcd34fa7ceba9189e7bf3f2b50e21f4d4886f99535ceb3453c89b1d1ae8d96bf4168a135b73b7e1a2dbc46b19e9b710ad56a1",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dintrospection=disabled",
+      "-Ddocumentation=disabled",
+      "-Dman=false",
+      "-Dtests=false",
+      "-Dconformance=false",
+      "-Dnls=disabled",
+      "-Dinstalled_tests=false"
+    ],
+    "size_bytes": 1294096,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": []
+  },
+  "fuse": {
+    "name": "fuse",
+    "version": "3.18.3",
+    "archive": "fuse-3.18.3.tar.gz",
+    "url": "https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz",
+    "license": "GPL-2.0-only AND LGPL-2.1-only",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "bcd19582c5e30f7fe45dd86a5540e998590aa01903afc7ebcbeea6c8ac5421ee",
+    "sha512": "dba76ea2e12ab02c7cc58363e085929177ed17f525b41e194b06149ec16ed7d76f7686f695226e399289751af6e36572b60c1d8c512fd78f4070f005b162bb64",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dexamples=false",
+      "-Dtests=false",
+      "-Duseroot=false",
+      "-Dinitscriptdir=",
+      "-Dudevrulesdir=/usr/lib/udev/rules.d",
+      "-Denable-io-uring=false"
+    ],
+    "size_bytes": 2579900,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  "libcap": {
+    "name": "libcap",
+    "version": "2.78",
+    "archive": "libcap-2.78.tar.xz",
+    "url": "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz",
+    "license": "BSD-3-Clause OR GPL-2.0-only",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11",
+    "sha512": "a156a8708dd59f13400f701f4e1ddc81f915fe4e7b32f93a328f7d6f030b7a004fb985fa9ac60812dfffeb8ad860d2e1f59895485497350250efd9378682626b",
+    "build_system": "libcap",
+    "make_options": [],
+    "size_bytes": 201040,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": []
+  },
+  "bubblewrap": {
+    "name": "bubblewrap",
+    "version": "0.13.1",
+    "archive": "bubblewrap-0.13.1.tar.xz",
+    "url": "https://github.com/containers/bubblewrap/releases/download/v0.13.1/bubblewrap-0.13.1.tar.xz",
+    "license": "LGPL-2.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "0e85c8702248b8dd64144f594147553650cdd0e4c951690345faace79c217c4d",
+    "sha512": "8c8b7e2ec0362e60e88674a1ffb001a9cc7e4107d754ba0db262fe4f14453df2c9a2f0f18a9267f56f0c89d97cdf7f2e244315e86d03b1404477f21e8184dd1c",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dselinux=disabled",
+      "-Dtests=false",
+      "-Dman=disabled",
+      "-Dbash_completion=disabled",
+      "-Dzsh_completion=disabled"
+    ],
+    "size_bytes": 129472,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "shared-mime-info": {
+    "name": "shared-mime-info",
+    "version": "2.5.1",
+    "archive": "shared-mime-info-2.5.1.tar.gz",
+    "url": "https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/2.5.1/shared-mime-info-2.5.1.tar.gz",
+    "license": "GPL-2.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "ea248ea157b7fa0165f4fe282c84919fa84c3f175553642f229c8f1ab7539128",
+    "sha512": "203fe6625d3e6b5236a86788bddcf11147815b483c713b1b3efeea15d5d55a77ddb88074e46377c6dd1e7bb2d5c0c0f9b34adf6f057398ef872bad0d421360c2",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dbuild-tests=false",
+      "-Dbuild-spec=false",
+      "-Dbuild-translations=false",
+      "-Dupdate-mimedb=false"
+    ],
+    "size_bytes": 8873027,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "desktop-file-utils": {
+    "name": "desktop-file-utils",
+    "version": "0.28",
+    "archive": "desktop-file-utils-0.28.tar.gz",
+    "url": "https://gitlab.freedesktop.org/xdg/desktop-file-utils/-/archive/0.28/desktop-file-utils-0.28.tar.gz",
+    "license": "GPL-2.0-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "379ecbc1354d0c052188bdf5dbbc4a020088ad3f9cab54487a5852d1743a4f3b",
+    "sha512": "6437646aec2413daaf261a99a9229a9555d8d6b569e4dbe534af7d4edb28dcf049905526299e5eb8d334be97efd4352aebbd104b7480a64529ae1b38a3bbd28c",
+    "build_system": "meson",
+    "meson_options": [],
+    "size_bytes": 67203,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
     "license_files": [
       "COPYING"
     ]
