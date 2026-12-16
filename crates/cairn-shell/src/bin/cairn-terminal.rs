@@ -2,6 +2,7 @@
 
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 fn main() -> std::process::ExitCode {
+    cairn_shell::clock::follow_system_zone();
     use std::os::unix::process::CommandExt;
     let transparency = cairn_shell::preferences::load().unwrap_or_default().transparency;
     let error = std::process::Command::new("foot")

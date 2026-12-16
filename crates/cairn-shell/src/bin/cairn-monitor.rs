@@ -1,4 +1,5 @@
 fn main() {
+    cairn_shell::clock::follow_system_zone();
     if std::env::args().any(|a| a == "--snapshot") {
         let s = cairn_shell::monitor::Sample::read(None);
         println!(

@@ -3,6 +3,7 @@
 //! `cairn-onboarding --render-ppm RUTA [--step N] [--state instalando|instalado] [--size AxB]`
 //! compone un paso en CPU para capturas de referencia, con discos de ejemplo.
 fn main() {
+    cairn_shell::clock::follow_system_zone();
     let args: Vec<String> = std::env::args().collect();
     let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
     if let Some(path) = value("--render-ppm") {

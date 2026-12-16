@@ -6,6 +6,7 @@
 //!  [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
 //! dibuja una sección en CPU para capturas de referencia.
 fn main() {
+    cairn_shell::clock::follow_system_zone();
     let args: Vec<String> = std::env::args().collect();
     let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
     if let Some(path) = value("--render-ppm") {
