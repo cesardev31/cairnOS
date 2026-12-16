@@ -348,11 +348,28 @@ fn run() -> Result<(), String> {
     }
 }
 
+/// «No space left on device» también sale cuando al disco le quedan gigas pero
+/// ya no admite más archivos; se dice cuál de las dos cosas pasa y qué hacer.
+fn explain(error: String) -> String {
+    if !error.contains(&format!("(os error {})", libc::ENOSPC)) {
+        return error;
+    }
+    let mut disk: libc::statvfs = unsafe { std::mem::zeroed() };
+    let known = unsafe { libc::statvfs(c"/nix".as_ptr(), &mut disk) } == 0;
+    let free = disk.f_bavail as u64 * disk.f_frsize as u64;
+    let what = if known && free > 1 << 30 {
+        format!("al disco no le caben más archivos, aunque le quedan {} libres", size(free))
+    } else {
+        "el disco está lleno".to_owned()
+    };
+    format!("{what}. Libera espacio con: cairn clean")
+}
+
 fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("cairn: {e}");
+            eprintln!("cairn: {}", explain(e));
             ExitCode::FAILURE
         }
     }
