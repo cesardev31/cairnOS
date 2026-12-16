@@ -2085,7 +2085,7 @@ impl App {
         let hide = maximized && !overlay;
         let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews)) || self.dock_press.is_some();
         let on_top = self.pointer_on == Some(Kind::Island);
-        let island_busy = self.shell.island.is_open() || self.shell.island.flashing() || self.shell.island.player.is_some();
+        let island_busy = self.shell.island.is_open() || self.shell.island.flashing();
         [
             (hide && !on_dock) as u8 as f32,
             (hide && !on_top) as u8 as f32,

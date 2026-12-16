@@ -326,10 +326,17 @@ impl CairnState {
 
     /// Termina el arrastre y registra la posición final del contenido.
     pub fn end_drag(&mut self) {
-        if let Some(drag) = self.decorations.drag.take()
-            && let Some(rect) = self.content_rect(&drag.window)
-        {
-            log_geometry("move", rect);
+        if let Some(drag) = self.decorations.drag.take() {
+            let moved = self.pointer_location - drag.start;
+            let width = self.output.current_mode().map_or(0, |m| m.size.w);
+            let at_top = self.pointer_location.y <= 8.0
+                && self.pointer_location.x >= 0.0
+                && self.pointer_location.x < width as f64;
+            if at_top && moved.x.hypot(moved.y) > 6.0 {
+                if let Some(top) = drag.window.toplevel() { self.maximize(&top.clone()); }
+            } else if let Some(rect) = self.content_rect(&drag.window) {
+                log_geometry("move", rect);
+            }
         }
     }
 

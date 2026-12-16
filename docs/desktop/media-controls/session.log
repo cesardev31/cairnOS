@@ -11,89 +11,213 @@ CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 
 cairn login: cairn
-Password: 
-udevd[101]: specified group 'dialout' unknown
-udevd[101]: specified group 'kmem' unknown
-udevd[101]: specified group 'sgx' unknown
-udevd[101]: specified group 'lp' unknown
-udevd[101]: specified group 'disk' unknown
-udevd[101]: specified group 'cdrom' unknown
-udevd[101]: specified group 'tape' unknown
-udevd[101]: specified group 'kvm' unknown
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
+Password:
+udevd[103]: specified group 'dialout' unknown
+udevd[103]: specified group 'kmem' unknown
+udevd[103]: specified group 'sgx' unknown
+udevd[103]: specified group 'lp' unknown
+udevd[103]: specified group 'disk' unknown
+udevd[103]: specified group 'cdrom' unknown
+udevd[103]: specified group 'tape' unknown
+udevd[103]: specified group 'kvm' unknown
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS
+[KP
+PLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS
+[K_
+_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo
+[K
+ CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_1_IN
 CAIRN_STEP_1_OUT=0
 echo CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES
+[KS
+S cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_2_IN
 CAIRN_STEP_2_OUT=0
-echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_3_"OUT"=$?
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec
+[Kh
+ho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_3_IN
 grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
 CAIRN_STEP_3_OUT=2
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec
+[Kh
+ho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_4_IN
 CAIRN_STEP_4_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; mkdir -p ~/.config/cairn; printf 'reduced_motion= [Kttrue\n' > ~/.config/cairn/desktop.conf; echo CAIRN_STEP_5_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; mkdir -p ~/.config/cairn; printf 'reduced_motion=
+[Kt
+true\n' > ~/.config/cairn/desktop.conf; echo CAIRN_STEP_5_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_5_IN
 CAIRN_STEP_5_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-defaul [Ktt-browser-check --start-maximized --enable-logging=stderr file:///usr/libexec/ca [Kiirn-tests/media.html >/tmp/brave.log 2>&1 &; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-defaul
+[Kt
+t-browser-check --start-maximized --enable-logging=stderr file:///usr/libexec/ca
+[Ki
+irn-tests/media.html >/tmp/brave.log 2>&1 &; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_6_IN
 CAIRN_STEP_6_OUT=0
-echo CAIRN_STEP_7_"IN"; gr[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; grep -q brave-browser /tmp/session.log; echo CAIR [KNN_STEP_7_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; grep -q brave-browser /tmp/session.log; echo CAIR
+[KN
+N_STEP_7_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_7_IN
 CAIRN_STEP_7_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[101]: specified group 'dialout' unknown
-udevd[101]: specified group 'kmem' unknown
-udevd[101]: specified group 'sgx' unknown
-udevd[101]: specified group 'lp' unknown
-udevd[101]: specified group 'disk' unknown
-udevd[101]: specified group 'cdrom' unknown
-udevd[101]: specified group 'tape' unknown
-udevd[101]: specified group 'kvm' unknown
-eecho CAIRN_STEP_8_"IN"; grep -q brave-browser /tmp/session.log; echo CAIR [KNN_STEP_8_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[103]: specified group 'dialout' unknown
+udevd[103]: specified group 'kmem' unknown
+udevd[103]: specified group 'sgx' unknown
+udevd[103]: specified group 'lp' unknown
+udevd[103]: specified group 'disk' unknown
+udevd[103]: specified group 'cdrom' unknown
+udevd[103]: specified group 'tape' unknown
+udevd[103]: specified group 'kvm' unknown
+eecho CAIRN_STEP_8_"IN"; grep -q brave-browser /tmp/session.log; echo CAIR
+[KN
+N_STEP_8_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_8_IN
 CAIRN_STEP_8_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; grep -q "CHECK a playing" /tmp/brave.log; echo CA [KIIRN_STEP_9_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; grep -q "CHECK a playing" /tmp/brave.log; echo CA
+[KI
+IRN_STEP_9_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_9_IN
 CAIRN_STEP_9_OUT=0
-echo CAIRN_STEP_10_"IN"; grep -q 'media.*Musica Cairn.*true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_1[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; grep -q 'media.*Musica Cairn.*true' ~/.local/sta [Ktte/cairn/shell.log; echo CAIRN_STEP_10_"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_10_"IN"; grep -q 'media.*Musica Cairn.*true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_10_"OUT"=$?
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; grep -q 'media.*Musica Cairn.*true' ~/.local/sta
+[Kt
+te/cairn/shell.log; echo CAIRN_STEP_10_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_10_IN
 CAIRN_STEP_10_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; grep -q "CHECK a paused" /tmp/brave.log; echo CA [KIIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; grep -q "CHECK a paused" /tmp/brave.log; echo CA
+[KI
+IRN_STEP_11_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_11_IN
 CAIRN_STEP_11_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep -q 'media.*Musica Cairn.*true' ~/.local/sta [Ktte/cairn/shell.log; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep -q 'media.*Musica Cairn.*true' ~/.local/sta
+[Kt
+te/cairn/shell.log; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_12_IN
 CAIRN_STEP_12_OUT=0
 echo CAIRN_STEP_13_"IN"; grep -c "CHECK a playing" /tmp/brave.log; echo CAIRN_STEP_13_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; grep -c "CHECK a playing" /tmp/brave.log; echo C [KAAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; grep -c "CHECK a playing" /tmp/brave.log; echo C
+[KA
+AIRN_STEP_13_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_13_IN
 2
 CAIRN_STEP_13_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -q "CHECK v playing" /tmp/brave.log; echo C [KAAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -q "CHECK v playing" /tmp/brave.log; echo C
+[KA
+AIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_14_IN
 CAIRN_STEP_14_OUT=0
-echo CAIRN_STEP_15_"IN"; grep -q 'media.*Video Cairn.*true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_15_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; grep -q 'media.*Video Cairn.*true' ~/.local/stat [Kee/cairn/shell.log; echo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; grep -q 'media.*Video Cairn.*true' ~/.local/stat
+[Ke
+e/cairn/shell.log; echo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_15_IN
 CAIRN_STEP_15_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -q "CHECK v paused" /tmp/brave.log; echo CA [KIIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -q "CHECK v paused" /tmp/brave.log; echo CA
+[KI
+IRN_STEP_16_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_16_IN
 CAIRN_STEP_16_OUT=0
-echo CAIRN_STEP_17_"IN"; for p in /[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; for p in /proc/[0-9]*/comm; do if grep -qx brave [K  "$p"; then kill $(echo "$p" | cut -d/ -f3); fi; done; echo CAIRN_STEP_17_"OUT"= [K$$?[?1l>[?2004l
+echo CAIRN_STEP_17_"IN"; for p in /[1m[7m%[m[1m[0m
+
+proc/[0-9]*/comm; do if grep -qx brave "$p"; then kill $(echo "$p" | cut -d/ -f3); fi; done; echo CAIRN_STEP_17_"OUT"=$?
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; for p in /proc/[0-9]*/comm; do if grep -qx brave
+[K
+ "$p"; then kill $(echo "$p" | cut -d/ -f3); fi; done; echo CAIRN_STEP_17_"OUT"=
+[K$
+$?[?1l>[?2004l
+
 CAIRN_STEP_17_IN
-grep: /proc/284/comm: No such file or directory
-grep: /proc/350/comm: No such file or directory
+grep: /proc/287/comm: No such file or directory
 grep: /proc/351/comm: No such file or directory
-grep: /proc/386/comm: No such file or directory
-grep: /proc/389/comm: No such file or directory
-grep: /proc/400/comm: No such file or directory
+grep: /proc/352/comm: No such file or directory
+grep: /proc/398/comm: No such file or directory
+grep: /proc/401/comm: No such file or directory
+grep: /proc/416/comm: No such file or directory
 CAIRN_STEP_17_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; tail -n 15 ~/.local/state/cairn/shell.log | grep [K  -q '"player":""'; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; tail -n 15 ~/.local/state/cairn/shell.log | grep
+[K
+ -q '"player":""'; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_18_IN
 CAIRN_STEP_18_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; cat ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_19_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; cat ~/.local/state/cairn/shell.log; echo CAIRN_S
+[KT
+TEP_19_"OUT"=$?[?1l>[?2004l
+
 CAIRN_STEP_19_IN
 {"shell":"glass","available":true}
 {"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
@@ -102,30 +226,36 @@ CAIRN_STEP_19_IN
 {"shell":"mapped","output":[1280,800]}
 {"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":true,"clock_24h":true}
 {"shell":"dock-state","app":"navegador","running":true,"minimized":false,"pinned":true}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Musica Cairn","playing":true}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Musica Cairn","playing":true}
 {"shell":"island","open":true}
 {"shell":"island-action","action":"Tab(Avisos)"}
 {"shell":"island-action","action":"Tab(Ahora)"}
 {"shell":"island-action","action":"Media(PlayPause)"}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Musica Cairn","playing":false}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Musica Cairn","playing":false}
 {"shell":"island-action","action":"Media(PlayPause)"}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Musica Cairn","playing":true}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Musica Cairn","playing":true}
 {"shell":"island","open":false}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Video Cairn","playing":true}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Video Cairn","playing":true}
 {"shell":"island","open":true}
 {"shell":"island-action","action":"Tab(Avisos)"}
 {"shell":"island-action","action":"Tab(Ahora)"}
 {"shell":"island-action","action":"Media(PlayPause)"}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Video Cairn","playing":false}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Video Cairn","playing":false}
 {"shell":"dock-state","app":"navegador","running":false,"minimized":false,"pinned":true}
 {"shell":"media","player":"","title":"","playing":false}
 CAIRN_STEP_19_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; grep CHECK /tmp/brave.log; echo CAIRN_STEP_20_"O [KUUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m
+
+
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; grep CHECK /tmp/brave.log; echo CAIRN_STEP_20_"O
+[KU
+UT"=$?[?1l>[?2004l
+
 CAIRN_STEP_20_IN
-[224:224:1216/184605.406526:INFO:CONSOLE:7] "CHECK a playing", source: file:///usr/libexec/cairn-tests/media.html (7)
-[224:224:1216/184618.158348:INFO:CONSOLE:8] "CHECK a paused", source: file:///usr/libexec/cairn-tests/media.html (8)
-[224:224:1216/184622.893894:INFO:CONSOLE:7] "CHECK a playing", source: file:///usr/libexec/cairn-tests/media.html (7)
-[224:224:1216/184630.868621:INFO:CONSOLE:8] "CHECK a paused", source: file:///usr/libexec/cairn-tests/media.html (8)
-[224:224:1216/184630.868686:INFO:CONSOLE:7] "CHECK v playing", source: file:///usr/libexec/cairn-tests/media.html (7)
-[224:224:1216/184643.306852:INFO:CONSOLE:8] "CHECK v paused", source: file:///usr/libexec/cairn-tests/media.html (8)
+[226:226:1216/185546.277832:INFO:CONSOLE:7] "CHECK a playing", source: file:///usr/libexec/cairn-tests/media.html (7)
+[226:226:1216/185609.244752:INFO:CONSOLE:8] "CHECK a paused", source: file:///usr/libexec/cairn-tests/media.html (8)
+[226:226:1216/185614.281895:INFO:CONSOLE:7] "CHECK a playing", source: file:///usr/libexec/cairn-tests/media.html (7)
+[226:226:1216/185621.996220:INFO:CONSOLE:8] "CHECK a paused", source: file:///usr/libexec/cairn-tests/media.html (8)
+[226:226:1216/185621.996260:INFO:CONSOLE:7] "CHECK v playing", source: file:///usr/libexec/cairn-tests/media.html (7)
+[226:226:1216/185637.732904:INFO:CONSOLE:8] "CHECK v paused", source: file:///usr/libexec/cairn-tests/media.html (8)
 CAIRN_STEP_20_OUT=0

@@ -5,20 +5,20 @@
 {"shell":"mapped","output":[1280,800]}
 {"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":true,"clock_24h":true}
 {"shell":"dock-state","app":"navegador","running":true,"minimized":false,"pinned":true}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Musica Cairn","playing":true}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Musica Cairn","playing":true}
 {"shell":"island","open":true}
 {"shell":"island-action","action":"Tab(Avisos)"}
 {"shell":"island-action","action":"Tab(Ahora)"}
 {"shell":"island-action","action":"Media(PlayPause)"}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Musica Cairn","playing":false}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Musica Cairn","playing":false}
 {"shell":"island-action","action":"Media(PlayPause)"}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Musica Cairn","playing":true}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Musica Cairn","playing":true}
 {"shell":"island","open":false}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Video Cairn","playing":true}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Video Cairn","playing":true}
 {"shell":"island","open":true}
 {"shell":"island-action","action":"Tab(Avisos)"}
 {"shell":"island-action","action":"Tab(Ahora)"}
 {"shell":"island-action","action":"Media(PlayPause)"}
-{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance224","title":"Video Cairn","playing":false}
+{"shell":"media","player":"org.mpris.MediaPlayer2.brave.instance226","title":"Video Cairn","playing":false}
 {"shell":"dock-state","app":"navegador","running":false,"minimized":false,"pinned":true}
 {"shell":"media","player":"","title":"","playing":false}

@@ -4,7 +4,8 @@ BdsDxe: starting Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
 
 
 
-CairnOS: PID 1 en Rust
+
+CairnOS: PID 1 en Rust
 CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
 CAIRN_SERVICE_STARTED bootstatus
