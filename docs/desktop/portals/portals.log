@@ -12,22 +12,21 @@ CAIRN_BASE_READY
 
 cairn login: cairn
 Password: 
-udevd[101]: specified group 'dialout' unknown
-udevd[101]: specified group 'kmem' unknown
-udevd[101]: specified group 'sgx' unknown
-udevd[101]: specified group 'lp' unknown
-udevd[101]: specified group 'disk' unknown
-udevd[101]: specified group 'cdrom' unknown
-udevd[101]: specified group 'tape' unknown
-udevd[101]: specified group 'kvm' unknown
+udevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_1_IN
 CAIRN_STEP_1_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_2_IN
 CAIRN_STEP_2_OUT=0
-echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_3_IN
 grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
 CAIRN_STEP_3_OUT=2
@@ -37,14 +36,15 @@ CAIRN_STEP_4_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; cd ~/Imágenes && printf x > "foto 1.png" && print [Kff x > nota.txt && cd; echo CAIRN_STEP_5_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_5_IN
 CAIRN_STEP_5_OUT=0
+echo CAIRN_STEP_6_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/cairn-portal-check settings >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_6_"OUT"=$?
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/c [Kaairn-portal-check settings >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_6_IN
 CAIRN_STEP_6_OUT=0
-echo CAIRN_STEP_7_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP_7_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP_ [K77_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_7_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP_7_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP_ [K77_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_7_IN
 CAIRN_STEP_7_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[101]: specified group 'dialout' unknown
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[99]: specified group 'dialout' unknown
 eecho CAIRN_STEP_8_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP_ [K88_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_8_IN
 CAIRN_STEP_8_OUT=0
@@ -59,127 +59,116 @@ CAIRN_STEP_9_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check open >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_10_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_10_IN
 CAIRN_STEP_10_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_11_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; echo CAIRN_STEP_11_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_11_IN
-CAIRN_STEP_11_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__12_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_12_IN
 CAIRN_STEP_12_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__13_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_13_"OUT"=$? [K[K[?1l>[?2004l
 CAIRN_STEP_13_IN
-CAIRN_STEP_13_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_14_"OUT"=$? [K[K[?1l>[?2004l
-CAIRN_STEP_14_IN
 PORTAL_CODE=0
 PORTAL_current_filter=OwnedVariant(Structure(Structure { fields: [Str("Imágenes"), Array(Array { elements: [Structure(Structure { fields: [U32(1), Str("image/*")], signature: Structure(Dynamic { fields: [U32, Str] }) })], signature: Array(Dynamic { child: Structure(Dynamic { fields: [U32, Str] }) }) })], signature: Structure(Dynamic { fields: [Str, Array(Dynamic { child: Structure(Dynamic { fields: [U32, Str] }) })] }) }))
 PORTAL_uris=OwnedVariant(Array(Array { elements: [Str("file:///home/cairn/Im%C3%A1genes/foto%201.png")], signature: Array(Static { child: Str }) }))
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_14_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/cairn-portal-check open >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_14_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check open >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
 CAIRN_STEP_14_OUT=0
-echo CAIRN_STEP_15_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/cairn-portal-check open >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_15_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check open >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_15_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; echo CAIRN_STEP_15_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_15_IN
 CAIRN_STEP_15_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__16_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_16_IN
 CAIRN_STEP_16_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__17_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_17_"OUT"=$? [K[K[?1l>[?2004l
 CAIRN_STEP_17_IN
-CAIRN_STEP_17_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_18_"OUT"=$? [K[K[?1l>[?2004l
-CAIRN_STEP_18_IN
 PORTAL_CODE=1
 PORTAL_uris=OwnedVariant(Array(Array { elements: [], signature: Array(Static { child: Str }) }))
+CAIRN_STEP_17_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check save informe.pdf >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_18_ [K""OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
 CAIRN_STEP_18_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check save informe.pdf >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_19_ [K""OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_19_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; echo CAIRN_STEP_19_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_19_IN
 CAIRN_STEP_19_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__20_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_20_IN
-CAIRN_STEP_20_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_21_"OUT"=$? [K[K[?1l>[?2004l
 CAIRN_STEP_21_IN
-CAIRN_STEP_21_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__22_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_22_IN
-CAIRN_STEP_22_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_23_"OUT"=$? [K[K[?1l>[?2004l
-CAIRN_STEP_23_IN
 PORTAL_CODE=0
 PORTAL_uris=OwnedVariant(Array(Array { elements: [Str("file:///home/cairn/Descargas/informe.pdf")], signature: Array(Static { child: Str }) }))
+CAIRN_STEP_21_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_22_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/cairn-portal-check screenshot >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_22_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check screenshot >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_22_"OUT"= [K$$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+CAIRN_STEP_22_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_23_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; echo CAIRN_STEP_23_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
 CAIRN_STEP_23_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_24_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/cairn-portal-check screenshot >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_24_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check screenshot >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_24_"OUT"= [K$$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__24_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_24_IN
 CAIRN_STEP_24_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; echo CAIRN_STEP_25_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_25_"OUT"=$? [K[K[?1l>[?2004l
 CAIRN_STEP_25_IN
-CAIRN_STEP_25_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_26_IN
-CAIRN_STEP_26_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__27_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_27_IN
-CAIRN_STEP_27_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_28_"OUT"=$? [K[K[?1l>[?2004l
-CAIRN_STEP_28_IN
 PORTAL_CODE=0
 PORTAL_uri=OwnedVariant(Str("file:///home/cairn/Im%C3%A1genes/Captura.png"))
+CAIRN_STEP_25_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; test -s ~/Imágenes/Captura.png; echo CAIRN_STEP_ [K226_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+CAIRN_STEP_26_OUT=0
+echo CAIRN_STEP_27_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/cairn-portal-check notify >/tmp/porta[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check notify >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
 CAIRN_STEP_28_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; test -s ~/Imágenes/Captura.png; echo CAIRN_STEP_ [K229_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_29_"OUT"=$? [K[K[?1l>[?2004l
 CAIRN_STEP_29_IN
-CAIRN_STEP_29_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; rm -f /tmp/portal.out; /usr/libexec/cairn-tests/ [Kccairn-portal-check notify >/tmp/portal.out 2>&1 &; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_30_IN
-CAIRN_STEP_30_OUT=0
-echo CAIRN_STEP_31_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP_31_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; grep -q PORTAL_ /tmp/portal.out; echo CAIRN_STEP [K__31_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_31_IN
-CAIRN_STEP_31_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; cat /tmp/portal.out; echo CAIRN_STEP_32_"OUT"=$? [K[K[?1l>[?2004l
-CAIRN_STEP_32_IN
 PORTAL_CODE=0
-CAIRN_STEP_32_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_33_"IN"; mountpoint -q /run/user/1000/doc || test -d /run [K//user/1000/doc/by-app; echo CAIRN_STEP_33_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_33_IN
+CAIRN_STEP_29_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; mountpoint -q /run/user/1000/doc || test -d /run [K//user/1000/doc/by-app; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
 zsh: command not found: mountpoint
-CAIRN_STEP_33_OUT=0
-echo CAIRN_STEP_34_"IN"; grep -q org.cairnos.Dialog ~/.local/state/cairn/shell.log; echo CAIRN_STEP_34_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_34_"IN"; grep -q org.cairnos.Dialog ~/.local/state/cairn/ [Ksshell.log; echo CAIRN_STEP_34_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_34_IN
-CAIRN_STEP_34_OUT=1
-echo CAIRN_STEP_35_"IN"; cat /tmp/session.log ~/.local/state/cairn/*.log | tail -60; echo CAIRN_STEP_35_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_35_"IN"; cat /tmp/session.log ~/.local/state/cairn/*.log  [K|| tail -60; echo CAIRN_STEP_35_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_35_IN
+CAIRN_STEP_30_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; grep -q org.cairnos.Dialog ~/.local/state/cairn/ [Ksshell.log; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+CAIRN_STEP_31_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; cat /tmp/session.log ~/.local/state/cairn/*.log  [K|| tail -60; echo CAIRN_STEP_32_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_32_IN
 {"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
 cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
 {"window":"map","title":"Elige qué enviar","app_id":"org.cairnos.Dialog"}
 {"cursor":"pointer"}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-211ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-160ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-43ms), your system is too slow
 {"cursor":"default"}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-190ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-140ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-60ms), your system is too slow
 {"cursor":"pointer"}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-201ms), your system is too slow
-libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-27ms), your system is too slow
+{"cursor":"default"}
 {"window":"map","title":"Elige qué enviar","app_id":"org.cairnos.Dialog"}
 {"window":"map","title":"Guardar descarga","app_id":"org.cairnos.Dialog"}
 {"window":"map","title":"Captura de pantalla","app_id":"org.cairnos.Dialog"}
-{"cursor":"default"}
 {"cursor":"pointer"}
 {"capture":"output","w":1280,"h":800}
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-410ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-423ms), your system is too slow
+libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
 {"cursor":"default"}
-dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.4' (uid=1000 pid=198 comm="/usr/libexec/cairn-tests/cairn-portal-check settin")
-dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.5' (uid=1000 pid=200 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.5' (uid=1000 pid=192 comm="/usr/libexec/cairn-tests/cairn-portal-check settin")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.6' (uid=1000 pid=194 comm="/usr/libexec/xdg-desktop-portal")
 dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
-dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.portal.Documents' requested by ':1.5' (uid=1000 pid=200 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.portal.Documents' requested by ':1.6' (uid=1000 pid=194 comm="/usr/libexec/xdg-desktop-portal")
 dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.portal.Documents'
-dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.impl.portal.desktop.cairn' requested by ':1.5' (uid=1000 pid=200 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.impl.portal.desktop.cairn' requested by ':1.6' (uid=1000 pid=194 comm="/usr/libexec/xdg-desktop-portal")
 dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.desktop.cairn'
 
-(/usr/libexec/xdg-desktop-portal:200): xdg-desktop-portal-WARNING **: 17:53:56.771: Failed to create RealtimeKit proxy: Could not connect: No existe el fichero o el directorio
+(/usr/libexec/xdg-desktop-portal:194): xdg-desktop-portal-WARNING **: 14:58:39.779: Failed to create RealtimeKit proxy: Could not connect: No existe el fichero o el directorio
 dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.portal.Desktop'
 {"shell":"glass","available":true}
 {"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
@@ -187,21 +176,21 @@ dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated serv
 {"shell":"notifications","bus":true}
 {"shell":"mapped","output":[1280,800]}
 {"shell":"notification","id":1,"app":"Una aplicación","entry":"","icon":None,"title":"Portal"}
-N 17:53:54.361582 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x327c9ef0> optional component 'support.system-dbus [module: libwireplumber-module-dbus-connection]' failed to load: Failed to connect to bus: Could not connect: No existe el fichero o el directorio
-N 17:53:54.361607 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x327c9ef0> skipping component 'support.modem-manager [module: libwireplumber-module-modem-manager]' because some of its dependencies were not loaded
-N 17:53:54.361611 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x327c9ef0> skipping component 'hooks.device.profile.find-voice-call [script/lua: device/find-voice-call-profile.lua]' because some of its dependencies were not loaded
-N 17:53:54.386989 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x327c9ef0> optional component 'support.logind [module: libwireplumber-module-logind]' failed to load: Failed to locate module libwireplumber-module-logind
-N 17:53:54.387005 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x327c9ef0> skipping component 'monitor.bluez.seat-monitoring [virtual]' because some of its dependencies were not loaded
-N 17:53:54.387510          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.bluez5.enum.dbus' could not be loaded: No existe el fichero o el directorio
-N 17:53:54.387519   s-monitors-bluez enumerate-device.lua:47:createMonitor: PipeWire's BlueZ SPA plugin is missing or broken. Bluetooth devices will not be supported.
-N 17:53:54.387794          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.bluez5.midi.enum' could not be loaded: No existe el fichero o el directorio
-N 17:53:54.387803         s-monitors bluez-midi.lua:95:createMonitor: PipeWire's BlueZ MIDI SPA missing or broken. Bluetooth not supported.
-E 17:53:54.387947        pw.resource ../../sources/pipewire-1.6.12/src/pipewire/resource.c:255:pw_resource_errorf_id: can't create node: No existe el fichero o el directorio
-N 17:53:54.387953            wp-node ../../sources/wireplumber-0.5.21/lib/wp/node.c:998:wp_impl_node_new_from_pw_factory: failed to create node from factory 'spa-node-factory': No existe el fichero o el directorio
-N 17:53:54.387972         s-monitors bluez-midi.lua:130:createServers: Failed to create BLE MIDI server.
-N 17:53:54.388523 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x327c9ef0> skipping component 'monitor.camera.seat-monitoring [virtual]' because some of its dependencies were not loaded
-N 17:53:54.389157          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.v4l2.enum.udev' could not be loaded: No existe el fichero o el directorio
-N 17:53:54.389171    s-monitors-v4l2 enumerate-device.lua:33:createMonitor: PipeWire's V4L2 SPA plugin is missing or broken. Some camera types may not be supported.
-N 17:53:54.390065          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.libcamera.enum.manager' could not be loaded: No existe el fichero o el directorio
-N 17:53:54.390084 s-monitors-libcame enumerate-device.lua:33:createMonitor: PipeWire's libcamera SPA plugin is missing or broken. Some camera types may not be supported.
-CAIRN_STEP_35_OUT=0
+N 14:58:37.383007 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x35475f20> optional component 'support.system-dbus [module: libwireplumber-module-dbus-connection]' failed to load: Failed to connect to bus: Could not connect: No existe el fichero o el directorio
+N 14:58:37.383037 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x35475f20> skipping component 'support.modem-manager [module: libwireplumber-module-modem-manager]' because some of its dependencies were not loaded
+N 14:58:37.383041 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x35475f20> skipping component 'hooks.device.profile.find-voice-call [script/lua: device/find-voice-call-profile.lua]' because some of its dependencies were not loaded
+N 14:58:37.406382 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x35475f20> optional component 'support.logind [module: libwireplumber-module-logind]' failed to load: Failed to locate module libwireplumber-module-logind
+N 14:58:37.406401 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x35475f20> skipping component 'monitor.bluez.seat-monitoring [virtual]' because some of its dependencies were not loaded
+N 14:58:37.406925          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.bluez5.enum.dbus' could not be loaded: No existe el fichero o el directorio
+N 14:58:37.406936   s-monitors-bluez enumerate-device.lua:47:createMonitor: PipeWire's BlueZ SPA plugin is missing or broken. Bluetooth devices will not be supported.
+N 14:58:37.407184          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.bluez5.midi.enum' could not be loaded: No existe el fichero o el directorio
+N 14:58:37.407192         s-monitors bluez-midi.lua:95:createMonitor: PipeWire's BlueZ MIDI SPA missing or broken. Bluetooth not supported.
+E 14:58:37.407286        pw.resource ../../sources/pipewire-1.6.12/src/pipewire/resource.c:255:pw_resource_errorf_id: can't create node: No existe el fichero o el directorio
+N 14:58:37.407291            wp-node ../../sources/wireplumber-0.5.21/lib/wp/node.c:998:wp_impl_node_new_from_pw_factory: failed to create node from factory 'spa-node-factory': No existe el fichero o el directorio
+N 14:58:37.407295         s-monitors bluez-midi.lua:130:createServers: Failed to create BLE MIDI server.
+N 14:58:37.407654 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x35475f20> skipping component 'monitor.camera.seat-monitoring [virtual]' because some of its dependencies were not loaded
+N 14:58:37.408072          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.v4l2.enum.udev' could not be loaded: No existe el fichero o el directorio
+N 14:58:37.408080    s-monitors-v4l2 enumerate-device.lua:33:createMonitor: PipeWire's V4L2 SPA plugin is missing or broken. Some camera types may not be supported.
+N 14:58:37.409047          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.libcamera.enum.manager' could not be loaded: No existe el fichero o el directorio
+N 14:58:37.409067 s-monitors-libcame enumerate-device.lua:33:createMonitor: PipeWire's libcamera SPA plugin is missing or broken. Some camera types may not be supported.
+CAIRN_STEP_32_OUT=0

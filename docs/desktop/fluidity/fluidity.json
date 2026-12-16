@@ -13,13 +13,13 @@
       "seconds": 4.0
     },
     "pointer_over_island": {
-      "frames": 165,
-      "cpu_ms": 630,
-      "seconds": 4.2
+      "frames": 162,
+      "cpu_ms": 1010,
+      "seconds": 4.3
     },
     "spaces_panel": {
-      "frames": 41,
-      "cpu_ms": 230,
+      "frames": 49,
+      "cpu_ms": 330,
       "seconds": 9.0
     },
     "terminal_brightness": {

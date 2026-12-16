@@ -12,23 +12,26 @@ CAIRN_BASE_READY
 
 cairn login: cairn
 Password: 
-udevd[101]: specified group 'dialout' unknown
-udevd[101]: specified group 'kmem' unknown
-udevd[101]: specified group 'sgx' unknown
-udevd[101]: specified group 'lp' unknown
-udevd[101]: specified group 'disk' unknown
-udevd[101]: specified group 'cdrom' unknown
-udevd[101]: specified group 'tape' unknown
-udevd[101]: specified group 'kvm' unknown
+udevd[100]: specified group 'dialout' unknown
+udevd[100]: specified group 'kmem' unknown
+udevd[100]: specified group 'sgx' unknown
+udevd[100]: specified group 'lp' unknown
+udevd[100]: specified group 'disk' unknown
+udevd[100]: specified group 'cdrom' unknown
+udevd[100]: specified group 'tape' unknown
+udevd[100]: specified group 'kvm' unknown
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export WAYLAND_DEBUG=1; echo CAIRN_STEP_1_"OUT"=$ [K?[?1l>[?2004l
 CAIRN_STEP_1_IN
 CAIRN_STEP_1_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_2_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo CAIRN_STEP_2_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_2_IN
 CAIRN_STEP_2_OUT=0
+echo CAIRN_STEP_3_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_3_"OUT"=$?
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_3_IN
 CAIRN_STEP_3_OUT=0
+echo CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_4_"OUT"=$?
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_4_IN
 grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
@@ -39,51 +42,53 @@ CAIRN_STEP_5_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; unset WAYLAND_DEBUG; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_6_IN
 CAIRN_STEP_6_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm | head -1  [K|| cut -d/ -f3; echo CAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_7_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm | head -1 | cut -d/ -f3; echo CAIRN_STEP_7_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm | head -1  [K|| cut -d/ -f3; echo CAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_7_IN
 174
 CAIRN_STEP_7_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_sur [Kfface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_8_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_surface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_8_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_sur [Kfface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_8_IN
-15 1
-45
+21 2
+51
 CAIRN_STEP_8_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_sur [Kfface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_9_IN
-15 1
-45
+21 2
+51
 CAIRN_STEP_9_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_su [Krrface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_10_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_10_IN
-15 1
-45
+21 2
+51
 CAIRN_STEP_10_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_su [Krrface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_11_IN
-76 3
-210
+117 7
+213
 CAIRN_STEP_11_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_su [Krrface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_12_IN
-85 3
-234
+131 8
+236
 CAIRN_STEP_12_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; cut -d' ' -f14,15 /proc/174/stat; grep -c 'wl_su [Krrface.*commit' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_13_IN
-104 7
-275
+163 9
+285
 CAIRN_STEP_13_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -c 'spaces-panel.*true' ~/.local/state/cair [Knn/shell.log; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_14_IN
 5
 CAIRN_STEP_14_OUT=0
-echo CAIRN_STEP_15_"IN"; command -v cairn-terminal; echo CAIRN_STEP_15_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; command -v cairn-terminal; echo CAIRN_STEP_15_"O [KUUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_15_"IN"; command -v cairn-terminal; echo CAIRN_STEP_15_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; command -v cairn-terminal; echo CAIRN_STEP_15_"O [KUUT"=$?[?1l>[?2004l
 CAIRN_STEP_15_IN
 /usr/bin/cairn-terminal
 CAIRN_STEP_15_OUT=0
-echo CAIRN_STEP_16_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transparency=0) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_16_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transpa [Krrency=0) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_16_"O [KUUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_16_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transparency=0) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_16_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transpa [Krrency=0) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_16_"O [KUUT"=$?[?1l>[?2004l
 CAIRN_STEP_16_IN
 CAIRN_STEP_16_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; cairn-terminal >/tmp/terminal.log 2>&1 &; echo C [KAAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
@@ -92,8 +97,8 @@ CAIRN_STEP_17_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; grep -qx alpha=0.94 $XDG_RUNTIME_DIR/cairn-termi [Knnal.ini; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_18_IN
 CAIRN_STEP_18_OUT=0
-echo CAIRN_STEP_19_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; e[1m[7m%[m[1m[0m                                                                                cho transparency=100) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_19_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transpa [Krrency=100) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_19_ [K""OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_19_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transparency=100) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_19_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transpa [Krrency=100) > /tmp/d; cp /tmp/d ~/.config/cairn/desktop.conf; echo CAIRN_STEP_19_ [K""OUT"=$?[?1l>[?2004l
 CAIRN_STEP_19_IN
 CAIRN_STEP_19_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; for p in $(grep -lx foot /proc/[0-9]*/comm | cut [K  -d/ -f3); do tr '\0' ' ' < /proc/$p/cmdline; echo; done; cat $XDG_RUNTIME_DIR/c [Kaairn-terminal.ini; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
