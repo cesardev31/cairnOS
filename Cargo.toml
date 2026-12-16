@@ -3,6 +3,7 @@ members = [
     "crates/cairn-init",
     "crates/cairn-boot",
     "crates/cairn-login",
+    "crates/cairn-programs",
     "crates/cairn-logd",
     "crates/cairn-timesync",
     "crates/cairn-installer",
