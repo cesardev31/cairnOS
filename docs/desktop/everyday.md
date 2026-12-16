@@ -32,25 +32,9 @@ La sesión de escritorio se ejecuta como un usuario sin privilegios (`uid >= 100
 - **Gestor de archivos mínimo (`files.rs`)**: listado real de directorios, creación de carpetas, navegación arriba/abajo y borrado de entradas sobre rutas locales o puntos de montaje `/run/media/cairn/<id>`.
 - **Notificaciones (`notifications.rs`)**: banners de `364 px` con TTL de `5.5 s`, pausa en hover, descarte por arrastre (`offset_x > 80` o `velocity_x > 500`) e historial.
 
-## Plan e integración de portales (`xdg-desktop-portal`)
+## Portales (`xdg-desktop-portal`)
 
-Para soportar aplicaciones Wayland modernas y sandboxing sin acoplar el escritorio a GTK ni KDE, CairnOS integra **`xdg-desktop-portal` upstream** sobre el bus de sesión D-Bus junto a un backend ligero propio **`xdg-desktop-portal-cairn`** (escrito en Rust dentro del workspace en el siguiente incremento Linux):
-
-| Portal D-Bus | Integración en CairnOS |
-| --- | --- |
-| `org.freedesktop.impl.portal.Settings` | Lee tema claro/oscuro, acento y `reduced-motion` desde `cairn-theme` / `cairn-settingsd` |
-| `org.freedesktop.impl.portal.FileChooser` | Abre el selector de `cairn-shell` (`files.rs`) y devuelve descriptores de archivo al cliente |
-| `org.freedesktop.impl.portal.Notification` | Reenvía avisos a `NotificationCenter` de `cairn-shell` |
-| `org.freedesktop.impl.portal.ScreenCast` / `Screenshot` | Negocia flujos PipeWire con `cairn-compositor` con consentimiento explícito del usuario |
-
-Configuración prevista en `/usr/share/xdg-desktop-portal/cairn-portals.conf`:
-
-```ini
-[preferred]
-default=cairn
-```
-
-Los paquetes de soporte (`expat`, `dbus`, `json-c`, `lua`, `alsa-lib`, `pipewire`, `wireplumber`, `bluez`, `xdg-desktop-portal`) están versionados con doble hash SHA-256/SHA-512 en `config/desktop-sources.json` y `docs/desktop/sources.lock.json` (`python3 scripts/build_desktop.py sources`), listos para empaquetarse con `pacman` en el repositorio propio firmado.
+Abrir y guardar archivos, enlaces, permisos, avisos y tema para cualquier app: ver [`portals/README.md`](portals/README.md).
 
 ## Cómo probar las tareas cotidianas sin terminal
 
