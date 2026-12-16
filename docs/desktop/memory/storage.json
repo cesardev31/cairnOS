@@ -1,0 +1,7 @@
+{
+  "command": "du -sk .",
+  "workspace_kib": 40684828,
+  "budget_gib": 40,
+  "within_budget": true,
+  "preserved": "Fuentes, manifiestos, discos y respaldos del usuario; limpieza de objetos y artefactos de desarrollo regenerables"
+}
