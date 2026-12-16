@@ -1,0 +1,25 @@
+{
+  "environment": "QEMU/KVM, 1280x800, salida 2D, 4 vCPU, 4096 MiB, sin Brave ni Monitor abiertos",
+  "commands": [
+    "python3 scripts/testbed_memory.py --label baseline --shell build/memory-baseline/cairn-shell",
+    "python3 scripts/testbed_memory.py --label optimized --shell sysroot/usr/bin/cairn-shell"
+  ],
+  "before": {
+    "memory_used_kib": 249728,
+    "pss_kib": {
+      "cairn-composito": 109860,
+      "cairn-shell": 48582
+    }
+  },
+  "after": {
+    "memory_used_kib": 220872,
+    "pss_kib": {
+      "cairn-composito": 98060,
+      "cairn-shell": 16057
+    }
+  },
+  "desktop_pss_saved_kib": 44325,
+  "desktop_pss_reduction_percent": 28.0,
+  "baseline_shell_sha256": "3906f50795f8c1a128152c25bf948153d4001948e9fafb79131cc42da4682f60",
+  "optimized_shell_sha256": "0e18129745a26d62fabc1857f554fdd42bc5a906e1a28bd1c03ad4d407f136d8"
+}

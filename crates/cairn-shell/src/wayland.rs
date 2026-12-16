@@ -374,6 +374,7 @@ struct App {
     topbar_window: (String, String),
     /// Memoria del último lienzo, para no pedirla en cada cuadro.
     scratch: Vec<[f32; 4]>,
+    reclaim_heap: bool,
     /// Transparencia ya aplicada a las terminales abiertas.
     transparency: u8,
 }
@@ -738,6 +739,20 @@ impl App {
         glass
     }
 
+    /// Las capas cerradas no necesitan reservar una pantalla transparente.
+    fn render_size(&self, kind: Kind) -> (u32, u32) {
+        let hidden = match kind {
+            Kind::Launcher => !self.panel.visible() && !self.launcher.open,
+            Kind::Menu => self.menu.is_none(),
+            Kind::Previews => self.previews.is_none(),
+            _ => false,
+        };
+        if hidden { (1, 1) } else {
+            let s = &self.surfaces[kind as usize];
+            (s.width, s.height)
+        }
+    }
+
     /// Dibuja y confirma las superficies pendientes que no esperan un cuadro.
     fn redraw(&mut self, qh: &QueueHandle<Self>) {
         if self.surfaces[Kind::Wallpaper as usize].width == 0 {
@@ -749,7 +764,7 @@ impl App {
             if !s.configured || !s.dirty || s.frame_pending || s.width == 0 || s.height == 0 {
                 continue;
             }
-            let (w, h) = (s.width, s.height);
+            let (w, h) = self.render_size(kind);
             if kind == Kind::Dock && !dock_size_matches(self.shell.dock.mode, (w, h)) {
                 continue; // Falta el `configure` del estilo actual.
             }
@@ -896,7 +911,21 @@ impl App {
         }
         // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
         if !self.panel.visible() && !self.launcher.open {
+            let (w, h) = self.output();
+            self.reclaim_heap |= self.scratch.capacity() >= (w * h) as usize;
             self.scratch = Vec::new();
+        }
+        if self.reclaim_heap && !self.animating && !self.panel.visible()
+            && !self.launcher.open && self.menu.is_none()
+        {
+            // Devolver a Linux las páginas que el asignador dejó libres al
+            // cerrar un panel; no se descartan cachés ni búferes vivos.
+            #[cfg(target_env = "gnu")]
+            unsafe {
+                unsafe extern "C" { fn malloc_trim(pad: usize) -> i32; }
+                malloc_trim(0);
+            }
+            self.reclaim_heap = false;
         }
     }
 
@@ -2450,6 +2479,7 @@ pub fn run(
         island_hovering: false,
         topbar_window: Default::default(),
         scratch: Vec::new(),
+        reclaim_heap: false,
         transparency: preferences.unwrap_or_default().transparency,
     };
     crate::app_icons::register_catalog(&app.catalog);
@@ -2671,6 +2701,15 @@ impl Dispatch<WlBuffer, usize> for App {
             && let Some(buffer) = app.surfaces[*surface].buffers.iter_mut().find(|b| b.buffer == *released)
         {
             buffer.busy = false;
+            let (w, h) = app.render_size(KINDS[*surface]);
+            let s = &mut app.surfaces[*surface];
+            let count = s.buffers.len();
+            s.buffers.retain(|b| {
+                let keep = b.busy || (b.width == w && b.height == h);
+                if !keep { b.buffer.destroy(); }
+                keep
+            });
+            if count != s.buffers.len() { s.shown = None; }
         }
     }
 }
