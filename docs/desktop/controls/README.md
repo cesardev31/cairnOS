@@ -14,7 +14,7 @@ Cerrar sesión, reiniciar y apagar preguntan antes en una ventana centrada: Esc 
 
 ## Cómo funciona
 
-- `controls.rs`: un hilo reúne el estado. `pw-dump --monitor` avisa de los cambios de PipeWire y `wpctl` los aplica. Batería, brillo y red salen de `/sys`. Una cámara abierta sin pasar por PipeWire se detecta por los archivos que tienen abiertos los programas de la cuenta.
+- `controls.rs`: un hilo reúne el estado. `pw-dump --monitor` avisa de los cambios de PipeWire, volumen incluido, y `wpctl` solo los aplica. Leer con `wpctl` creaba un bucle: cada lectura era un aviso nuevo, y el escritorio gastaba un 30 % de 4 núcleos en reposo. Ahora gasta menos del 1 %, y un 6 % al arrastrar el volumen; la prueba `idle_is_quiet` lo vigila. Batería, brillo y red salen de `/sys`. Una cámara abierta sin pasar por PipeWire se detecta por los archivos que tienen abiertos los programas de la cuenta.
 - `control_panel.rs`: qué hay en cada panel, dónde está y cómo se dibuja.
 - **`cairn-power`**: servicio de root sin capacidades, en `/run/cairn-power.sock`. Cambia brillo y perfil, suspende, y pide al init reiniciar o apagar. Solo atiende a root, a la pantalla de inicio y a cuentas de personas. `cairn-power state` enseña su estado en la terminal.
 - **Perfiles:** `platform_profile` del firmware y la preferencia de energía del procesador. Sin ella, Ahorro limita la frecuencia al 60 %. Se recuerda en `/var/lib/cairn/power-profile`.

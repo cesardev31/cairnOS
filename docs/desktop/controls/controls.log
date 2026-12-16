@@ -12,23 +12,23 @@ CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 
 cairn login: cairn
-Password: udevd[101]: specified group 'dialout' unknown
-udevd[101]: specified group 'kmem' unknown
-
-udevd[101]: specified group 'sgx' unknown
-udevd[101]: specified group 'lp' unknown
-udevd[101]: specified group 'disk' unknown
-udevd[101]: specified group 'cdrom' unknown
-udevd[101]: specified group 'tape' unknown
-udevd[101]: specified group 'kvm' unknown
+Password: 
+udevd[106]: specified group 'dialout' unknown
+udevd[106]: specified group 'kmem' unknown
+udevd[106]: specified group 'sgx' unknown
+udevd[106]: specified group 'lp' unknown
+udevd[106]: specified group 'disk' unknown
+udevd[106]: specified group 'cdrom' unknown
+udevd[106]: specified group 'tape' unknown
+udevd[106]: specified group 'kvm' unknown
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_1_IN
 CAIRN_STEP_1_OUT=0
-echo CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_2_IN
 CAIRN_STEP_2_OUT=0
-echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_3_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_3_IN
 grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
 CAIRN_STEP_3_OUT=2
@@ -38,82 +38,81 @@ CAIRN_STEP_4_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; wpctl status | grep -q "\[vol"; echo CAIRN_STEP_5 [K__"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_5_IN
 CAIRN_STEP_5_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; grep -qE 'quick-panel.*Control' ~/.local/state/ca [Kiirn/shell.log; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; cat $(grep -lxE 'wireplumber|pipewire|pw-dump|cai [Krrn-shell' /proc/[0-9]*/comm | while read -r c; do echo ${c%comm}stat; done) | aw [Kkk '{n+=$14+$15+$16+$17} END{print n}'; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_6_IN
+29
 CAIRN_STEP_6_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; wpctl get-volume @DEFAULT_AUDIO_SINK@; echo CAIRN [K__STEP_7_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; cat $(grep -lxE 'wireplumber|pipewire|pw-dump|cai [Krrn-shell' /proc/[0-9]*/comm | while read -r c; do echo ${c%comm}stat; done) | aw [Kkk '{n+=$14+$15+$16+$17} END{print n}'; echo CAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_7_IN
-Volume: 0.02
+31
 CAIRN_STEP_7_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; wpctl get-volume @DEFAULT_AUDIO_SINK@; echo CAIRN [K__STEP_8_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; grep -qE 'quick-panel.*Control' ~/.local/state/ca [Kiirn/shell.log; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_8_IN
-Volume: 0.85
 CAIRN_STEP_8_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; wpctl get-volume @DEFAULT_AUDIO_SINK@; echo CAIRN [K__STEP_9_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_9_IN
-Volume: 0.85 [MUTED]
+Volume: 0.02
 CAIRN_STEP_9_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; wpctl get-volume @DEFAULT_AUDIO_SINK@; echo CAIR [KNN_STEP_10_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_10_IN
 Volume: 0.85
 CAIRN_STEP_10_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; wpctl get-volume @DEFAULT_AUDIO_SOURCE@; echo CA [KIIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; wpctl get-volume @DEFAULT_AUDIO_SINK@; echo CAIR [KNN_STEP_11_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_11_IN
-Volume: 1.00 [MUTED]
+Volume: 0.85 [MUTED]
 CAIRN_STEP_11_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep -qx mode=light ~/.config/cairn/desktop.conf [K;; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; wpctl get-volume @DEFAULT_AUDIO_SINK@; echo CAIR [KNN_STEP_12_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_12_IN
+Volume: 0.85
 CAIRN_STEP_12_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; test -e ~/.local/state/cairn/do-not-disturb; ech [Koo CAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; wpctl get-volume @DEFAULT_AUDIO_SOURCE@; echo CA [KIIRN_STEP_13_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_13_IN
+Volume: 1.00 [MUTED]
 CAIRN_STEP_13_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -qE 'quick-panel.*None' ~/.local/state/cair [Knn/shell.log; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -qx mode=light ~/.config/cairn/desktop.conf [K;; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_14_IN
 CAIRN_STEP_14_OUT=0
-echo CAIRN_STEP_15_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_STEP_15_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_15_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; test -e ~/.local/state/cairn/do-not-disturb; ech [Koo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_15_IN
 CAIRN_STEP_15_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_16_"IN"; pw-loopback --capture-props='{ application.name = Grabadora }' >/dev/null 2>&1 & rec=$!; echo CAIRN_STEP_16_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; pw-loopback --capture-props='{ application.name  [K== Grabadora }' >/dev/null 2>&1 & rec=$!; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -qE 'quick-panel.*None' ~/.local/state/cair [Knn/shell.log; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_16_IN
 CAIRN_STEP_16_OUT=0
-echo CAIRN_STEP_17_"IN"; grep -qE 'privacy.*Grabadora' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_17_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; grep -qE 'privacy.*Grabadora' ~/.local/state/cai [Krrn/shell.log; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_17_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_STEP_17_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_17_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_17_IN
-CAIRN_STEP_17_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; grep -qE 'privacy.*Grabadora' ~/.local/state/cai [Krrn/shell.log; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_18_"IN"; pw-loopback --capture-props='{ application.name = Grabadora }' >/dev/null 2>&1 & rec=$!; echo CAIRN_STEP_18_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; pw-loopback --capture-props='{ application.name  [K== Grabadora }' >/dev/null 2>&1 & rec=$!; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_18_IN
 CAIRN_STEP_18_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_19_"IN"; source=$(cairn-screencast --list | head -1 | cut -f1); sleep 300 | cairn-screencast --source $source >/tmp/cast 2>&1 &; echo CAIRN_STEP_19_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; source=$(cairn-screencast --list | head -1 | cut [K  -f1); sleep 300 | cairn-screencast --source $source >/tmp/cast 2>&1 &; echo CAI [KRRN_STEP_19_"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_19_"IN"; grep -qE 'privacy.*Grabadora' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_19_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; grep -qE 'privacy.*Grabadora' ~/.local/state/cai [Krrn/shell.log; echo CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_19_IN
 CAIRN_STEP_19_OUT=0
-echo CAIRN_STEP_20_"IN"; grep -qE 'privacy.*"screen":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_20_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; grep -qE 'privacy.*"screen":true' ~/.local/state [K//cairn/shell.log; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_20_"IN"; source=$(cairn-screencast --list | head -1 | cut -f1); sleep 300 | cairn-screencast --source $source >/tmp/cast 2>&1 &; echo CAIRN_STEP_20_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; source=$(cairn-screencast --list | head -1 | cut [K  -f1); sleep 300 | cairn-screencast --source $source >/tmp/cast 2>&1 &; echo CAI [KRRN_STEP_20_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_20_IN
-CAIRN_STEP_20_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; grep -qE 'privacy.*"screen":true' ~/.local/state [K//cairn/shell.log; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_21_"IN"; grep -qE 'privacy.*"screen":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_21_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; grep -qE 'privacy.*"screen":true' ~/.local/state [K//cairn/shell.log; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_21_IN
-CAIRN_STEP_21_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-screencas [K;; echo CAIRN_STEP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; grep -qE 'privacy.*"screen":true' ~/.local/state [K//cairn/shell.log; echo CAIRN_STEP_22_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_22_IN
-CAIRN_STEP_22_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-screencas [K;; echo CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_23_IN
-CAIRN_STEP_23_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_24_"IN"; kill $rec; echo CAIRN_STEP_24_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; kill $rec; echo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_24_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_24_IN
 CAIRN_STEP_24_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; grep -qE '"microphone":\[\],"camera":\[\],"screen":false' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_25_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; grep -qE '"microphone":\[\],"camera":\[\],"scree [Knn":false' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; kill $rec; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_25_IN
-CAIRN_STEP_25_OUT=1
+CAIRN_STEP_25_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep -qE '"microphone":\[\],"camera":\[\],"scree [Knn":false' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_26_IN
 CAIRN_STEP_26_OUT=0
-sudo sh -c "touch /dev/video9; chmod 644 /dev/video9"
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hssudo sh -c "touch /dev/video9; chmod 644 /dev/video9"[?1l>[?2004l
 [sudo] contraseña de cairn: 
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; sleep 300 < /dev/video9 & cam=$!; echo CAIRN_STE [KPP_27_"OUT"=$?[?1l>[?2004l
@@ -124,17 +123,32 @@ CAIRN_STEP_28_IN
 CAIRN_STEP_28_OUT=1
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -qE 'privacy.*"camera":\["sleep"\]' ~/.loca [Kll/state/cairn/shell.log; echo CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_29_IN
-CAIRN_STEP_29_OUT=0
-echo CAIRN_STEP_30_"IN"; kill $cam; echo CAIRN_STEP_30_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; kill $cam; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; grep -qE 'privacy.*"camera":\["sleep"\]' ~/.loca [Kll/state/cairn/shell.log; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_30_IN
-CAIRN_STEP_30_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; grep -qE 'quick-click.*Cancel' ~/.local/state/ca [Kiirn/shell.log; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; grep -qE 'privacy.*"camera":\["sleep"\]' ~/.loca [Kll/state/cairn/shell.log; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_31_IN
-CAIRN_STEP_31_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; grep -q '"shell":"power"' ~/.local/state/cairn/s [Khhell.log; echo CAIRN_STEP_32_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; grep -qE 'privacy.*"camera":\["sleep"\]' ~/.loca [Kll/state/cairn/shell.log; echo CAIRN_STEP_32_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_32_IN
 CAIRN_STEP_32_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_33_"IN"; grep -qE 'privacy.*"camera":\["sleep"\]' ~/.loca [Kll/state/cairn/shell.log; echo CAIRN_STEP_33_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_33_IN
+CAIRN_STEP_33_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_34_"IN"; grep -qE 'privacy.*"camera":\["sleep"\]' ~/.loca [Kll/state/cairn/shell.log; echo CAIRN_STEP_34_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_34_IN
+CAIRN_STEP_34_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_35_"IN"; kill $cam; echo CAIRN_STEP_35_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_35_"IN"; kill $cam; echo CAIRN_STEP_35_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_35_IN
+CAIRN_STEP_35_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_36_"IN"; grep -qE 'quick-click.*Cancel' ~/.local/state/ca [Kiirn/shell.log; echo CAIRN_STEP_36_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_36_IN
+CAIRN_STEP_36_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_37_"IN"; grep -q '"shell":"power"' ~/.local/state/cairn/s [Khhell.log; echo CAIRN_STEP_37_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_37_IN
+CAIRN_STEP_37_OUT=1
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hCAIRN_SERVICES_STOPPING
 CAIRN_ROOT_READONLY
 CAIRN_REBOOT

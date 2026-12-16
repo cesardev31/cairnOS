@@ -60,6 +60,12 @@ def desktop(checks):
             s.wait('wpctl status | grep -q "\\[vol"', 20, 'salida de sonido')
             time.sleep(4)
             s.shot(DOCS / 'isla.png')
+            # En reposo nadie debe hablar con PipeWire: un aviso que provoque otro
+            # dejaría al escritorio gastando procesador para siempre.
+            used = lambda: int(s.run("cat $(grep -lxE 'wireplumber|pipewire|pw-dump|cairn-shell' /proc/[0-9]*/comm | while read -r c; do echo ${c%comm}stat; done) | awk '{n+=$14+$15+$16+$17} END{print n}'")[1].strip())
+            idle = used(); time.sleep(10); idle = used() - idle
+            print(f'Escritorio y sonido en reposo: {idle / 10:.1f} % de un núcleo')
+            checks['idle_is_quiet'] = idle < 60
             s.click(*CONTROL)
             checks['control_opens'] = waits(s, 'quick-panel.*Control')
             time.sleep(1.5)
