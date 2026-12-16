@@ -49,7 +49,10 @@
   "checks": {
     "dns_resolution_as_user": true,
     "clock_sync_visible_to_user": true,
-    "tcp_connection_as_user": true
+    "tcp_connection_as_user": true,
+    "sudo_as_wheel_member": true,
+    "sudo_grace_period": true,
+    "clear_and_tput": true
   },
-  "seconds": 21.19
+  "seconds": 21.15
 }
