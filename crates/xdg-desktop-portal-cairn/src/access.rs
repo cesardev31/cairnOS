@@ -1,98 +1,52 @@
-//! Interfaz `org.freedesktop.impl.portal.Access` conectada a `cairn-settingsd::auth`.
+//! `org.freedesktop.impl.portal.Access`: pregunta a la persona si permite algo.
 
-use std::collections::HashMap;
-use std::path::PathBuf;
+use std::ffi::OsString;
 
-use cairn_settingsd::auth::{AuthPolicy, Capability, PeerIdentity};
-use cairn_settingsd::client::SettingsClient;
-use zbus::{ObjectPath, OwnedVariant, Variant, interface};
+use zbus::{ObjectPath, ObjectServer, interface};
+
+use crate::dialog::{Dialogs, plain_label};
+use crate::{Dict, app_name, option};
 
 pub struct AccessPortal {
-    pub policy: AuthPolicy,
-    pub peer: PeerIdentity,
-    pub settingsd_socket: Option<PathBuf>,
+    pub dialogs: Dialogs,
 }
 
-impl AccessPortal {
-    pub fn new(policy: AuthPolicy, peer: PeerIdentity, settingsd_socket: Option<PathBuf>) -> Self {
-        Self {
-            policy,
-            peer,
-            settingsd_socket,
-        }
-    }
-
-    fn map_capability(resource: &str) -> Capability {
-        match resource {
-            "network" => Capability::NetworkManage,
-            "audio" => Capability::AudioControl,
-            "bluetooth" => Capability::BluetoothManage,
-            "power" => Capability::PowerSuspend,
-            "storage" => Capability::StorageMount,
-            _ => Capability::ReadStatus,
-        }
+/// Glifo según el icono simbólico que sugiere el portal.
+fn glyph(icon: &str) -> &'static str {
+    match icon {
+        i if i.contains("camera") => "Aperture",
+        i if i.contains("microphone") || i.contains("audio") => "AudioLines",
+        i if i.contains("location") || i.contains("mark-location") => "MapPin",
+        i if i.contains("screen") || i.contains("display") || i.contains("desktop") => "Monitor",
+        i if i.contains("usb") || i.contains("drive") => "Usb",
+        i if i.contains("keyboard") || i.contains("input") => "Keyboard",
+        _ => "ShieldCheck",
     }
 }
 
 #[interface(name = "org.freedesktop.impl.portal.Access")]
 impl AccessPortal {
     #[allow(clippy::too_many_arguments)]
-    fn access_dialog(
+    async fn access_dialog(
         &self,
-        _handle: ObjectPath<'_>,
+        #[zbus(object_server)] server: &ObjectServer,
+        handle: ObjectPath<'_>,
         app_id: &str,
         _parent_window: &str,
-        _title: &str,
-        _subtitle: &str,
-        _body: &str,
-        options: HashMap<String, Variant<'_>>,
-    ) -> (u32, HashMap<String, OwnedVariant>) {
-        let resource = options
-            .get("resource")
-            .and_then(|v| v.downcast_ref::<&str>().ok())
-            .unwrap_or("read");
-        let cap = Self::map_capability(resource);
-
-        let mut results = HashMap::new();
-        results.insert(
-            String::from("app_id"),
-            OwnedVariant::try_from(Variant::from(app_id)).unwrap(),
-        );
-        results.insert(
-            String::from("capability"),
-            OwnedVariant::try_from(Variant::from(cap.as_str())).unwrap(),
-        );
-
-        // Si hay socket de cairn-settingsd configurado, comprobamos disponibilidad.
-        if let Some(sock) = &self.settingsd_socket
-            && let Ok(mut client) = SettingsClient::connect(sock)
-            && let Ok(pong) = client.call("ping", None)
-        {
-            results.insert(
-                String::from("settingsd"),
-                OwnedVariant::try_from(Variant::from(pong)).unwrap(),
-            );
-        }
-
-        match self.policy.authorize(&self.peer, cap) {
-            Ok(()) => {
-                results.insert(
-                    String::from("granted"),
-                    OwnedVariant::from(true),
-                );
-                (0, results)
-            }
-            Err(reason) => {
-                results.insert(
-                    String::from("granted"),
-                    OwnedVariant::from(false),
-                );
-                results.insert(
-                    String::from("reason"),
-                    OwnedVariant::try_from(Variant::from(reason)).unwrap(),
-                );
-                (2, results)
+        title: &str,
+        subtitle: &str,
+        body: &str,
+        options: Dict,
+    ) -> (u32, Dict) {
+        let icon: String = option(&options, "icon").unwrap_or_default();
+        let text = [subtitle, body].iter().map(|s| s.trim()).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ");
+        let mut args: Vec<OsString> = vec!["ask".into(), "--title".into(), app_name(app_id).into()];
+        args.extend(["--heading".into(), title.into(), "--body".into(), text.into(), "--icon".into(), glyph(&icon).into()]);
+        for (key, flag) in [("grant_label", "--accept"), ("deny_label", "--deny")] {
+            if let Some(label) = option::<String>(&options, key).filter(|l| !l.is_empty()) {
+                args.extend([flag.into(), plain_label(&label).into()]);
             }
         }
+        (self.dialogs.run(server, handle, args).await.code(), Dict::new())
     }
 }

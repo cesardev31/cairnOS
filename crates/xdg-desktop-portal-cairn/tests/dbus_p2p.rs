@@ -1,272 +1,225 @@
-//! Pruebas de integración D-Bus P2P sobre un par de sockets Unix reales (`UnixStream::pair`)
-//! ejercitando las cinco interfaces del portal sin necesidad de `dbus-daemon` en macOS.
+//! Pruebas del portal sobre un par de sockets Unix, con un diálogo de guion
+//! en lugar de `cairn-dialog`: guarda sus argumentos y responde lo pedido.
 
 use std::collections::HashMap;
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixStream;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc;
 use std::thread;
+use std::time::Duration;
 
-use cairn_settingsd::auth::{AuthPolicy, PeerIdentity};
-use cairn_settingsd::backends::BackendSet;
-use cairn_settingsd::server::SettingsService;
-use cairn_shell::notifications::NotificationCenter;
-use cairn_theme::colors::{Accent, ThemeMode};
 use xdg_desktop_portal_cairn::OBJECT_PATH;
 use xdg_desktop_portal_cairn::access::AccessPortal;
+use xdg_desktop_portal_cairn::app_chooser::AppChooserPortal;
+use xdg_desktop_portal_cairn::dialog::Dialogs;
 use xdg_desktop_portal_cairn::file_chooser::FileChooserPortal;
-use xdg_desktop_portal_cairn::notification::NotificationPortal;
-use xdg_desktop_portal_cairn::screenshot::ScreenshotPortal;
-use xdg_desktop_portal_cairn::settings::{AppearanceState, SettingsPortal};
+use xdg_desktop_portal_cairn::settings::SettingsPortal;
 use zbus::{ObjectPath, OwnedVariant, Variant};
 
-#[test]
-fn all_five_portal_interfaces_work_over_p2p_dbus() {
-    let temp_dir = std::env::temp_dir().join(format!("cairn-portal-test-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&temp_dir);
-    std::fs::create_dir_all(&temp_dir).unwrap();
-    std::fs::write(temp_dir.join("informe.txt"), b"contenido cairn").unwrap();
+type Dict = HashMap<String, OwnedVariant>;
+type Options<'a> = HashMap<&'a str, Variant<'a>>;
 
-    let settingsd_sock = temp_dir.join("settingsd.sock");
-    let settingsd_sock_srv = settingsd_sock.clone();
-    let settingsd_thread = thread::spawn(move || {
-        let mut srv = SettingsService::new(AuthPolicy::default(), BackendSet::mock());
-        srv.bind_and_serve(&settingsd_sock_srv, PeerIdentity::desktop_user(1000, 1000), Some(1))
-            .expect("settingsd debe atender 1 conexión");
-    });
-    for _ in 0..50 {
-        if settingsd_sock.exists() {
-            break;
-        }
-        thread::sleep(std::time::Duration::from_millis(10));
+struct Bench {
+    dir: PathBuf,
+    client: zbus::Connection,
+    done: mpsc::Sender<()>,
+    server: Option<thread::JoinHandle<()>>,
+}
+
+impl Bench {
+    /// `answer`: cuerpo del guion que hace de diálogo.
+    fn new(name: &str, answer: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("cairn-portal-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("dialogo");
+        std::fs::write(&program, format!("#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\n{answer}\n", dir.join("args").display())).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::write(dir.join("desktop.conf"), "mode=light\nreduced_motion=true\n").unwrap();
+
+        let (a, b) = UnixStream::pair().unwrap();
+        let (done, wait) = mpsc::channel::<()>();
+        let (dialogs, settings, defaults) =
+            (Dialogs { program }, SettingsPortal { file: Some(dir.join("desktop.conf")) }, dir.join("mimeapps.list"));
+        let server = thread::spawn(move || {
+            let connection = zbus::block_on(async move {
+                zbus::connection::Builder::unix_stream(a)
+                    .server(zbus::Guid::generate())
+                    .p2p()
+                    .serve_at(OBJECT_PATH, settings.clone())
+                    .serve_at(OBJECT_PATH, FileChooserPortal { dialogs: dialogs.clone() })
+                    .serve_at(OBJECT_PATH, AccessPortal { dialogs: dialogs.clone() })
+                    .serve_at(OBJECT_PATH, AppChooserPortal { dialogs, defaults })
+                    .build()
+                    .await
+                    .map(|c| (c, settings))
+                    .unwrap()
+            });
+            connection.1.watch(&connection.0).unwrap();
+            let _ = wait.recv();
+        });
+        let client = zbus::block_on(async { zbus::connection::Builder::unix_stream(b).p2p().build().await.unwrap() });
+        Self { dir, client, done, server: Some(server) }
     }
 
-    let appearance = Arc::new(Mutex::new(AppearanceState {
-        mode: ThemeMode::Dark,
-        accent: Accent::Indigo,
-        reduced_motion: true,
-        ..AppearanceState::default()
-    }));
-    let notifications = Arc::new(Mutex::new(NotificationCenter::default()));
-    let notifications_check = notifications.clone();
+    fn proxy(&self, interface: &'static str) -> zbus::Proxy<'static> {
+        zbus::block_on(zbus::Proxy::new(&self.client, "org.freedesktop.impl.portal.desktop.cairn", OBJECT_PATH, interface)).unwrap()
+    }
 
-    let (server_stream, client_stream) = UnixStream::pair().expect("debe crear par de sockets Unix");
-    let guid = zbus::Guid::generate();
+    fn args(&self) -> Vec<String> {
+        std::fs::read_to_string(self.dir.join("args")).unwrap().lines().map(str::to_string).collect()
+    }
+}
 
-    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
-    let server_dir = temp_dir.clone();
-    let server_sock = settingsd_sock.clone();
-    let server_handle = thread::spawn(move || {
-        let _server_conn = zbus::block_on(async move {
-            zbus::connection::Builder::unix_stream(server_stream)
-                .server(guid)
-                .p2p()
-                .serve_at(OBJECT_PATH, SettingsPortal::new(appearance))
-                .serve_at(OBJECT_PATH, FileChooserPortal::new(server_dir))
-                .serve_at(OBJECT_PATH, NotificationPortal::new(notifications, true))
-                .serve_at(OBJECT_PATH, ScreenshotPortal)
-                .serve_at(
-                    OBJECT_PATH,
-                    AccessPortal::new(
-                        AuthPolicy::default(),
-                        PeerIdentity::desktop_user(1000, 1000),
-                        Some(server_sock),
-                    ),
-                )
-                .build()
-                .await
-                .expect("debe levantar conexión servidor P2P")
-        });
-        // Fuera de block_on, el hilo auxiliar de zruntime atiende las llamadas hasta done_rx.
-        let _ = done_rx.recv();
-    });
+impl Drop for Bench {
+    fn drop(&mut self) {
+        let _ = self.done.send(());
+        if let Some(s) = self.server.take() {
+            let _ = s.join();
+        }
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
 
-    zbus::block_on(async move {
-        let client_conn = zbus::connection::Builder::unix_stream(client_stream)
-            .p2p()
-            .build()
-            .await
-            .expect("cliente P2P debe conectar");
+fn handle() -> ObjectPath<'static> {
+    ObjectPath::try_from("/org/freedesktop/portal/desktop/request/1_1/t").unwrap()
+}
 
-        // 1. Settings: color-scheme=1 (oscuro), accent-color=(r,g,b) y reduced-motion=1
-        let settings_proxy = zbus::Proxy::new(
-            &client_conn,
-            "org.freedesktop.impl.portal.desktop.cairn",
-            OBJECT_PATH,
-            "org.freedesktop.impl.portal.Settings",
-        )
-        .await
-        .unwrap();
-
-        let scheme: OwnedVariant = settings_proxy
-            .call("ReadOne", &("org.freedesktop.appearance", "color-scheme"))
-            .await
-            .unwrap();
-        assert_eq!(u32::try_from(scheme).unwrap(), 1);
-
-        let reduced: OwnedVariant = settings_proxy
-            .call("ReadOne", &("org.freedesktop.appearance", "reduced-motion"))
-            .await
-            .unwrap();
-        assert_eq!(u32::try_from(reduced).unwrap(), 1);
-
-        let all: HashMap<String, HashMap<String, OwnedVariant>> = settings_proxy
-            .call("ReadAll", &(vec!["org.freedesktop.appearance", "org.cairn.theme"],))
-            .await
-            .unwrap();
-        assert!(all.contains_key("org.freedesktop.appearance"));
-        assert!(all.contains_key("org.cairn.theme"));
-
-        // 2. FileChooser: OpenFile y SaveFile conectados a cairn-shell::files
-        let fc_proxy = zbus::Proxy::new(
-            &client_conn,
-            "org.freedesktop.impl.portal.desktop.cairn",
-            OBJECT_PATH,
-            "org.freedesktop.impl.portal.FileChooser",
-        )
-        .await
-        .unwrap();
-        let req_handle = ObjectPath::try_from("/org/freedesktop/portal/desktop/request/1/fc").unwrap();
-        let empty_opts: HashMap<&str, Variant<'_>> = HashMap::new();
-        let (code, res): (u32, HashMap<String, OwnedVariant>) = fc_proxy
-            .call("OpenFile", &(&req_handle, "org.cairn.Notes", "", "Abrir", &empty_opts))
-            .await
-            .unwrap();
-        assert_eq!(code, 0);
-        let uris: Vec<String> = res.get("uris").unwrap().try_clone().unwrap().try_into().unwrap();
-        assert!(uris[0].ends_with("informe.txt"));
-
-        let mut save_opts: HashMap<&str, Variant<'_>> = HashMap::new();
-        save_opts.insert("current_name", Variant::from("salida.md"));
-        let (save_code, save_res): (u32, HashMap<String, OwnedVariant>) = fc_proxy
-            .call("SaveFile", &(&req_handle, "org.cairn.Notes", "", "Guardar", &save_opts))
-            .await
-            .unwrap();
-        assert_eq!(save_code, 0);
-        let save_uris: Vec<String> = save_res.get("uris").unwrap().try_clone().unwrap().try_into().unwrap();
-        assert!(save_uris[0].ends_with("salida.md"));
-
-        // 3. Notification: AddNotification y RemoveNotification conectados a NotificationCenter
-        let notif_proxy = zbus::Proxy::new(
-            &client_conn,
-            "org.freedesktop.impl.portal.desktop.cairn",
-            OBJECT_PATH,
-            "org.freedesktop.impl.portal.Notification",
-        )
-        .await
-        .unwrap();
-        let mut payload: HashMap<&str, Variant<'_>> = HashMap::new();
-        payload.insert("title", Variant::from("Descarga completa"));
-        payload.insert("body", Variant::from("archivo.tar.xz listo"));
-        let (): () = notif_proxy
-            .call("AddNotification", &("org.cairn.Files", "dl-1", &payload))
-            .await
-            .unwrap();
-        assert_eq!(notifications_check.lock().unwrap().banners.len(), 1);
-
-        let (): () = notif_proxy
-            .call("RemoveNotification", &("org.cairn.Files", "dl-1"))
-            .await
-            .unwrap();
-        assert!(notifications_check.lock().unwrap().banners.is_empty());
-
-        // 4. Screenshot: stub documentado devuelve código 2 con razón
-        let shot_proxy = zbus::Proxy::new(
-            &client_conn,
-            "org.freedesktop.impl.portal.desktop.cairn",
-            OBJECT_PATH,
-            "org.freedesktop.impl.portal.Screenshot",
-        )
-        .await
-        .unwrap();
-        let (shot_code, shot_res): (u32, HashMap<String, OwnedVariant>) = shot_proxy
-            .call("Screenshot", &(&req_handle, "org.cairn.Test", "", &empty_opts))
-            .await
-            .unwrap();
-        assert_eq!(shot_code, 2);
-        assert!(shot_res.contains_key("reason"));
-
-        // 5. Access: conectado a AuthPolicy y cairn-settingsd
-        let access_proxy = zbus::Proxy::new(
-            &client_conn,
-            "org.freedesktop.impl.portal.desktop.cairn",
-            OBJECT_PATH,
-            "org.freedesktop.impl.portal.Access",
-        )
-        .await
-        .unwrap();
-        let mut acc_opts: HashMap<&str, Variant<'_>> = HashMap::new();
-        acc_opts.insert("resource", Variant::from("network"));
-        let (acc_code, acc_res): (u32, HashMap<String, OwnedVariant>) = access_proxy
-            .call(
-                "AccessDialog",
-                &(&req_handle, "org.cairn.Settings", "", "Red", "Permiso", "Gestionar Wi-Fi", &acc_opts),
-            )
-            .await
-            .unwrap();
-        assert_eq!(acc_code, 0);
-        assert_eq!(bool::try_from(acc_res.get("granted").unwrap().try_clone().unwrap()).unwrap(), true);
-        let settingsd_pong: String = acc_res.get("settingsd").unwrap().try_clone().unwrap().try_into().unwrap();
-        assert_eq!(settingsd_pong, "pong");
-    });
-
-    let _ = done_tx.send(());
-    server_handle.join().unwrap();
-    settingsd_thread.join().unwrap();
-    let _ = std::fs::remove_dir_all(&temp_dir);
+fn strings(d: &Dict, key: &str) -> Vec<String> {
+    d[key].try_clone().unwrap().try_into().unwrap()
 }
 
 #[test]
-fn access_portal_denies_restricted_user_over_p2p_dbus() {
-    let (server_stream, client_stream) = UnixStream::pair().unwrap();
-    let guid = zbus::Guid::generate();
-    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+fn open_file_passes_options_and_returns_uris() {
+    let b = Bench::new("abrir", r"printf '1\0/home/ana/foto 1.png\0/home/ana/b.png'");
+    let p = b.proxy("org.freedesktop.impl.portal.FileChooser");
+    let filters = vec![
+        ("Todo".to_string(), vec![(0u32, "*".to_string())]),
+        ("Imágenes".to_string(), vec![(1u32, "image/*".to_string()), (0, "*.svg".to_string())]),
+    ];
+    let options: Options = HashMap::from([
+        ("multiple", Variant::from(true)),
+        ("accept_label", Variant::from("_Subir")),
+        ("current_folder", Variant::from(b"/home/ana\0".to_vec())),
+        ("filters", Variant::from(filters.clone())),
+        ("current_filter", Variant::from(filters[1].clone())),
+    ]);
+    let (code, results): (u32, Dict) =
+        zbus::block_on(p.call("OpenFile", &(handle(), "com.discordapp.Discord", "", "Elige", options))).unwrap();
+    assert_eq!(code, 0);
+    assert_eq!(strings(&results, "uris"), ["file:///home/ana/foto%201.png", "file:///home/ana/b.png"]);
+    let current: (String, Vec<(u32, String)>) = results["current_filter"].try_clone().unwrap().try_into().unwrap();
+    assert_eq!(current, filters[1]);
+    assert_eq!(
+        b.args(),
+        [
+            "open", "--title", "Elige", "--accept", "Subir", "--multiple", "--filter", "Todo\tglob:*", "--filter",
+            "Imágenes\tmime:image/*\tglob:*.svg", "--current-filter", "1", "--folder", "/home/ana"
+        ]
+    );
+}
 
-    let server_handle = thread::spawn(move || {
-        let restricted = PeerIdentity {
-            uid: 1001,
-            gid: 1001,
-            groups: vec![String::from("seat")],
-        };
-        let _conn = zbus::block_on(async move {
-            zbus::connection::Builder::unix_stream(server_stream)
-                .server(guid)
-                .p2p()
-                .serve_at(OBJECT_PATH, AccessPortal::new(AuthPolicy::default(), restricted, None))
-                .build()
-                .await
-                .unwrap()
-        });
-        let _ = done_rx.recv();
+#[test]
+fn save_file_never_takes_a_path_from_the_app() {
+    let b = Bench::new("guardar", r"printf '0\0/home/ana/x.txt'");
+    let p = b.proxy("org.freedesktop.impl.portal.FileChooser");
+    let options: Options = HashMap::from([("current_name", Variant::from("../../etc/passwd"))]);
+    let (code, results): (u32, Dict) = zbus::block_on(p.call("SaveFile", &(handle(), "a.b.C", "", "", options))).unwrap();
+    assert_eq!((code, strings(&results, "uris")), (0, vec!["file:///home/ana/x.txt".to_string()]));
+    assert_eq!(b.args(), ["save", "--title", "Guardar", "--name", "passwd", "--current-filter", "0"]);
+}
+
+#[test]
+fn cancelling_and_failing_are_different() {
+    for (exit, expected) in [("exit 1", 1), ("exit 2", 2), ("printf 0", 2)] {
+        let b = Bench::new(&format!("sale{expected}{}", exit.len()), exit);
+        let p = b.proxy("org.freedesktop.impl.portal.FileChooser");
+        let (code, results): (u32, Dict) =
+            zbus::block_on(p.call("OpenFile", &(handle(), "", "", "", Options::new()))).unwrap();
+        assert_eq!((code, results.len()), (expected, 0), "{exit}");
+    }
+}
+
+#[test]
+fn closing_the_request_closes_the_dialog() {
+    let b = Bench::new("cierra", "exec sleep 30");
+    let p = b.proxy("org.freedesktop.impl.portal.FileChooser");
+    let client = b.client.clone();
+    let closer = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(500));
+        zbus::block_on(client.call_method(None::<&str>, handle(), Some("org.freedesktop.impl.portal.Request"), "Close", &()))
+            .map(|_| ())
     });
+    let start = std::time::Instant::now();
+    let (code, _): (u32, Dict) = zbus::block_on(p.call("OpenFile", &(handle(), "", "", "", Options::new()))).unwrap();
+    assert_eq!(code, 1);
+    assert!(start.elapsed() < Duration::from_secs(5));
+    closer.join().unwrap().unwrap();
+}
 
-    zbus::block_on(async move {
-        let client_conn = zbus::connection::Builder::unix_stream(client_stream)
-            .p2p()
-            .build()
-            .await
-            .unwrap();
-        let proxy = zbus::Proxy::new(
-            &client_conn,
-            "org.freedesktop.impl.portal.desktop.cairn",
-            OBJECT_PATH,
-            "org.freedesktop.impl.portal.Access",
-        )
-        .await
-        .unwrap();
-        let req_handle = ObjectPath::try_from("/org/freedesktop/portal/desktop/request/2/acc").unwrap();
-        let mut opts: HashMap<&str, Variant<'_>> = HashMap::new();
-        opts.insert("resource", Variant::from("storage"));
-        let (code, res): (u32, HashMap<String, OwnedVariant>) = proxy
-            .call(
-                "AccessDialog",
-                &(&req_handle, "org.cairn.Guest", "", "Disco", "Montar", "Permiso", &opts),
-            )
-            .await
-            .unwrap();
-        assert_eq!(code, 2);
-        assert_eq!(bool::try_from(res.get("granted").unwrap().try_clone().unwrap()).unwrap(), false);
-    });
+#[test]
+fn access_depends_on_the_person() {
+    for (exit, expected) in [("printf 0", 0), ("exit 1", 1)] {
+        let b = Bench::new(&format!("permiso{expected}"), exit);
+        let p = b.proxy("org.freedesktop.impl.portal.Access");
+        let options: Options = HashMap::from([("icon", Variant::from("camera-web-symbolic")), ("deny_label", Variant::from("_No"))]);
+        let (code, _): (u32, Dict) =
+            zbus::block_on(p.call("AccessDialog", &(handle(), "a.b.C", "", "¿Usar la cámara?", "", "Detalle", options))).unwrap();
+        assert_eq!(code, expected);
+        assert_eq!(
+            b.args(),
+            [
+                "ask", "--title", "Una aplicación", "--heading", "¿Usar la cámara?", "--body", "Detalle", "--icon",
+                "Aperture", "--deny", "No"
+            ]
+        );
+    }
+}
 
-    let _ = done_tx.send(());
-    server_handle.join().unwrap();
+#[test]
+fn always_use_is_remembered_and_unknown_apps_are_refused() {
+    let choose = |b: &Bench, choices: Vec<&str>| -> (u32, Dict) {
+        let options: Options = HashMap::from([("content_type", Variant::from("x-scheme-handler/spotify"))]);
+        let p = b.proxy("org.freedesktop.impl.portal.AppChooser");
+        zbus::block_on(p.call("ChooseApplication", &(handle(), "", "", choices, options))).unwrap()
+    };
+    let b = Bench::new("siempre", r"printf '1\0com.spotify.Client'");
+    let (code, results) = choose(&b, vec!["brave-browser", "com.spotify.Client"]);
+    assert_eq!(code, 0);
+    let choice: String = results["choice"].try_clone().unwrap().try_into().unwrap();
+    assert_eq!(choice, "com.spotify.Client");
+    std::fs::remove_file(b.dir.join("args")).unwrap();
+    assert_eq!(choose(&b, vec!["brave-browser", "com.spotify.Client"]).0, 0);
+    assert!(!Path::new(&b.dir.join("args")).exists(), "la segunda vez no pregunta");
+    // Si la app elegida ya no está entre las opciones, vuelve a preguntar.
+    assert_eq!(choose(&b, vec!["brave-browser"]).0, 2);
+    assert!(b.dir.join("args").exists());
+}
+
+#[test]
+fn settings_follow_the_preferences_file() {
+    let b = Bench::new("ajustes", "exit 1");
+    let p = b.proxy("org.freedesktop.impl.portal.Settings");
+    let scheme = || -> u32 {
+        let v: OwnedVariant = zbus::block_on(p.call("Read", &("org.freedesktop.appearance", "color-scheme"))).unwrap();
+        v.try_into().unwrap()
+    };
+    assert_eq!(scheme(), 2);
+    let all: HashMap<String, Dict> = zbus::block_on(p.call("ReadAll", &(vec!["org.freedesktop.*"],))).unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(u32::try_from(all["org.freedesktop.appearance"]["reduced-motion"].try_clone().unwrap()).unwrap(), 1);
+
+    let mut changes = zbus::block_on(p.receive_signal("SettingChanged")).unwrap();
+    std::fs::write(b.dir.join("nuevo"), "mode=dark\nreduced_motion=true\n").unwrap();
+    std::fs::rename(b.dir.join("nuevo"), b.dir.join("desktop.conf")).unwrap();
+    let message = zbus::block_on(std::future::poll_fn(|cx| {
+        use zbus::export::futures_core::Stream;
+        std::pin::Pin::new(&mut changes).poll_next(cx)
+    }))
+    .unwrap();
+    let body = message.body();
+    let (namespace, key, _): (String, String, OwnedVariant) = body.deserialize().unwrap();
+    assert!(namespace.starts_with("org."), "{namespace} {key}");
+    assert_eq!(scheme(), 1);
 }
