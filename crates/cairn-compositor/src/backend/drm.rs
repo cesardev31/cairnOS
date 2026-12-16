@@ -158,6 +158,7 @@ impl Scanout {
             return Ok(());
         }
         self.idle_since = None;
+        state.capture.scene += 1;
         if let Err(error) = surface.queue_buffer(Some(sync), None, ()) {
             if lost_master(&error) {
                 // seatd ya retiró el maestro DRM; el aviso de pausa llegará
