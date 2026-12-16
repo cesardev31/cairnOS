@@ -2774,7 +2774,8 @@ impl App {
         self.surfaces[Kind::Island as usize].dirty = true;
         let mut running: Vec<(String, String, bool)> = Vec::new();
         for top in &self.toplevels {
-            if top.app_id.is_empty() {
+            // Los diálogos del sistema hablan en nombre de otra app.
+            if top.app_id.is_empty() || top.app_id == crate::DIALOG_APP_ID {
                 continue;
             }
             let id = self.dock_id(&top.app_id);

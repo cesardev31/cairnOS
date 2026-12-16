@@ -1,0 +1,433 @@
+//! Ventana xdg-shell de una app propia: búferes, puntero, teclado con
+//! repetición y cursor. La app solo implementa [`AppUi`] y se dibuja en CPU.
+
+use std::os::fd::AsFd;
+use std::time::{Duration, Instant};
+
+use wayland_client::{
+    Connection, Dispatch, QueueHandle, WEnum, delegate_noop,
+    protocol::{
+        wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat,
+        wl_shm, wl_shm_pool, wl_surface,
+    },
+};
+use wayland_protocols::{
+    wp::cursor_shape::v1::client::{
+        wp_cursor_shape_device_v1::{self, Shape, WpCursorShapeDeviceV1},
+        wp_cursor_shape_manager_v1::{self, WpCursorShapeManagerV1},
+    },
+    xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base},
+};
+use xkbcommon::xkb;
+
+use crate::desktop_render::TextPainter;
+use crate::paint::Canvas;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cursor {
+    Default,
+    Pointer,
+    Text,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Key {
+    Escape,
+    Enter,
+    Tab,
+    Backspace,
+    Delete,
+    Up,
+    Down,
+    Left,
+    Right,
+    Home,
+    End,
+    PageUp,
+    PageDown,
+    /// Letra con Ctrl.
+    Ctrl(char),
+    Text(String),
+}
+
+pub trait AppUi {
+    fn title(&self) -> String;
+    fn app_id(&self) -> &str;
+    fn size(&self) -> (u32, u32);
+    fn min_size(&self) -> (u32, u32);
+    fn paint(&mut self, w: u32, h: u32, text: &mut dyn TextPainter) -> Canvas;
+    /// Mueve el puntero y devuelve el cursor que corresponde.
+    fn pointer(&mut self, x: f32, y: f32) -> Cursor;
+    /// `double`: segundo clic seguido; `ctrl`: con Ctrl pulsado.
+    fn press(&mut self, x: f32, y: f32, double: bool, ctrl: bool);
+    fn release(&mut self) {}
+    fn scroll(&mut self, dy: f32);
+    fn key(&mut self, key: Key);
+    /// Cada ~100 ms: trabajo de fondo.
+    fn tick(&mut self) {}
+    /// ¿Hay algo nuevo que dibujar? Se consulta una vez y se limpia.
+    fn take_dirty(&mut self) -> bool;
+    fn finished(&self) -> bool;
+    /// El usuario cerró la ventana.
+    fn close(&mut self);
+}
+
+struct Buffer {
+    buffer: wl_buffer::WlBuffer,
+    map: memmap2::MmapMut,
+    busy: bool,
+}
+
+struct Window<U: AppUi + 'static> {
+    ui: U,
+    text: Box<dyn TextPainter>,
+    surface: Option<wl_surface::WlSurface>,
+    compositor: Option<wl_compositor::WlCompositor>,
+    shm: Option<wl_shm::WlShm>,
+    wm: Option<xdg_wm_base::XdgWmBase>,
+    width: u32,
+    height: u32,
+    configured: bool,
+    dirty: bool,
+    pending: bool,
+    generation: u64,
+    buffers: Vec<Buffer>,
+    pointer: (f64, f64),
+    last_click: Option<(Instant, f64, f64)>,
+    shapes: Option<WpCursorShapeManagerV1>,
+    cursor: Option<WpCursorShapeDeviceV1>,
+    enter_serial: u32,
+    keyboard: Option<xkb::State>,
+    /// Pulsaciones por segundo y espera antes de repetir.
+    repeat: (u32, Duration),
+    held: Option<(u32, Instant)>,
+}
+
+impl<U: AppUi + 'static> Window<U> {
+    fn paint(&mut self, qh: &QueueHandle<Self>) -> Result<(), String> {
+        if !self.configured || !self.dirty || self.pending {
+            return Ok(());
+        }
+        if self.buffers.is_empty() {
+            let bytes = (self.width * self.height * 4) as usize;
+            let shm = self.shm.as_ref().ok_or("Falta wl_shm")?;
+            for index in 0..2 {
+                let fd = rustix::fs::memfd_create("cairn-app", rustix::fs::MemfdFlags::CLOEXEC)
+                    .map_err(|e| e.to_string())?;
+                rustix::fs::ftruncate(&fd, bytes as u64).map_err(|e| e.to_string())?;
+                // SAFETY: el memfd es privado y mide `bytes`.
+                let map = unsafe {
+                    memmap2::MmapOptions::new().len(bytes).map_mut(&fd).map_err(|e| e.to_string())?
+                };
+                let pool = shm.create_pool(fd.as_fd(), bytes as i32, qh, ());
+                let buffer = pool.create_buffer(
+                    0,
+                    self.width as i32,
+                    self.height as i32,
+                    self.width as i32 * 4,
+                    wl_shm::Format::Argb8888,
+                    qh,
+                    (self.generation, index),
+                );
+                pool.destroy();
+                self.buffers.push(Buffer { buffer, map, busy: false });
+            }
+        }
+        let Some(index) = self.buffers.iter().position(|b| !b.busy) else {
+            return Ok(());
+        };
+        let canvas = self.ui.paint(self.width, self.height, self.text.as_mut());
+        canvas.write_argb8888(&mut self.buffers[index].map);
+        self.buffers[index].busy = true;
+        let surface = self.surface.as_ref().ok_or("Falta la superficie")?;
+        surface.attach(Some(&self.buffers[index].buffer), 0, 0);
+        surface.damage_buffer(0, 0, self.width as i32, self.height as i32);
+        surface.frame(qh, ());
+        surface.commit();
+        self.pending = true;
+        self.dirty = false;
+        Ok(())
+    }
+
+    fn moved(&mut self) {
+        let shape = match self.ui.pointer(self.pointer.0 as f32, self.pointer.1 as f32) {
+            Cursor::Default => Shape::Default,
+            Cursor::Pointer => Shape::Pointer,
+            Cursor::Text => Shape::Text,
+        };
+        if let Some(cursor) = &self.cursor {
+            cursor.set_shape(self.enter_serial, shape);
+        }
+    }
+
+    fn ctrl(&self) -> bool {
+        self.keyboard
+            .as_ref()
+            .is_some_and(|s| s.mod_name_is_active(xkb::MOD_NAME_CTRL, xkb::STATE_MODS_EFFECTIVE))
+    }
+
+    fn send_key(&mut self, key: u32) {
+        let Some(state) = &self.keyboard else { return };
+        let code = xkb::Keycode::new(key + 8);
+        let key = match state.key_get_one_sym(code) {
+            xkb::Keysym::Escape => Key::Escape,
+            xkb::Keysym::Return | xkb::Keysym::KP_Enter => Key::Enter,
+            xkb::Keysym::Tab => Key::Tab,
+            xkb::Keysym::BackSpace => Key::Backspace,
+            xkb::Keysym::Delete => Key::Delete,
+            xkb::Keysym::Up => Key::Up,
+            xkb::Keysym::Down => Key::Down,
+            xkb::Keysym::Left => Key::Left,
+            xkb::Keysym::Right => Key::Right,
+            xkb::Keysym::Home => Key::Home,
+            xkb::Keysym::End => Key::End,
+            xkb::Keysym::Page_Up => Key::PageUp,
+            xkb::Keysym::Page_Down => Key::PageDown,
+            sym if self.ctrl() => match sym.key_char() {
+                Some(c) => Key::Ctrl(c.to_ascii_lowercase()),
+                None => return,
+            },
+            _ => {
+                let text: String =
+                    state.key_get_utf8(code).chars().filter(|c| !c.is_control()).collect();
+                if text.is_empty() {
+                    return;
+                }
+                Key::Text(text)
+            }
+        };
+        self.ui.key(key);
+    }
+
+    fn repeat_key(&mut self) {
+        if let Some((key, at)) = self.held
+            && self.repeat.0 > 0
+            && Instant::now() >= at
+        {
+            self.held = Some((key, Instant::now() + Duration::from_millis(1000 / u64::from(self.repeat.0))));
+            self.send_key(key);
+        }
+    }
+}
+
+/// Abre la ventana y la atiende hasta que la app termine; devuelve su estado final.
+pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
+    let conn = Connection::connect_to_env().map_err(|e| e.to_string())?;
+    let mut queue = conn.new_event_queue();
+    let qh = queue.handle();
+    conn.display().get_registry(&qh, ());
+    let (width, height) = ui.size();
+    let (title, app_id, min) = (ui.title(), ui.app_id().to_string(), ui.min_size());
+    let mut app = Window {
+        ui,
+        text: Box::new(crate::text::FontText::new()?),
+        surface: None,
+        compositor: None,
+        shm: None,
+        wm: None,
+        width,
+        height,
+        configured: false,
+        dirty: true,
+        pending: false,
+        generation: 0,
+        buffers: Vec::new(),
+        pointer: (0., 0.),
+        last_click: None,
+        shapes: None,
+        cursor: None,
+        enter_serial: 0,
+        keyboard: None,
+        repeat: (25, Duration::from_millis(500)),
+        held: None,
+    };
+    queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
+    let surface = app.compositor.as_ref().ok_or("Falta wl_compositor")?.create_surface(&qh, ());
+    let xdg = app.wm.as_ref().ok_or("Falta xdg-shell")?.get_xdg_surface(&surface, &qh, ());
+    let top = xdg.get_toplevel(&qh, ());
+    top.set_title(title);
+    top.set_app_id(app_id);
+    top.set_min_size(min.0 as i32, min.1 as i32);
+    app.surface = Some(surface.clone());
+    surface.commit();
+    while !app.ui.finished() {
+        app.ui.tick();
+        app.repeat_key();
+        app.dirty |= app.ui.take_dirty();
+        app.paint(&qh)?;
+        crate::wayland::retry_later(queue.flush())?;
+        if let Some(guard) = queue.prepare_read() {
+            let wait = app.held.filter(|_| app.repeat.0 > 0).map_or(Duration::from_millis(100), |(_, at)| {
+                at.saturating_duration_since(Instant::now()).min(Duration::from_millis(100))
+            });
+            let fd = guard.connection_fd();
+            let mut fds = [rustix::event::PollFd::new(&fd, rustix::event::PollFlags::IN)];
+            let timeout = rustix::event::Timespec { tv_sec: 0, tv_nsec: i64::from(wait.subsec_nanos()) };
+            if rustix::event::poll(&mut fds, Some(&timeout)).map_err(|e| e.to_string())? > 0 {
+                crate::wayland::retry_later(guard.read())?;
+            }
+        }
+        queue.dispatch_pending(&mut app).map_err(|e| e.to_string())?;
+    }
+    top.destroy();
+    xdg.destroy();
+    surface.destroy();
+    conn.flush().map_err(|e| e.to_string())?;
+    Ok(app.ui)
+}
+
+impl<U: AppUi + 'static> Dispatch<wl_registry::WlRegistry, ()> for Window<U> {
+    fn event(app: &mut Self, r: &wl_registry::WlRegistry, event: wl_registry::Event, _: &(), _: &Connection, qh: &QueueHandle<Self>) {
+        if let wl_registry::Event::Global { name, interface, version } = event {
+            match interface.as_str() {
+                "wl_compositor" => app.compositor = Some(r.bind(name, version.min(4), qh, ())),
+                "wl_shm" => app.shm = Some(r.bind(name, 1, qh, ())),
+                "xdg_wm_base" => app.wm = Some(r.bind(name, version.min(2), qh, ())),
+                "wp_cursor_shape_manager_v1" => app.shapes = Some(r.bind(name, 1, qh, ())),
+                "wl_seat" => {
+                    let _: wl_seat::WlSeat = r.bind(name, version.min(7), qh, ());
+                }
+                _ => {}
+            }
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<xdg_wm_base::XdgWmBase, ()> for Window<U> {
+    fn event(_: &mut Self, wm: &xdg_wm_base::XdgWmBase, e: xdg_wm_base::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        if let xdg_wm_base::Event::Ping { serial } = e {
+            wm.pong(serial);
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<xdg_surface::XdgSurface, ()> for Window<U> {
+    fn event(a: &mut Self, s: &xdg_surface::XdgSurface, e: xdg_surface::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        if let xdg_surface::Event::Configure { serial } = e {
+            s.ack_configure(serial);
+            a.configured = true;
+            a.dirty = true;
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<xdg_toplevel::XdgToplevel, ()> for Window<U> {
+    fn event(a: &mut Self, _: &xdg_toplevel::XdgToplevel, e: xdg_toplevel::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        match e {
+            xdg_toplevel::Event::Close => a.ui.close(),
+            xdg_toplevel::Event::Configure { width, height, .. } => {
+                let w = if width > 0 { width as u32 } else { a.width };
+                let h = if height > 0 { height as u32 } else { a.height };
+                if (w, h) != (a.width, a.height) {
+                    (a.width, a.height) = (w, h);
+                    a.generation += 1;
+                    for b in a.buffers.drain(..) {
+                        b.buffer.destroy();
+                    }
+                    a.dirty = true;
+                }
+            }
+            _ => {}
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<wl_callback::WlCallback, ()> for Window<U> {
+    fn event(a: &mut Self, _: &wl_callback::WlCallback, _: wl_callback::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        a.pending = false;
+    }
+}
+impl<U: AppUi + 'static> Dispatch<wl_buffer::WlBuffer, (u64, usize)> for Window<U> {
+    fn event(a: &mut Self, _: &wl_buffer::WlBuffer, e: wl_buffer::Event, d: &(u64, usize), _: &Connection, _: &QueueHandle<Self>) {
+        if let wl_buffer::Event::Release = e
+            && d.0 == a.generation
+            && let Some(b) = a.buffers.get_mut(d.1)
+        {
+            b.busy = false;
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<wl_seat::WlSeat, ()> for Window<U> {
+    fn event(a: &mut Self, s: &wl_seat::WlSeat, e: wl_seat::Event, _: &(), _: &Connection, qh: &QueueHandle<Self>) {
+        if let wl_seat::Event::Capabilities { capabilities: WEnum::Value(c) } = e {
+            if c.contains(wl_seat::Capability::Pointer) {
+                let p = s.get_pointer(qh, ());
+                if let Some(m) = &a.shapes {
+                    a.cursor = Some(m.get_pointer(&p, qh, ()));
+                }
+            }
+            if c.contains(wl_seat::Capability::Keyboard) {
+                s.get_keyboard(qh, ());
+            }
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<wl_pointer::WlPointer, ()> for Window<U> {
+    fn event(a: &mut Self, _: &wl_pointer::WlPointer, e: wl_pointer::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        match e {
+            wl_pointer::Event::Enter { serial, surface_x, surface_y, .. } => {
+                a.enter_serial = serial;
+                a.pointer = (surface_x, surface_y);
+                a.moved();
+            }
+            wl_pointer::Event::Motion { surface_x, surface_y, .. } => {
+                a.pointer = (surface_x, surface_y);
+                a.moved();
+            }
+            wl_pointer::Event::Button { button: 0x110, state: WEnum::Value(state), .. } => {
+                if state == wl_pointer::ButtonState::Released {
+                    a.ui.release();
+                    return;
+                }
+                let (x, y) = a.pointer;
+                let double = a.last_click.is_some_and(|(at, lx, ly)| {
+                    at.elapsed() < Duration::from_millis(400) && (lx - x).hypot(ly - y) < 6.
+                });
+                a.last_click = (!double).then(|| (Instant::now(), x, y));
+                let ctrl = a.ctrl();
+                a.ui.press(x as f32, y as f32, double, ctrl);
+                // Lo que hay bajo el puntero pudo cambiar.
+                a.dirty = true;
+            }
+            wl_pointer::Event::Axis { axis: WEnum::Value(wl_pointer::Axis::VerticalScroll), value, .. } => {
+                a.ui.scroll(value as f32 * 3.);
+            }
+            _ => {}
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<wl_keyboard::WlKeyboard, ()> for Window<U> {
+    fn event(a: &mut Self, _: &wl_keyboard::WlKeyboard, e: wl_keyboard::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        match e {
+            wl_keyboard::Event::Keymap { format: WEnum::Value(wl_keyboard::KeymapFormat::XkbV1), fd, size } => {
+                let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+                // SAFETY: el descriptor y el tamaño vienen del compositor.
+                if let Ok(Some(map)) = unsafe {
+                    xkb::Keymap::new_from_fd(&context, fd, size as usize, xkb::KEYMAP_FORMAT_TEXT_V1, xkb::KEYMAP_COMPILE_NO_FLAGS)
+                } {
+                    a.keyboard = Some(xkb::State::new(&map));
+                }
+            }
+            wl_keyboard::Event::Modifiers { mods_depressed, mods_latched, mods_locked, group, .. } => {
+                if let Some(s) = &mut a.keyboard {
+                    s.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
+                }
+            }
+            wl_keyboard::Event::RepeatInfo { rate, delay } => {
+                a.repeat = (rate.clamp(0, 100) as u32, Duration::from_millis(delay.max(0) as u64));
+            }
+            wl_keyboard::Event::Leave { .. } => a.held = None,
+            wl_keyboard::Event::Key { key, state: WEnum::Value(state), .. } => {
+                if state == wl_keyboard::KeyState::Pressed {
+                    a.held = Some((key, Instant::now() + a.repeat.1));
+                    a.send_key(key);
+                } else if a.held.is_some_and(|(k, _)| k == key) {
+                    a.held = None;
+                }
+            }
+            _ => {}
+        }
+    }
+}
+delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_compositor::WlCompositor);
+delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_shm::WlShm);
+delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_shm_pool::WlShmPool);
+delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_surface::WlSurface);
+delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wp_cursor_shape_manager_v1::WpCursorShapeManagerV1);
+delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wp_cursor_shape_device_v1::WpCursorShapeDeviceV1);

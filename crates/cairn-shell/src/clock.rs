@@ -13,6 +13,12 @@ pub struct LocalTime {
 }
 
 pub fn local_time() -> LocalTime {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    at(now.map_or(0, |d| d.as_secs() as i64))
+}
+
+/// Hora local de un instante Unix.
+pub fn at(unix: i64) -> LocalTime {
     #[repr(C)]
     struct Tm {
         sec: i32,
@@ -28,13 +34,11 @@ pub fn local_time() -> LocalTime {
         zone: *const u8,
     }
     unsafe extern "C" {
-        fn time(t: *mut i64) -> i64;
         fn localtime_r(t: *const i64, tm: *mut Tm) -> *mut Tm;
     }
     unsafe {
-        let now = time(std::ptr::null_mut());
         let mut tm: Tm = std::mem::zeroed();
-        localtime_r(&now, &mut tm);
+        localtime_r(&unix, &mut tm);
         LocalTime {
             hour: tm.hour as u32,
             minute: tm.min as u32,
