@@ -1,0 +1,6 @@
+{
+  "uefi": true,
+  "greeter_ready": true,
+  "image": "images/cairn-manual.img",
+  "backup": "images/cairn-manual.antes-dock.img"
+}

@@ -1,0 +1,355 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+udevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_1_IN
+CAIRN_STEP_1_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+CAIRN_STEP_2_OUT=0
+echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_3_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_4_IN
+CAIRN_STEP_4_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; cairn-terminal >/tmp/terminal.log 2>&1 &; echo CA [KIIRN_STEP_5_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_5_IN
+CAIRN_STEP_5_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/d [Keesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral)  [K>> /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STE [KPP_6_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_6_IN
+CAIRN_STEP_6_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/she [Klll.log) -ge 1; echo CAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_7_IN
+CAIRN_STEP_7_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/she [Klll.log) -ge 1; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_8_IN
+CAIRN_STEP_8_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/null [K;; echo CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_9_IN
+CAIRN_STEP_9_OUT=0
+echo CAIRN_STEP_10_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STE[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > [K  /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP [K__10_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_IN
+CAIRN_STEP_10_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_11_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 2; echo CAIRN_STEP_11_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 2; echo CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_IN
+CAIRN_STEP_11_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 2; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+CAIRN_STEP_12_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 2; echo CAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+CAIRN_STEP_14_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante [K)) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_S [KTTEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+CAIRN_STEP_15_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 3; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+CAIRN_STEP_16_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 3; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+CAIRN_STEP_17_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 3; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+CAIRN_STEP_18_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+CAIRN_STEP_19_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_20_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_20_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) [K  > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_ST [KEEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 4; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+CAIRN_STEP_21_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 4; echo CAIRN_STEP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+CAIRN_STEP_22_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+CAIRN_STEP_23_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > [K  /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP [K__24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_24_IN
+CAIRN_STEP_24_OUT=0
+echo CAIRN_STEP_25_"IN"; test $(grep -c doc[1m[7m%[m[1m[0m                                                                                k-mode ~/.local/state/cairn/shell.log) -ge 5; echo CAIRN_STEP_25_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 5; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_25_IN
+CAIRN_STEP_25_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 5; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+CAIRN_STEP_26_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 5; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante [K)) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_S [KTTEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 6; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+CAIRN_STEP_30_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 6; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+CAIRN_STEP_31_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_32_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_32_IN
+CAIRN_STEP_32_OUT=0
+echo CAIRN_STEP_33_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_33_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_33_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) [K  > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_ST [KEEP_33_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_33_IN
+CAIRN_STEP_33_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_34_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 7; echo CAIRN_STEP_34_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_34_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 7; echo CAIRN_STEP_34_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_34_IN
+CAIRN_STEP_34_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_35_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 7; echo CAIRN_STEP_35_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_35_IN
+CAIRN_STEP_35_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_36_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 7; echo CAIRN_STEP_36_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_36_IN
+CAIRN_STEP_36_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_37_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_37_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_37_IN
+CAIRN_STEP_37_OUT=0
+echo CAIRN_STEP_38_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_38_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_38_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > [K  /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP [K__38_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_38_IN
+CAIRN_STEP_38_OUT=0
+echo CAIRN_STEP_39_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 8; echo CAIRN_STEP_39_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_39_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 8; echo CAIRN_STEP_39_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_39_IN
+CAIRN_STEP_39_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_40_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 8; echo CAIRN_STEP_40_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_40_IN
+CAIRN_STEP_40_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_41_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_41_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_41_IN
+CAIRN_STEP_41_OUT=0
+echo CAIRN_STEP_42_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_42_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_42_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante [K)) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_S [KTTEP_42_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_42_IN
+CAIRN_STEP_42_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_43_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 9; echo CAIRN_STEP_43_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_43_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 9; echo CAIRN_STEP_43_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_43_IN
+CAIRN_STEP_43_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_44_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 9; echo CAIRN_STEP_44_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_44_IN
+CAIRN_STEP_44_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_45_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 9; echo CAIRN_STEP_45_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_45_IN
+CAIRN_STEP_45_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_46_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_46_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_46_IN
+CAIRN_STEP_46_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_47_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_47_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_47_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) [K  > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_ST [KEEP_47_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_47_IN
+CAIRN_STEP_47_OUT=0
+echo CAIRN_STEP_48_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 10; echo CAIRN_STEP_48_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_48_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 10; echo CAIRN_STEP_48_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_48_IN
+CAIRN_STEP_48_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_49_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 10; echo CAIRN_STEP_49_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_49_IN
+CAIRN_STEP_49_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_50_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_50_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_50_IN
+CAIRN_STEP_50_OUT=0
+echo CAIRN_STEP_51_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_51_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_51_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > [K  /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP [K__51_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_51_IN
+CAIRN_STEP_51_OUT=0
+echo CAIRN_STEP_52_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 11; echo CAIRN_STEP_52_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_52_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 11; echo CAIRN_STEP_52_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_52_IN
+CAIRN_STEP_52_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_53_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 11; echo CAIRN_STEP_53_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_53_IN
+CAIRN_STEP_53_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_54_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 11; echo CAIRN_STEP_54_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_54_IN
+CAIRN_STEP_54_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_55_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_55_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_55_IN
+CAIRN_STEP_55_OUT=0
+echo CAIRN_STEP_56_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_56_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_56_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante [K)) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_S [KTTEP_56_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_56_IN
+CAIRN_STEP_56_OUT=0
+echo CAIRN_STEP_57_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 12; echo CAIRN_STEP_57_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_57_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 12; echo CAIRN_STEP_57_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_57_IN
+CAIRN_STEP_57_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_58_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 12; echo CAIRN_STEP_58_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_58_IN
+CAIRN_STEP_58_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_59_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_59_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_59_IN
+CAIRN_STEP_59_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_60_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_60_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_60_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) [K  > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_ST [KEEP_60_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_60_IN
+CAIRN_STEP_60_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_61_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 13; echo CAIRN_STEP_61_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_61_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 13; echo CAIRN_STEP_61_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_61_IN
+CAIRN_STEP_61_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_62_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 13; echo CAIRN_STEP_62_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_62_IN
+CAIRN_STEP_62_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_63_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 13; echo CAIRN_STEP_63_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_63_IN
+CAIRN_STEP_63_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_64_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_64_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_64_IN
+CAIRN_STEP_64_OUT=0
+echo CAIRN_STEP_65_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_65_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_65_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > [K  /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP [K__65_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_65_IN
+CAIRN_STEP_65_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_66_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 14; echo CAIRN_STEP_66_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_66_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 14; echo CAIRN_STEP_66_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_66_IN
+CAIRN_STEP_66_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_67_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 14; echo CAIRN_STEP_67_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_67_IN
+CAIRN_STEP_67_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_68_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 14; echo CAIRN_STEP_68_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_68_IN
+CAIRN_STEP_68_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_69_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_69_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_69_IN
+CAIRN_STEP_69_OUT=0
+echo CAIRN_STEP_70_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config[1m[7m%[m[1m[0m                                                                                /cairn/desktop.conf; echo dock=flotante) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_70_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_70_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante [K)) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_S [KTTEP_70_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_70_IN
+CAIRN_STEP_70_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_71_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 15; echo CAIRN_STEP_71_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_71_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 15; echo CAIRN_STEP_71_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_71_IN
+CAIRN_STEP_71_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_72_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 15; echo CAIRN_STEP_72_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_72_IN
+CAIRN_STEP_72_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_73_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_73_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_73_IN
+CAIRN_STEP_73_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_74_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP_74_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_74_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=lateral) [K  > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_ST [KEEP_74_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_74_IN
+CAIRN_STEP_74_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_75_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 16; echo CAIRN_STEP_75_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_75_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 16; echo CAIRN_STEP_75_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_75_IN
+CAIRN_STEP_75_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_76_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 16; echo CAIRN_STEP_76_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_76_IN
+CAIRN_STEP_76_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_77_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 16; echo CAIRN_STEP_77_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_77_IN
+CAIRN_STEP_77_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_78_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_78_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_78_IN
+CAIRN_STEP_78_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_79_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=barra) > [K  /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_STEP [K__79_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_79_IN
+CAIRN_STEP_79_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_80_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 17; echo CAIRN_STEP_80_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_80_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 17; echo CAIRN_STEP_80_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_80_IN
+CAIRN_STEP_80_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_81_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 17; echo CAIRN_STEP_81_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_81_IN
+CAIRN_STEP_81_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_82_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 17; echo CAIRN_STEP_82_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_82_IN
+CAIRN_STEP_82_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_83_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_83_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_83_IN
+CAIRN_STEP_83_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_84_"IN"; mkdir -p ~/.config/cairn; touch ~/.config/cairn/ [Kddesktop.conf; (grep -v '^dock=' ~/.config/cairn/desktop.conf; echo dock=flotante [K)) > /tmp/dock.conf; mv /tmp/dock.conf ~/.config/cairn/desktop.conf; echo CAIRN_S [KTTEP_84_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_84_IN
+CAIRN_STEP_84_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_85_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge 18; echo CAIRN_STEP_85_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_85_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 18; echo CAIRN_STEP_85_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_85_IN
+CAIRN_STEP_85_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_86_"IN"; test $(grep -c dock-mode ~/.local/state/cairn/sh [Keell.log) -ge 18; echo CAIRN_STEP_86_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_86_IN
+CAIRN_STEP_86_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_87_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm >/dev/nul [Kll; echo CAIRN_STEP_87_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_87_IN
+CAIRN_STEP_87_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_88_"IN"; cat ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_88_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_88_IN
+{"shell":"glass","available":true}
+{"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
+{"shell":"started","surfaces":6}
+{"shell":"notifications","bus":true}
+{"shell":"mapped","output":[1280,800]}
+{"shell":"dock-state","app":"terminal","running":true,"minimized":false,"pinned":true}
+{"shell":"dock-mode","mode":"Lateral"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"FullBar"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Floating"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Lateral"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"FullBar"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Floating"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Lateral"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"FullBar"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Floating"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Lateral"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"FullBar"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Floating"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Lateral"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"FullBar"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Floating"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Lateral"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"FullBar"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"dock-mode","mode":"Floating"}
+{"shell":"preferences","mode":"dark","dark":true,"accent":"indigo","wallpaper":"lago","transparency":45,"reduced_motion":false,"clock_24h":true}
+{"shell":"spaces-panel","open":true}
+CAIRN_STEP_88_OUT=0

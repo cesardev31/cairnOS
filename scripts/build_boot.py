@@ -255,12 +255,13 @@ def initramfs():
 
 
 def login():
-    """`cairn-login`, `sudo`, `cairn-logd`, `cairn-timesync` y `cairn` estáticos en la raíz: leen
+    """`cairn-login`, `sudo`, `cairn-logd`, `cairn-timesync`, `cairn-timezone` y `cairn` estáticos en la raíz: leen
     las cuentas, escriben el registro y resuelven nombres sin NSS ni bibliotecas
     de la raíz."""
     # `sudo` sale del mismo crate que el login y comparte su verificación de contraseñas.
     for crate, binary_name in (('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'),
                                ('cairn-logd', 'cairn-logd'), ('cairn-timesync', 'cairn-timesync'),
+                               ('cairn-timezone', 'cairn-timezone'),
                                ('cairn-programs', 'cairn')):
         command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
                  'x86_64-unknown-linux-gnu', '-p', crate, '--bin', binary_name, '--',

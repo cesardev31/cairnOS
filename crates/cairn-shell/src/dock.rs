@@ -139,6 +139,8 @@ pub struct DockState {
     /// Icono bajo el puntero: muestra su nombre (`.tip`).
     pub hover: Option<usize>,
     pub drag: Option<DockDrag>,
+    /// Sin etiqueta: las vistas previas ocupan su sitio (dock lateral).
+    pub hide_tip: bool,
 }
 
 impl DockState {
@@ -156,20 +158,21 @@ impl DockState {
         all.push(launcher);
         Self {
             mode,
-            magnify: mode == DockMode::Floating,
+            magnify: mode != DockMode::FullBar,
             base_icon_px,
             max_icon_px: (base_icon_px * MAGNIFY_FACTOR).round(),
             items: all,
             hover: None,
             drag: None,
+            hide_tip: false,
         }
     }
 
     /// Cambia el estilo en caliente (Ajustes → Panel y dock). La barra usa
-    /// iconos más pequeños y solo el dock flotante magnifica.
+    /// iconos más pequeños y, como una barra de tareas, no magnifica.
     pub fn set_mode(&mut self, mode: DockMode, floating_base: f32) {
         self.mode = mode;
-        self.magnify = mode == DockMode::Floating;
+        self.magnify = mode != DockMode::FullBar;
         self.base_icon_px = if mode == DockMode::FullBar { BAR_ICON_PX } else { floating_base };
         self.max_icon_px = (self.base_icon_px * MAGNIFY_FACTOR).round();
         for item in &mut self.items {
@@ -177,6 +180,7 @@ impl DockState {
         }
         self.hover = None;
         self.drag = None;
+        self.hide_tip = false;
     }
 
     /// Tamaño base del prototipo según el ancho de la salida:
@@ -500,6 +504,12 @@ impl DockState {
         DOCK_MARGIN + DOCK_PADDING + self.max_icon_px + 12.0 + 30.0 - BOUNCE_KEYS[1]
     }
 
+    /// Distancia del borde izquierdo a la que acaban los iconos magnificados
+    /// del dock lateral, con la separación de la etiqueta.
+    pub fn side_reach(&self) -> f32 {
+        DOCK_MARGIN + DOCK_PADDING + self.max_icon_px + 14.0
+    }
+
     // ── Arrastre ────────────────────────────────────────────────────────────
 
     /// Empieza a arrastrar el icono `index` (solo apps, no el botón Aplicaciones).
@@ -614,6 +624,20 @@ mod tests {
         let r = dock.container_rect(1366.0, 768.0);
         assert_eq!(r.x, DOCK_MARGIN);
         assert!(r.h > r.w);
+        // Como el flotante: crece bajo el puntero, a lo largo del borde.
+        assert!(dock.magnify);
+        dock.set_pointer_axis(Some(24.0), false);
+        for _ in 0..90 {
+            dock.tick(1.0 / 60.0, false);
+        }
+        assert!((dock.items[0].size.value - dock.max_icon_px).abs() < 0.5);
+        let grown = dock.container_rect(1366.0, 768.0);
+        assert!(grown.h > r.h && grown.w == r.w);
+        dock.set_mode(DockMode::FullBar, 48.0);
+        dock.set_pointer_axis(Some(20.0), false);
+        assert!(!dock.tick(1.0 / 60.0, false), "la barra no se anima al pasar");
+        assert_eq!(dock.hover, Some(0));
+        dock.set_mode(DockMode::Lateral, 48.0);
         let icon = dock.icon_rect((1366.0, 768.0), 0).unwrap();
         assert_eq!(dock.item_at(dock.axis((1366.0, 768.0), icon.x + 10.0, icon.y + 10.0)), Some(0));
     }

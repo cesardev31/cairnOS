@@ -162,5 +162,21 @@
     "signature_sha256": "face18ce82d1438919f556d86502de4f0fe83d2f7db8695420a9902df2c4bc3c",
     "signer_fingerprint": "110B8614708F62B83DD19F23F028172EC6AEB2B3",
     "verified": true
+  },
+  "tzdata": {
+    "name": "tzdata",
+    "version": "2026f",
+    "url": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+    "signature": ".asc",
+    "flat_archive": true,
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/7E3792A9D8ACF7D633BC1588ED97E90E62AA7E34",
+      "fingerprint": "7E3792A9D8ACF7D633BC1588ED97E90E62AA7E34"
+    },
+    "license": "Public-Domain",
+    "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d",
+    "signature_sha256": "21d673c017910cf47e392e2e8e23a855ed22456da16a9a26ae714bd1e723255d",
+    "signer_fingerprint": "7E3792A9D8ACF7D633BC1588ED97E90E62AA7E34",
+    "verified": true
   }
 }

@@ -304,6 +304,8 @@ fn draw_previews(
         });
     }
     let panel = PreviewPanel {
+        side_x: None,
+        margin: previews::surface_margin(shell.dock.reach()),
         app: "terminal".into(),
         label: "Terminal".into(),
         anchor_x,

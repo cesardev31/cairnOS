@@ -1,7 +1,7 @@
 //! Ajustes de CairnOS: tema, color de acento, movimiento y teclado.
 //!
 //! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|idioma|apps|almacenamiento|privacidad|atajos|acerca]
-//!  [--light] [--size AxB] [--menu] [--search TEXTO] [--scroll PX]`
+//!  [--light] [--size AxB] [--menu] [--zones [TEXTO]] [--search TEXTO] [--scroll PX]`
 //! dibuja una sección en CPU para capturas de referencia.
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -58,6 +58,15 @@ fn main() {
                 _ => Section::Appearance,
             };
             ui.keyboard_menu = args.iter().any(|a| a == "--menu");
+            if args.iter().any(|a| a == "--zones") {
+                if let Some(base) = value("--zoneinfo") {
+                    ui.zoneinfo = base.into();
+                }
+                ui.open_zones();
+                if let Some(q) = value("--zones").filter(|q| !q.starts_with("--")) {
+                    ui.input(&q);
+                }
+            }
             if let Some(q) = value("--search") {
                 ui.focus = Some(cairn_shell::settings::Field::Search);
                 ui.input(&q);
