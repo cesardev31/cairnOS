@@ -4,7 +4,7 @@ import json
 import time
 import testbed_session as t
 
-t.IMAGE = t.ROOT / 'images/cairn-dock-test.ext4'
+t.IMAGE = t.ROOT / 'images/cairn-desktop-test.ext4'
 docs = t.ROOT / 'docs/desktop/bar'
 docs.mkdir(parents=True, exist_ok=True)
 with t.Session('bar', {'/usr/bin/cairn-shell': t.ROOT / 'sysroot/usr/bin/cairn-shell'}) as s:

@@ -2,11 +2,5 @@
   "checks": {
     "spaces_button": true,
     "panel_open": true
-  },
-  "visual_review": {
-    "preview_gap_px": 8,
-    "brand_removed": true,
-    "search_removed_from_bar_and_islands": true,
-    "spaces_panel_above_bar": true
   }
 }
