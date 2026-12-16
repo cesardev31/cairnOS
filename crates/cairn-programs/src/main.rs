@@ -144,13 +144,19 @@ fn install(names: &[String]) -> Result<(), String> {
     let catalog = Catalog::load(false)?;
     let mut programs = profile.programs()?;
     let mut new = Vec::new();
+    let mut repair = false;
     for name in names {
         let entry = catalog.find(name)?;
         if programs.iter().chain(&new).any(|p: &Program| p.name == entry.name) {
             println!("{} ya está instalado.", entry.name);
+            repair = true;
             continue;
         }
         new.push(catalog::resolve(entry)?);
+    }
+    // Lo ya instalado puede haber perdido algo, o ser anterior a los controladores gráficos.
+    if repair {
+        download(&programs, &catalog, false)?;
     }
     if new.is_empty() {
         return Ok(());
@@ -232,6 +238,7 @@ fn update() -> Result<(), String> {
         }
     }
     if new == old {
+        download(&new, &catalog, true)?;
         println!("Todo está al día.");
         return Ok(());
     }
@@ -299,11 +306,11 @@ fn run() -> Result<(), String> {
         _ => Err(format!("uso: cairn {command} NOMBRE")),
     };
     match command {
-        "install" | "instalar" | "remove" | "uninstall" | "quitar" if rest.is_empty() => {
+        "install" | "instalar" | "remove" | "uninstall" | "rm" | "quitar" | "desinstalar" | "borrar" if rest.is_empty() => {
             Err(format!("uso: cairn {command} PROGRAMA…"))
         }
         "install" | "instalar" => install(rest),
-        "remove" | "uninstall" | "quitar" => remove(rest),
+        "remove" | "uninstall" | "rm" | "quitar" | "desinstalar" | "borrar" => remove(rest),
         "update" | "upgrade" | "actualizar" => update(),
         "search" | "buscar" if !rest.is_empty() => search(&rest.join(" ")),
         "info" => info(one()?),

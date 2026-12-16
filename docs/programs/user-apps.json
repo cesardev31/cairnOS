@@ -7,6 +7,7 @@
     "interrupt": true,
     "installed": true,
     "drivers": true,
+    "repaired": true,
     "opened": true,
     "no_gl_error": true,
     "cleaned": true
