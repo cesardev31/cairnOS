@@ -11,6 +11,7 @@
 use cairn_theme::motion::{MotionSpec, SpringIntegrator, SpringSpec};
 
 use crate::desktop_render::{TextPainter, TextStyle};
+use crate::controls::Sensor;
 use crate::island::{ISLAND_CLOSED_HEIGHT, ISLAND_TOP_MARGIN};
 use crate::paint::{Canvas, Color, Rect, Shadow};
 
@@ -31,10 +32,14 @@ const TRAY_PAD: f32 = 5.0;
 /// Separación mínima con la isla dinámica.
 const CENTER_GAP: f32 = 16.0;
 
-/// Indicadores de la bandeja. Solo iconos: sin cifras inventadas mientras no
-/// haya un servicio que las dé.
-// Las notificaciones viven en la isla dinámica (pestaña Avisos).
-pub const TRAY: [&str; 2] = ["Wifi", "Volume2"];
+/// Botones fijos de la isla derecha: centro de control y energía. Las
+/// notificaciones viven en la isla dinámica (pestaña Avisos).
+pub const TRAY: [&str; 2] = ["SlidersHorizontal", "Power"];
+/// Hueco del indicador de privacidad en [`TopbarLayout::slots`].
+pub const PRIVACY_SLOT: usize = TRAY.len();
+/// Lo que ocupa cada icono del indicador de privacidad.
+const SENSOR_W: f32 = 21.0;
+const PRIVACY_PAD: f32 = 12.0;
 
 /// Muelle del selector: algo flojo para que la píldora se estire y rebote.
 const SWITCHER_SPRING: SpringSpec = SpringSpec {
@@ -47,8 +52,10 @@ const SWITCHER_SPRING: SpringSpec = SpringSpec {
 pub enum TopbarHit {
     /// Selector de escritorios (abre el panel).
     Spaces,
-    /// Icono de la bandeja por índice en [`TRAY`].
-    Tray(usize),
+    Control,
+    Power,
+    /// Micrófono, cámara o pantalla en uso; solo existe mientras dura.
+    Privacy,
     /// Resto de la isla izquierda.
     Left,
 }
@@ -69,7 +76,7 @@ impl TopbarLayout {
             return Some(TopbarHit::Spaces);
         }
         if let Some(i) = self.slots.iter().position(inside) {
-            return Some(TopbarHit::Tray(i));
+            return Some([TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy][i]);
         }
         if inside(&self.left) {
             return Some(TopbarHit::Left);
@@ -95,16 +102,27 @@ pub fn left_max_width(output_w: f32, center_w: f32) -> f32 {
     ((output_w - center_w) * 0.5 - SIDE_MARGIN - CENTER_GAP).max(120.0)
 }
 
-pub fn layout(output_w: f32, left_w: f32, space_count: usize) -> TopbarLayout {
+/// Ancho del indicador de privacidad con `count` sensores en uso.
+pub fn privacy_width(count: usize) -> f32 {
+    if count == 0 { 0.0 } else { count as f32 * SENSOR_W + PRIVACY_PAD }
+}
+
+/// `privacy_w`: ancho actual (animado) del indicador de privacidad.
+pub fn layout(output_w: f32, left_w: f32, space_count: usize, privacy_w: f32) -> TopbarLayout {
     let left = Rect::new(SIDE_MARGIN, BAR_Y, left_w.max(80.0), BAR_H);
     let sw = switcher_width(space_count);
     // Fijo tras la marca: no se mueve cuando cambia el título.
     let switcher = Rect::new(left.x + 8.0 + LOGO + 8.0, left.y + 4.0, sw, BAR_H - 8.0);
-    let right_w = TRAY.len() as f32 * SLOT_W + TRAY_PAD * 2.0;
+    let right_w = TRAY.len() as f32 * SLOT_W + TRAY_PAD * 2.0 + privacy_w;
     let right = Rect::new(output_w - SIDE_MARGIN - right_w, BAR_Y, right_w, BAR_H);
-    let slots = (0..TRAY.len())
-        .map(|i| Rect::new(right.x + TRAY_PAD + i as f32 * SLOT_W, right.y + 4.0, SLOT_W, BAR_H - 8.0))
+    let first = right.x + TRAY_PAD + privacy_w;
+    let mut slots: Vec<Rect> = (0..TRAY.len())
+        .map(|i| Rect::new(first + i as f32 * SLOT_W, right.y + 4.0, SLOT_W, BAR_H - 8.0))
         .collect();
+    // A la izquierda de los botones, que no se mueven cuando aparece.
+    if privacy_w > 1.0 {
+        slots.push(Rect::new(right.x + TRAY_PAD, right.y + 4.0, privacy_w, BAR_H - 8.0));
+    }
     TopbarLayout { left, switcher, right, slots }
 }
 
@@ -115,6 +133,10 @@ pub struct TopbarModel<'a> {
     pub space_count: usize,
     pub active_space: usize,
     pub panel_open: bool,
+    /// Sensores en uso ahora.
+    pub sensors: &'a [Sensor],
+    /// Batería casi vacía: un punto rojo en el centro de control.
+    pub low_battery: bool,
 }
 
 /// Estado animado de la barra.
@@ -131,7 +153,11 @@ pub struct TopbarState {
     pub switcher_hover: SpringIntegrator,
     pub tray_x: SpringIntegrator,
     pub tray_alpha: SpringIntegrator,
+    pub tray_w: SpringIntegrator,
     pub tray_hover: Option<usize>,
+    pub privacy_w: SpringIntegrator,
+    /// Sensores que se ven; al terminar siguen mientras se recoge el hueco.
+    sensors: Vec<Sensor>,
     pub press: SpringIntegrator,
     started: bool,
 }
@@ -155,7 +181,10 @@ impl TopbarState {
             switcher_hover: SpringIntegrator::new(0.0, MotionSpec::TOGGLE),
             tray_x: SpringIntegrator::new(0.0, MotionSpec::SEGMENTED),
             tray_alpha: SpringIntegrator::new(0.0, MotionSpec::TOGGLE),
+            tray_w: SpringIntegrator::new(SLOT_W, MotionSpec::SEGMENTED),
             tray_hover: None,
+            privacy_w: SpringIntegrator::new(0.0, MotionSpec::DYNAMIC_ISLAND),
+            sensors: Vec::new(),
             press: SpringIntegrator::new(0.0, MotionSpec::TOGGLE),
             started: false,
         }
@@ -190,6 +219,10 @@ impl TopbarState {
             self.started = true;
         }
         self.left_w.set_target(target, reduced);
+        self.privacy_w.set_target(privacy_width(model.sensors.len()), reduced);
+        if !model.sensors.is_empty() {
+            self.sensors = model.sensors.to_vec();
+        }
         self.space_pos.set_target(model.active_space as f32, reduced);
         self.switcher_hover.set_target(
             if model.panel_open { 1.0 } else { self.switcher_hover.target.min(0.6) },
@@ -206,13 +239,15 @@ impl TopbarState {
         if slot == self.tray_hover {
             return;
         }
-        if let Some(i) = slot {
-            let x = layout.slots[i].x;
+        if let Some(Rect { x, w, .. }) = slot.and_then(|i| layout.slots.get(i)).copied() {
             if self.tray_alpha.value < 0.05 {
                 // Aparece en su sitio; después se desliza de un icono a otro.
                 self.tray_x.value = x;
                 self.tray_x.velocity = 0.0;
+                self.tray_w.value = w;
+                self.tray_w.velocity = 0.0;
             }
+            self.tray_w.set_target(w, reduced);
             self.tray_x.set_target(x, reduced);
             self.tray_alpha.set_target(1.0, reduced);
         } else {
@@ -247,6 +282,8 @@ impl TopbarState {
         moving |= self.space_pos.step(dt, reduced);
         moving |= self.switcher_hover.step(dt, reduced);
         moving |= self.tray_x.step_px(dt, reduced);
+        moving |= self.tray_w.step_px(dt, reduced);
+        moving |= self.privacy_w.step_px(dt, reduced);
         moving |= self.tray_alpha.step(dt, reduced);
         moving |= self.press.step(dt, reduced);
         if self.crossfade.value >= 0.999 {
@@ -330,7 +367,7 @@ pub fn draw(
     accent: Color,
     text: &mut dyn TextPainter,
 ) -> TopbarLayout {
-    let layout = layout(output_w, state.left_w.value, model.space_count);
+    let layout = layout(output_w, state.left_w.value, model.space_count, state.privacy_w.value.max(0.0));
     let [li, ri] = [state.intro[0].value.clamp(0.0, 1.2), state.intro[1].value.clamp(0.0, 1.2)];
     let drop = |v: f32| (1.0 - v.min(1.0)) * -14.0;
 
@@ -411,7 +448,7 @@ pub fn draw(
     let ta = state.tray_alpha.value.clamp(0.0, 1.0);
     if ta > 0.01 {
         let squeeze = state.press.value.clamp(0.0, 1.0) * 3.0;
-        let hl = Rect::new(state.tray_x.value + 2.0 + squeeze, right.y + 4.0 + squeeze, SLOT_W - 4.0 - squeeze * 2.0, BAR_H - 8.0 - squeeze * 2.0);
+        let hl = Rect::new(state.tray_x.value + 2.0 + squeeze, right.y + 4.0 + squeeze, state.tray_w.value - 4.0 - squeeze * 2.0, BAR_H - 8.0 - squeeze * 2.0);
         canvas.fill_rounded_with(hl, hl.h * 0.5, |t| Color::WHITE.with_alpha((0.16 - t * 0.06) * ta * ra));
         canvas.inset_highlight(hl, hl.h * 0.5, Color::WHITE.with_alpha(0.18 * ta * ra));
     }
@@ -428,8 +465,37 @@ pub fn draw(
             1.7,
             Color::WHITE.with_alpha((0.72 + near * 0.28) * ra),
         );
+        if i == 0 && model.low_battery {
+            canvas.fill_circle(x + size, right.y + 10.0, 3.0, Color::hex(0xff5f57).with_alpha(ra));
+        }
+    }
+    if let Some(slot) = layout.slots.get(PRIVACY_SLOT) {
+        // Se abre con el muelle: los iconos aparecen cuando caben.
+        let shown = (slot.w / privacy_width(state.sensors.len())).clamp(0.0, 1.0);
+        let near = if state.tray_hover == Some(PRIVACY_SLOT) { ta } else { 0.0 };
+        draw_sensors(canvas, &state.sensors, slot.x + 6.0, right.y + BAR_H * 0.5, shown * shown * ra, near);
+        canvas.fill_rounded(
+            Rect::new(slot.x + slot.w - 2.0, right.y + BAR_H * 0.5 - 8.0, 1.0, 16.0),
+            0.5,
+            Color::WHITE.with_alpha(0.14 * shown * ra),
+        );
     }
     TopbarLayout { left, switcher, right, slots: layout.slots }
+}
+
+/// Iconos de color de los sensores en uso, uno junto a otro desde `x`.
+pub fn draw_sensors(canvas: &mut Canvas, sensors: &[Sensor], x: f32, cy: f32, alpha: f32, near: f32) {
+    if alpha <= 0.01 {
+        return;
+    }
+    for (i, sensor) in sensors.iter().enumerate() {
+        let color = crate::control_panel::sensor_color(*sensor);
+        let cx = x + SENSOR_W * (i as f32 + 0.5) - 2.0;
+        canvas.radial_glow(cx, cy, 13.0, color.with_alpha((0.30 + near * 0.15) * alpha), &[(0.0, 1.0), (1.0, 0.0)]);
+        let size = 14.0 + near;
+        let icon = crate::control_panel::sensor_icon(*sensor);
+        crate::icon::draw(canvas, icon, Rect::new(cx - size * 0.5, cy - size * 0.5, size, size), 2.0, color.with_alpha(alpha));
+    }
 }
 
 /// Marca Cairn (pirámide de losas) en `rect`.
@@ -452,14 +518,14 @@ mod tests {
     use crate::island::ISLAND_IDLE_WIDTH;
 
     fn model(title: &str, spaces: usize, active: usize) -> TopbarModel<'_> {
-        TopbarModel { app: "Terminal", title, space_count: spaces, active_space: active, panel_open: false }
+        TopbarModel { app: "Terminal", title, space_count: spaces, active_space: active, panel_open: false, sensors: &[], low_battery: false }
     }
 
     #[test]
     fn islands_share_the_dynamic_island_row_and_never_overlap_it() {
         for output_w in [1024.0, 1280.0, 1920.0] {
             let max = left_max_width(output_w, ISLAND_IDLE_WIDTH);
-            let l = layout(output_w, max, 4);
+            let l = layout(output_w, max, 4, privacy_width(3));
             let center_x = (output_w - ISLAND_IDLE_WIDTH) * 0.5;
             assert!(l.left.x + l.left.w <= center_x - CENTER_GAP + 0.5, "{output_w}");
             assert!(l.right.x >= center_x + ISLAND_IDLE_WIDTH + CENTER_GAP, "{output_w}");
@@ -471,12 +537,12 @@ mod tests {
 
     #[test]
     fn hits_resolve_switcher_tray_and_pass_through_elsewhere() {
-        let l = layout(1280.0, 300.0, 2);
+        let l = layout(1280.0, 300.0, 2, privacy_width(1));
         let s = l.switcher;
         assert_eq!(l.hit(s.x + 4.0, s.y + 4.0), Some(TopbarHit::Spaces));
         assert_eq!(l.hit(l.left.x + 20.0, l.left.y + 10.0), Some(TopbarHit::Left));
-        for (i, slot) in l.slots.iter().enumerate() {
-            assert_eq!(l.hit(slot.x + slot.w * 0.5, slot.y + 4.0), Some(TopbarHit::Tray(i)));
+        for (slot, hit) in l.slots.iter().zip([TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy]) {
+            assert_eq!(l.hit(slot.x + slot.w * 0.5, slot.y + 4.0), Some(hit));
         }
         // Entre islas y bajo la barra no hay nada: el clic pasa a las ventanas.
         assert_eq!(l.hit(640.0, 100.0), None);
@@ -514,6 +580,27 @@ mod tests {
         assert!((state.space_pos.value - 2.0).abs() < 0.01);
         assert!(state.crossfade.value > 0.99);
         assert!(state.intro.iter().all(|i| (i.value - 1.0).abs() < 0.01));
+    }
+
+    #[test]
+    fn privacy_appears_without_moving_the_buttons_and_leaves() {
+        let mut state = TopbarState::new();
+        let mut text = NoText;
+        let mut m = model("a", 1, 0);
+        state.sync(&m, 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
+        state.tick(1.0, true);
+        let before = layout(1280.0, 300.0, 1, state.privacy_w.value);
+        assert_eq!(before.slots.len(), 2);
+        m.sensors = &[Sensor::Microphone, Sensor::Screen];
+        state.sync(&m, 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
+        state.tick(1.0, true);
+        let shown = layout(1280.0, 300.0, 1, state.privacy_w.value);
+        assert_eq!(shown.slots[..2], before.slots[..]);
+        assert!(shown.slots[PRIVACY_SLOT].w > 40.0 && shown.right.w > before.right.w);
+        m.sensors = &[];
+        state.sync(&m, 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
+        state.tick(1.0, true);
+        assert_eq!(layout(1280.0, 300.0, 1, state.privacy_w.value), before);
     }
 
     #[test]

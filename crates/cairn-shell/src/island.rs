@@ -328,14 +328,19 @@ impl DynamicIslandState {
     /// Muestra una notificación en la isla y la guarda en Avisos. Si `id`
     /// ya existe, la sustituye (`replaces_id`).
     pub fn notify(&mut self, notice: Notice, reduced_motion: bool) {
+        self.keep(notice.clone());
+        self.set_mode(IslandMode::Notice(notice), reduced_motion);
+    }
+
+    /// Guarda una notificación en Avisos sin enseñarla («No molestar»).
+    pub fn keep(&mut self, notice: Notice) {
         let replaced = self.notices.iter().any(|n| n.id == notice.id);
         self.notices.retain(|n| n.id != notice.id);
-        self.notices.insert(0, notice.clone());
+        self.notices.insert(0, notice);
         self.notices.truncate(NOTICE_LIMIT);
         if !replaced && !(self.is_open() && self.tab == IslandTab::Avisos) {
             self.unread = (self.unread + 1).min(self.notices.len());
         }
-        self.set_mode(IslandMode::Notice(notice), reduced_motion);
     }
 
     /// Retira una notificación (`CloseNotification` o la × de Avisos).

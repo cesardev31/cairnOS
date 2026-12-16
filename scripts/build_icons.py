@@ -49,6 +49,9 @@ SYSTEM_ICONS = ['ArrowUp', 'ChevronUp', 'File', 'FileArchive', 'FileAudio', 'Fil
                 'FileTerminal', 'FolderOpen', 'Menu', 'Network', 'Trash', 'Upload', 'Link', 'Usb',
                 'Disc', 'Server', 'History', 'Grid2x2', 'Filter', 'Download',
                 # Cursores del tema Cairn.
+                # Centro de control, energía e indicadores de privacidad.
+                'Power', 'LogOut', 'Users', 'Mic', 'MicOff', 'Video', 'ScreenShare', 'Gauge', 'Zap', 'RefreshCw',
+                'BatteryCharging', 'Cable', 'Headphones', 'Speaker', 'Monitor',
                 'Pointer', 'Hand', 'Grab', 'CircleHelp', 'Ban', 'LoaderCircle']
 
 
