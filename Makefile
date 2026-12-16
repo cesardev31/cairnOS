@@ -161,3 +161,13 @@ run-installed:
 .PHONY: test-portals
 test-portals:
 	python3 scripts/testbed_session.py --portals
+
+# Sonido y pantalla compartida.
+.PHONY: test-media
+test-media:
+	python3 scripts/testbed_session.py --media
+
+# Lo mismo desde el navegador, más elegir un archivo.
+.PHONY: test-browser-portals
+test-browser-portals:
+	python3 scripts/testbed_session.py --browser

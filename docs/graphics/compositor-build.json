@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "e8a49ee5ae9cb6f5a2752bd50b71a5ec7ed842096a6147d2e1ce5962ee60bd10",
+      "sha256": "646736ccd94d599bb40335b1b45a996aecf61ad2543f3e15c82291abc308f9f3",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "e6b3f12011dbf675b98e7e1ae02540b8ea469b57397104b8e4dd75444d4ce943",
+      "sha256": "a26169efdb0f08b0f48015484dafe35e1a7c18a5d42869e3fa8f69f39f02858d",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "a051bf39e57e6a4879e232c52becb2adc544f9020ac00fa1c11e82e71267cc96",
+      "sha256": "6c50c74759226d5cd18dc6599acc0521a521dc4f8a695bcb25567a28d82c3f0a",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -85,13 +85,23 @@
     },
     {
       "file": "usr/bin/cairn-dialog",
-      "sha256": "23f711267d76465156d636c19892f2018ca08778d3e67fea100fca85a685f53e",
+      "sha256": "f80f6acddeb01a47151d87d9763bb85730b528e3febb0318ef26f43bb43a6788",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
         "libxkbcommon.so.0",
         "libgcc_s.so.1",
         "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "file": "usr/bin/cairn-screencast",
+      "sha256": "9ceb7c6ece94d333baee23acc55a07830faaf9e961dbf5e0f9d87488c8332baa",
+      "needed": [
+        "libpipewire-0.3.so.0",
+        "libgcc_s.so.1",
         "libc.so.6",
         "ld-linux-x86-64.so.2"
       ]
@@ -107,7 +117,7 @@
     },
     {
       "file": "usr/libexec/xdg-desktop-portal-cairn",
-      "sha256": "07ed069454609a42827c951e4f678323d084e5f0ee843f063ffb32c0144dd0bc",
+      "sha256": "75f07e71b9fa9a6d02c2c1327debd5ce33f95ac9d806a4374dc27e17fb9ce860",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -121,7 +131,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "816f226726b65642480c50b6f62b908a7247d27c344b7a568e7dfbe8e94ae6cb",
+  "cargo_lock_sha256": "c682b278481870fb76e9b976eba10c0a7fda6dc23f989555dc6ef8b176de4584",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"

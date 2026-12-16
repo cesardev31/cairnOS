@@ -6,6 +6,7 @@
     "filter": true,
     "cancel": true,
     "save": true,
+    "screenshot": true,
     "notify": true,
     "documents": true,
     "dock": true
