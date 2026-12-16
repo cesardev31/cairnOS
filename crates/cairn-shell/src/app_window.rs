@@ -252,7 +252,6 @@ pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
     surface.commit();
     while !app.ui.finished() {
         app.ui.tick();
-        app.repeat_key();
         app.dirty |= app.ui.take_dirty();
         app.paint(&qh)?;
         crate::wayland::retry_later(queue.flush())?;
@@ -267,7 +266,10 @@ pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
                 crate::wayland::retry_later(guard.read())?;
             }
         }
-        queue.dispatch_pending(&mut app).map_err(|e| e.to_string())?;
+        // Primero lo recibido: si la tecla ya se soltó mientras se pintaba, no se repite.
+        if queue.dispatch_pending(&mut app).map_err(|e| e.to_string())? == 0 {
+            app.repeat_key();
+        }
     }
     top.destroy();
     xdg.destroy();

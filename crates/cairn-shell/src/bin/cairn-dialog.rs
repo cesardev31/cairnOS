@@ -4,7 +4,7 @@
 //! cairn-dialog open --title T --accept A [--multiple] [--directory] [--filter F]... [--current-filter N] [--folder DIR]
 //! cairn-dialog save --title T --accept A [--name N] [--filter F]... [--current-filter N] [--folder DIR]
 //! cairn-dialog ask  --title T --heading H --body B --icon I --accept A --deny D [--remember R]
-//!                   [--multiple] [--app ID]... [--choice id<TAB>título<TAB>detalle<TAB>glifo]... [--selected ID]
+//!                   [--multiple] [--app ID]... [--choice id<TAB>título<TAB>detalle<TAB>glifo|app:ID]... [--selected ID]
 //! ```
 //!
 //! Sale con 0 y escribe los valores elegidos separados por NUL; con 1 si se
@@ -101,10 +101,23 @@ fn main() {
                 cairn_shell::app_icons::register_catalog(&catalog);
                 choices = prompt::app_choices(&catalog, &apps);
             }
-            for c in all("--choice") {
+            let given = all("--choice");
+            // Un glifo `app:ID` pide el icono de esa app (por su `app_id`).
+            let catalog = if given.iter().any(|c| c.contains("\tapp:")) {
+                let catalog = cairn_shell::apps::catalog();
+                cairn_shell::app_icons::register_catalog(&catalog);
+                catalog
+            } else {
+                Vec::new()
+            };
+            let art = |name: String| match name.strip_prefix("app:") {
+                Some(id) => Art::App(cairn_shell::apps::dock_id_for(id, &catalog)),
+                None => Art::Glyph(name),
+            };
+            for c in given {
                 let mut p = c.split('\t').map(str::to_string);
                 let mut next = || p.next().unwrap_or_default();
-                choices.push(Choice { id: next(), title: next(), detail: next(), art: Art::Glyph(next()) });
+                choices.push(Choice { id: next(), title: next(), detail: next(), art: art(next()) });
             }
             let selected = value("--selected")
                 .and_then(|id| choices.iter().position(|c| c.id == id))

@@ -6,6 +6,8 @@ use xdg_desktop_portal_cairn::app_chooser::AppChooserPortal;
 use xdg_desktop_portal_cairn::dialog::Dialogs;
 use xdg_desktop_portal_cairn::file_chooser::FileChooserPortal;
 use xdg_desktop_portal_cairn::notification::NotificationPortal;
+use xdg_desktop_portal_cairn::screencast::ScreenCastPortal;
+use xdg_desktop_portal_cairn::screenshot::ScreenshotPortal;
 use xdg_desktop_portal_cairn::settings::SettingsPortal;
 use xdg_desktop_portal_cairn::{BUS_NAME, OBJECT_PATH};
 
@@ -21,12 +23,15 @@ fn main() -> ExitCode {
     let dialogs = Dialogs::default();
     let settings = SettingsPortal::default();
     let notifications = NotificationPortal::default();
+    let casts = ScreenCastPortal::new(dialogs.clone());
     let connection = zbus::block_on(async {
         zbus::connection::Builder::session()
             .serve_at(OBJECT_PATH, settings.clone())
             .serve_at(OBJECT_PATH, notifications.clone())
             .serve_at(OBJECT_PATH, FileChooserPortal { dialogs: dialogs.clone() })
             .serve_at(OBJECT_PATH, AccessPortal { dialogs: dialogs.clone() })
+            .serve_at(OBJECT_PATH, casts.clone())
+            .serve_at(OBJECT_PATH, ScreenshotPortal { dialogs: dialogs.clone(), ..Default::default() })
             .serve_at(OBJECT_PATH, AppChooserPortal { dialogs, defaults: config.join("mimeapps.list") })
             .name(BUS_NAME)
             .build()
@@ -44,6 +49,9 @@ fn main() -> ExitCode {
     }
     if let Err(e) = notifications.watch(&connection) {
         eprintln!("xdg-desktop-portal-cairn: los clics en avisos no se devolverán: {e}");
+    }
+    if let Err(e) = casts.watch(&connection) {
+        eprintln!("xdg-desktop-portal-cairn: no se podrá dejar de compartir desde el aviso: {e}");
     }
     // Termina cuando se cierra el bus de la sesión.
     zbus::block_on(connection.closed());
