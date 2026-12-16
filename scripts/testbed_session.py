@@ -37,7 +37,8 @@ KEYS = {' ': 'spc', '.': 'dot', '-': 'slash', '\n': 'ret'}
 class Session:
     """Una VM con el escritorio abierto. `files`: {ruta en el sistema: archivo local} ejecutables."""
 
-    def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None, file_modes=None, forward_port=None, file_gids=None):
+    def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None, file_modes=None, forward_port=None, file_gids=None,
+                 screen_console=False, display=True):
         if not IMAGE.exists():
             raise RuntimeError('Construye primero graphics-system')
         WORK.mkdir(parents=True, exist_ok=True)
@@ -62,10 +63,14 @@ class Session:
             args[args.index('-m') + 1] = ram
         if cpus:
             args[args.index('-smp') + 1] = cpus
+        if screen_console:
+            # También hay sesión en la pantalla, como en un equipo instalado.
+            at = args.index('-append') + 1
+            args[at] = 'console=tty0 ' + args[at]
         self.qmp_path = WORK / f'{name}.qmp'
         self.qmp_path.unlink(missing_ok=True)
         # Salida 2D: QEMU solo captura la pantalla sin aceleración.
-        args += ['-vga', 'none', '-device', 'virtio-vga,id=video0', '-device', 'virtio-keyboard-pci',
+        args += ['-vga', *(['none', '-device', 'virtio-vga,id=video0'] if display else ['std']), '-device', 'virtio-keyboard-pci',
                  '-device', 'virtio-tablet-pci', '-qmp', f'unix:{self.qmp_path},server=on,wait=off', *extra_args]
         if forward_port:
             net = args.index('-netdev') + 1

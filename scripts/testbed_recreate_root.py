@@ -76,6 +76,56 @@ def identity(image, offset):
     return '-'.join((raw[:8], raw[8:12], raw[12:16], raw[16:20], raw[20:]))
 
 
+def guest(program, disks, timeout=1800):
+    """Ejecuta `program` como root con el kernel de CairnOS y devuelve su salida.
+
+    Arranca una copia desechable de la raíz del sistema; `disks` son los discos
+    siguientes (/dev/vdb, /dev/vdc…) con sus opciones. Si acabó bien, la salida
+    contiene `COPY_42`.
+    """
+    accel, cpu, _, _ = qemu_host()
+    with tempfile.TemporaryDirectory(dir=ROOT / 'build') as work:
+        tree = Path(work) / 'tree'
+        tree.mkdir()
+        (tree / 'program.sh').write_text(program)
+        script = Path(work) / 'script.ext4'
+        subprocess.run(['mke2fs', '-q', '-t', 'ext4', '-d', str(tree), str(script), '8M'], check=True)
+        drive = lambda file, extra='': ['-drive', f'file={file},format=raw,if=virtio{extra}']
+        drives = [arg for file, extra in disks for arg in drive(Path(file).resolve(), extra)]
+        last = '/dev/vd' + 'bcdefgh'[len(disks)]
+        vm = subprocess.Popen(
+            [qemu_binary('qemu-system-x86_64'), '-machine', f'q35,accel={accel}', '-cpu', cpu, '-m', '2048',
+             '-smp', '2', '-display', 'none', '-serial', 'stdio', '-monitor', 'none', '-no-reboot', '-nic', 'none',
+             *drive(SYSTEM, ',snapshot=on'), *drives, *drive(script, ',readonly=on'),
+             '-kernel', str(KERNEL), '-append',
+             'console=ttyS0,115200 root=/dev/vda rootfstype=ext4 rw init=/usr/bin/bash panic=-1 loglevel=4'],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        sel = selectors.DefaultSelector()
+        sel.register(vm.stdout, selectors.EVENT_READ)
+        out = bytearray()
+
+        def pump(seconds):
+            end = time.monotonic() + seconds
+            while time.monotonic() < end and vm.poll() is None:
+                for key, _ in sel.select(.2):
+                    out.extend(os.read(key.fileobj.fileno(), 65536))
+
+        try:
+            pump(4)
+            vm.stdin.write((f'export PATH=/usr/bin; mkdir -p /run/s; mount -o ro {last} /run/s; '
+                            'bash /run/s/program.sh && echo COPY_$((6*7)) || echo COPY_$((6*8))\n').encode())
+            vm.stdin.flush()
+            end = time.monotonic() + timeout
+            while b'COPY_42' not in out and b'COPY_48' not in out:
+                if time.monotonic() > end or vm.poll() is not None:
+                    break
+                pump(.5)
+        finally:
+            vm.kill()
+            vm.wait()
+    return out.decode(errors='replace')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--image', type=Path, required=True, help='Disco instalado; solo se lee')
@@ -96,45 +146,7 @@ def main():
                     '-i', str(BYTES_PER_INODE), '-J', 'size=32',
                     '-E', f'offset={start},lazy_itable_init=0,lazy_journal_init=0,nodiscard',
                     str(temporary), f'{size // 1024}k'], check=True)
-    accel, cpu, _, _ = qemu_host()
-    with tempfile.TemporaryDirectory(dir=ROOT / 'build') as work:
-        tree = Path(work) / 'tree'
-        tree.mkdir()
-        (tree / 'copy.sh').write_text(GUEST)
-        script = Path(work) / 'script.ext4'
-        subprocess.run(['mke2fs', '-q', '-t', 'ext4', '-d', str(tree), str(script), '8M'], check=True)
-        drive = lambda file, extra='': ['-drive', f'file={file},format=raw,if=virtio{extra}']
-        vm = subprocess.Popen(
-            [qemu_binary('qemu-system-x86_64'), '-machine', f'q35,accel={accel}', '-cpu', cpu, '-m', '2048',
-             '-smp', '2', '-display', 'none', '-serial', 'stdio', '-monitor', 'none', '-no-reboot', '-nic', 'none',
-             *drive(SYSTEM, ',snapshot=on'), *drive(a.image.resolve(), ',snapshot=on'), *drive(temporary),
-             *drive(script, ',readonly=on'), '-kernel', str(KERNEL), '-append',
-             'console=ttyS0,115200 root=/dev/vda rootfstype=ext4 rw init=/usr/bin/bash panic=-1 loglevel=4'],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        sel = selectors.DefaultSelector()
-        sel.register(vm.stdout, selectors.EVENT_READ)
-        out = bytearray()
-
-        def pump(seconds):
-            end = time.monotonic() + seconds
-            while time.monotonic() < end and vm.poll() is None:
-                for key, _ in sel.select(.2):
-                    out.extend(os.read(key.fileobj.fileno(), 65536))
-
-        try:
-            pump(4)
-            vm.stdin.write(b'export PATH=/usr/bin; mkdir -p /run/s; mount -o ro /dev/vdd /run/s; '
-                           b'bash /run/s/copy.sh && echo COPY_$((6*7)) || echo COPY_$((6*8))\n')
-            vm.stdin.flush()
-            end = time.monotonic() + 1800
-            while b'COPY_42' not in out and b'COPY_48' not in out:
-                if time.monotonic() > end or vm.poll() is not None:
-                    break
-                pump(.5)
-        finally:
-            vm.kill()
-            vm.wait()
-    text = out.decode(errors='replace')
+    text = guest(GUEST, [(a.image, ',snapshot=on'), (temporary, '')])
     if 'COPY_42' not in text:
         raise SystemExit(f'La copia falló; el original sigue intacto y queda {temporary}:\n' + text[-3000:])
     check = subprocess.run(['e2fsck', '-fn', f'{temporary.resolve()}?offset={start}'],
