@@ -104,7 +104,11 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
     {
         return None;
     }
-    let exec = crate::launch::exec_args(text)?;
+    let mut exec = crate::launch::exec_args(text)?;
+    // Programas de consola con entrada propia (htop, neovim…): en la Terminal.
+    if get("Terminal").as_deref() == Some("true") {
+        exec.insert(0, "cairn-terminal".into());
+    }
     let id = system_id(desktop_id).map(str::to_string).unwrap_or_else(|| desktop_id.to_string());
     Some(AppEntry {
         id,
@@ -118,12 +122,14 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
     })
 }
 
-/// Directorios de datos XDG por orden de preferencia: `~/.local/share` y
+/// Directorios de datos XDG por orden de preferencia: `~/.local/share`, `cairn` y
 /// `XDG_DATA_DIRS` (o, si no está, `/usr/local/share:/usr/share`).
 pub fn data_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(home) = std::env::var_os("HOME") {
         dirs.push(Path::new(&home).join(".local/share"));
+        // Programas instalados con `cairn`.
+        dirs.push(Path::new(&home).join(".local/state/cairn/programs/current/share"));
     }
     let data = std::env::var("XDG_DATA_DIRS")
         .ok()
@@ -230,6 +236,12 @@ mod tests {
         assert!(parse("x", "[Desktop Entry]\nType=Application\nName=X\nExec=x\nNoDisplay=true\n", "es").is_none());
         let system = parse("org.cairnos.Terminal", "[Desktop Entry]\nType=Application\nName=Terminal\nExec=foot\n", "es").unwrap();
         assert_eq!(system.id, "terminal");
+    }
+
+    #[test]
+    fn programas_de_consola_en_la_terminal() {
+        let app = parse("htop", "[Desktop Entry]\nType=Application\nName=Htop\nExec=htop\nTerminal=true\n", "es").unwrap();
+        assert_eq!(app.exec, ["cairn-terminal", "htop"]);
     }
 
     #[test]

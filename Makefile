@@ -176,3 +176,7 @@ test-fluidity:
 .PHONY: test-browser-portals
 test-browser-portals:
 	python3 scripts/testbed_session.py --browser
+
+.PHONY: test-user-apps
+test-user-apps:
+	python3 scripts/testbed_user_apps.py

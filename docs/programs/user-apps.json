@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "checks": {
+    "copy_paste": true,
+    "mouse": true,
+    "shift_keys": true,
+    "interrupt": true,
+    "installed": true,
+    "drivers": true,
+    "opened": true,
+    "no_gl_error": true,
+    "cleaned": true
+  }
+}

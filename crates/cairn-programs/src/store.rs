@@ -112,8 +112,55 @@ fn extract(info: &NarInfo, archive: &Path, target: &Path) -> Result<(), String> 
     result.map_err(|e| format!("{}: {e}", &info.name[33..]))
 }
 
+/// Controladores gráficos (Mesa de Nixpkgs) que usan los programas instalados. No
+/// pueden usar los de CairnOS porque cada paquete trae su propia libc.
+const GRAPHICS: &str = "/nix/graphics";
+/// Donde libglvnd busca qué controlador EGL cargar. El Mesa de CairnOS no usa
+/// libglvnd, así que esto no cambia las aplicaciones del sistema.
+const VENDOR: &str = "/etc/glvnd/egl_vendor.d/50_nixpkgs_mesa.json";
+
+pub fn is_glvnd(name: &str) -> bool {
+    name.get(33..).is_some_and(|n| n.starts_with("libglvnd-"))
+}
+
+pub fn graphics_is(name: &str) -> bool {
+    fs::read_link(GRAPHICS).is_ok_and(|p| p == Path::new(STORE).join(name)) && graphics_ready()
+}
+
+pub fn graphics_ready() -> bool {
+    Path::new(GRAPHICS).join("lib/libEGL_mesa.so.0").exists() && Path::new(VENDOR).exists()
+}
+
+fn set_graphics(name: &str) -> Result<(), String> {
+    let package = Path::new(STORE).join(name);
+    if !valid_name(name) || !name[33..].starts_with("mesa-") || !package.join("lib/libEGL_mesa.so.0").is_file() {
+        return Err(format!("{name} no contiene controladores gráficos"));
+    }
+    let failed = |e: std::io::Error| format!("controladores gráficos: {e}");
+    let temporary = format!("{GRAPHICS}.nuevo");
+    let _ = fs::remove_file(&temporary);
+    std::os::unix::fs::symlink(&package, &temporary).map_err(failed)?;
+    fs::rename(&temporary, GRAPHICS).map_err(failed)?;
+    let vendor = Path::new(VENDOR);
+    fs::create_dir_all(vendor.parent().unwrap()).map_err(failed)?;
+    fs::write(
+        vendor,
+        format!(
+            "{{\n  \"file_format_version\": \"1.0.0\",\n  \"ICD\": {{ \"library_path\": \"{GRAPHICS}/lib/libEGL_mesa.so.0\" }}\n}}\n"
+        ),
+    )
+    .map_err(failed)
+}
+
+/// Dependencias directas de un paquete instalado.
+pub fn references(name: &str) -> Result<Vec<String>, String> {
+    fs::read_to_string(format!("{DATABASE}/{name}"))
+        .map(|text| text.lines().map(str::to_owned).collect())
+        .map_err(|e| format!("sin registro de {name}: {e}"))
+}
+
 /// Añade los paquetes descargados en `directory`. O entran todos o ninguno queda a medias.
-pub fn add(directory: &Path) -> Result<(), String> {
+pub fn add(directory: &Path, graphics: Option<&str>) -> Result<(), String> {
     require_root()?;
     let _lock = lock()?;
     let staging = PathBuf::from(format!("{STORE}/.nuevo"));
@@ -121,7 +168,8 @@ pub fn add(directory: &Path) -> Result<(), String> {
     fs::DirBuilder::new().mode(0o700).create(&staging).map_err(|e| e.to_string())?;
     let result = stage(directory, &staging);
     let _ = fs::remove_dir_all(&staging);
-    result
+    result?;
+    graphics.map_or(Ok(()), set_graphics)
 }
 
 fn stage(directory: &Path, staging: &Path) -> Result<(), String> {
@@ -221,12 +269,22 @@ pub fn clean(caller: &Path) -> Result<(), String> {
         }
     }
     let mut live = HashSet::new();
-    while let Some(name) = pending.pop() {
-        if valid_name(&name) && present(&name) && live.insert(name.clone()) {
-            let references = fs::read_to_string(format!("{DATABASE}/{name}"))
-                .map_err(|e| format!("sin registro de {name}: {e}"))?;
-            pending.extend(references.lines().map(str::to_owned));
+    let mark = |mut pending: Vec<String>, live: &mut HashSet<String>| -> Result<(), String> {
+        while let Some(name) = pending.pop() {
+            if valid_name(&name) && present(&name) && live.insert(name.clone()) {
+                pending.extend(references(&name)?);
+            }
         }
+        Ok(())
+    };
+    mark(pending, &mut live)?;
+    // Los controladores gráficos se quedan mientras algún programa los use.
+    if live.iter().any(|name| is_glvnd(name)) {
+        let drivers = fs::read_link(GRAPHICS).ok().and_then(|p| Some(p.file_name()?.to_str()?.to_owned()));
+        mark(drivers.into_iter().collect(), &mut live)?;
+    } else {
+        let _ = fs::remove_file(VENDOR);
+        let _ = fs::remove_file(GRAPHICS);
     }
     let mut removed = 0;
     for entry in fs::read_dir(STORE).map_err(|e| e.to_string())?.flatten() {
