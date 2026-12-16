@@ -247,6 +247,10 @@ def main():
             (graphics.SYSROOT / directory).mkdir(parents=True, exist_ok=True)
         for archive in (graphics.SYSROOT / 'usr/lib').glob('*.la'):
             archive.unlink()
+        # `unzip` es el de libarchive, que entiende las mismas opciones.
+        unzip = graphics.SYSROOT / 'usr/bin/unzip'
+        unzip.unlink(missing_ok=True)
+        unzip.symlink_to('bsdunzip')
         ca_certificates()
 
 

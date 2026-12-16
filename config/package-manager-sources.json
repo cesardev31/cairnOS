@@ -87,7 +87,7 @@
    "--enable-bsdtar",
    "--disable-bsdcpio",
    "--disable-bsdcat",
-   "--disable-bsdunzip"
+   "--enable-bsdunzip"
   ]
  },
  {

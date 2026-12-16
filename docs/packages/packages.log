@@ -669,3 +669,58 @@ Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//var/lib/pacman
 Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//var/cache/pacman/pkg/"'
 Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//usr/share/makepkg-template/"'
 Running custom install script '/usr/bin/sh -c mkdir -p "$DESTDIR//usr/share/libalpm/hooks/"'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libarchive-3.8.10/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --without-xml2 --without-expat --without-bz2lib --without-lz4 --without-libb2 --without-nettle --without-mbedtls --with-openssl --with-zstd --with-lzma --with-zlib --disable-acl --enable-bsdtar --disable-bsdcpio --disable-bsdcat --enable-bsdunzip
+returncode=0
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating build/pkgconfig/libarchive.pc
+config.status: creating config.h
+config.status: config.h is unchanged
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing mkdirs commands
+
+$ make -j4
+returncode=2
+make[1]: Entering directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
+  CC       unzip/bsdunzip-bsdunzip.o
+  CC       unzip/bsdunzip-cmdline.o
+  CCLD     bsdunzip
+libtool:   error: cannot find the library '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/liblzma.la' or unhandled argument '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/liblzma.la'
+make[1]: *** [Makefile:5673: bsdunzip] Error 1
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
+make: *** [Makefile:4750: all] Error 2
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/libarchive-3.8.10/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --without-xml2 --without-expat --without-bz2lib --without-lz4 --without-libb2 --without-nettle --without-mbedtls --with-openssl --with-zstd --with-lzma --with-zlib --disable-acl --enable-bsdtar --disable-bsdcpio --disable-bsdcat --enable-bsdunzip
+returncode=0
+checking that generated files are newer than configure... done
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating build/pkgconfig/libarchive.pc
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing libtool commands
+config.status: executing mkdirs commands
+
+$ make -j4
+returncode=0
+  CC       libarchive_fe/la-passphrase.lo
+  CC       unzip/bsdunzip-bsdunzip.o
+  CC       unzip/bsdunzip-cmdline.o
+  CCLD     libarchive_fe.la
+  CCLD     libarchive.la
+  CCLD     bsdtar
+  CCLD     bsdunzip
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin'
+  /bin/sh ./libtool   --mode=install /usr/bin/install -c bsdtar bsdunzip '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin'
+libtool: warning: 'libarchive.la' has not been installed in '/usr/lib'
+libtool: install: /usr/bin/install -c .libs/bsdtar /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/bsdtar
+libtool: warning: 'libarchive.la' has not been installed in '/usr/lib'
+libtool: install: /usr/bin/install -c .libs/bsdunzip /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/bsdunzip
+make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
+make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/libarchive'
