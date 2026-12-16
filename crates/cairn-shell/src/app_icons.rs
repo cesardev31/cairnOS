@@ -14,8 +14,8 @@ use crate::paint::Canvas;
 
 /// Ids de dock con mosaico propio de Cairn. El Navegador no está: es Brave y
 /// lleva el icono de Brave.
-pub const NATIVE: [&str; 10] = [
-    "archivos", "terminal", "instalar", "fotos", "codigo", "notas", "calculadora", "monitor",
+pub const NATIVE: [&str; 11] = [
+    "archivos", "terminal", "instalar", "fotos", "codigo", "notas", "calculadora", "monitor", "tienda",
     "ajustes", crate::dock::LAUNCHER_ID,
 ];
 

@@ -72,6 +72,7 @@ impl DesktopShell {
             vec![
                 ("archivos", tr("Archivos")),
                 ("navegador", tr("Navegador")),
+                ("tienda", tr("Tienda")),
                 ("fotos", tr("Fotos")),
                 ("codigo", tr("Código")),
                 ("terminal", tr("Terminal")),
@@ -80,7 +81,7 @@ impl DesktopShell {
                 ("monitor", tr("Monitor")),
                 ("ajustes", tr("Ajustes")),
             ],
-            DockState::base_for_output(output_width, 9),
+            DockState::base_for_output(output_width, 10),
         );
 
 

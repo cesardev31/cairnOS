@@ -9,7 +9,7 @@ import json
 import socket
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
-PROGRAMS=('cairn-shell','cairn-settings','cairn-monitor','cairn-terminal','cairn-dialog','cairn-compositor','cairn-screencast')
+PROGRAMS=('cairn-shell','cairn-settings','cairn-monitor','cairn-store','cairn-terminal','cairn-dialog','cairn-compositor','cairn-screencast')
 def upload(programs,port,token):
     files=[]
     for name in programs:

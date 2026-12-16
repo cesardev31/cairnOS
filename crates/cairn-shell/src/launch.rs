@@ -20,6 +20,7 @@ pub fn desktop_id(app: &str) -> Option<&'static str> {
         "notas" => "org.cairnos.Notes",
         "calculadora" => "org.cairnos.Calculator",
         "monitor" => "org.cairnos.Monitor",
+        "tienda" => "org.cairnos.Store",
         "ajustes" => "org.cairnos.Settings",
         _ => return None,
     })
@@ -157,7 +158,7 @@ mod tests {
 
     #[test]
     fn todas_las_apps_tienen_identificador() {
-        for app in ["archivos", "navegador", "fotos", "codigo", "terminal", "notas", "calculadora", "monitor", "ajustes"] {
+        for app in ["archivos", "navegador", "fotos", "codigo", "terminal", "notas", "calculadora", "monitor", "tienda", "ajustes"] {
             assert!(desktop_file(app).is_some(), "{app}");
         }
     }
@@ -174,6 +175,7 @@ pub fn dock_app_id(app_id: &str) -> Option<&'static str> {
         "org.cairnos.Notes" => Some("notas"),
         "org.cairnos.Calculator" => Some("calculadora"),
         "org.cairnos.Monitor" => Some("monitor"),
+        "org.cairnos.Store" => Some("tienda"),
         "org.cairnos.Settings" => Some("ajustes"),
         _ => None,
     }

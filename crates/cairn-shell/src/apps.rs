@@ -70,7 +70,7 @@ pub fn normalize(text: &str) -> String {
 pub fn system_id(desktop_id: &str) -> Option<&'static str> {
     [
         "archivos", "instalar", "navegador", "fotos", "codigo", "terminal", "notas",
-        "calculadora", "monitor", "ajustes",
+        "calculadora", "monitor", "tienda", "ajustes",
     ]
     .into_iter()
     .find(|app| crate::launch::desktop_id(app) == Some(desktop_id))
@@ -192,6 +192,11 @@ pub fn dock_id_for(app_id: &str, catalog: &[AppEntry]) -> String {
     if let Some(id) = crate::launch::dock_app_id(app_id) {
         return id.to_string();
     }
+    // Telegram añade al suyo la huella de la carpeta donde está: `id._<32 cifras>`.
+    let app_id = match app_id.rsplit_once("._") {
+        Some((id, mark)) if mark.len() == 32 && mark.bytes().all(|b| b.is_ascii_hexdigit()) => id,
+        _ => app_id,
+    };
     let lower = app_id.to_lowercase();
     catalog
         .iter()
@@ -257,6 +262,12 @@ mod tests {
     }
 
     #[test]
+    fn la_huella_de_la_carpeta_no_cuenta() {
+        assert_eq!(dock_id_for("org.telegram.desktop._023d4009d7ff6bfa2363e883ec2f16df", &[]), "org.telegram.desktop");
+        assert_eq!(dock_id_for("org.ejemplo._corto", &[]), "org.ejemplo._corto");
+    }
+
+    #[test]
     fn id_de_dock_por_app_id() {
         let app = parse("org.xfce.mousepad", MOUSEPAD, "es").unwrap();
         let catalog = vec![app];
@@ -301,6 +312,7 @@ pub fn label_for(id: &str, catalog: &[AppEntry]) -> String {
         "notas" => "Notas",
         "calculadora" => "Calculadora",
         "monitor" => "Monitor",
+        "tienda" => "Tienda",
         "ajustes" => "Ajustes",
         crate::DIALOG_APP_ID => "CairnOS",
         _ => "",

@@ -26,6 +26,7 @@ pub fn app_icon_name(id: &str) -> &'static str {
         "notas" => "StickyNote",
         "calculadora" => "Calculator",
         "monitor" => "Activity",
+        "tienda" => "ShoppingBag",
         "ajustes" => "Settings",
         _ => "LayoutGrid",
     }

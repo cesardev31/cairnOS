@@ -224,6 +224,7 @@ pub fn app_hue(id: &str) -> Color {
         "notas" => 0xe7b043,
         "calculadora" => 0x8a7df0,
         "monitor" => 0xe5565f,
+        "tienda" => 0x4a86f5,
         "ajustes" => 0x9a7df0,
         crate::dock::LAUNCHER_ID => 0x6b6fd8,
         // Otras apps: un matiz estable a partir de su id.

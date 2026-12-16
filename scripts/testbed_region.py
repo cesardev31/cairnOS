@@ -111,10 +111,10 @@ def main():
         s.key('meta_l', 'spc')
 
         # Lo que se abre desde el Dock nace con el idioma y la región nuevos.
-        s.click(606, 755, pause=4)
+        s.click(634, 755, pause=4)
         seen['terminal'] = environ('foot')
         checks['terminal_en_ingles'] = seen['terminal'] == {'LANG': 'en_GB.UTF-8', 'LC_TIME': 'en_GB.UTF-8'}
-        s.click(552, 755, pause=12)
+        s.click(524, 755, pause=12)
         seen['navegador_idioma'] = out("cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\\0' ' ' | grep -ao -- '--lang=[a-zA-Z-]*' | sort -u")
         checks['navegador_en_ingles'] = '--lang=en-GB' in seen['navegador_idioma']
         s.shot(DOCS / 'aplicaciones.png')

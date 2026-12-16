@@ -145,7 +145,7 @@ def main():
 
 def launcher(s):
     # Último icono del dock: Aplicaciones.
-    s.click(784, 756, pause=2)
+    s.click(812, 756, pause=2)
 
 
 if __name__ == '__main__':
