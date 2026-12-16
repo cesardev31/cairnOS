@@ -1,0 +1,14 @@
+[package]
+name = "cairn-screencast"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Envía la pantalla o una ventana a PipeWire para compartirla"
+
+# Enlaza con libpipewire sin generador de enlaces: solo unas pocas funciones.
+[target.'cfg(target_os = "linux")'.dependencies]
+memmap2 = "0.9.12"
+png = "0.17"
+rustix = { version = "1.1.6", features = ["fs", "event", "time"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32.13", features = ["client", "staging"] }

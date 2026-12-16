@@ -26,7 +26,8 @@ def run(command, env=None):
 
 def cargo_sources(env):
     command = ['cargo', 'tree', '--locked', '-p', 'cairn-compositor', '-p', 'cairn-wayland-check',
-               '-p', 'cairn-shell', '-p', 'cairn-installer', '-p', 'xdg-desktop-portal-cairn', '--no-default-features',
+               '-p', 'cairn-shell', '-p', 'cairn-installer', '-p', 'xdg-desktop-portal-cairn',
+               '-p', 'cairn-screencast', '--no-default-features',
                '--features', 'cairn-compositor/backend-drm,cairn-shell/wayland-layer-shell',
                '--target', RUST_TARGET, '--edges', 'normal,build', '--prefix', 'none', '--format', '{p}']
     tree = subprocess.check_output(command, cwd=ROOT, env=env, text=True)
@@ -127,11 +128,11 @@ def main():
          '-Zbuild-std=std,panic_abort', '--no-default-features', '--features',
          'cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell',
          '-p', 'cairn-compositor', '-p', 'cairn-wayland-check', '-p', 'cairn-shell', '-p', 'cairn-installer',
-         '-p', 'xdg-desktop-portal-cairn'], env)
+         '-p', 'xdg-desktop-portal-cairn', '-p', 'cairn-screencast'], env)
     cargo_sources(env)
     installed = []
     for name in ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
-                 'cairn-dialog', 'cairn-installer', 'xdg-desktop-portal-cairn'):
+                 'cairn-dialog', 'cairn-screencast', 'cairn-installer', 'xdg-desktop-portal-cairn'):
         binary = ROOT / 'build/cargo' / RUST_TARGET / 'release' / name
         dynamic = subprocess.check_output(['readelf', '-d', binary], text=True)
         if re.search(r'\((?:RPATH|RUNPATH)\)', dynamic):
