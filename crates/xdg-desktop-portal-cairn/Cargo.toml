@@ -6,8 +6,9 @@ publish = false
 description = "Backend D-Bus de xdg-desktop-portal para CairnOS"
 
 [dependencies]
-cairn-settingsd = { path = "../cairn-settingsd" }
 cairn-shell = { path = "../cairn-shell" }
-cairn-theme = { path = "../cairn-theme" }
 # Dependencias mínimas: zbus con runtime ligero propio (sin tokio ni tracing).
 zbus = { version = "6.6", default-features = false, features = ["default-rt", "service", "p2p", "proxy"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1.6", features = ["fs"] }

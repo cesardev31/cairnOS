@@ -2653,9 +2653,8 @@ checksum = "083a6e8d274c0502e7dc9b37f9bc26fdaf666efc9002c38815ea50d19a179aac"
 name = "xdg-desktop-portal-cairn"
 version = "0.1.0"
 dependencies = [
- "cairn-settingsd",
  "cairn-shell",
- "cairn-theme",
+ "rustix 1.1.6",
  "zbus",
 ]
 

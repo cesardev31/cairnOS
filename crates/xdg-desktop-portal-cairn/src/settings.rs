@@ -1,124 +1,100 @@
-//! Interfaz `org.freedesktop.impl.portal.Settings` respaldada por `cairn-theme`.
+//! `org.freedesktop.impl.portal.Settings`: lo elegido en Ajustes, en vivo.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::path::PathBuf;
 
-use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, ThemeMode};
-use cairn_theme::surfaces::RADII;
-use cairn_theme::typography::TYPOGRAPHY;
-use zbus::{OwnedVariant, Variant, interface};
+use cairn_shell::preferences::{self, Desktop};
+use zbus::{Connection, OwnedVariant, Variant, interface};
 
-#[derive(Debug, Clone)]
-pub struct AppearanceState {
-    pub mode: ThemeMode,
-    pub accent: Accent,
-    pub transparency_pct: u8,
-    pub high_contrast: bool,
-    pub reduced_motion: bool,
-}
+use crate::OBJECT_PATH;
 
-impl Default for AppearanceState {
-    fn default() -> Self {
-        Self {
-            mode: ThemeMode::Dark,
-            accent: Accent::Indigo,
-            transparency_pct: DEFAULT_TRANSPARENCY_PCT,
-            high_contrast: false,
-            reduced_motion: false,
-        }
-    }
-}
+const APPEARANCE: &str = "org.freedesktop.appearance";
+/// GTK3 y Chromium consultan aquí el tema, el cursor y las fuentes.
+const GNOME: &str = "org.gnome.desktop.interface";
 
-impl AppearanceState {
-    /// Código estándar `org.freedesktop.appearance.color-scheme`:
-    /// `0` = sin preferencia, `1` = preferir oscuro, `2` = preferir claro.
-    pub fn color_scheme_code(&self) -> u32 {
-        match self.mode {
-            ThemeMode::Auto => 0,
-            ThemeMode::Dark => 1,
-            ThemeMode::Light => 2,
-        }
-    }
-
-    /// Color de acento normalizado `(r, g, b)` en `[0.0, 1.0]` según la especificación del portal.
-    pub fn accent_color_tuple(&self) -> (f64, f64, f64) {
-        let rgb = self.accent.rgb();
-        (
-            rgb.r as f64 / 255.0,
-            rgb.g as f64 / 255.0,
-            rgb.b as f64 / 255.0,
-        )
-    }
-}
-
+#[derive(Debug, Clone, Default)]
 pub struct SettingsPortal {
-    pub state: Arc<Mutex<AppearanceState>>,
+    /// Archivo de preferencias; por omisión, el del usuario.
+    pub file: Option<PathBuf>,
+}
+
+fn text(s: &str) -> Variant<'_> {
+    Variant::from(s)
+}
+
+/// Todas las claves publicadas.
+fn values(d: &Desktop) -> Vec<(&'static str, &'static str, Variant<'static>)> {
+    let t = preferences::theme(d);
+    let dark = d.dark();
+    let accent: cairn_shell::paint::Color = t.accent.into();
+    vec![
+        (APPEARANCE, "color-scheme", Variant::from(if dark { 1u32 } else { 2 })),
+        (APPEARANCE, "accent-color", Variant::from((f64::from(accent.r), f64::from(accent.g), f64::from(accent.b)))),
+        (APPEARANCE, "contrast", Variant::from(0u32)),
+        (APPEARANCE, "reduced-motion", Variant::from(u32::from(d.reduced_motion))),
+        (GNOME, "color-scheme", text(if dark { "prefer-dark" } else { "prefer-light" })),
+        (GNOME, "enable-animations", Variant::from(!d.reduced_motion)),
+        (GNOME, "clock-format", text(if d.clock_24h { "24h" } else { "12h" })),
+        (GNOME, "icon-theme", text("Cairn")),
+        (GNOME, "cursor-theme", text("Cairn")),
+        (GNOME, "cursor-size", Variant::from(24i32)),
+        (GNOME, "font-name", text("Onest 11")),
+    ]
+}
+
+fn matches(patterns: &[String], namespace: &str) -> bool {
+    patterns.is_empty()
+        || patterns
+            .iter()
+            .any(|p| p.is_empty() || p == namespace || p.strip_suffix('*').is_some_and(|prefix| namespace.starts_with(prefix)))
 }
 
 impl SettingsPortal {
-    pub fn new(state: Arc<Mutex<AppearanceState>>) -> Self {
-        Self { state }
+    fn path(&self) -> Option<PathBuf> {
+        self.file.clone().or_else(preferences::path)
     }
 
-    fn build_appearance_map(st: &AppearanceState) -> HashMap<String, OwnedVariant> {
-        let mut map = HashMap::new();
-        map.insert(
-            String::from("color-scheme"),
-            OwnedVariant::from(st.color_scheme_code()),
-        );
-        let (r, g, b) = st.accent_color_tuple();
-        map.insert(
-            String::from("accent-color"),
-            OwnedVariant::try_from(Variant::from((r, g, b))).unwrap(),
-        );
-        map.insert(
-            String::from("contrast"),
-            OwnedVariant::from(if st.high_contrast { 1u32 } else { 0u32 }),
-        );
-        map.insert(
-            String::from("reduced-motion"),
-            OwnedVariant::from(if st.reduced_motion { 1u32 } else { 0u32 }),
-        );
-        map
+    fn current(&self) -> Desktop {
+        self.path()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .map_or_else(Desktop::default, |t| preferences::parse(&t))
     }
 
-    fn build_cairn_map(st: &AppearanceState) -> HashMap<String, OwnedVariant> {
-        let mut map = HashMap::new();
-        map.insert(
-            String::from("accent-id"),
-            OwnedVariant::try_from(Variant::from(st.accent.id())).unwrap(),
-        );
-        map.insert(
-            String::from("transparency-pct"),
-            OwnedVariant::from(st.transparency_pct),
-        );
-        map.insert(
-            String::from("window-radius-px"),
-            OwnedVariant::from(RADII.window_px as f64),
-        );
-        map.insert(
-            String::from("font-display"),
-            OwnedVariant::try_from(Variant::from(TYPOGRAPHY.display_family)).unwrap(),
-        );
-        map.insert(
-            String::from("font-body"),
-            OwnedVariant::try_from(Variant::from(TYPOGRAPHY.body_family)).unwrap(),
-        );
-        map
+    /// Emite `SettingChanged` cuando Ajustes guarda algo distinto.
+    #[cfg(target_os = "linux")]
+    pub fn watch(&self, connection: &Connection) -> std::io::Result<()> {
+        use rustix::fs::inotify;
+        let dir = self.path().and_then(|p| p.parent().map(std::path::Path::to_path_buf));
+        let dir = dir.ok_or_else(|| std::io::Error::other("sin carpeta de preferencias"))?;
+        std::fs::create_dir_all(&dir)?;
+        let fd = inotify::init(inotify::CreateFlags::CLOEXEC)?;
+        // Ajustes guarda en un temporal y lo renombra.
+        inotify::add_watch(&fd, &dir, inotify::WatchFlags::MOVED_TO | inotify::WatchFlags::CLOSE_WRITE)?;
+        let portal = self.clone();
+        let connection = connection.clone();
+        let mut before = values(&portal.current());
+        std::thread::spawn(move || {
+            let mut events = std::fs::File::from(fd);
+            let mut buffer = [0u8; 4096];
+            while std::io::Read::read(&mut events, &mut buffer).is_ok_and(|n| n > 0) {
+                let now = values(&portal.current());
+                for (old, new) in before.iter().zip(&now).filter(|(a, b)| a.2 != b.2) {
+                    let sent = zbus::block_on(connection.emit_signal(
+                        None::<()>,
+                        OBJECT_PATH,
+                        "org.freedesktop.impl.portal.Settings",
+                        "SettingChanged",
+                        &(old.0, old.1, &new.2),
+                    ));
+                    if let Err(e) = sent {
+                        eprintln!("xdg-desktop-portal-cairn: SettingChanged: {e}");
+                    }
+                }
+                before = now;
+            }
+        });
+        Ok(())
     }
-}
-
-fn namespace_matches(patterns: &[String], namespace: &str) -> bool {
-    if patterns.is_empty() {
-        return true;
-    }
-    patterns.iter().any(|p| {
-        p.is_empty()
-            || p == "*"
-            || p == namespace
-            || p.strip_suffix('*')
-                .is_some_and(|prefix| namespace.starts_with(prefix))
-    })
 }
 
 #[interface(name = "org.freedesktop.impl.portal.Settings")]
@@ -128,41 +104,23 @@ impl SettingsPortal {
         2
     }
 
-    fn read_all(
-        &self,
-        namespaces: Vec<String>,
-    ) -> HashMap<String, HashMap<String, OwnedVariant>> {
-        let st = self.state.lock().unwrap();
-        let mut out = HashMap::new();
-        if namespace_matches(&namespaces, "org.freedesktop.appearance") {
-            out.insert(
-                String::from("org.freedesktop.appearance"),
-                Self::build_appearance_map(&st),
-            );
-        }
-        if namespace_matches(&namespaces, "org.cairn.theme") {
-            out.insert(String::from("org.cairn.theme"), Self::build_cairn_map(&st));
+    fn read_all(&self, namespaces: Vec<String>) -> HashMap<String, HashMap<String, OwnedVariant>> {
+        let mut out: HashMap<String, HashMap<String, OwnedVariant>> = HashMap::new();
+        for (namespace, key, value) in values(&self.current()) {
+            if matches(&namespaces, namespace)
+                && let Ok(v) = OwnedVariant::try_from(value)
+            {
+                out.entry(namespace.into()).or_default().insert(key.into(), v);
+            }
         }
         out
     }
 
-    fn read_one(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedVariant> {
-        let st = self.state.lock().unwrap();
-        let map = match namespace {
-            "org.freedesktop.appearance" => Self::build_appearance_map(&st),
-            "org.cairn.theme" => Self::build_cairn_map(&st),
-            _ => {
-                return Err(zbus::fdo::Error::Failed(format!(
-                    "espacio de nombres desconocido: {namespace}"
-                )));
-            }
-        };
-        map.get(key)
-            .and_then(|v| v.try_clone().ok())
-            .ok_or_else(|| zbus::fdo::Error::Failed(format!("clave desconocida: {namespace}.{key}")))
-    }
-
     fn read(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedVariant> {
-        self.read_one(namespace, key)
+        values(&self.current())
+            .into_iter()
+            .find(|(n, k, _)| *n == namespace && *k == key)
+            .and_then(|(_, _, v)| OwnedVariant::try_from(v).ok())
+            .ok_or_else(|| zbus::fdo::Error::Failed(format!("clave desconocida: {namespace}.{key}")))
     }
 }
