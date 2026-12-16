@@ -33,9 +33,58 @@ FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
 FILES['usr/bin/cairn-session'] = ROOT / 'config/base/usr/bin/cairn-session'
 FILES['usr/share/applications/org.cairnos.Settings.desktop'] = (
     ROOT / 'config/base/usr/share/applications/org.cairnos.Settings.desktop')
+# Terminal: sudo propio y `clear`/`tput`/`reset` de ncurses, con el zshrc base.
+for name in ('sudo', 'clear', 'tput', 'tset', 'reset'):
+    FILES[f'usr/bin/{name}'] = SYSROOT / 'usr/bin' / name
+FILES['etc/zsh/zshrc'] = ROOT / 'config/base/etc/zsh/zshrc'
+# Initramfs con el init: se instala en la raíz y `cairn-boot sync` lo pasa a la ESP.
+INITRAMFS = 'usr/lib/cairn/boot/initramfs.cpio.gz'
+FILES[INITRAMFS] = ROOT / 'images/initramfs.cpio.gz'
+MODES = {'usr/bin/sudo': '4755', 'etc/zsh/zshrc': '644', INITRAMFS: '644'}
 
 
-def payload(directory):
+def esp_uuid(image):
+    """UUID de la ESP: el número de serie de su FAT32, en la primera partición."""
+    with image.open('rb') as disk:
+        disk.seek(2 * 512 + 32)
+        start = int.from_bytes(disk.read(8), 'little') * 512
+        disk.seek(start)
+        sector = disk.read(512)
+    if sector[82:87] != b'FAT32' or sector[510:] != b'\x55\xaa':
+        raise SystemExit('La primera partición no es una ESP FAT32.')
+    serial = int.from_bytes(sector[67:71], 'little')
+    return f'{serial >> 16:04X}-{serial & 0xffff:04X}'
+
+
+def update_script(esp):
+    """Órdenes que se ejecutan en el invitado.
+
+    Van en un archivo del disco de actualización: la consola serie recorta las
+    líneas largas.
+    """
+    lines = ['set -e']
+    for path in FILES:
+        lines += [f'cp /mnt/u/{path} /{path}.new', f'chown 0:0 /{path}.new',
+                  f'chmod {MODES.get(path, "755")} /{path}.new', f'mv /{path}.new /{path}',
+                  f'echo "actualizado /{path}"']
+    # Discos instalados antes de sudo: grupo wheel con la cuenta del usuario.
+    lines += ["if ! grep -q '^wheel:' /etc/group; then",
+              "  u=$(awk -F: '$3==1000{print $1}' /etc/passwd)",
+              '  echo "wheel:x:10:$u" >> /etc/group',
+              '  echo "actualizado /etc/group (wheel: $u)"',
+              'fi',
+              'sync',
+              'mkdir -p /mnt/esp',
+              'mount -t vfat /dev/vda1 /mnt/esp',
+              f'cairn-boot sync --esp /mnt/esp --esp-uuid {esp}',
+              'umount /mnt/esp',
+              'rmdir /mnt/esp',
+              'sync',
+              'mount -o remount,ro /dev/vda2 /']
+    return '\n'.join(lines) + '\n'
+
+
+def payload(directory, esp):
     """Disco ext4 con los archivos, en las mismas rutas que en la raíz."""
     tree = directory / 'tree'
     for path, source in FILES.items():
@@ -43,6 +92,7 @@ def payload(directory):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, dest)
         dest.chmod(0o755)
+    (tree / 'update.sh').write_text(update_script(esp))
     image = directory / 'payload.ext4'
     size = sum(p.stat().st_size for p in tree.rglob('*') if p.is_file()) // (1 << 20) + 64
     subprocess.run(['mke2fs', '-q', '-t', 'ext4', '-L', 'CAIRN_UPDATE', '-d', str(tree),
@@ -63,7 +113,7 @@ def main():
             raise SystemExit(f'Falta {source}: ejecuta antes make graphics-compositor')
     accel, cpu, _, _ = qemu_host()
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as work:
-        update = payload(Path(work))
+        update = payload(Path(work), esp_uuid(a.image))
         args = [qemu_binary('qemu-system-x86_64'), '-machine', f'q35,accel={accel}', '-cpu', cpu,
                 '-m', '1024', '-display', 'none', '-serial', 'stdio', '-monitor', 'none',
                 '-no-reboot', '-nic', 'none',
@@ -84,12 +134,8 @@ def main():
 
         try:
             pump(4)
-            copies = ''.join(f'cp /mnt/u/{path} /{path}.new && chown 0:0 /{path}.new && '
-                             f'chmod 755 /{path}.new && mv /{path}.new /{path} && echo "actualizado /{path}" && '
-                             for path in FILES)
-            script = ('export PATH=/usr/bin; mount -t proc proc /proc; '
-                      'mkdir -p /mnt/u && mount -o ro /dev/vdb /mnt/u && '
-                      f'{copies}umount /mnt/u && sync && mount -o remount,ro /dev/vda2 / && sync && '
+            script = ('export PATH=/usr/bin; mount -t proc proc /proc; mkdir -p /mnt/u && '
+                      'mount -o ro /dev/vdb /mnt/u && bash /mnt/u/update.sh && '
                       'echo CAIRN_UPDATE_$((6*7)) || echo CAIRN_UPDATE_FAILED\n')
             vm.stdin.write(script.encode())
             vm.stdin.flush()
@@ -106,7 +152,7 @@ def main():
         if 'CAIRN_UPDATE_42' not in text:
             raise SystemExit('La actualización falló:\n' + text[-3000:])
         for line in text.splitlines():
-            if line.startswith('actualizado '):
+            if line.startswith(('actualizado ', 'CAIRN_BOOT_SYNC')):
                 print(line.strip())
 
 
