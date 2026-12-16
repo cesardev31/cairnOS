@@ -61,7 +61,6 @@ Pendiente en esta fase:
 - Marco de ventana: esquinas inferiores redondeadas sobre el contenido del cliente (hace falta recortarlo con un shader), vidrio desenfocado en la cabecera, minimizar (falta dónde recuperar la ventana), redimensionar por los bordes y menú de acoplamiento.
 - Repetir en la Iris Xe física las interacciones de la barra y los espacios.
 - Widgets y notificaciones en pantalla conectados a sus servicios reales.
-- Zona horaria: el invitado muestra UTC hasta que se configure `/etc/localtime`.
 - Comparación sistemática con las capturas de referencia y medición a 1080p (escenas del protocolo siguiente) en el banco de pruebas y en la Iris Xe física.
 
 ## Barra superior y escritorios

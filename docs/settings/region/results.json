@@ -1,0 +1,33 @@
+{
+  "command": "python3 scripts/testbed_region.py",
+  "passed": true,
+  "checks": {
+    "zona_con_buscador": true,
+    "navegador_en_la_zona": true,
+    "zona_en_el_mapa": true,
+    "idioma_y_region_guardados": true,
+    "escritorio_en_ingles": true,
+    "formatos": true,
+    "teclado_anadido": true,
+    "teclado_sin_cerrar_sesion": true,
+    "super_espacio": true,
+    "terminal_en_ingles": true,
+    "navegador_en_ingles": true
+  },
+  "seen": {
+    "antes": "-0500",
+    "buscador": "/usr/share/zoneinfo/Asia/Tokyo\n+0900\n19:53\n04:53",
+    "navegador_tokio": "Asia/Tokyo 9",
+    "mapa": "/usr/share/zoneinfo/Europe/Madrid\n+0100",
+    "preferencias": {
+      "language": "en",
+      "region": "en_GB"
+    },
+    "teclados": "latam,ru",
+    "terminal": {
+      "LANG": "en_GB.UTF-8",
+      "LC_TIME": "en_GB.UTF-8"
+    },
+    "navegador_idioma": "--lang=en-GB"
+  }
+}

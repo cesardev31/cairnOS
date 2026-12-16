@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Sustituye componentes desde el sysroot en una sesión viva; conserva sus ventanas."""
+"""Sustituye componentes desde el sysroot en una sesión viva; conserva sus ventanas.
+
+El compositor se usa en la siguiente sesión. Los locales y los archivos de /etc
+no van por aquí: se instalan con `testbed_update_disk.py` y la máquina apagada."""
 import argparse
 import hashlib
 import json
@@ -27,11 +30,11 @@ def upload(programs,port,token):
     if not reply.startswith('OK '):raise RuntimeError(reply)
     return reply
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('programs',nargs='*',metavar='COMPONENTE')
+    p=argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument('programs',nargs='*',metavar='COMPONENTE',help='Por omisión, todos')
     args=p.parse_args()
     try:
         conf=json.loads((ROOT/'build/secrets/devsync.json').read_text())
-        print(upload(args.programs or ['cairn-shell'],conf['port'],Path(conf['token_file']).read_text().strip()))
+        print(upload(args.programs or PROGRAMS,conf['port'],Path(conf['token_file']).read_text().strip()))
     except (OSError,ValueError,RuntimeError) as error:
         raise SystemExit(f'No se pudo actualizar: {error}')

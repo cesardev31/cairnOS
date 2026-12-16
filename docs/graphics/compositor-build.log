@@ -1,20 +1,20 @@
 $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer -p xdg-desktop-portal-cairn -p cairn-screencast
-   Compiling compiler_builtins v0.1.160 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
-   Compiling core v0.0.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
+   Compiling compiler_builtins v0.1.160 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
    Compiling libc v0.2.189
    Compiling object v0.39.1
-   Compiling std v0.0.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
+   Compiling std v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
    Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
    Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
    Compiling libc v0.2.191
    Compiling pkg-config v0.3.34
    Compiling rustix v1.1.6
    Compiling find-msvc-tools v0.1.18
    Compiling shlex v2.0.1
-   Compiling cc v1.14.0
-   Compiling serde_core v1.0.230
    Compiling syn v3.0.10
+   Compiling serde_core v1.0.230
+   Compiling cc v1.14.0
    Compiling wayland-sys v0.31.11
    Compiling memchr v2.8.4
    Compiling quick-xml v0.41.0
@@ -28,18 +28,18 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling getrandom v0.4.4
    Compiling serde_json v1.0.145
    Compiling winnow v1.0.5
-   Compiling zerocopy v0.8.66
-   Compiling drm-sys v0.8.1
    Compiling khronos_api v3.1.0
-   Compiling getrandom v0.3.4
    Compiling autocfg v1.5.2
-   Compiling libudev-sys v0.1.4
+   Compiling zerocopy v0.8.66
+   Compiling getrandom v0.3.4
+   Compiling drm-sys v0.8.1
    Compiling serde_derive v1.0.230
-   Compiling serde_repr v0.1.21
    Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
    Compiling num-traits v0.2.19
-   Compiling drm-fourcc v2.2.0
+   Compiling libudev-sys v0.1.4
    Compiling rustix v0.38.44
+   Compiling drm-fourcc v2.2.0
    Compiling io-lifetimes v1.0.11
    Compiling bytemuck_derive v1.12.1
    Compiling libseat-sys v0.2.0
@@ -50,44 +50,44 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling gl_generator v0.14.0
    Compiling tracing-attributes v0.1.32
    Compiling syn v2.0.119
-   Compiling thiserror v2.0.21
-   Compiling libseat v0.2.4
    Compiling cgmath v0.18.0
    Compiling zbus_utils v6.2.0
+   Compiling libseat v0.2.4
+   Compiling thiserror v2.0.21
    Compiling smithay v0.7.0
    Compiling thiserror-impl v2.0.21
    Compiling zbus_macros v6.6.0
    Compiling profiling-procmacros v1.0.18
-   Compiling rustc-std-workspace-core v1.99.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-core)
-   Compiling alloc v0.0.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc)
-   Compiling unwind v0.0.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/unwind)
+   Compiling rustc-std-workspace-core v1.99.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-core)
+   Compiling alloc v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc)
+   Compiling unwind v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/unwind)
    Compiling memchr v2.8.3
    Compiling adler2 v2.0.1
    Compiling cfg-if v1.0.4
    Compiling rustc-demangle v0.1.28
    Compiling rustc-literal-escaper v0.0.8
-   Compiling rustc-std-workspace-alloc v1.99.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-alloc)
-   Compiling panic_abort v0.0.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_abort)
-   Compiling panic_unwind v0.0.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_unwind)
+   Compiling rustc-std-workspace-alloc v1.99.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-alloc)
+   Compiling panic_abort v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_abort)
+   Compiling panic_unwind v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_unwind)
    Compiling gimli v0.34.0
-   Compiling std_detect v0.1.5 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std_detect)
    Compiling hashbrown v0.17.1
    Compiling miniz_oxide v0.9.1
+   Compiling std_detect v0.1.5 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std_detect)
    Compiling addr2line v0.27.1
-   Compiling proc_macro v0.0.0 (/home/cesar/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/proc_macro)
+   Compiling proc_macro v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/proc_macro)
    Compiling cfg-if v1.0.5
    Compiling bitflags v2.13.2
    Compiling linux-raw-sys v0.12.1
-   Compiling downcast-rs v1.2.1
    Compiling smallvec v1.16.6
+   Compiling downcast-rs v1.2.1
    Compiling typenum v1.20.1
    Compiling simd-adler32 v0.3.10
-   Compiling block-buffer v0.10.4
    Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
    Compiling memmap2 v0.9.12
    Compiling digest v0.10.7
-   Compiling cpufeatures v0.2.17
    Compiling pin-project-lite v0.2.19
+   Compiling cpufeatures v0.2.17
    Compiling sha2 v0.10.9
    Compiling flate2 v1.1.11
    Compiling miniz_oxide v0.8.9
@@ -95,10 +95,10 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling fdeflate v0.3.7
    Compiling bitflags v1.3.2
    Compiling png v0.17.16
-   Compiling futures-core v0.3.34
    Compiling ryu v1.0.23
    Compiling wayland-protocols v0.32.13
    Compiling itoa v1.0.19
+   Compiling futures-core v0.3.34
    Compiling cairn-login v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-login)
    Compiling zocket v0.2.1
    Compiling xkeysym v0.2.1
@@ -112,8 +112,8 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling socket2 v0.6.7
    Compiling hex v0.4.3
    Compiling endi v1.1.1
-   Compiling zbus v6.6.0
    Compiling cairn-theme v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-theme)
+   Compiling zbus v6.6.0
    Compiling cairn-settingsd v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-settingsd)
    Compiling linux-raw-sys v0.9.4
    Compiling linux-raw-sys v0.4.15
@@ -124,8 +124,8 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling tracing-core v0.1.37
    Compiling bytemuck v1.25.2
    Compiling cairn-shell v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-shell)
-   Compiling approx v0.4.0
    Compiling drm v0.14.1
+   Compiling approx v0.4.0
    Compiling tracing v0.1.44
    Compiling udev v0.9.3
    Compiling rand_chacha v0.9.0
@@ -143,12 +143,13 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling rand v0.9.5
    Compiling wayland-protocols-misc v0.3.12
    Compiling libloading v0.8.9
-   Compiling atomic_float v1.1.0
-   Compiling cursor-icon v1.2.0
    Compiling glow v0.16.0
-   Compiling appendlist v1.4.0
+   Compiling atomic_float v1.1.0
    Compiling profiling v1.0.18
+   Compiling appendlist v1.4.0
+   Compiling cursor-icon v1.2.0
    Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/xdg-desktop-portal-cairn)
    Compiling cairn-screencast v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-screencast)
    Compiling cairn-wayland-check v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-wayland-check)
    Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
+    Finished `release` profile [optimized] target(s) in 1m 25s

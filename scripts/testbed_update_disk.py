@@ -25,6 +25,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from root_image import LANGUAGES
 from testbed import qemu_binary, qemu_host
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,10 +36,10 @@ FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
           'cairn-terminal', 'cairn-installer', 'cairn-monitor')}
 FILES['usr/bin/cairn-session'] = ROOT / 'config/base/usr/bin/cairn-session'
 FILES['usr/bin/cairn-timezone'] = SYSROOT / 'usr/bin/cairn-timezone'
-for source in sorted((SYSROOT / 'usr/share/zoneinfo').rglob('*')):
-    if source.is_file():
-        FILES[str(source.relative_to(SYSROOT))] = source
-for name in ('Settings', 'Terminal', 'Monitor'):
+# Idiomas y regiones: locales y los textos traducidos del sistema, por carpetas.
+TREES = ('usr/share/zoneinfo', 'usr/lib/locale', 'usr/share/locale')
+FILES['usr/bin/brave'] = ROOT / 'config/base/usr/bin/brave'
+for name in ('Settings', 'Terminal', 'Monitor', 'Browser', 'Files'):
     path = f'usr/share/applications/org.cairnos.{name}.desktop'
     FILES[path] = ROOT / 'config/base' / path
 # Terminal: sudo propio y `clear`/`tput`/`reset` de ncurses, con el zshrc base.
@@ -49,9 +50,8 @@ for path in ('etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
 # Initramfs con el init: se instala en la raíz y `cairn-boot sync` lo pasa a la ESP.
 INITRAMFS = 'usr/lib/cairn/boot/initramfs.cpio.gz'
 FILES[INITRAMFS] = ROOT / 'images/initramfs.cpio.gz'
-MODES = {'usr/share/applications/org.cairnos.Monitor.desktop': '644','usr/share/applications/org.cairnos.Settings.desktop': '644',
+MODES = {**{path: '644' for path in FILES if path.endswith('.desktop')},
          'usr/bin/cairn-timezone': '4755', 'usr/bin/cairn-monitor': '2755',
-         'usr/share/applications/org.cairnos.Terminal.desktop': '644',
          'usr/bin/sudo': '4755', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644'}
 
 
@@ -76,18 +76,17 @@ def update_script(esp):
     """
     lines = ['set -e', "if ! grep -q '^procmon:x:26:' /etc/group; then ! grep -q '^[^:]*:[^:]*:26:' /etc/group; echo 'procmon:x:26:' >> /etc/group; fi"]
     for path in FILES:
-        if path.startswith('usr/share/zoneinfo/'):
-            continue
-        mode = '644' if path.startswith('usr/share/zoneinfo/') else MODES.get(path, '755')
+        mode = MODES.get(path, '755')
         lines += [f'mkdir -p /{Path(path).parent}', f'cp /mnt/u/{path} /{path}.new', f'chown 0:0 /{path}.new',
                   f'chown 0:{26 if path == "usr/bin/cairn-monitor" else 0} /{path}.new', f'chmod {mode} /{path}.new', f'mv /{path}.new /{path}',
                   f'echo "actualizado /{path}"']
-    lines += ['mkdir -p /usr/share/zoneinfo',
-              'cp -R /mnt/u/usr/share/zoneinfo/. /usr/share/zoneinfo/',
-              'chown -R 0:0 /usr/share/zoneinfo',
-              'find /usr/share/zoneinfo -type d -exec chmod 755 {} +',
-              'find /usr/share/zoneinfo -type f -exec chmod 644 {} +',
-              'echo "actualizado /usr/share/zoneinfo"']
+    for tree in TREES:
+        lines += [f'mkdir -p /{tree}', f'cp -a /mnt/u/{tree}/. /{tree}/', f'chown -R 0:0 /{tree}',
+                  f'find /{tree} -type d -exec chmod 755 {{}} +',
+                  f'find /{tree} -type f -exec chmod 644 {{}} +',
+                  f'echo "actualizado /{tree}"']
+    # Discos instalados antes de poder elegir la zona horaria.
+    lines += ['test -e /etc/localtime || ln -s /usr/share/zoneinfo/America/Bogota /etc/localtime']
     # Discos instalados antes de sudo: grupo wheel con la cuenta del usuario.
     lines += ["if ! grep -q '^wheel:' /etc/group; then",
               "  u=$(awk -F: '$3==1000{print $1}' /etc/passwd)",
@@ -105,6 +104,13 @@ def update_script(esp):
     return '\n'.join(lines) + '\n'
 
 
+def other_languages(directory, names):
+    """Traducciones de idiomas que el sistema no lleva."""
+    if Path(directory) != SYSROOT / 'usr/share/locale':
+        return []
+    return [n for n in names if n.split('_')[0].split('@')[0] not in LANGUAGES]
+
+
 def payload(directory, esp):
     """Disco ext4 con los archivos, en las mismas rutas que en la raíz."""
     tree = directory / 'tree'
@@ -113,6 +119,9 @@ def payload(directory, esp):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, dest)
         dest.chmod(0o755)
+    for path in TREES:
+        shutil.copytree(SYSROOT / path, tree / path, symlinks=True, dirs_exist_ok=True,
+                        ignore=other_languages if path == 'usr/share/locale' else None)
     (tree / 'update.sh').write_text(update_script(esp))
     image = directory / 'payload.ext4'
     size = sum(p.stat().st_size for p in tree.rglob('*') if p.is_file()) // (1 << 20) + 64
