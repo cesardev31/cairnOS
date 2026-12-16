@@ -244,6 +244,8 @@ ext4 fija los inodos al crear la raíz y el instalador hereda la proporción al 
 
 Un disco de prueba ya instalado se rehace, apagado, con `python3 scripts/testbed_recreate_root.py --image ORIGINAL --output NUEVO`. El original solo se lee; se comparan metadatos y contenido de todos los archivos. Resultado en `recreate-root.json`.
 
+Un disco instalado antes de que existiera un componente del sistema (sonido, portales…) se pone al día, apagado, con `python3 scripts/testbed_sync_system.py --image DISCO` y después `python3 scripts/testbed_update_disk.py --image DISCO`. Copia todo `/usr`; de `/etc` añade solo lo que falta, sin tocar cuentas, contraseñas ni `/home`. Comprobado con una copia de un disco sin sonido: arranca, entra con su cuenta y el centro de control muestra volumen y micrófono.
+
 El medio de instalación hay que reconstruirlo para que herede la proporción nueva; la ampliación se comprobó sobre la imagen raíz, sin repetir `make test-installation`.
 
 ## Límites conocidos
