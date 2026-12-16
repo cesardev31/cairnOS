@@ -1,0 +1,12 @@
+    Checking rustix v1.1.6
+    Checking cairn-login v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-login)
+    Checking cairn-theme v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-theme)
+    Checking cairn-devsync v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-devsync)
+    Checking cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
+    Checking wayland-backend v0.3.17
+    Checking zbus v6.6.0
+    Checking wayland-client v0.31.15
+    Checking wayland-protocols v0.32.13
+    Checking wayland-protocols-wlr v0.3.12
+    Checking cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+    Finished `dev` profile [unoptimized] target(s) in 7.22s

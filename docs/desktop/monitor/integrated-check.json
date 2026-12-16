@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "source_commit": "cf6bc8a",
+  "command": "cargo check -p cairn-shell -p cairn-devsync --features cairn-shell/wayland-layer-shell --bins",
+  "workspace": "main, sin cambios pendientes; compilación separada del trabajo paralelo de idiomas"
+}
