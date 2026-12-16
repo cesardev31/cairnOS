@@ -59,27 +59,41 @@ impl Request {
     }
 }
 
-#[derive(Default)]
-struct Slot {
-    outcome: Option<Outcome>,
+struct Slot<T> {
+    value: Option<T>,
     waker: Option<Waker>,
 }
 
-/// Se completa cuando el hilo que espera al proceso deja el resultado.
-struct Wait(Arc<Mutex<Slot>>);
+/// Se completa cuando el hilo deja el resultado.
+struct Wait<T>(Arc<Mutex<Slot<T>>>);
 
-impl Future for Wait {
-    type Output = Outcome;
-    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Outcome> {
-        let mut slot = self.0.lock().expect("resultado del diálogo");
-        match slot.outcome.take() {
-            Some(outcome) => Poll::Ready(outcome),
+impl<T> Future for Wait<T> {
+    type Output = T;
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<T> {
+        let mut slot = self.0.lock().expect("resultado del hilo");
+        match slot.value.take() {
+            Some(value) => Poll::Ready(value),
             None => {
                 slot.waker = Some(cx.waker().clone());
                 Poll::Pending
             }
         }
     }
+}
+
+/// Hace en otro hilo algo que espera a un proceso, sin detener el bus.
+pub(crate) fn offload<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> impl Future<Output = T> + Send {
+    let slot = Arc::new(Mutex::new(Slot { value: None, waker: None }));
+    let wait = Wait(slot.clone());
+    std::thread::spawn(move || {
+        let value = work();
+        let mut slot = slot.lock().expect("resultado del hilo");
+        slot.value = Some(value);
+        if let Some(w) = slot.waker.take() {
+            w.wake();
+        }
+    });
+    wait
 }
 
 impl Dialogs {
@@ -99,32 +113,26 @@ impl Dialogs {
         };
         let mut stdout = child.stdout.take().expect("salida del diálogo");
         let child = Arc::new(Mutex::new(child));
-        let slot = Arc::new(Mutex::new(Slot::default()));
-        {
-            let (child, slot) = (child.clone(), slot.clone());
-            std::thread::spawn(move || {
+        let answer = {
+            let child = child.clone();
+            offload(move || {
                 let mut out = Vec::new();
                 // Termina al cerrarse la salida: al responder o al matarlo.
                 let read = stdout.read_to_end(&mut out);
                 let status = child.lock().map(|mut c| c.wait());
-                let outcome = match status {
+                match status {
                     Ok(Ok(s)) if s.success() && read.is_ok() => Outcome::Accepted(fields(out)),
                     // Sin código: lo cerró la petición.
                     Ok(Ok(s)) if s.code().is_none_or(|c| c == 1) => Outcome::Cancelled,
                     _ => Outcome::Failed,
-                };
-                let mut slot = slot.lock().expect("resultado del diálogo");
-                slot.outcome = Some(outcome);
-                if let Some(w) = slot.waker.take() {
-                    w.wake();
                 }
-            });
-        }
+            })
+        };
         let path = handle.to_string();
         if let Err(e) = server.at(path.as_str(), Request { child }).await {
             eprintln!("xdg-desktop-portal-cairn: {path}: {e}");
         }
-        let outcome = Wait(slot).await;
+        let outcome = answer.await;
         let _ = server.remove::<Request, _>(path.as_str()).await;
         outcome
     }

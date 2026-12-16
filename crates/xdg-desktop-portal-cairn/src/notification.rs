@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex};
 
 use zbus::{Connection, ObjectPath, OwnedVariant, Variant, interface};
 
-use crate::{Dict, OBJECT_PATH, app_name, option};
+use crate::{Dict, OBJECT_PATH, app_name, desktop_entry, option};
 
-const NAME: &str = "org.freedesktop.Notifications";
-const PATH: &str = "/org/freedesktop/Notifications";
+pub(crate) const NAME: &str = "org.freedesktop.Notifications";
+pub(crate) const PATH: &str = "/org/freedesktop/Notifications";
 
 /// Un aviso mostrado y lo que la app espera al pulsarlo.
 struct Shown {
@@ -33,7 +33,7 @@ impl NotificationPortal {
     async fn send(&self, connection: &Connection, app: &str, id: &str, data: &Dict) -> zbus::Result<u32> {
         let title: String = option(data, "title").unwrap_or_default();
         let body: String = option(data, "body").or_else(|| option(data, "markup-body")).unwrap_or_default();
-        let hints: HashMap<&str, Variant<'_>> = HashMap::from([("desktop-entry", Variant::from(app))]);
+        let hints: HashMap<&str, Variant<'_>> = HashMap::from([("desktop-entry", Variant::from(desktop_entry(app)))]);
         let replaces = self.server_id(app, id).unwrap_or(0);
         let reply = connection
             .call_method(
@@ -87,7 +87,7 @@ impl NotificationPortal {
 }
 
 /// Recorre un flujo de señales desde un hilo propio.
-struct Blocking<'a>(zbus::proxy::SignalStream<'a>);
+pub(crate) struct Blocking<'a>(pub zbus::proxy::SignalStream<'a>);
 
 impl Iterator for Blocking<'_> {
     type Item = zbus::Message;

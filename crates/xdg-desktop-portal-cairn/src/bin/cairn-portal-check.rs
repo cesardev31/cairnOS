@@ -1,5 +1,6 @@
 //! Pide algo a `xdg-desktop-portal` como lo haría una app y muestra la
-//! respuesta: `open`, `save NOMBRE`, `uri DIRECCIÓN`, `notify`, `settings`.
+//! respuesta: `open`, `save NOMBRE`, `uri DIRECCIÓN`, `notify`, `settings`,
+//! `screenshot`, `cast RECEPTOR ARCHIVO [window]` (comparte y recibe unos segundos).
 
 use std::collections::HashMap;
 use std::process::ExitCode;
@@ -32,6 +33,46 @@ where
         .await
         .ok_or_else(|| zbus::Error::Failure("el portal no respondió".into()))?;
     message.body().deserialize()
+}
+
+/// Comparte como un navegador: crea la sesión, elige, empieza, abre PipeWire y
+/// recibe unos segundos con `RECEPTOR receive NODO ARCHIVO`.
+async fn cast(c: &Connection, receiver: &str, file: &str, types: u32) -> zbus::Result<(u32, Dict)> {
+    const CAST: &str = "org.freedesktop.portal.ScreenCast";
+    let (code, results) = request(c, CAST, "CreateSession", |mut o| {
+        o.insert("session_handle_token", "prueba".into());
+        (o,)
+    })
+    .await?;
+    let session = results.get("session_handle").and_then(|v| String::try_from(v.try_clone().ok()?).ok());
+    let Some(session) = session.filter(|_| code == 0) else { return Ok((code, results)) };
+    let session = OwnedObjectPath::try_from(session)?;
+    let (code, results) = request(c, CAST, "SelectSources", |mut o| {
+        o.insert("types", types.into());
+        o.insert("cursor_mode", 2u32.into());
+        (&session, o)
+    })
+    .await?;
+    if code != 0 {
+        return Ok((code, results));
+    }
+    let (code, results) = request(c, CAST, "Start", |o| (&session, "", o)).await?;
+    if code != 0 {
+        return Ok((code, results));
+    }
+    let streams = results.get("streams").ok_or_else(|| zbus::Error::Failure("sin flujos".into()))?.try_clone()?;
+    let streams = Vec::<(u32, Dict)>::try_from(streams)?;
+    let remote: zbus::OwnedFd =
+        proxy(c, CAST).await?.call("OpenPipeWireRemote", &(&session, Options::new())).await?;
+    let node = streams.first().map_or(0, |s| s.0).to_string();
+    let status = std::process::Command::new(receiver)
+        .args(["receive", &node, file, "6"])
+        .stdin(std::os::fd::OwnedFd::from(remote))
+        .status();
+    println!("PORTAL_RECEIVED={}", status.is_ok_and(|s| s.success()));
+    let close = Proxy::new(c, NAME, &session, "org.freedesktop.portal.Session").await?.call::<_, _, ()>("Close", &()).await;
+    println!("PORTAL_CLOSED={}", close.is_ok());
+    Ok((code, results))
 }
 
 async fn run(args: &[String]) -> zbus::Result<()> {
@@ -71,7 +112,12 @@ async fn run(args: &[String]) -> zbus::Result<()> {
                 proxy(&c, "org.freedesktop.portal.Settings").await?.call("ReadAll", &(vec!["org.freedesktop.appearance"],)).await?;
             (0, all.into_values().next().unwrap_or_default())
         }
-        _ => return Err(zbus::Error::Failure("uso: open | save NOMBRE | uri DIRECCIÓN [--ask] | notify | settings".into())),
+        Some("screenshot") => request(&c, "org.freedesktop.portal.Screenshot", "Screenshot", |o| ("", o)).await?,
+        Some("cast") => {
+            let types = if args.get(4).map(String::as_str) == Some("window") { 2 } else { 3 };
+            cast(&c, &arg, args.get(3).map_or("/tmp/cast.ppm", String::as_str), types).await?
+        }
+        _ => return Err(zbus::Error::Failure("uso: open | save NOMBRE | uri DIRECCIÓN [--ask] | notify | settings | screenshot | cast RECEPTOR ARCHIVO [window]".into())),
     };
     println!("PORTAL_CODE={code}");
     let mut keys: Vec<_> = results.iter().collect();
