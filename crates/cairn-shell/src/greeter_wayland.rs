@@ -55,6 +55,7 @@ struct App {
     pending: bool,
     generation: u64,
     buffers: Vec<Buffer>,
+    shown: Option<usize>,
     pointer: (f64, f64),
     shapes: Option<WpCursorShapeManagerV1>,
     cursor: Option<WpCursorShapeDeviceV1>,
@@ -130,10 +131,25 @@ impl App {
         self.ui.clock = crate::wayland::local_clock();
         self.ui.paint(&mut self.canvas, self.text.as_mut(), now);
         self.canvas.write_argb8888(&mut self.buffers[index].map);
+        // Solo se anuncia lo que cambió: un cuadro completo por software en el
+        // compositor cuesta cientos de ms y bloquea la entrada.
+        let damage = match self.shown {
+            Some(last) if last != index && last < self.buffers.len() => {
+                crate::paint::changed_rects(
+                    &self.buffers[last].map,
+                    &self.buffers[index].map,
+                    self.width as usize,
+                )
+            }
+            _ => vec![[0, 0, self.width as i32, self.height as i32]],
+        };
+        self.shown = Some(index);
         self.buffers[index].busy = true;
         let s = self.surface.as_ref().unwrap();
         s.attach(Some(&self.buffers[index].buffer), 0, 0);
-        s.damage_buffer(0, 0, self.width as i32, self.height as i32);
+        for [x, y, w, h] in damage {
+            s.damage_buffer(x, y, w, h);
+        }
         s.frame(qh, ());
         s.commit();
         self.pending = true;
@@ -200,6 +216,7 @@ pub fn run() -> Result<(), String> {
         pending: false,
         generation: 0,
         buffers: Vec::new(),
+        shown: None,
         pointer: (0., 0.),
         shapes: None,
         cursor: None,
@@ -293,6 +310,7 @@ impl Dispatch<xdg_toplevel::XdgToplevel, ()> for App {
                 for b in a.buffers.drain(..) {
                     b.buffer.destroy();
                 }
+                a.shown = None;
             }
         }
     }

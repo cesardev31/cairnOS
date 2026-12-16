@@ -1,0 +1,57 @@
+{
+  "passed": true,
+  "check": "pantalla de inicio sin bucle de cuadros al escribir y borrar la contraseña",
+  "before": {
+    "idle_compositor_jiffies_3s": [
+      190,
+      300
+    ],
+    "idle_compositor_cpu_pct_one_core": [
+      63,
+      100
+    ],
+    "typing_compositor_jiffies": [
+      103,
+      111
+    ],
+    "backspace_compositor_jiffies": [
+      90,
+      113
+    ],
+    "note": "softpipe a 1280x800: cada cuadro completo costaba 140-160 ms y el compositor gastaba un núcleo entero"
+  },
+  "after": {
+    "idle": {
+      "cairn-compositor_pct": 0.7,
+      "cairn-greeter_pct": 4.3
+    },
+    "typing": {
+      "cairn-compositor_pct": 7.5,
+      "cairn-greeter_pct": 50.7,
+      "elapsed_s": 0.67
+    },
+    "deleting": {
+      "cairn-compositor_pct": 2.7,
+      "cairn-greeter_pct": 8.2,
+      "elapsed_s": 0.74
+    },
+    "idle_after_delete": {
+      "cairn-compositor_pct": 0.3,
+      "cairn-greeter_pct": 4.3
+    }
+  },
+  "screenshots": [
+    "escribiendo.png",
+    "vacia.png"
+  ],
+  "typed": "repropass12 (11 caracteres, 11 puntos visibles)",
+  "deleted": "11 retornos + 1 retorno con el campo vacío",
+  "commands": {
+    "unit_tests": "cargo test --offline --locked -p cairn-compositor -p cairn-shell --features cairn-shell/wayland-layer-shell",
+    "testbed": "python3 /tmp/opencode/verify_greeter.py sobre copia de images/cairn-manual.img con UEFI, virtio-vga, teclado y ratón virtuales"
+  },
+  "unit_tests": {
+    "cairn-compositor": "19 passed; 0 failed",
+    "cairn-shell": "144 passed; 1 ignored; 0 failed"
+  }
+}

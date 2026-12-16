@@ -281,11 +281,11 @@ impl Greeter {
             _ => 0.0,
         };
         let alpha = intro * (1.0 - exit);
-        // Luz que respira detrás de la tarjeta.
-        let breath = 0.5 + 0.5 * (now * 0.7).sin();
+        // Luz fija detrás de la tarjeta: hacerla respirar cambiaba una zona
+        // enorme en cada cuadro y con render por software costaba cientos de ms.
         let accent = Color::hex(0x8f93ff);
         canvas.radial_glow(l.avatar.0, l.avatar.1, 420.0 * scale, accent,
-            &[(0.0, (0.16 + 0.05 * breath) * alpha), (0.6, 0.05 * alpha), (1.0, 0.0)]);
+            &[(0.0, 0.185 * alpha), (0.6, 0.05 * alpha), (1.0, 0.0)]);
 
         // Reloj.
         let rise = (1.0 - intro) * 24.0 * scale + exit * -30.0 * scale;
