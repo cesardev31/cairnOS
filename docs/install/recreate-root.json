@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "files_compared": 129333,
+  "same_metadata": true,
+  "same_contents": true,
+  "inodes": 1540096,
+  "inodes_free": 1410752,
+  "e2fsck": "clean"
+}
