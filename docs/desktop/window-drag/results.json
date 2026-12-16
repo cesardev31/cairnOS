@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "checks": {
+    "top_drag_maximizes": true,
+    "down_drag_restores": true
+  }
+}

@@ -1,6 +1,6 @@
 # Sesiones multimedia del escritorio
 
-La pestaña Ahora consulta los reproductores MPRIS del bus de sesión, sin nombres especiales para Brave ni otra aplicación. Muestra título, artista, aplicación, posición y duración. Pausa, continuar y pista anterior/siguiente se habilitan según las capacidades publicadas por cada reproductor. Si hay varias sesiones se puede cambiar la selección desde Ahora. La isla compacta muestra el título y sigue visible con una ventana maximizada y en modo barra.
+La pestaña Ahora consulta los reproductores MPRIS del bus de sesión, sin nombres especiales para Brave ni otra aplicación. Muestra título, artista, aplicación, posición y duración. Pausa, continuar y pista anterior/siguiente se habilitan según las capacidades publicadas por cada reproductor. Si hay varias sesiones se puede cambiar la selección desde Ahora. La isla compacta muestra el título; con una ventana maximizada se oculta y reaparece al acercar el puntero al borde superior. Una isla abierta o un aviso conservan su comportamiento previo.
 
 La consulta al bus se ejecuta en un hilo independiente con tiempo límite de 2 segundos por petición; el dibujo no espera al reproductor. El estado se consulta aproximadamente cada segundo. Al desaparecer una sesión se retira; se prioriza una sesión en reproducción salvo selección manual.
 

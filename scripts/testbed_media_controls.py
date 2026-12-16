@@ -5,7 +5,7 @@ import subprocess
 import time
 import testbed_session as t
 
-t.IMAGE = t.ROOT / 'images/cairn-dock-test.ext4'
+t.IMAGE = t.ROOT / 'images/cairn-desktop-test.ext4'
 docs = t.ROOT / 'docs/desktop/media-controls'
 docs.mkdir(parents=True, exist_ok=True)
 t.WORK.mkdir(parents=True, exist_ok=True)
@@ -46,7 +46,14 @@ with t.Session('media-controls', files, ['-audiodev', 'none,id=sound', '-device'
     s.wait('grep -q "CHECK a playing" /tmp/brave.log', 30)
     s.wait('grep -q \'media.*Musica Cairn.*true\' ~/.local/state/cairn/shell.log', 30)
     checks['music_detected'] = True
+    s.move(1100, 500)
+    time.sleep(3)
+    s.shot(docs / 'music-autohidden.png')
+    s.move(640, 0)
+    time.sleep(3)
     s.shot(docs / 'music-compact.png')
+    s.move(640, 0)
+    time.sleep(3)
     s.click(640, 24, pause=3)
     s.click(470, 30, pause=3)
     s.shot(docs / 'music-controls.png')
@@ -63,6 +70,8 @@ with t.Session('media-controls', files, ['-audiodev', 'none,id=sound', '-device'
     s.wait('grep -q "CHECK v playing" /tmp/brave.log', 30)
     s.wait('grep -q \'media.*Video Cairn.*true\' ~/.local/state/cairn/shell.log', 30)
     checks['video_detected'] = True
+    s.move(640, 0)
+    time.sleep(3)
     s.click(640, 24, pause=3)
     s.click(470, 30, pause=3)
     s.shot(docs / 'video-controls.png')
