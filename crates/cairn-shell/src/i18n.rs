@@ -61,6 +61,11 @@ fn messages() -> &'static HashMap<&'static str, Row> {
     })
 }
 
+#[cfg(test)]
+pub fn keys() -> std::collections::HashSet<&'static str> {
+    messages().keys().copied().collect()
+}
+
 /// Traduce `text`. Sin traducción se queda en español.
 pub fn tr(text: &str) -> &str {
     match current() {

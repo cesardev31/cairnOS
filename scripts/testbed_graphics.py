@@ -42,13 +42,13 @@ def qmp_call(stream, name, arguments=None):
 # Modo de la salida en ambas pasadas (virtio-vga por defecto).
 OUTPUT = (1280, 800)
 # Centros de los iconos del dock a 1280x800 (prueba `centros_a_1280x800` del
-# shell): las cinco apps instaladas (Archivos, Navegador, Terminal, Monitor y Ajustes),
+# shell): las seis apps instaladas (Archivos, Navegador, Tienda, Terminal, Monitor y Ajustes),
 # separador y el botón Aplicaciones. Las del sistema sin entrada instalada no se fijan.
 # Una app abierta sin fijar (la ventana de prueba, si sigue abierta) desplaza
 # 32,5 px las fijadas a la izquierda y el botón a la derecha: se pulsa 16 px
 # hacia ese lado para acertar el mismo icono en ambos casos.
-DOCK = {'archivos': 496 - 16, 'navegador': 552 - 16, 'terminal': 608 - 16, 'monitor': 664 - 16,
-        'ajustes': 720 - 16, 'lanzador': 785 + 16}
+DOCK = {'archivos': 468 - 16, 'navegador': 524 - 16, 'tienda': 580 - 16, 'terminal': 636 - 16, 'monitor': 692 - 16,
+        'ajustes': 748 - 16, 'lanzador': 813 + 16}
 DOCK_Y = OUTPUT[1] - 44
 
 PASS_CHECKS = {

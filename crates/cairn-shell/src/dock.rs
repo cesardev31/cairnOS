@@ -853,7 +853,7 @@ mod geometry_tests {
         assert_eq!(rect.y + rect.h * 0.5, 756.0);
         let terminal = dock.index_of("terminal").unwrap();
         let icon = dock.icon_rect((1280.0, 800.0), terminal).unwrap();
-        assert_eq!(icon.x + icon.w * 0.5, 607.5);
+        assert_eq!(icon.x + icon.w * 0.5, 635.5);
         assert_eq!(icon.y + icon.h * 0.5, 756.0);
 
         // Una app abierta sin fijar (separador + icono) desplaza 32,5 px las
@@ -865,14 +865,14 @@ mod geometry_tests {
             let r = dock.icon_rect((1280.0, 800.0), dock.index_of(id).unwrap()).unwrap();
             r.x + r.w * 0.5
         };
-        assert_eq!(center("archivos"), 383.5 - 32.5);
-        assert_eq!(center("terminal"), 607.5 - 32.5);
-        assert_eq!(center(LAUNCHER_ID), 896.5 + 32.5);
+        assert_eq!(center("archivos"), 355.5 - 32.5);
+        assert_eq!(center("terminal"), 635.5 - 32.5);
+        assert_eq!(center(LAUNCHER_ID), 924.5 + 32.5);
         let at = |id: &str| centers.iter().find(|(i, _)| i == id).unwrap().1;
-        assert_eq!(at("archivos"), 383.5);
-        assert_eq!(at("navegador"), 439.5);
-        assert_eq!(at("fotos"), 495.5);
-        assert_eq!(at("terminal"), 607.5);
-        assert_eq!(at(LAUNCHER_ID), 896.5);
+        assert_eq!(at("archivos"), 355.5);
+        assert_eq!(at("navegador"), 411.5);
+        assert_eq!(at("fotos"), 523.5);
+        assert_eq!(at("terminal"), 635.5);
+        assert_eq!(at(LAUNCHER_ID), 924.5);
     }
 }

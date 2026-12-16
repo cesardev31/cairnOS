@@ -15,6 +15,7 @@ fn target(name: &str) -> Option<&'static str> {
         "cairn-shell" => "usr/bin/cairn-shell",
         "cairn-settings" => "usr/bin/cairn-settings",
         "cairn-monitor" => "usr/bin/cairn-monitor",
+        "cairn-store" => "usr/bin/cairn-store",
         "cairn-terminal" => "usr/bin/cairn-terminal",
         "cairn-dialog" => "usr/bin/cairn-dialog",
         "cairn-compositor" => "usr/bin/cairn-compositor",

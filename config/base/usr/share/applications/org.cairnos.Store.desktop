@@ -1,0 +1,27 @@
+[Desktop Entry]
+Type=Application
+Name=Tienda
+Name[en]=Store
+Name[pt]=Loja
+Name[fr]=Boutique
+Name[de]=Store
+Name[it]=Negozio
+GenericName=Instalar programas
+GenericName[en]=Install programs
+GenericName[pt]=Instalar programas
+GenericName[fr]=Installer des programmes
+GenericName[de]=Programme installieren
+GenericName[it]=Installa programmi
+Comment=Apps para tu equipo e instalador de paquetes descargados
+Comment[en]=Apps for your computer and installer for downloaded packages
+Comment[pt]=Apps para o seu computador e instalador de pacotes baixados
+Comment[fr]=Applis pour votre ordinateur et installation de paquets téléchargés
+Comment[de]=Apps für deinen Computer und Installation geladener Pakete
+Comment[it]=App per il tuo computer e installatore di pacchetti scaricati
+Exec=cairn-store %f
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+Keywords=tienda;store;instalar;apps;deb;rpm;appimage;tar;paquete;
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/x-rpm;application/x-redhat-package-manager;application/vnd.appimage;application/x-iso9660-appimage;application/x-tar;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-bzip-compressed-tar;application/x-bzip2-compressed-tar;application/x-zstd-compressed-tar;
+StartupWMClass=org.cairnos.Store

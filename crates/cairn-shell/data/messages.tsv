@@ -362,3 +362,138 @@ Dejar de compartir	Stop sharing	Parar de compartilhar	Arrêter le partage	Nicht 
 ¿Reiniciar el equipo?	Restart the computer?	Reiniciar o computador?	Redémarrer l’ordinateur ?	Computer neu starten?	Riavviare il computer?
 ¿Apagar el equipo?	Shut down the computer?	Desligar o computador?	Éteindre l’ordinateur ?	Computer ausschalten?	Spegnere il computer?
 Se cerrarán las aplicaciones. Guarda tu trabajo.	Your apps will close. Save your work.	Os apps serão fechados. Salve seu trabalho.	Les applis vont se fermer. Enregistrez votre travail.	Alle Apps werden beendet. Sichere deine Arbeit.	Le app si chiuderanno. Salva il lavoro.
+# Tienda
+Tienda	Store	Loja	Boutique	Store	Negozio
+Apps para tu equipo, de donde vengan	Apps for your computer, wherever they come from	Apps para o seu computador, de onde vierem	Des applis pour votre ordinateur, d’où qu’elles viennent	Apps für deinen Computer, egal woher	App per il tuo computer, da ovunque arrivino
+Instalar archivo…	Install file…	Instalar arquivo…	Installer un fichier…	Datei installieren…	Installa file…
+Instalar archivo	Install file	Instalar arquivo	Installer un fichier	Datei installieren	Installa file
+Actualizar todo	Update all	Atualizar tudo	Tout mettre à jour	Alle aktualisieren	Aggiorna tutto
+Actualizando…	Updating…	Atualizando…	Mise à jour…	Wird aktualisiert…	Aggiornamento…
+Buscar en la tienda	Search the store	Buscar na loja	Rechercher dans la boutique	Im Store suchen	Cerca nel negozio
+Todas	All	Todas	Toutes	Alle	Tutte
+Oficina	Office	Escritório	Bureautique	Büro	Ufficio
+Creación	Creativity	Criação	Création	Kreatives	Creatività
+Multimedia	Media	Multimídia	Multimédia	Medien	Multimedia
+Desarrollo	Development	Desenvolvimento	Développement	Entwicklung	Sviluppo
+Utilidades	Utilities	Utilitários	Utilitaires	Werkzeuge	Utilità
+Juegos	Games	Jogos	Jeux	Spiele	Giochi
+Destacadas	Featured	Destaques	À la une	Empfohlen	In evidenza
+Destacada	Featured	Destaque	À la une	Empfohlen	In evidenza
+A–Z	A–Z	A–Z	A–Z	A–Z	A–Z
+Instaladas ({})	Installed ({})	Instaladas ({})	Installées ({})	Installiert ({})	Installate ({})
+Instalar	Install	Instalar	Installer	Installieren	Installa
+Instalado	Installed	Instalado	Installé	Installiert	Installato
+En cola	Queued	Na fila	En attente	In Warteschlange	In coda
+Conéctate a una red para descargar apps. Las que ya tienes siguen aquí.	Connect to a network to download apps. The ones you have are still here.	Conecte-se a uma rede para baixar apps. As que você já tem continuam aqui.	Connectez-vous à un réseau pour télécharger des applis. Les vôtres restent ici.	Verbinde dich mit einem Netzwerk, um Apps zu laden. Deine bleiben hier.	Connettiti a una rete per scaricare app. Quelle che hai restano qui.
+Más programas	More programs	Mais programas	Plus de programmes	Weitere Programme	Altri programmi
+Colección de Nixpkgs	Nixpkgs collection	Coleção do Nixpkgs	Collection Nixpkgs	Nixpkgs-Sammlung	Raccolta Nixpkgs
+Página del fabricante	Publisher’s website	Site do fabricante	Site de l’éditeur	Website des Herstellers	Sito del produttore
+Archivo descargado	Downloaded file	Arquivo baixado	Fichier téléchargé	Geladene Datei	File scaricato
+Paquete de Ubuntu y Debian (.deb)	Ubuntu and Debian package (.deb)	Pacote do Ubuntu e Debian (.deb)	Paquet Ubuntu et Debian (.deb)	Ubuntu- und Debian-Paket (.deb)	Pacchetto Ubuntu e Debian (.deb)
+Paquete de Fedora (.rpm)	Fedora package (.rpm)	Pacote do Fedora (.rpm)	Paquet Fedora (.rpm)	Fedora-Paket (.rpm)	Pacchetto Fedora (.rpm)
+AppImage	AppImage	AppImage	AppImage	AppImage	AppImage
+Programa comprimido (.tar)	Compressed program (.tar)	Programa compactado (.tar)	Programme compressé (.tar)	Komprimiertes Programm (.tar)	Programma compresso (.tar)
+Buscando más programas…	Looking for more programs…	Buscando mais programas…	Recherche d’autres programmes…	Weitere Programme werden gesucht…	Ricerca di altri programmi…
+No hay apps que coincidan	No matching apps	Nenhum app encontrado	Aucune appli ne correspond	Keine passenden Apps	Nessuna app corrispondente
+Prueba con otra búsqueda o quita los filtros.	Try another search or clear the filters.	Tente outra busca ou limpe os filtros.	Essayez une autre recherche ou retirez les filtres.	Versuche eine andere Suche oder entferne die Filter.	Prova un’altra ricerca o togli i filtri.
+Borrar filtros	Clear filters	Limpar filtros	Effacer les filtres	Filter löschen	Cancella filtri
+Origen	Source	Origem	Origine	Quelle	Origine
+Ocupa	Size on disk	Ocupa	Espace utilisé	Belegt	Occupa
+Tamaño	Size	Tamanho	Taille	Größe	Dimensione
+Tipo	Type	Tipo	Type	Art	Tipo
+Reemplaza a	Replaces	Substitui	Remplace	Ersetzt	Sostituisce
+Permisos	Permissions	Permissões	Autorisations	Berechtigungen	Permessi
+Podrá usar	It will be able to use	Poderá usar	Elle pourra utiliser	Darf verwenden	Potrà usare
+Tus carpetas	Your folders	Suas pastas	Vos dossiers	Deine Ordner	Le tue cartelle
+Documentos, Descargas, Imágenes y las demás	Documents, Downloads, Pictures and the rest	Documentos, Downloads, Imagens e as demais	Documents, Téléchargements, Images et les autres	Dokumente, Downloads, Bilder und die anderen	Documenti, Scaricati, Immagini e le altre
+Internet	Internet	Internet	Internet	Internet	Internet
+Conectarse a la red	Connect to the network	Conectar-se à rede	Se connecter au réseau	Mit dem Netzwerk verbinden	Collegarsi alla rete
+Programa libre, compilado y firmado por Nixpkgs.	Free software, built and signed by Nixpkgs.	Programa livre, compilado e assinado pelo Nixpkgs.	Logiciel libre, compilé et signé par Nixpkgs.	Von Nixpkgs gebaut und signiert.	Programma libero, compilato e firmato da Nixpkgs.
+Se descarga de la página de su fabricante y se abre aislada del sistema.	Downloaded from its publisher’s website and opened isolated from the system.	É baixada do site do fabricante e aberta isolada do sistema.	Téléchargée depuis le site de l’éditeur et ouverte isolée du système.	Wird von der Website des Herstellers geladen und läuft vom System getrennt.	Si scarica dal sito del produttore e si apre isolata dal sistema.
+Descargando…	Downloading…	Baixando…	Téléchargement…	Wird geladen…	Scaricamento…
+Comprobando firmas…	Checking signatures…	Verificando assinaturas…	Vérification des signatures…	Signaturen werden geprüft…	Verifica delle firme…
+Preparando las bibliotecas comunes…	Preparing shared libraries…	Preparando as bibliotecas comuns…	Préparation des bibliothèques communes…	Gemeinsame Bibliotheken werden vorbereitet…	Preparazione delle librerie comuni…
+Organizando la app…	Setting up the app…	Organizando o app…	Mise en place de l’appli…	App wird eingerichtet…	Sistemazione dell’app…
+Quitando…	Removing…	Removendo…	Suppression…	Wird entfernt…	Rimozione…
+Preparando…	Preparing…	Preparando…	Préparation…	Wird vorbereitet…	Preparazione…
+{} de {}	{} of {}	{} de {}	{} sur {}	{} von {}	{} di {}
+Cerrar	Close	Fechar	Fermer	Schließen	Chiudi
+Quitar…	Remove…	Remover…	Supprimer…	Entfernen…	Rimuovi…
+Quitar	Remove	Remover	Supprimer	Entfernen	Rimuovi
+Elegir	Choose	Escolher	Choisir	Auswählen	Scegli
+Programas	Programs	Programas	Programmes	Programme	Programmi
+Mirando qué hay dentro…	Looking inside…	Vendo o que há dentro…	Examen du contenu…	Inhalt wird geprüft…	Controllo del contenuto…
+¿Instalar {}?	Install {}?	Instalar {}?	Installer {} ?	{} installieren?	Installare {}?
+Se instala aislada, solo para tu cuenta y sin tocar el sistema. Aun así, instala solo archivos de sitios en los que confíes.	It is installed isolated, for your account only and without touching the system. Even so, only install files from sites you trust.	É instalada isolada, só para a sua conta e sem tocar no sistema. Mesmo assim, instale só arquivos de sites em que confia.	Installée à part, pour votre compte seulement et sans toucher au système. N’installez tout de même que des fichiers de sites fiables.	Wird getrennt installiert, nur für dein Konto und ohne das System zu ändern. Installiere trotzdem nur Dateien von Seiten, denen du vertraust.	Si installa isolata, solo per il tuo account e senza toccare il sistema. Installa comunque solo file da siti di cui ti fidi.
+¿Quitar {}?	Remove {}?	Remover {}?	Supprimer {} ?	{} entfernen?	Rimuovere {}?
+Puedes volver a instalarla cuando quieras.	You can install it again whenever you want.	Você pode instalá-la de novo quando quiser.	Vous pourrez la réinstaller quand vous voudrez.	Du kannst sie jederzeit wieder installieren.	Puoi reinstallarla quando vuoi.
+Borrar también sus datos	Also delete its data	Apagar também os dados	Supprimer aussi ses données	Auch ihre Daten löschen	Elimina anche i suoi dati
+Ajustes, sesiones y archivos que guardó la app	Settings, sign-ins and files saved by the app	Ajustes, sessões e arquivos que o app guardou	Réglages, sessions et fichiers enregistrés par l’appli	Einstellungen, Anmeldungen und Dateien der App	Impostazioni, accessi e file salvati dall’app
+Extraer aquí	Extract here	Extrair aqui	Extraire ici	Hier entpacken	Estrai qui
+Escribe tu contraseña	Enter your password	Digite sua senha	Saisissez votre mot de passe	Gib dein Passwort ein	Inserisci la password
+CairnOS la necesita para actualizar las apps	CairnOS needs it to update your apps	O CairnOS precisa dela para atualizar os apps	CairnOS en a besoin pour mettre à jour les applis	CairnOS braucht es, um die Apps zu aktualisieren	CairnOS ne ha bisogno per aggiornare le app
+CairnOS la necesita para guardar {}	CairnOS needs it to save {}	O CairnOS precisa dela para guardar {}	CairnOS en a besoin pour enregistrer {}	CairnOS braucht es, um {} zu speichern	CairnOS ne ha bisogno per salvare {}
+Esa no es. Prueba otra vez.	That’s not it. Try again.	Não é essa. Tente de novo.	Ce n’est pas le bon. Réessayez.	Das war es nicht. Versuche es noch einmal.	Non è quella. Riprova.
+Continuar	Continue	Continuar	Continuer	Weiter	Continua
+las apps	the apps	os apps	les applis	die Apps	le app
+No se pudo quitar {}	Couldn’t remove {}	Não foi possível remover {}	Impossible de supprimer {}	{} konnte nicht entfernt werden	Impossibile rimuovere {}
+No se pudo actualizar	Couldn’t update	Não foi possível atualizar	Mise à jour impossible	Aktualisierung fehlgeschlagen	Impossibile aggiornare
+No se pudo instalar {}	Couldn’t install {}	Não foi possível instalar {}	Impossible d’installer {}	{} konnte nicht installiert werden	Impossibile installare {}
+No se pudo abrir {}	Couldn’t open {}	Não foi possível abrir {}	Impossible d’ouvrir {}	{} konnte nicht geöffnet werden	Impossibile aprire {}
+Algo falló. Vuelve a intentarlo.	Something went wrong. Try again.	Algo falhou. Tente de novo.	Un problème est survenu. Réessayez.	Etwas ist schiefgelaufen. Versuche es erneut.	Qualcosa è andato storto. Riprova.
+No se pudo leer el catálogo	Couldn’t read the catalog	Não foi possível ler o catálogo	Impossible de lire le catalogue	Katalog konnte nicht gelesen werden	Impossibile leggere il catalogo
+No es un programa que se pueda instalar	This isn’t a program that can be installed	Não é um programa que se possa instalar	Ce n’est pas un programme installable	Das ist kein installierbares Programm	Non è un programma installabile
+No se pudo abrir la carpeta	Couldn’t open the folder	Não foi possível abrir a pasta	Impossible d’ouvrir le dossier	Ordner konnte nicht geöffnet werden	Impossibile aprire la cartella
+No se pudo extraer	Couldn’t extract	Não foi possível extrair	Extraction impossible	Entpacken fehlgeschlagen	Impossibile estrarre
+No se puede escribir en esa carpeta	Can’t write to that folder	Não é possível gravar nessa pasta	Impossible d’écrire dans ce dossier	In diesen Ordner kann nicht geschrieben werden	Impossibile scrivere in quella cartella
+No encuentro su acceso directo.	Its shortcut can’t be found.	Não encontro o atalho dele.	Son raccourci est introuvable.	Die Verknüpfung wurde nicht gefunden.	Non trovo il suo collegamento.
+# Descripciones de la tienda
+Navegador web de Mozilla	Mozilla’s web browser	Navegador da Mozilla	Le navigateur de Mozilla	Webbrowser von Mozilla	Il browser di Mozilla
+Navegador web de Google	Google’s web browser	Navegador do Google	Le navigateur de Google	Webbrowser von Google	Il browser di Google
+Navegador muy personalizable	Highly customizable browser	Navegador muito personalizável	Navigateur très personnalisable	Vielseitig anpassbarer Browser	Browser molto personalizzabile
+Voz, vídeo y chat en grupo	Group voice, video and chat	Voz, vídeo e chat em grupo	Voix, vidéo et discussions de groupe	Sprache, Video und Chat in Gruppen	Voce, video e chat di gruppo
+Mensajería rápida	Fast messaging	Mensagens rápidas	Messagerie rapide	Schnelle Nachrichten	Messaggistica veloce
+Mensajería cifrada	Encrypted messaging	Mensagens criptografadas	Messagerie chiffrée	Verschlüsselte Nachrichten	Messaggistica cifrata
+Chat libre con Matrix	Open chat with Matrix	Chat livre com Matrix	Discussion libre avec Matrix	Freier Chat mit Matrix	Chat libera con Matrix
+Reuniones por vídeo	Video meetings	Reuniões por vídeo	Réunions vidéo	Videokonferenzen	Riunioni video
+Descargas por torrent	Torrent downloads	Downloads por torrent	Téléchargements torrent	Torrent-Downloads	Download torrent
+Envía archivos a equipos cercanos	Send files to nearby devices	Envie arquivos a aparelhos próximos	Envoyez des fichiers aux appareils proches	Dateien an Geräte in der Nähe senden	Invia file ai dispositivi vicini
+Documentos, hojas y presentaciones	Documents, sheets and slides	Documentos, planilhas e apresentações	Documents, feuilles et présentations	Dokumente, Tabellen und Präsentationen	Documenti, fogli e presentazioni
+Notas enlazadas en Markdown	Linked Markdown notes	Notas ligadas em Markdown	Notes liées en Markdown	Verknüpfte Markdown-Notizen	Note collegate in Markdown
+Notas a mano	Handwritten notes	Notas à mão	Notes manuscrites	Handschriftliche Notizen	Note a mano
+Lector de PDF	PDF reader	Leitor de PDF	Lecteur PDF	PDF-Leser	Lettore PDF
+Lector de libros	Book reader	Leitor de livros	Liseuse	E-Book-Leser	Lettore di libri
+Biblioteca de libros electrónicos	E-book library	Biblioteca de livros digitais	Bibliothèque de livres numériques	E-Book-Bibliothek	Biblioteca di ebook
+Tarjetas para estudiar	Study flashcards	Cartões para estudar	Cartes de révision	Karteikarten zum Lernen	Schede per studiare
+Tareas y proyectos	Tasks and projects	Tarefas e projetos	Tâches et projets	Aufgaben und Projekte	Attività e progetti
+Retoque de imágenes	Image editing	Edição de imagens	Retouche d’images	Bildbearbeitung	Fotoritocco
+Pintura digital	Digital painting	Pintura digital	Peinture numérique	Digitales Malen	Pittura digitale
+Gráficos vectoriales	Vector graphics	Gráficos vetoriais	Dessin vectoriel	Vektorgrafiken	Grafica vettoriale
+Modelado y animación 3D	3D modeling and animation	Modelagem e animação 3D	Modélisation et animation 3D	3D-Modellierung und Animation	Modellazione e animazione 3D
+Revelado fotográfico	Photo developing	Revelação de fotos	Développement photo	Fotoentwicklung	Sviluppo fotografico
+Edición de vídeo	Video editing	Edição de vídeo	Montage vidéo	Videobearbeitung	Montaggio video
+Diseño de piezas en 3D	3D part design	Projeto de peças em 3D	Conception de pièces 3D	3D-Teilekonstruktion	Progettazione di parti 3D
+Música y pódcast	Music and podcasts	Música e podcasts	Musique et podcasts	Musik und Podcasts	Musica e podcast
+Reproduce cualquier vídeo	Plays any video	Reproduz qualquer vídeo	Lit toutes les vidéos	Spielt jedes Video ab	Riproduce qualsiasi video
+Reproductor de vídeo ligero	Lightweight video player	Reprodutor de vídeo leve	Lecteur vidéo léger	Schlanker Videoplayer	Lettore video leggero
+Graba y transmite la pantalla	Record and stream your screen	Grave e transmita a tela	Enregistrez et diffusez l’écran	Bildschirm aufnehmen und streamen	Registra e trasmetti lo schermo
+Edición de audio	Audio editing	Edição de áudio	Montage audio	Audiobearbeitung	Modifica audio
+Convierte vídeos	Converts videos	Converte vídeos	Convertit les vidéos	Wandelt Videos um	Converte video
+Partituras	Sheet music	Partituras	Partitions	Notensatz	Spartiti
+Estudio de grabación	Recording studio	Estúdio de gravação	Studio d’enregistrement	Tonstudio	Studio di registrazione
+Editor de código de Microsoft	Microsoft’s code editor	Editor de código da Microsoft	L’éditeur de code de Microsoft	Code-Editor von Microsoft	L’editor di codice di Microsoft
+VS Code sin telemetría	VS Code without telemetry	VS Code sem telemetria	VS Code sans télémétrie	VS Code ohne Telemetrie	VS Code senza telemetria
+Editor de código muy rápido	Very fast code editor	Editor de código muito rápido	Éditeur de code très rapide	Sehr schneller Code-Editor	Editor di codice molto veloce
+Terminal acelerada por la gráfica	GPU-accelerated terminal	Terminal acelerado pela placa de vídeo	Terminal accéléré par la carte graphique	GPU-beschleunigtes Terminal	Terminale accelerato dalla scheda grafica
+Bases de datos	Databases	Bancos de dados	Bases de données	Datenbanken	Database
+Prueba de API	API testing	Teste de API	Test d’API	API-Tests	Test di API
+Motor para crear juegos	Game engine	Motor para criar jogos	Moteur de jeux	Spiele-Engine	Motore per creare giochi
+Contraseñas en tu equipo	Passwords on your computer	Senhas no seu computador	Mots de passe sur votre ordinateur	Passwörter auf deinem Computer	Password sul tuo computer
+Contraseñas sincronizadas	Synced passwords	Senhas sincronizadas	Mots de passe synchronisés	Synchronisierte Passwörter	Password sincronizzate
+Calculadora científica	Scientific calculator	Calculadora científica	Calculatrice scientifique	Wissenschaftlicher Rechner	Calcolatrice scientifica
+Fotos e imágenes	Photos and images	Fotos e imagens	Photos et images	Fotos und Bilder	Foto e immagini
+Notas y archivos de texto	Notes and text files	Notas e arquivos de texto	Notes et fichiers texte	Notizen und Textdateien	Note e file di testo
+Abre y crea archivos comprimidos	Open and create archives	Abre e cria arquivos compactados	Ouvre et crée des archives	Archive öffnen und erstellen	Apre e crea archivi compressi
+Qué ocupa espacio	What takes up space	O que ocupa espaço	Ce qui prend de la place	Was Platz belegt	Cosa occupa spazio
+Lanzador de Minecraft	Minecraft launcher	Lançador de Minecraft	Lanceur Minecraft	Minecraft-Starter	Launcher di Minecraft
+Correo y calendario	Mail and calendar	E-mail e agenda	Courrier et agenda	E-Mail und Kalender	Posta e calendario

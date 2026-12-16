@@ -33,7 +33,7 @@ SYSROOT = ROOT / 'sysroot'
 KERNEL = ROOT / 'images/vmlinuz-7.3.8-cairn'
 FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
          ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
-          'cairn-terminal', 'cairn-installer', 'cairn-monitor')}
+          'cairn-terminal', 'cairn-installer', 'cairn-monitor', 'cairn-store')}
 FILES['usr/bin/cairn-session'] = ROOT / 'config/base/usr/bin/cairn-session'
 FILES['usr/bin/cairn-greeter-session'] = ROOT / 'config/base/usr/bin/cairn-greeter-session'
 FILES['usr/bin/cairn-timezone'] = SYSROOT / 'usr/bin/cairn-timezone'
