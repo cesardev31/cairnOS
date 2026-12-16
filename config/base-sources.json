@@ -4,7 +4,13 @@
     "version": "6.6",
     "url": "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz",
     "signature": ".sig",
-    "license": "MIT"
+    "license": "MIT",
+    "programs": [
+      "clear",
+      "tput",
+      "tset",
+      "reset"
+    ]
   },
   {
     "name": "zsh",
