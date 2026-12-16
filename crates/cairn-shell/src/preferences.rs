@@ -26,15 +26,6 @@ impl Mode {
     }
 }
 
-/// Distribuciones de teclado: identificador para `--xkb-layout` y nombre.
-pub const KEYBOARDS: [(&str, &str); 5] = [
-    ("latam", "Latinoamericano"),
-    ("es", "Español (España)"),
-    ("us", "Inglés (EE. UU.)"),
-    ("us-intl", "Inglés internacional"),
-    ("br", "Portugués (Brasil)"),
-];
-
 /// Fondos de escritorio (`WALLPAPERS` del prototipo).
 pub const WALLPAPERS: [(&str, &str); 4] =
     [("lago", "Lago alpino"), ("alba", "Alba"), ("noche", "Noche clara"), ("bruma", "Bruma")];
@@ -68,7 +59,12 @@ pub struct Desktop {
     pub transparency: u8,
     pub dock: String,
     pub reduced_motion: bool,
+    /// Teclados (`us-intl,latam`), el principal primero. Ver [`crate::keyboards`].
     pub keyboard: String,
+    /// Idioma del escritorio y de las aplicaciones (`es`, `en`…).
+    pub language: String,
+    /// Región de los formatos (`es_CO`).
+    pub region: String,
     pub clock_24h: bool,
 }
 
@@ -84,6 +80,8 @@ impl Default for Desktop {
             dock: "flotante".into(),
             reduced_motion: false,
             keyboard: "latam".into(),
+            language: "es".into(),
+            region: "es_CO".into(),
             clock_24h: true,
         }
     }
@@ -141,14 +139,16 @@ pub fn cached() -> (Option<SystemTime>, Option<Desktop>) {
 
 pub fn load() -> Option<Desktop> {
     let text = std::fs::read_to_string(path()?).ok()?;
-    Some(parse(&text))
+    let d = parse(&text);
+    crate::i18n::set(&d.language);
+    Some(d)
 }
 
 /// Texto del archivo. `dark` se mantiene por compatibilidad con lectores
 /// anteriores; si hay `mode`, manda `mode`.
 pub fn render(d: &Desktop) -> String {
     format!(
-        "name={}\navatar={}\nmode={}\ndark={}\naccent={}\nwallpaper={}\ntransparency={}\ndock={}\nreduced_motion={}\nkeyboard={}\nclock={}\n",
+        "name={}\navatar={}\nmode={}\ndark={}\naccent={}\nwallpaper={}\ntransparency={}\ndock={}\nreduced_motion={}\nkeyboard={}\nlanguage={}\nregion={}\nclock={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -159,6 +159,8 @@ pub fn render(d: &Desktop) -> String {
         d.dock,
         d.reduced_motion,
         d.keyboard,
+        d.language,
+        d.region,
         if d.clock_24h { "24h" } else { "12h" },
     )
 }
@@ -196,7 +198,9 @@ pub fn parse(text: &str) -> Desktop {
             }
             "dock" if DOCKS.iter().any(|x| x.0 == v) => d.dock = v.into(),
             "reduced_motion" => d.reduced_motion = v == "true",
-            "keyboard" if KEYBOARDS.iter().any(|x| x.0 == v) => d.keyboard = v.into(),
+            "keyboard" if crate::keyboards::valid(v) => d.keyboard = v.into(),
+            "language" if crate::i18n::index(v).is_some() => d.language = v.into(),
+            "region" if crate::formats::REGIONS.contains(&v) => d.region = v.into(),
             "clock" => d.clock_24h = v != "12h",
             _ => {}
         }
@@ -231,7 +235,9 @@ mod tests {
             transparency: 70,
             dock: "lateral".into(),
             reduced_motion: true,
-            keyboard: "us-intl".into(),
+            keyboard: "us-intl,fr".into(),
+            language: "en".into(),
+            region: "pt_BR".into(),
             clock_24h: false,
         };
         assert_eq!(parse(&render(&d)), d);
@@ -242,7 +248,8 @@ mod tests {
         // Archivo tal como lo escribe el instalador.
         let d = parse("dark=false\naccent=azul\nreduced_motion=false\nkeyboard=us\n");
         assert_eq!((d.mode, d.accent.as_str(), d.keyboard.as_str()), (Mode::Light, "azul", "us"));
-        let d = parse("accent=verde\nkeyboard=fr\ntransparency=999\nmode=sepia\n");
+        let d = parse("accent=verde\nkeyboard=$(fr)\nlanguage=xx\nregion=../etc\ntransparency=999\nmode=sepia\n");
         assert_eq!((d.accent.as_str(), d.keyboard.as_str(), d.transparency, d.mode), ("indigo", "latam", 100, Mode::Dark));
+        assert_eq!((d.language.as_str(), d.region.as_str()), ("es", "es_CO"));
     }
 }

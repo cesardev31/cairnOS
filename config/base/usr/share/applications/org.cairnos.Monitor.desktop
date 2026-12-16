@@ -1,8 +1,23 @@
 [Desktop Entry]
 Type=Application
 Name=Monitor del sistema
+Name[en]=System Monitor
+Name[pt]=Monitor do sistema
+Name[fr]=Moniteur système
+Name[de]=Systemmonitor
+Name[it]=Monitor di sistema
 GenericName=Administrador de tareas
+GenericName[en]=Task Manager
+GenericName[pt]=Gerenciador de tarefas
+GenericName[fr]=Gestionnaire des tâches
+GenericName[de]=Aufgabenverwaltung
+GenericName[it]=Gestione attività
 Comment=Procesos, CPU y memoria en tiempo real
+Comment[en]=Processes, CPU and memory in real time
+Comment[pt]=Processos, CPU e memória em tempo real
+Comment[fr]=Processus, CPU et mémoire en temps réel
+Comment[de]=Prozesse, CPU und Speicher in Echtzeit
+Comment[it]=Processi, CPU e memoria in tempo reale
 Exec=cairn-monitor
 Icon=utilities-system-monitor
 Terminal=false

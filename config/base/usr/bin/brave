@@ -7,6 +7,12 @@ conf="${XDG_CONFIG_HOME:-$HOME/.config}/brave-flags.conf"
 case "$LANG" in
     es_ES*) lang=es ;;
     es*) lang=es-419 ;;
+    pt_PT*) lang=pt-PT ;;
+    pt*) lang=pt-BR ;;
+    fr*) lang=fr ;;
+    de*) lang=de ;;
+    it*) lang=it ;;
+    en_GB*|en_AU*|en_NZ*|en_IE*|en_IN*|en_ZA*) lang=en-GB ;;
     *) lang=en-US ;;
 esac
 export CHROME_WRAPPER=/usr/bin/brave

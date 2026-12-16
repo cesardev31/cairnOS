@@ -1,5 +1,7 @@
 //! Hora local mediante `localtime_r` de la libc (respeta `/etc/localtime` y `TZ`).
 
+use crate::i18n::tr;
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct LocalTime {
     pub hour: u32,
@@ -54,34 +56,67 @@ pub fn at(unix: i64) -> LocalTime {
     }
 }
 
-/// Hora («15:42» o «3:42 p. m.») y fecha corta («mar, 15 de dic»).
-pub fn strings(t: LocalTime, clock_24h: bool) -> (String, String) {
-    let (time, date) = crate::desktop_render::clock_strings(t.hour, t.minute, t.weekday, t.day, t.month);
-    if clock_24h {
-        return (time, date);
-    }
-    let h = match t.hour % 12 {
-        0 => 12,
-        h => h,
-    };
-    let suffix = if t.hour < 12 { "a. m." } else { "p. m." };
-    (format!("{h}:{:02} {suffix}", t.minute), date)
+const DAYS: [&str; 7] = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MONTHS: [&str; 12] = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+    "diciembre",
+];
+const SHORT_DAYS: [&str; 7] = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const SHORT_MONTHS: [&str; 12] =
+    ["ene", "feb", "marzo:corto", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
+
+/// Día de la semana completo; 0 = domingo.
+pub fn weekday(day: u32) -> &'static str {
+    tr(DAYS[day as usize % 7])
 }
 
-/// Fecha larga para la muestra de Ajustes: «martes, 15 de diciembre de 2026».
+/// Mes abreviado, 1–12.
+pub fn short_month(month: u32) -> &'static str {
+    match tr(SHORT_MONTHS[(month as usize).saturating_sub(1) % 12]) {
+        // «mar» ya es la clave de martes: marzo lleva una propia.
+        "marzo:corto" => "mar",
+        name => name,
+    }
+}
+
+/// Rellena el orden de fecha de cada idioma.
+fn fill(template: &str, day: &str, t: LocalTime, month: &str) -> String {
+    tr(template)
+        .replace("{dia}", day)
+        .replace("{n}", &t.day.to_string())
+        .replace("{mes}", month)
+        .replace("{año}", &t.year.to_string())
+}
+
+/// Hora («15:42» o «3:42 p. m.»).
+pub fn time(t: LocalTime, clock_24h: bool) -> String {
+    let (h, m, suffix) = time_parts(t, clock_24h);
+    if clock_24h { format!("{h}:{m}") } else { format!("{h}:{m} {suffix}") }
+}
+
+/// Hora, minutos y «a. m./p. m.» (vacío en 24 horas).
+pub fn time_parts(t: LocalTime, clock_24h: bool) -> (String, String, &'static str) {
+    let minute = format!("{:02}", t.minute);
+    if clock_24h {
+        return (format!("{:02}", t.hour), minute, "");
+    }
+    let hour = if t.hour % 12 == 0 { 12 } else { t.hour % 12 };
+    (hour.to_string(), minute, tr(if t.hour < 12 { "a. m." } else { "p. m." }))
+}
+
+/// Fecha corta: «mar, 15 de dic».
+pub fn short_date(t: LocalTime) -> String {
+    fill("{dia}, {n} de {mes}", tr(SHORT_DAYS[t.weekday as usize % 7]), t, short_month(t.month))
+}
+
+pub fn strings(t: LocalTime, clock_24h: bool) -> (String, String) {
+    (time(t, clock_24h), short_date(t))
+}
+
+/// Fecha larga: «martes, 15 de diciembre de 2026».
 pub fn long_date(t: LocalTime) -> String {
-    const DAYS: [&str; 7] = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-    const MONTHS: [&str; 12] = [
-        "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
-        "noviembre", "diciembre",
-    ];
-    format!(
-        "{}, {} de {} de {}",
-        DAYS[t.weekday as usize % 7],
-        t.day,
-        MONTHS[(t.month as usize).saturating_sub(1) % 12],
-        t.year
-    )
+    let month = tr(MONTHS[(t.month as usize).saturating_sub(1) % 12]);
+    fill("{dia}, {n} de {mes} de {año}", weekday(t.weekday), t, month)
 }
 
 #[cfg(test)]
@@ -89,10 +124,20 @@ mod tests {
     use super::*;
     #[test]
     fn twelve_hour_format() {
+        let _guard = crate::i18n::test_lock();
         let t = LocalTime { hour: 0, minute: 5, weekday: 2, day: 15, month: 12, year: 2026 };
         assert_eq!(strings(t, false).0, "12:05 a. m.");
         assert_eq!(strings(LocalTime { hour: 15, ..t }, false).0, "3:05 p. m.");
         assert_eq!(strings(LocalTime { hour: 15, ..t }, true).0, "15:05");
         assert_eq!(long_date(t), "martes, 15 de diciembre de 2026");
+        assert_eq!(short_date(t), "mar, 15 de dic");
+        assert_eq!(short_date(LocalTime { month: 3, ..t }), "mar, 15 de mar");
+        crate::i18n::set("en");
+        let english = (long_date(t), short_date(t), time(t, false));
+        crate::i18n::set("de");
+        let german = (long_date(t), short_date(t));
+        crate::i18n::set("es");
+        assert_eq!(english, ("Tuesday, December 15, 2026".into(), "Tue, Dec 15".into(), "12:05 AM".into()));
+        assert_eq!(german, ("Dienstag, 15. Dezember 2026".into(), "Di. 15. Dez.".into()));
     }
 }

@@ -9,6 +9,7 @@
 //! están fijadas, separador y el botón Aplicaciones. Mantener pulsado y
 //! arrastrar reordena; soltar por encima del dock quita la app.
 
+use crate::i18n::tr;
 use cairn_theme::motion::{MotionSpec, SpringIntegrator};
 
 use crate::window::Rect;
@@ -153,7 +154,7 @@ impl DockState {
             .into_iter()
             .map(|(id, label)| DockItem::new(id, label, base_icon_px))
             .collect();
-        let mut launcher = DockItem::new(LAUNCHER_ID, "Aplicaciones", base_icon_px);
+        let mut launcher = DockItem::new(LAUNCHER_ID, tr("Aplicaciones"), base_icon_px);
         launcher.kind = ItemKind::Launcher;
         all.push(launcher);
         Self {

@@ -5,13 +5,17 @@
 //! Cada control actúa de verdad: las preferencias se guardan al momento en
 //! `~/.config/cairn/desktop.conf` (ver [`crate::preferences`]) y el shell y el
 //! compositor las aplican solos. Lo que el sistema aún no sabe cambiar
-//! (contraseña, idioma, Wi-Fi) se muestra como estado real, sin
+//! (contraseña, Wi-Fi) se muestra como estado real, sin
 //! interruptores de adorno.
 use crate::desktop_render::{TextPainter, TextStyle};
 use crate::paint::{Canvas, Color, Rect};
 use crate::preferences::{self as prefs, Desktop, Mode};
+use crate::i18n::{tr, trf};
 use cairn_theme::colors::{Accent, ThemeTokens};
 use std::path::{Path, PathBuf};
+
+pub mod region;
+use region::{Pick, Region};
 
 // ── Secciones ────────────────────────────────────────────────────────────────
 
@@ -56,7 +60,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 2] = [
             info(Section::Account, "Tu cuenta", "User", 0x5b5fe0, "Nombre, usuario y avatar", "usuario nombre contraseña avatar perfil"),
             info(Section::Network, "Red y Wi-Fi", "Wifi", 0x3a8ae8, "Conexiones de este equipo", "internet conexion wifi cable ip"),
             info(Section::Appearance, "Apariencia", "Palette", 0xd65ab0, "Tema, acento, fondo y dock", "tema oscuro claro color fondo pantalla transparencia dock movimiento"),
-            info(Section::Language, "Idioma y región", "Languages", 0x1fa971, "Idioma, teclado y hora", "idioma region teclado hora formato zona horaria pais ciudad fecha"),
+            info(Section::Language, "Idioma y región", "Languages", 0x1fa971, "Idioma, hora, formatos y teclado", "idioma language langue sprache lingua moneda region teclado hora formato zona horaria pais ciudad fecha"),
         ],
     ),
     (
@@ -76,17 +80,7 @@ pub fn section_info(s: Section) -> &'static SectionInfo {
 }
 
 fn norm(s: &str) -> String {
-    s.to_lowercase()
-        .chars()
-        .map(|c| match c {
-            'á' => 'a',
-            'é' => 'e',
-            'í' => 'i',
-            'ó' => 'o',
-            'ú' | 'ü' => 'u',
-            c => c,
-        })
-        .collect()
+    crate::timezones::sort_key(s)
 }
 
 // ── Datos del sistema ────────────────────────────────────────────────────────
@@ -166,7 +160,7 @@ impl System {
             .lines()
             .find_map(|l| l.strip_prefix("VERSION=").or_else(|| l.strip_prefix("VERSION_ID=")))
             .map(|v| v.trim_matches('"').to_string())
-            .unwrap_or_else(|| "en desarrollo".into());
+            .unwrap_or_else(|| tr("en desarrollo").into());
         let timezone = std::fs::read_link("/etc/localtime")
             .ok()
             .and_then(|p| {
@@ -196,7 +190,7 @@ impl System {
             admin,
             host: read("/proc/sys/kernel/hostname"),
             kernel: read("/proc/sys/kernel/osrelease"),
-            cpu: if cpu.is_empty() { format!("{cores} núcleos") } else { format!("{cpu} · {cores} hilos") },
+            cpu: if cpu.is_empty() { trf("{} núcleos", &[&cores]) } else { trf("{} · {} hilos", &[&cpu, &cores]) },
             memory: mem_kib * 1024,
             version,
             timezone,
@@ -374,12 +368,16 @@ pub enum Action {
     Transparency(Rect),
     Dock(&'static str),
     ReducedMotion,
-    KeyboardMenu,
-    Keyboard(&'static str),
     Clock(bool),
-    ZoneMenu,
-    /// Nombre IANA de la zona elegida.
-    Zone(String),
+    /// Abre el selector.
+    Open(Pick),
+    /// Elige un elemento del selector por su identificador.
+    Pick(Pick, String),
+    /// Pulsación en el mapa del mundo: su rectángulo.
+    Map(Rect),
+    /// Pone primero el teclado de esa posición.
+    FirstKeyboard(usize),
+    RemoveKeyboard(usize),
     EmptyTrash,
 }
 
@@ -388,7 +386,10 @@ pub enum Field {
     Search,
     Name,
     Packages,
-    Zone,
+    /// Buscador del selector.
+    Picker,
+    /// Campo para probar el teclado.
+    Try,
 }
 
 /// Efecto de una acción para quien aloja la ventana.
@@ -406,7 +407,6 @@ pub struct Settings {
     pub focus: Option<Field>,
     pub search: String,
     pub package_query: String,
-    pub keyboard_menu: bool,
     pub hover: Option<usize>,
     pub scroll: f32,
     pub widgets: Vec<(Rect, Action)>,
@@ -415,22 +415,14 @@ pub struct Settings {
     view_h: f32,
     pub message: Option<String>,
     thumbs: Vec<(String, u32, u32, Canvas)>,
-    /// Campo del teclado: el menú se despliega debajo.
-    menu_anchor: Option<Rect>,
-    /// Menú de zonas horarias: abierto, texto buscado y desplazamiento en px.
-    pub zone_menu: bool,
-    pub zone_query: String,
-    zone_scroll: f32,
-    zone_anchor: Option<Rect>,
-    zones: Vec<crate::timezones::Zone>,
+    pub region: Region,
     /// Cambia la zona del sistema (sustituible en las pruebas).
     pub set_zone: fn(&str) -> Result<(), String>,
     pub zoneinfo: PathBuf,
+    /// Lista de teclados de XKB y traducciones del sistema.
+    pub xkb_rules: PathBuf,
+    pub locales: PathBuf,
 }
-
-/// Alto de una fila del menú de zonas.
-const ZONE_ROW: f32 = 44.;
-
 
 impl Settings {
     pub fn new(prefs: Desktop, sys: System, home: PathBuf) -> Self {
@@ -442,7 +434,6 @@ impl Settings {
             focus: None,
             search: String::new(),
             package_query: String::new(),
-            keyboard_menu: false,
             hover: None,
             scroll: 0.,
             widgets: Vec::new(),
@@ -450,51 +441,30 @@ impl Settings {
             view_h: 0.,
             message: None,
             thumbs: Vec::new(),
-            menu_anchor: None,
-            zone_menu: false,
-            zone_query: String::new(),
-            zone_scroll: 0.,
-            zone_anchor: None,
-            zones: Vec::new(),
+            region: Region::default(),
             set_zone: crate::timezones::set_system,
             zoneinfo: PathBuf::from(crate::timezones::ZONEINFO),
+            xkb_rules: PathBuf::from(crate::keyboards::RULES),
+            locales: PathBuf::from(crate::keyboards::LOCALES),
         }
-    }
-
-    fn zone_matches(&self) -> Vec<&crate::timezones::Zone> {
-        self.zones.iter().filter(|z| crate::timezones::matches(z, &self.zone_query)).collect()
-    }
-
-    /// Abre el menú de zonas con la actual a la vista.
-    pub fn open_zones(&mut self) {
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
-        self.zones = crate::timezones::load(&self.zoneinfo, now);
-        self.zone_query.clear();
-        let at = self.zones.iter().position(|z| z.id == self.sys.timezone).unwrap_or(0);
-        self.zone_scroll = (at as f32 - 2.).max(0.) * ZONE_ROW;
-        self.zone_menu = true;
-        self.keyboard_menu = false;
-        self.focus = Some(Field::Zone);
     }
 
     pub fn close_menus(&mut self) {
-        self.keyboard_menu = false;
-        self.zone_menu = false;
-        if self.focus == Some(Field::Zone) {
+        self.region.picker = None;
+        if self.focus == Some(Field::Picker) {
             self.focus = None;
         }
     }
 
-    /// Intro: en el menú de zonas elige la primera coincidencia.
-    pub fn enter(&mut self) {
-        if self.zone_menu && !self.zone_query.trim().is_empty() {
-            if let Some(id) = self.zone_matches().first().map(|z| z.id.clone()) {
-                self.activate(Action::Zone(id), 0.);
-            }
-        } else {
-            self.close_menus();
+    /// Intro: en el selector elige la primera coincidencia.
+    pub fn enter(&mut self) -> Effect {
+        if let Some((kind, id)) = self.first_match() {
+            return self.activate(Action::Pick(kind, id), (0., 0.));
+        }
+        if self.region.picker.is_none() {
             self.focus = None;
         }
+        Effect::None
     }
 
     pub fn theme(&self) -> ThemeTokens {
@@ -514,51 +484,46 @@ impl Settings {
         GROUPS
             .iter()
             .flat_map(|g| g.1.iter())
-            .filter(|s| q.is_empty() || norm(&format!("{} {} {}", s.label, s.keywords, s.desc)).contains(&q))
+            .filter(|s| q.is_empty() || norm(&[s.label, tr(s.label), s.keywords, s.desc, tr(s.desc)].join(" ")).contains(&q))
             .collect()
     }
 
     pub fn scroll_by(&mut self, dy: f32) {
-        if self.zone_menu {
-            // El límite lo pone `paint_zone_menu`, que sabe cuántas filas caben.
-            self.zone_scroll = (self.zone_scroll + dy).max(0.);
+        if self.scroll_picker(dy) {
             return;
         }
         let max = (self.content_h - self.view_h).max(0.);
         self.scroll = (self.scroll + dy).clamp(0., max);
     }
 
-    /// Aplica la acción en `(x, y)` (la posición importa en la barra de transparencia).
-    pub fn activate(&mut self, a: Action, x: f32) -> Effect {
+    /// Aplica la acción en `(x, y)` (la posición importa en la barra de transparencia y en el mapa).
+    pub fn activate(&mut self, a: Action, (x, y): (f32, f32)) -> Effect {
+        if !matches!(a, Action::Open(_) | Action::Focus(Field::Picker)) {
+            self.close_menus();
+        }
         let p = &mut self.prefs;
-        let close_menu = !matches!(a, Action::KeyboardMenu | Action::Keyboard(_));
-        if close_menu {
-            self.keyboard_menu = false;
-        }
-        if !matches!(a, Action::ZoneMenu | Action::Zone(_) | Action::Focus(Field::Zone)) {
-            self.zone_menu = false;
-        }
         let effect = match a {
-            Action::ZoneMenu => {
-                if self.zone_menu {
+            Action::Open(kind) => {
+                if self.region.picker.as_ref().is_some_and(|p| p.kind == kind) {
                     self.close_menus();
                 } else {
-                    self.open_zones();
+                    self.open_picker(kind);
                 }
                 return Effect::None;
             }
-            Action::Zone(id) => {
-                self.message = match (self.set_zone)(&id) {
-                    Ok(()) => {
-                        eprintln!("{{\"settings\":\"timezone\",\"zone\":{id:?}}}");
-                        self.sys.timezone = id;
-                        None
-                    }
-                    Err(e) => Some(format!("No se pudo cambiar la zona horaria: {e}.")),
-                };
-                self.close_menus();
-                return Effect::None;
-            }
+            Action::Pick(kind, id) => self.pick(kind, id),
+            Action::Map(map) => self.pick_on_map(map, (x, y)),
+            Action::FirstKeyboard(i) => self.edit_keyboards(|l| {
+                if i < l.len() {
+                    let first = l.remove(i);
+                    l.insert(0, first);
+                }
+            }),
+            Action::RemoveKeyboard(i) => self.edit_keyboards(|l| {
+                if l.len() > 1 && i < l.len() {
+                    l.remove(i);
+                }
+            }),
             Action::Section(s) => {
                 if self.section != s {
                     self.section = s;
@@ -605,23 +570,14 @@ impl Settings {
                 p.reduced_motion = !p.reduced_motion;
                 Effect::Save
             }
-            Action::KeyboardMenu => {
-                self.keyboard_menu = !self.keyboard_menu;
-                return Effect::None;
-            }
-            Action::Keyboard(k) => {
-                self.keyboard_menu = false;
-                p.keyboard = k.into();
-                Effect::Save
-            }
             Action::Clock(h24) => {
                 p.clock_24h = h24;
                 Effect::Save
             }
             Action::EmptyTrash => {
                 self.message = Some(match empty_trash(&self.home) {
-                    Ok(()) => "Papelera vaciada.".into(),
-                    Err(e) => format!("No se pudo vaciar la papelera: {e}"),
+                    Ok(()) => tr("Papelera vaciada.").into(),
+                    Err(e) => trf("No se pudo vaciar la papelera: {}", &[&e]),
                 });
                 self.sys.disk = disk(&self.home);
                 self.sys.disk.system = self.sys.packages.iter().map(|p| p.bytes).sum();
@@ -644,9 +600,14 @@ impl Settings {
                 self.follow_search();
                 Effect::None
             }
-            Field::Zone => {
-                self.zone_query.push_str(&text);
-                self.zone_scroll = 0.;
+            Field::Picker => {
+                if let Some(picker) = &mut self.region.picker {
+                    picker.edit(|q| q.push_str(&text));
+                }
+                Effect::None
+            }
+            Field::Try => {
+                self.typed().push_str(&text);
                 Effect::None
             }
             Field::Packages => {
@@ -670,9 +631,16 @@ impl Settings {
                 self.follow_search();
                 Effect::None
             }
-            Field::Zone => {
-                self.zone_query.pop();
-                self.zone_scroll = 0.;
+            Field::Picker => {
+                if let Some(picker) = &mut self.region.picker {
+                    picker.edit(|q| {
+                        q.pop();
+                    });
+                }
+                Effect::None
+            }
+            Field::Try => {
+                self.typed().pop();
                 Effect::None
             }
             Field::Packages => {
@@ -688,7 +656,7 @@ impl Settings {
 
     /// Esc: cierra el menú, borra la búsqueda o suelta el foco. `true` si no había nada que hacer.
     pub fn escape(&mut self) -> bool {
-        if self.keyboard_menu || self.zone_menu {
+        if self.region.picker.is_some() {
             self.close_menus();
         } else if self.focus == Some(Field::Search) && !self.search.is_empty() {
             self.search.clear();
@@ -718,7 +686,7 @@ impl Settings {
         }
         let i = all.iter().position(|s| *s == self.section).unwrap_or(0) as i32;
         let n = all.len() as i32;
-        self.activate(Action::Section(all[((i + step + n) % n) as usize]), 0.);
+        self.activate(Action::Section(all[((i + step + n) % n) as usize]), (0., 0.));
     }
 
     // ── Dibujo ───────────────────────────────────────────────────────────────
@@ -741,8 +709,6 @@ impl Settings {
         let col_w = (wf - body_x - 48.).clamp(200., 660.);
         let x0 = body_x + ((wf - body_x - col_w) / 2.).max(24.);
         let mut body = Canvas::new(w as usize, h as usize);
-        self.menu_anchor = None;
-        self.zone_anchor = None;
         let before = self.widgets.len();
         let end = {
             let mut p = P { c: &mut body, t: text, k: &k };
@@ -788,8 +754,8 @@ impl Settings {
         let mut p = P { c: &mut c, t: text, k: &k };
         p.c.fill_rect(Rect::new(body_x, head_h - 1., wf - body_x, 1.), k.line);
         chip(p.c, cur, body_x + 24., 15., 30.);
-        p.text(body_x + 64., 30., cur.label, 19., 700., k.fg);
-        p.text(body_x + 64., 47., cur.desc, 12., 400., k.muted);
+        p.text(body_x + 64., 30., tr(cur.label), 19., 700., k.fg);
+        p.text(body_x + 64., 47., tr(cur.desc), 12., 400., k.muted);
         if max > 0. {
             // Indicador de desplazamiento.
             let track_h = self.view_h - 16.;
@@ -799,11 +765,8 @@ impl Settings {
         }
 
         self.paint_sidebar(&mut p, side_w, hf);
-        if self.keyboard_menu {
-            self.paint_keyboard_menu(&mut p);
-        }
-        if self.zone_menu {
-            self.paint_zone_menu(&mut p, wf, hf);
+        if self.section == Section::Language {
+            self.paint_picker(&mut p, wf, hf);
         }
         c
     }
@@ -811,7 +774,7 @@ impl Settings {
     fn hover_highlight(&self, k: &Kit, side_w: f32) -> Option<(Rect, f32)> {
         let (r, a) = self.widgets.get(self.hover?)?;
         match a {
-            Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::Keyboard(_) | Action::Zone(_) => None,
+            Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::Pick(..) | Action::Map(_) => None,
             Action::Accent(_) | Action::Avatar(_) => None,
             _ if r.x < side_w => None,
             _ => {
@@ -830,7 +793,7 @@ impl Settings {
         // Buscador.
         let search = Rect::new(x, 14., iw, 36.);
         let focused = self.focus == Some(Field::Search);
-        field(p, search, "Search", &self.search, "Buscar en Ajustes", focused);
+        field(p, search, "Search", &self.search, tr("Buscar en Ajustes"), focused);
         self.widgets.push((search, Action::Focus(Field::Search)));
         let mut y = 60.;
         // Tarjeta de la cuenta.
@@ -838,10 +801,10 @@ impl Settings {
             let card = Rect::new(x, y, iw, 60.);
             p.c.fill_rounded(card, 12., if self.section == Section::Account { k.card_hover } else { k.card });
             avatar(p, &self.prefs, card.x + 10. + 20., card.y + 30., 20.);
-            let name = if self.prefs.name.trim().is_empty() { "Tu cuenta" } else { self.prefs.name.trim() };
+            let name = if self.prefs.name.trim().is_empty() { tr("Tu cuenta") } else { self.prefs.name.trim() };
             let fitted = ellipsis(p.t, name, iw - 72., 14., 600.);
             p.text(card.x + 60., card.y + 26., &fitted, 14., 600., k.fg);
-            let sub = if self.sys.user.is_empty() { "Cuenta local".to_string() } else { format!("@{}", self.sys.user) };
+            let sub = if self.sys.user.is_empty() { tr("Cuenta local").to_string() } else { format!("@{}", self.sys.user) };
             p.text(card.x + 60., card.y + 44., &sub, 12., 400., k.muted);
             self.widgets.push((card, Action::Section(Section::Account)));
             y += 70.;
@@ -852,7 +815,7 @@ impl Settings {
             if items.is_empty() {
                 continue;
             }
-            p.spaced(x + 10., y + 18., &group.to_uppercase(), 11., 700., k.muted, 0.6);
+            p.spaced(x + 10., y + 18., &tr(group).to_uppercase(), 11., 700., k.muted, 0.6);
             y += 28.;
             for s in items {
                 let r = Rect::new(x, y, iw, 34.);
@@ -864,14 +827,14 @@ impl Settings {
                     p.c.fill_rounded(r, 9., k.card);
                 }
                 chip(p.c, s, r.x + 8., r.y + 4., 26.);
-                let fitted = ellipsis(p.t, s.label, iw - 52., 13.5, 600.);
+                let fitted = ellipsis(p.t, tr(s.label), iw - 52., 13.5, 600.);
                 p.text(r.x + 44., r.y + 22., &fitted, 13.5, if on { 600. } else { 500. }, if on { Color::hex(0xffffff) } else { k.fg });
                 self.widgets.push((r, Action::Section(s.id)));
                 y += 36.;
             }
         }
         if visible.is_empty() {
-            let msg = format!("Sin resultados para «{}».", self.search.trim());
+            let msg = trf("Sin resultados para «{}».", &[&self.search.trim()]);
             let fitted = ellipsis(p.t, &msg, iw - 8., 13., 400.);
             p.text_c(side_w / 2., y + 30., &fitted, 13., 400., k.muted);
         }
@@ -891,11 +854,11 @@ impl Settings {
         p.c.stroke_rounded(card, 16., 1., k.line);
         let cx = card.x + card.w / 2.;
         avatar(p, &self.prefs, cx, card.y + 58., 38.);
-        let name = if self.prefs.name.trim().is_empty() { "Tu nombre" } else { self.prefs.name.trim() };
+        let name = if self.prefs.name.trim().is_empty() { tr("Tu nombre") } else { self.prefs.name.trim() };
         let fitted = ellipsis(p.t, name, card.w - 24., 18., 700.);
         p.text_c(cx, card.y + 124., &fitted, 18., 700., k.fg);
         p.text_c(cx, card.y + 144., &format!("@{}", self.sys.user), 13., 400., k.muted);
-        let role = if self.sys.admin { "Administrador" } else { "Cuenta estándar" };
+        let role = if self.sys.admin { tr("Administrador") } else { tr("Cuenta estándar") };
         let rw = p.t.measure(role, style(12., 600., k.fg)) + 34.;
         let pill = Rect::new(cx - rw / 2., card.y + 154., rw, 24.);
         p.c.stroke_rounded(pill, 12., 1., k.line_strong);
@@ -918,22 +881,22 @@ impl Settings {
         }
 
         // Formulario.
-        p.label(fx, y + 12., "Nombre");
+        p.label(fx, y + 12., tr("Nombre"));
         let r = Rect::new(fx, y + 22., form_w, 44.);
-        field(p, r, "User", &self.prefs.name, "Cómo quieres que te llamemos", self.focus == Some(Field::Name));
+        field(p, r, "User", &self.prefs.name, tr("Cómo quieres que te llamemos"), self.focus == Some(Field::Name));
         self.widgets.push((r, Action::Focus(Field::Name)));
         y += 84.;
-        p.label(fx, y + 12., "Nombre de usuario");
+        p.label(fx, y + 12., tr("Nombre de usuario"));
         let r = Rect::new(fx, y + 22., form_w, 44.);
         p.c.fill_rounded(r, 12., k.track);
         crate::icon::draw(p.c, "KeyRound", Rect::new(r.x + 14., r.y + 13., 18., 18.), 2., k.muted);
         p.text(r.x + 42., r.y + 28., &self.sys.user, 14.5, 500., k.muted);
-        p.text(fx, y + 84., "Con él inicias sesión. Es fijo: viene de la instalación.", 12., 400., k.muted);
+        p.text(fx, y + 84., tr("Con él inicias sesión. Es fijo: viene de la instalación."), 12., 400., k.muted);
         y += 104.;
         let r = Rect::new(fx, y, form_w, 64.);
-        row(p, r, "Lock", "Contraseña", "Para cambiarla, escribe «passwd» en la Terminal.", false);
+        row(p, r, "Lock", tr("Contraseña"), tr("Para cambiarla, escribe «passwd» en la Terminal."), false);
         y += 76.;
-        p.wrap(fx, y + 10., form_w, "Tu nombre y el color del avatar se guardan al momento en este equipo.", 12., k.muted, 16.);
+        p.wrap(fx, y + 10., form_w, tr("Tu nombre y el color del avatar se guardan al momento en este equipo."), 12., k.muted, 16.);
         let end = y + 30.;
         if two { end.max(card.y + card.h) } else { end }
     }
@@ -958,10 +921,10 @@ impl Settings {
         crate::icon::draw(p.c, icon, Rect::new(tile.x + 10., tile.y + 10., 20., 20.), 2., if online.is_some() { Color::hex(0xffffff) } else { k.muted });
         let (title, sub) = match online {
             Some(i) => (
-                format!("Conectado por {} ({})", if i.wireless { "Wi-Fi" } else { "cable" }, i.name),
-                format!("Dirección {}", i.ipv4.join(", ")),
+                trf(if i.wireless { "Conectado por Wi-Fi ({})" } else { "Conectado por cable ({})" }, &[&i.name]),
+                trf("Dirección {}", &[&i.ipv4.join(", ")]),
             ),
-            None => ("Sin conexión a internet".to_string(), "Conecta un cable de red: la configuración es automática (DHCP).".to_string()),
+            None => (tr("Sin conexión a internet").to_string(), tr("Conecta un cable de red: la configuración es automática (DHCP).").to_string()),
         };
         p.text(card.x + 70., card.y + 32., &title, 14.5, 600., k.fg);
         let fitted = ellipsis(p.t, &sub, cw - 86., 12.5, 400.);
@@ -974,17 +937,17 @@ impl Settings {
             r,
             if wifi { "Wifi" } else { "WifiOff" },
             "Wi-Fi",
-            if wifi { "Adaptador detectado. Conectar a redes inalámbricas llegará con el servicio de Wi-Fi." } else { "Este equipo no tiene adaptador Wi-Fi." },
+            if wifi { tr("Adaptador detectado. Conectar a redes inalámbricas llegará con el servicio de Wi-Fi.") } else { tr("Este equipo no tiene adaptador Wi-Fi.") },
             !wifi,
         );
         y += 86.;
-        p.label(x0, y + 12., "Interfaces");
+        p.label(x0, y + 12., tr("Interfaces"));
         y += 24.;
         let n = self.sys.interfaces.len().max(1);
         let list = Rect::new(x0, y, cw, n as f32 * 58.);
         p.c.fill_rounded(list, 16., k.card);
         if self.sys.interfaces.is_empty() {
-            p.text(x0 + 16., y + 34., "No se encontraron interfaces de red.", 13., 400., k.muted);
+            p.text(x0 + 16., y + 34., tr("No se encontraron interfaces de red."), 13., 400., k.muted);
         }
         for (i, iface) in self.sys.interfaces.iter().enumerate() {
             let ry = y + i as f32 * 58.;
@@ -994,12 +957,12 @@ impl Settings {
             let dot = if iface.up { Color::hex(0x1fa971) } else { k.line_strong };
             p.c.fill_circle(x0 + 22., ry + 29., 5., dot);
             p.text(x0 + 38., ry + 25., &iface.name, 14., 600., k.fg);
-            let kind = if iface.wireless { "Wi-Fi" } else { "Cable" };
+            let kind = if iface.wireless { "Wi-Fi" } else { tr("Cable") };
             p.text(x0 + 38., ry + 43., &format!("{kind} · {}", iface.mac), 12., 400., k.muted);
             let state = if !iface.up {
-                "Desconectada".to_string()
+                tr("Desconectada").to_string()
             } else if iface.ipv4.is_empty() {
-                "Sin dirección".to_string()
+                tr("Sin dirección").to_string()
             } else {
                 iface.ipv4.join(", ")
             };
@@ -1011,21 +974,21 @@ impl Settings {
     fn paint_appearance(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         let k = p.k;
         // Vista previa arriba (`order-1` en columnas estrechas).
-        p.text(x0, y0 + 12., "Vista previa", 13., 600., k.fg);
+        p.text(x0, y0 + 12., tr("Vista previa"), 13., 600., k.fg);
         let pw = cw.min(420.);
         let preview = Rect::new(x0, y0 + 24., pw, pw * 10. / 16.);
         self.mini_desktop(p, preview);
         let caption = format!(
             "{} · {} · {}",
-            self.prefs.mode.label(),
-            prefs::label(&prefs::ACCENT_LABELS, &self.prefs.accent),
-            prefs::label(&prefs::WALLPAPERS, &self.prefs.wallpaper)
+            tr(self.prefs.mode.label()),
+            tr(prefs::label(&prefs::ACCENT_LABELS, &self.prefs.accent)),
+            tr(prefs::label(&prefs::WALLPAPERS, &self.prefs.wallpaper))
         );
         p.text(x0, preview.y + preview.h + 22., &caption, 12., 400., k.muted);
         let mut y = preview.y + preview.h + 46.;
 
         // Modo.
-        p.text(x0, y + 12., "Modo", 13., 600., k.fg);
+        p.text(x0, y + 12., tr("Modo"), 13., 600., k.fg);
         y += 24.;
         let opts: Vec<(Action, &str, Option<&str>, bool)> = Mode::ALL
             .iter()
@@ -1035,18 +998,18 @@ impl Settings {
                     Mode::Dark => "Moon",
                     Mode::Auto => "SunMoon",
                 };
-                (Action::Mode(*m), *l, Some(icon), self.prefs.mode == *m)
+                (Action::Mode(*m), tr(l), Some(icon), self.prefs.mode == *m)
             })
             .collect();
         self.segmented(p, x0, y, cw.min(420.), &opts);
         if self.prefs.mode == Mode::Auto {
-            p.text(x0, y + 58., "Claro de 7:00 a 19:00 y oscuro el resto del día.", 12., 400., k.muted);
+            p.text(x0, y + 58., tr("Claro de 7:00 a 19:00 y oscuro el resto del día."), 12., 400., k.muted);
             y += 18.;
         }
         y += 60.;
 
         // Color de acento.
-        group_title(p, x0, y, cw, "Color de acento", prefs::label(&prefs::ACCENT_LABELS, &self.prefs.accent));
+        group_title(p, x0, y, cw, tr("Color de acento"), tr(prefs::label(&prefs::ACCENT_LABELS, &self.prefs.accent)));
         y += 26.;
         for (i, a) in Accent::ALL.iter().enumerate() {
             let cx = x0 + 18. + i as f32 * 46.;
@@ -1066,7 +1029,7 @@ impl Settings {
         y += 58.;
 
         // Fondo de escritorio.
-        group_title(p, x0, y, cw, "Fondo de escritorio", prefs::label(&prefs::WALLPAPERS, &self.prefs.wallpaper));
+        group_title(p, x0, y, cw, tr("Fondo de escritorio"), tr(prefs::label(&prefs::WALLPAPERS, &self.prefs.wallpaper)));
         y += 26.;
         let gap = 10.;
         let tw = ((cw - gap * 3.) / 4.).floor();
@@ -1086,7 +1049,7 @@ impl Settings {
         y += th + 22.;
 
         // Transparencia.
-        group_title(p, x0, y, cw, "Transparencia de ventanas", &format!("{} %", self.prefs.transparency));
+        group_title(p, x0, y, cw, tr("Transparencia de ventanas"), &format!("{} %", self.prefs.transparency));
         y += 26.;
         let track = Rect::new(x0 + 10., y + 10., cw.min(420.) - 20., 6.);
         p.c.fill_rounded(track, 3., k.track);
@@ -1098,7 +1061,7 @@ impl Settings {
         y += 46.;
 
         // Panel y dock.
-        p.text(x0, y + 12., "Panel y dock", 13., 600., k.fg);
+        p.text(x0, y + 12., tr("Panel y dock"), 13., 600., k.fg);
         y += 24.;
         let gap = 10.;
         let dw = ((cw - gap * 2.) / 3.).floor();
@@ -1108,17 +1071,17 @@ impl Settings {
             p.c.fill_rounded(r, 16., if on { k.accent_soft } else { k.card });
             p.c.stroke_rounded(r, 16., if on { 2. } else { 1. }, if on { k.accent } else { k.line });
             dock_glyph(p.c, id, r.x + r.w / 2. - 27., r.y + 14., if on { k.accent_text } else { k.muted });
-            p.text_c(r.x + r.w / 2., r.y + 74., label, 12.5, 600., k.fg);
+            p.text_c(r.x + r.w / 2., r.y + 74., tr(label), 12.5, 600., k.fg);
             self.widgets.push((r, Action::Dock(id)));
         }
         y += 104.;
         let (_, _, hint) = prefs::DOCKS.iter().find(|d| d.0 == self.prefs.dock).unwrap_or(&prefs::DOCKS[0]);
-        p.wrap(x0, y + 4., cw, &format!("{hint}. Se aplica al momento."), 12., k.muted, 16.);
+        p.wrap(x0, y + 4., cw, tr(hint), 12., k.muted, 16.);
         y += 30.;
 
         // Movimiento (no está en el prototipo de Ajustes, sí en la instalación).
         let r = Rect::new(x0, y, cw, 72.);
-        row(p, r, "Sparkles", "Reducir movimiento", "Menos animaciones en ventanas, dock e islas.", !self.prefs.reduced_motion);
+        row(p, r, "Sparkles", tr("Reducir movimiento"), tr("Menos animaciones en ventanas, dock e islas."), !self.prefs.reduced_motion);
         toggle(p.c, Rect::new(r.x + r.w - 60., r.y + 24., 44., 24.), self.prefs.reduced_motion, k);
         self.widgets.push((r, Action::ReducedMotion));
         y + 84.
@@ -1188,155 +1151,10 @@ impl Settings {
         p.c.stroke_rounded(r, 16., 1., k.line);
     }
 
-    fn paint_language(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
-        let k = p.k;
-        let two = cw >= 520.;
-        let colw = if two { (cw - 20.) / 2. } else { cw };
-        let cell = |i: usize| -> (f32, f32) {
-            if two { (x0 + (i % 2) as f32 * (colw + 20.), y0 + (i / 2) as f32 * 82.) } else { (x0, y0 + i as f32 * 82.) }
-        };
-        // El idioma es fijo por ahora: se muestra tal cual.
-        let (x, y) = cell(0);
-        p.label(x, y + 12., "Idioma del sistema");
-        readonly(p, Rect::new(x, y + 22., colw, 44.), "Languages", "Español");
-        let (x, y) = cell(1);
-        p.label(x, y + 12., "Zona horaria");
-        let r = Rect::new(x, y + 22., colw, 44.);
-        p.c.fill_rounded(r, 12., k.card);
-        p.c.stroke_rounded(r, 12., 1., if self.zone_menu { k.accent } else { k.line_strong });
-        crate::icon::draw(p.c, "MapPin", Rect::new(r.x + 14., r.y + 13., 18., 18.), 2., k.accent_text);
-        let name = ellipsis(p.t, &crate::timezones::city(&self.sys.timezone), r.w - 78., 14.5, 500.);
-        p.text(r.x + 42., r.y + 28., &name, 14.5, 500., k.fg);
-        crate::icon::draw(p.c, "ChevronDown", Rect::new(r.x + r.w - 30., r.y + 14., 16., 16.), 2., k.muted);
-        self.widgets.push((r, Action::ZoneMenu));
-        self.zone_anchor = Some(r);
-        let (x, y) = cell(2);
-        p.label(x, y + 12., "Distribución de teclado");
-        let r = Rect::new(x, y + 22., colw, 44.);
-        p.c.fill_rounded(r, 12., k.card);
-        p.c.stroke_rounded(r, 12., 1., if self.keyboard_menu { k.accent } else { k.line_strong });
-        crate::icon::draw(p.c, "Keyboard", Rect::new(r.x + 14., r.y + 13., 18., 18.), 2., k.accent_text);
-        p.text(r.x + 42., r.y + 28., prefs::label(&prefs::KEYBOARDS, &self.prefs.keyboard), 14.5, 500., k.fg);
-        crate::icon::draw(p.c, "ChevronDown", Rect::new(r.x + r.w - 30., r.y + 14., 16., 16.), 2., k.muted);
-        self.widgets.push((r, Action::KeyboardMenu));
-        self.menu_anchor = Some(r);
-        let (x, y) = cell(3);
-        p.label(x, y + 12., "Formato horario");
-        let opts = [
-            (Action::Clock(true), "24 horas", None, self.prefs.clock_24h),
-            (Action::Clock(false), "12 horas", None, !self.prefs.clock_24h),
-        ];
-        self.segmented(p, x, y + 22., colw, &opts);
-        let mut y = cell(3).1 + 86.;
-        // Muestra real con la hora local.
-        let card = Rect::new(x0, y, cw, 76.);
-        p.c.fill_rounded(card, 16., k.card);
-        let tile = Rect::new(card.x + 16., card.y + 16., 44., 44.);
-        p.c.fill_rounded(tile, 13., k.accent_soft);
-        crate::icon::draw(p.c, "Clock", Rect::new(tile.x + 11., tile.y + 11., 22., 22.), 2., k.accent_text);
-        p.text(card.x + 76., card.y + 31., "Así verás la fecha y la hora", 12., 600., k.muted);
-        let now = crate::clock::local_time();
-        let time = crate::clock::strings(now, self.prefs.clock_24h).0;
-        let mut date = crate::clock::long_date(now);
-        if let Some(first) = date.get(0..1) {
-            date = first.to_uppercase() + &date[1..];
-        }
-        let sample = ellipsis(p.t, &format!("{date} · {time}"), cw - 92., 18., 600.);
-        p.text(card.x + 76., card.y + 55., &sample, 18., 600., k.fg);
-        y += 92.;
-        let note = match &self.message {
-            Some(error) => error.as_str(),
-            None => "La zona y el formato de hora cambian al momento; el teclado, al volver a iniciar sesión. Por ahora Cairn solo está en español.",
-        };
-        p.wrap(x0, y + 4., cw, note, 12.5, k.muted, 17.);
-        y + 40.
-    }
-
-    /// Zonas horarias con buscador: ciudad, país, hora actual y desfase.
-    fn paint_zone_menu(&mut self, p: &mut P, w: f32, h: f32) {
-        let k = p.k;
-        let Some(anchor) = self.zone_anchor else { return };
-        let width = anchor.w.max(380.).min(w - 24.);
-        let x = (anchor.x + anchor.w - width).max(12.);
-        let top = anchor.y + anchor.h + 6.;
-        let head = 54.;
-        let rows = (((h - 14. - top - head - 6.) / ZONE_ROW).floor() as usize).clamp(1, 8);
-        let r = Rect::new(x, top, width, head + rows as f32 * ZONE_ROW + 6.);
-        p.c.drop_shadow(r, 14., crate::paint::Shadow { offset_x: 0., offset_y: 18., blur: 36., spread: -12., color: Color::hex(0x000000).with_alpha(0.45) });
-        p.c.fill_rounded(r, 14., k.menu);
-        p.c.stroke_rounded(r, 14., 1., k.line_strong);
-        // Todo el menú recibe el clic: nada pasa a los controles de debajo.
-        self.widgets.push((r, Action::Focus(Field::Zone)));
-        field(p, Rect::new(r.x + 8., r.y + 8., r.w - 16., 38.), "Search", &self.zone_query, "Buscar ciudad o país", true);
-
-        let found: Vec<crate::timezones::Zone> = self.zone_matches().into_iter().cloned().collect();
-        let max = found.len().saturating_sub(rows);
-        self.zone_scroll = self.zone_scroll.min(max as f32 * ZONE_ROW);
-        let first = (self.zone_scroll / ZONE_ROW).round() as usize;
-        if found.is_empty() {
-            p.text_c(r.x + r.w / 2., r.y + head + 27., "No hay ninguna ciudad ni país con ese nombre.", 13., 500., k.muted);
-        }
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
-        for (i, zone) in found.iter().skip(first).take(rows).enumerate() {
-            let it = Rect::new(r.x + 6., r.y + head + i as f32 * ZONE_ROW, r.w - 18., ZONE_ROW - 2.);
-            let on = zone.id == self.sys.timezone;
-            let hovered = self.hover.and_then(|h| self.widgets.get(h)).is_some_and(|(_, a)| matches!(a, Action::Zone(id) if *id == zone.id));
-            if on {
-                p.c.fill_rounded(it, 9., k.accent_soft);
-            } else if hovered {
-                p.c.fill_rounded(it, 9., k.card_hover);
-            }
-            let minutes = (now + zone.offset as i64).rem_euclid(86_400) / 60;
-            let local = crate::clock::LocalTime { hour: (minutes / 60) as u32, minute: (minutes % 60) as u32, day: 1, month: 1, ..Default::default() };
-            let time = crate::clock::strings(local, self.prefs.clock_24h).0;
-            let offset = crate::timezones::offset_label(zone.offset);
-            let right = it.x + it.w - 12.;
-            let side = p.t.measure(&time, style(13.5, 600., k.fg)).max(p.t.measure(&offset, style(11.5, 400., k.muted)));
-            p.text_r(right, it.y + 18., &time, 13.5, 600., k.fg);
-            p.text_r(right, it.y + 34., &offset, 11.5, 400., k.muted);
-            let room = it.w - side - 40.;
-            let city = ellipsis(p.t, &zone.city, room, 13.5, 600.);
-            p.text(it.x + 12., it.y + 18., &city, 13.5, 600., if on { k.accent_text } else { k.fg });
-            let country = ellipsis(p.t, &zone.country, room, 11.5, 400.);
-            p.text(it.x + 12., it.y + 34., &country, 11.5, 400., k.muted);
-            self.widgets.push((it, Action::Zone(zone.id.clone())));
-        }
-        if max > 0 {
-            let track = rows as f32 * ZONE_ROW - 4.;
-            let bar = (track * rows as f32 / found.len() as f32).max(28.);
-            let y = r.y + head + (track - bar) * first as f32 / max as f32;
-            p.c.fill_rounded(Rect::new(r.x + r.w - 9., y, 4., bar), 2., k.line_strong);
-        }
-    }
-
-    fn paint_keyboard_menu(&mut self, p: &mut P) {
-        let k = p.k;
-        let Some(anchor) = self.menu_anchor else { return };
-        let r = Rect::new(anchor.x, anchor.y + anchor.h + 6., anchor.w, prefs::KEYBOARDS.len() as f32 * 38. + 12.);
-        p.c.drop_shadow(r, 14., crate::paint::Shadow { offset_x: 0., offset_y: 18., blur: 36., spread: -12., color: Color::hex(0x000000).with_alpha(0.45) });
-        p.c.fill_rounded(r, 14., k.menu);
-        p.c.stroke_rounded(r, 14., 1., k.line_strong);
-        for (i, (id, label)) in prefs::KEYBOARDS.iter().enumerate() {
-            let it = Rect::new(r.x + 6., r.y + 6. + i as f32 * 38., r.w - 12., 36.);
-            let on = self.prefs.keyboard == *id;
-            let hovered = self.hover.and_then(|h| self.widgets.get(h)).is_some_and(|(_, a)| *a == Action::Keyboard(id));
-            if on {
-                p.c.fill_rounded(it, 9., k.accent_soft);
-            } else if hovered {
-                p.c.fill_rounded(it, 9., k.card_hover);
-            }
-            p.text(it.x + 12., it.y + 23., label, 13.5, if on { 600. } else { 500. }, k.fg);
-            if on {
-                crate::icon::draw(p.c, "Check", Rect::new(it.x + it.w - 28., it.y + 10., 16., 16.), 2.6, k.accent_text);
-            }
-            self.widgets.push((it, Action::Keyboard(id)));
-        }
-    }
-
     fn paint_apps(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         let k = p.k;
         let r = Rect::new(x0, y0, cw, 44.);
-        field(p, r, "Search", &self.package_query, "Buscar en los paquetes instalados", self.focus == Some(Field::Packages));
+        field(p, r, "Search", &self.package_query, tr("Buscar en los paquetes instalados"), self.focus == Some(Field::Packages));
         self.widgets.push((r, Action::Focus(Field::Packages)));
         let q = norm(self.package_query.trim());
         let list: Vec<&Package> = self
@@ -1346,20 +1164,20 @@ impl Settings {
             .filter(|pk| q.is_empty() || norm(&format!("{} {}", pk.name, pk.desc)).contains(&q))
             .collect();
         let total: u64 = self.sys.packages.iter().map(|p| p.bytes).sum();
-        let summary = format!("{} de {} paquetes · {} en total", list.len(), self.sys.packages.len(), fmt_bytes(total));
+        let summary = trf("{} de {} paquetes · {} en total", &[&list.len(), &self.sys.packages.len(), &fmt_bytes(total)]);
         p.text(x0, y0 + 70., &summary, 12.5, 400., k.muted);
         let mut y = y0 + 84.;
         if self.sys.packages.is_empty() {
             let card = Rect::new(x0, y, cw, 90.);
             p.c.fill_rounded(card, 16., k.card);
-            p.text_c(x0 + cw / 2., y + 40., "No se pudo leer la base de pacman", 14., 600., k.fg);
-            p.text_c(x0 + cw / 2., y + 62., "/var/lib/pacman/local no está disponible.", 12.5, 400., k.muted);
+            p.text_c(x0 + cw / 2., y + 40., tr("No se pudo leer la base de pacman"), 14., 600., k.fg);
+            p.text_c(x0 + cw / 2., y + 62., tr("/var/lib/pacman/local no está disponible."), 12.5, 400., k.muted);
             return y + 100.;
         }
         let card = Rect::new(x0, y, cw, list.len().max(1) as f32 * 56.);
         p.c.fill_rounded(card, 16., k.card);
         if list.is_empty() {
-            p.text_c(x0 + cw / 2., y + 34., "No hay paquetes que coincidan", 13.5, 600., k.muted);
+            p.text_c(x0 + cw / 2., y + 34., tr("No hay paquetes que coincidan"), 13.5, 600., k.muted);
         }
         for (i, pk) in list.iter().enumerate() {
             let ry = y + i as f32 * 56.;
@@ -1382,7 +1200,7 @@ impl Settings {
             p.text_r(x0 + cw - 16., ry + 33., &size, 12.5, 500., k.muted);
         }
         y += card.h + 12.;
-        p.wrap(x0, y + 4., cw, "Para instalar o quitar aplicaciones usa pacman en la Terminal. La tienda llegará más adelante.", 12., k.muted, 16.);
+        p.wrap(x0, y + 4., cw, tr("Para instalar o quitar aplicaciones usa pacman en la Terminal. La tienda llegará más adelante."), 12., k.muted, 16.);
         y + 30.
     }
 
@@ -1394,14 +1212,14 @@ impl Settings {
         p.c.fill_rounded(card, 16., k.card);
         let big = format!("{:.1} GB", used as f64 / 1e9);
         let end = p.text(x0 + 20., y0 + 46., &big, 28., 700., k.fg);
-        p.text(end + 8., y0 + 46., &format!("de {:.0} GB", d.total as f64 / 1e9), 14., 500., k.muted);
-        p.text_r(x0 + cw - 20., y0 + 44., &format!("{} libres", fmt_bytes(d.free)), 12.5, 400., k.muted);
+        p.text(end + 8., y0 + 46., &trf("de {} GB", &[&format!("{:.0}", d.total as f64 / 1e9)]), 14., 500., k.muted);
+        p.text_r(x0 + cw - 20., y0 + 44., &trf("{} libres", &[&fmt_bytes(d.free)]), 12.5, 400., k.muted);
         let other = if d.measured { used.saturating_sub(d.system + d.home + d.trash) } else { 0 };
         let parts = [
-            ("Sistema y aplicaciones", d.system, Color::hex(0x7d83a8)),
-            ("Tus archivos", d.home, Color::hex(0x1fa971)),
-            ("Papelera", d.trash, Color::hex(0xe5565f)),
-            ("Otros", other, k.accent),
+            (tr("Sistema y aplicaciones"), d.system, Color::hex(0x7d83a8)),
+            (tr("Tus archivos"), d.home, Color::hex(0x1fa971)),
+            (tr("Papelera"), d.trash, Color::hex(0xe5565f)),
+            (tr("Otros"), other, k.accent),
         ];
         let bar = Rect::new(x0 + 20., y0 + 64., cw - 40., 12.);
         p.c.fill_rounded(bar, 6., k.track);
@@ -1423,21 +1241,21 @@ impl Settings {
             let ly = y0 + 104. + (i / 2) as f32 * 26.;
             p.c.fill_circle(lx + 5., ly - 4., 5., *col);
             p.text(lx + 18., ly, name, 13., 500., k.fg);
-            let value = if d.measured || i == 0 { fmt_bytes(*v) } else { "Midiendo…".into() };
+            let value = if d.measured || i == 0 { fmt_bytes(*v) } else { tr("Midiendo…").into() };
             p.text_r(lx + colw - 16., ly, &value, 13., 500., k.muted);
         }
         let mut y = y0 + 184.;
         let r = Rect::new(x0, y, cw, 72.);
         let desc = if !d.measured {
-            "Midiendo…".to_string()
+            tr("Midiendo…").to_string()
         } else if d.trash_items > 0 {
-            format!("{} elemento{} · {}", d.trash_items, if d.trash_items == 1 { "" } else { "s" }, fmt_bytes(d.trash))
+            if d.trash_items == 1 { trf("1 elemento · {}", &[&fmt_bytes(d.trash)]) } else { trf("{} elementos · {}", &[&d.trash_items, &fmt_bytes(d.trash)]) }
         } else {
-            "La papelera está vacía".to_string()
+            tr("La papelera está vacía").to_string()
         };
-        row(p, r, "Trash2", "Papelera", &desc, d.trash_items == 0);
+        row(p, r, "Trash2", tr("Papelera"), &desc, d.trash_items == 0);
         let b = Rect::new(r.x + r.w - 92., r.y + 18., 76., 36.);
-        button(p, b, "Vaciar", d.trash_items > 0);
+        button(p, b, tr("Vaciar"), d.trash_items > 0);
         if d.trash_items > 0 {
             self.widgets.push((b, Action::EmptyTrash));
         }
@@ -1446,7 +1264,7 @@ impl Settings {
             p.text(x0, y + 8., m, 12.5, 500., k.accent_text);
             y += 24.;
         }
-        p.wrap(x0, y + 4., cw, "Cifras reales del disco raíz. «Sistema y aplicaciones» suma los paquetes instalados con pacman.", 12., k.muted, 16.);
+        p.wrap(x0, y + 4., cw, tr("Cifras reales del disco raíz. «Sistema y aplicaciones» suma los paquetes instalados con pacman."), 12., k.muted, 16.);
         y + 30.
     }
 
@@ -1455,21 +1273,21 @@ impl Settings {
         let rows: [(&str, &str, String, bool); 4] = [
             (
                 "RefreshCw",
-                "Actualizaciones",
-                "Del repositorio [cairn] con «pacman -Syu». Núcleo con arranque A/B y vuelta atrás si falla.".into(),
+                tr("Actualizaciones"),
+                tr("Del repositorio [cairn] con «pacman -Syu». Núcleo con arranque A/B y vuelta atrás si falla.").into(),
                 true,
             ),
             (
                 "ShieldCheck",
-                "Paquetes firmados",
-                if self.sys.signed_repo { "pacman exige la firma de cada paquete y de la base de datos." } else { "pacman no exige firmas: revisa /etc/pacman.conf." }.into(),
+                tr("Paquetes firmados"),
+                if self.sys.signed_repo { tr("pacman exige la firma de cada paquete y de la base de datos.") } else { tr("pacman no exige firmas: revisa /etc/pacman.conf.") }.into(),
                 self.sys.signed_repo,
             ),
-            ("Activity", "Sin telemetría", "Cairn no envía datos de uso. No hay nada que activar.".into(), true),
+            ("Activity", tr("Sin telemetría"), tr("Cairn no envía datos de uso. No hay nada que activar.").into(), true),
             (
                 "Lock",
-                "Cifrado de almacenamiento",
-                if self.sys.encrypted { "El disco está cifrado." } else { "El disco no está cifrado. Se elige al instalar." }.into(),
+                tr("Cifrado de almacenamiento"),
+                if self.sys.encrypted { tr("El disco está cifrado.") } else { tr("El disco no está cifrado. Se elige al instalar.") }.into(),
                 self.sys.encrypted,
             ),
         ];
@@ -1478,14 +1296,14 @@ impl Settings {
             let lines = if p.t.measure(&desc, style(12.5, 400., k.muted)) > cw - 170. { 2. } else { 1. };
             let r = Rect::new(x0, y, cw, 56. + lines * 17.);
             row(p, r, icon, title, &desc, !on);
-            let label = if on { "Activo" } else { "No" };
+            let label = if on { tr("Activo") } else { tr("No") };
             let bw = p.t.measure(label, style(12., 600., k.fg)) + 22.;
             let pill = Rect::new(r.x + r.w - bw - 16., r.y + r.h / 2. - 12., bw, 24.);
             p.c.fill_rounded(pill, 12., if on { k.accent_soft } else { k.track });
             p.text_c(pill.x + bw / 2., pill.y + 16.5, label, 12., 600., if on { k.accent_text } else { k.muted });
             y += r.h + 12.;
         }
-        p.wrap(x0, y + 4., cw, "Estado real de este equipo. Los permisos por aplicación y el aislamiento llegarán con el portal de Cairn.", 12., k.muted, 16.);
+        p.wrap(x0, y + 4., cw, tr("Estado real de este equipo. Los permisos por aplicación y el aislamiento llegarán con el portal de Cairn."), 12., k.muted, 16.);
         y + 30.
     }
 
@@ -1493,24 +1311,25 @@ impl Settings {
         let k = p.k;
         let groups: [(&str, &[(&str, &[&str])]); 3] = [
             (
-                "Ventanas",
+                tr("Ventanas"),
                 &[
-                    ("Cambiar de ventana", &["Super", "Tab"]),
-                    ("Cerrar menús y el lanzador", &["Esc"]),
+                    (tr("Cambiar de ventana"), &["Super", "Tab"]),
+                    (tr("Cerrar menús y el lanzador"), &["Esc"]),
                 ],
             ),
             (
-                "Espacios de trabajo",
+                tr("Espacios de trabajo"),
                 &[
-                    ("Espacio anterior · siguiente", &["Ctrl", "Alt", "← / →"]),
-                    ("Llevar la ventana al espacio vecino", &["Ctrl", "Alt", "Mayús", "← / →"]),
+                    (tr("Espacio anterior · siguiente"), &["Ctrl", "Alt", "← / →"]),
+                    (tr("Llevar la ventana al espacio vecino"), &["Ctrl", "Alt", tr("Mayús"), "← / →"]),
                 ],
             ),
             (
-                "Sistema",
+                tr("Sistema"),
                 &[
-                    ("Cambiar a la consola 1–12", &["Ctrl", "Alt", "F1–F12"]),
-                    ("Cerrar la sesión", &["Super", "Q"]),
+                    (tr("Cambiar de teclado"), &["Super", tr("Espacio")]),
+                    (tr("Cambiar a la consola 1–12"), &["Ctrl", "Alt", "F1–F12"]),
+                    (tr("Cerrar la sesión"), &["Super", "Q"]),
                 ],
             ),
         ];
@@ -1518,15 +1337,16 @@ impl Settings {
         for (g, rows) in groups {
             let card = Rect::new(x0, y, cw, 34. + rows.len() as f32 * 44.);
             p.c.fill_rounded(card, 16., k.card);
-            p.spaced(x0 + 16., y + 24., &g.to_uppercase(), 11., 700., k.muted, 0.6);
+            p.spaced(x0 + 16., y + 24., &tr(g).to_uppercase(), 11., 700., k.muted, 0.6);
             for (i, (label, keys)) in rows.iter().enumerate() {
                 let ry = y + 34. + i as f32 * 44.;
                 if i > 0 {
                     p.c.fill_rect(Rect::new(x0 + 16., ry, cw - 32., 1.), k.line);
                 }
-                p.text(x0 + 16., ry + 27., label, 13.5, 500., k.fg);
+                p.text(x0 + 16., ry + 27., tr(label), 13.5, 500., k.fg);
                 let mut kx = x0 + cw - 16.;
                 for key in keys.iter().rev() {
+                    let key = tr(key);
                     let kw = p.t.measure(key, style(11.5, 600., k.fg)) + 14.;
                     kx -= kw.max(24.);
                     let kr = Rect::new(kx, ry + 10., kw.max(24.), 24.);
@@ -1552,27 +1372,29 @@ impl Settings {
         p.c.fill_rounded_with(icon, 24., |t| top.mix(k.accent, 1. - t));
         crate::topbar::draw_cairn_mark(p.c, Rect::new(icon.x + 20., icon.y + 20., 44., 44.), 1.);
         p.text_c(cx, y0 + 142., "Cairn OS", 26., 700., k.fg);
-        p.text_c(cx, y0 + 168., "Tu sistema. Tus reglas.", 14., 600., k.accent_text);
+        p.text_c(cx, y0 + 168., tr("Tu sistema. Tus reglas."), 14., 600., k.accent_text);
         let mut y = y0 + 214.;
         let rows = [
-            ("Versión", self.sys.version.clone()),
-            ("Núcleo", format!("Linux {}", self.sys.kernel)),
-            ("Equipo", self.sys.host.clone()),
-            ("Procesador", self.sys.cpu.clone()),
-            ("Memoria", format!("{:.1} GB", self.sys.memory as f64 / 1073741824.)),
-            ("Disco", format!("{:.0} GB", self.sys.disk.total as f64 / 1e9)),
+            (tr("Versión"), self.sys.version.clone()),
+            (tr("Núcleo"), format!("Linux {}", self.sys.kernel)),
+            (tr("Equipo"), self.sys.host.clone()),
+            (tr("Procesador"), self.sys.cpu.clone()),
+            (tr("Memoria"), format!("{:.1} GB", self.sys.memory as f64 / 1073741824.)),
+            (tr("Disco"), format!("{:.0} GB", self.sys.disk.total as f64 / 1e9)),
         ];
         y = kv_card(p, x0, y, cw, None, &rows);
+        let keyboards = self.keyboard_names();
         let p_ = &self.prefs;
         let digest = [
-            ("Teclado", prefs::label(&prefs::KEYBOARDS, &p_.keyboard).to_string()),
-            ("Hora", if p_.clock_24h { "24 horas".into() } else { "12 horas".into() }),
-            ("Apariencia", format!("{} · {}", p_.mode.label(), prefs::label(&prefs::ACCENT_LABELS, &p_.accent))),
-            ("Fondo", prefs::label(&prefs::WALLPAPERS, &p_.wallpaper).into()),
-            ("Panel y dock", prefs::DOCKS.iter().find(|d| d.0 == p_.dock).map_or("", |d| d.1).into()),
-            ("Transparencia", format!("{} %", p_.transparency)),
+            (tr("Idioma"), crate::i18n::language().name.into()),
+            (tr("Teclado"), keyboards),
+            (tr("Hora"), if p_.clock_24h { tr("24 horas").into() } else { tr("12 horas").into() }),
+            (tr("Apariencia"), format!("{} · {}", tr(p_.mode.label()), tr(prefs::label(&prefs::ACCENT_LABELS, &p_.accent)))),
+            (tr("Fondo"), tr(prefs::label(&prefs::WALLPAPERS, &p_.wallpaper)).into()),
+            (tr("Panel y dock"), prefs::DOCKS.iter().find(|d| d.0 == p_.dock).map_or("", |d| tr(d.1)).into()),
+            (tr("Transparencia"), format!("{} %", p_.transparency)),
         ];
-        kv_card(p, x0, y + 14., cw, Some("Tu configuración"), &digest)
+        kv_card(p, x0, y + 14., cw, Some(tr("Tu configuración")), &digest)
     }
 
     fn segmented(&mut self, p: &mut P, x: f32, y: f32, w: f32, opts: &[(Action, &str, Option<&str>, bool)]) {
@@ -1791,14 +1613,6 @@ pub(crate) fn field(p: &mut P, r: Rect, icon: &str, value: &str, placeholder: &s
     }
 }
 
-fn readonly(p: &mut P, r: Rect, icon: &str, value: &str) {
-    let k = p.k;
-    p.c.fill_rounded(r, 12., k.track);
-    crate::icon::draw(p.c, icon, Rect::new(r.x + 14., r.y + 13., 18., 18.), 2., k.muted);
-    let v = ellipsis(p.t, value, r.w - 56., 14.5, 500.);
-    p.text(r.x + 42., r.y + 28., &v, 14.5, 500., k.fg);
-}
-
 /// `SettingRow`: icono en mosaico, título, descripción (hasta dos líneas).
 fn row(p: &mut P, r: Rect, icon: &str, title: &str, desc: &str, off: bool) {
     let k = p.k;
@@ -1887,7 +1701,7 @@ mod tests {
         let (r, _) = s.widgets.iter().find(|(_, b)| b == a).cloned().expect("control");
         let i = s.hit((r.x + r.w / 2.) as f64, (r.y + r.h / 2.) as f64).unwrap();
         let action = s.widgets[i].1.clone();
-        s.activate(action, r.x + r.w / 2.)
+        s.activate(action, (r.x + r.w / 2., r.y + r.h / 2.))
     }
 
     #[test]
@@ -1903,7 +1717,7 @@ mod tests {
         assert_eq!((s.prefs.accent.as_str(), s.prefs.wallpaper.as_str(), s.prefs.dock.as_str()), ("rosa", "noche", "lateral"));
         // La barra de transparencia toma el valor de la posición, en pasos de 5.
         let track = s.widgets.iter().find_map(|(_, a)| if let Action::Transparency(t) = a { Some(*t) } else { None }).unwrap();
-        s.activate(Action::Transparency(track), track.x + track.w * 0.71);
+        s.activate(Action::Transparency(track), (track.x + track.w * 0.71, 0.));
         assert_eq!(s.prefs.transparency, 70);
     }
 
@@ -1919,73 +1733,6 @@ mod tests {
         s.backspace();
         assert!(!s.escape());
         assert!(s.search.is_empty());
-    }
-
-    #[test]
-    fn keyboard_menu_opens_over_the_content_and_picks() {
-        let mut s = ui();
-        s.section = Section::Language;
-        s.paint(900, 700, &mut NoText);
-        click(&mut s, &Action::KeyboardMenu);
-        s.paint(900, 700, &mut NoText);
-        assert_eq!(click(&mut s, &Action::Keyboard("br")), Effect::Save);
-        assert_eq!(s.prefs.keyboard, "br");
-        assert!(!s.keyboard_menu);
-    }
-
-    #[test]
-    fn timezone_menu_searches_applies_and_reports_errors() {
-        let base = std::env::temp_dir().join(format!("cairn-ajustes-zonas-{}", std::process::id()));
-        let mut zone = b"TZif2".to_vec();
-        zone.extend([0; 15]);
-        for n in [0u32, 0, 0, 0, 1, 1] {
-            zone.extend(n.to_be_bytes());
-        }
-        let block = [zone.clone(), vec![0; 7]].concat();
-        let file = [block.clone(), block].concat();
-        let mut table = String::new();
-        for i in 0..40 {
-            table += &format!("CO\t+0\tAmerica/Ciudad_{i:02}\n");
-            std::fs::create_dir_all(base.join("America")).unwrap();
-            std::fs::write(base.join(format!("America/Ciudad_{i:02}")), &file).unwrap();
-        }
-        std::fs::write(base.join("zone.tab"), table).unwrap();
-        let mut s = ui();
-        s.zoneinfo = base.clone();
-        s.set_zone = |_| Ok(());
-        s.section = Section::Language;
-        s.paint(980, 660, &mut NoText);
-        click(&mut s, &Action::ZoneMenu);
-        s.paint(980, 660, &mut NoText);
-        let shown = |s: &Settings| -> Vec<String> {
-            s.widgets.iter().filter_map(|(_, a)| if let Action::Zone(id) = a { Some(id.clone()) } else { None }).collect()
-        };
-        assert_eq!(shown(&s)[0], "America/Ciudad_00");
-        // La rueda mueve la lista, no la página, y se para al final.
-        s.scroll_by(100_000.);
-        s.paint(980, 660, &mut NoText);
-        assert_eq!(shown(&s).last().unwrap(), "America/Ciudad_39");
-        assert_eq!(s.scroll, 0.);
-        for (r, _) in &s.widgets {
-            assert!(r.y + r.h <= 660. && r.x + r.w <= 980.);
-        }
-        // Buscar y elegir con el ratón; luego con Intro.
-        s.input("ciudad 07");
-        s.paint(980, 660, &mut NoText);
-        assert_eq!(shown(&s), ["America/Ciudad_07"]);
-        assert_eq!(click(&mut s, &Action::Zone("America/Ciudad_07".into())), Effect::None);
-        assert_eq!(s.sys.timezone, "America/Ciudad_07");
-        assert!(!s.zone_menu && s.focus.is_none());
-        s.open_zones();
-        s.input("12");
-        s.set_zone = |_| Err("sin permiso".into());
-        s.enter();
-        assert_eq!(s.sys.timezone, "America/Ciudad_07");
-        assert!(s.message.as_ref().unwrap().contains("sin permiso"));
-        // Esc cierra el menú antes que la ventana.
-        s.open_zones();
-        assert!(!s.escape() && !s.zone_menu);
-        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

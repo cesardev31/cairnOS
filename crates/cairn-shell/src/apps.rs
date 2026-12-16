@@ -145,8 +145,10 @@ fn directories() -> Vec<PathBuf> {
 /// Todas las apps visibles, ordenadas por nombre. Las del usuario tapan a
 /// las del sistema con el mismo id.
 pub fn catalog() -> Vec<AppEntry> {
-    let lang = std::env::var("LANG").unwrap_or_default();
-    let lang = lang.split('.').next().unwrap_or("").to_string();
+    let lang = match crate::preferences::cached().1 {
+        Some(p) => crate::i18n::locale(&p.language, &p.region),
+        None => std::env::var("LANG").unwrap_or_default().split('.').next().unwrap_or("").to_string(),
+    };
     let installer_media = Path::new("/usr/share/cairnos/installer/manifest.json").exists();
     let mut apps: Vec<AppEntry> = Vec::new();
     for dir in directories() {
@@ -292,7 +294,7 @@ pub fn label_for(id: &str, catalog: &[AppEntry]) -> String {
         _ => "",
     };
     if !system.is_empty() {
-        return system.to_string();
+        return crate::i18n::tr(system).to_string();
     }
     catalog
         .iter()

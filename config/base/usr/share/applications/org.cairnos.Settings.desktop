@@ -1,8 +1,23 @@
 [Desktop Entry]
 Type=Application
 Name=Ajustes
+Name[en]=Settings
+Name[pt]=Ajustes
+Name[fr]=Réglages
+Name[de]=Einstellungen
+Name[it]=Impostazioni
 GenericName=Ajustes del sistema
-Comment=Tema, color de acento, movimiento y teclado
+GenericName[en]=System Settings
+GenericName[pt]=Ajustes do sistema
+GenericName[fr]=Réglages du système
+GenericName[de]=Systemeinstellungen
+GenericName[it]=Impostazioni di sistema
+Comment=Idioma, hora, apariencia y sistema
+Comment[en]=Language, time, appearance and system
+Comment[pt]=Idioma, hora, aparência e sistema
+Comment[fr]=Langue, heure, apparence et système
+Comment[de]=Sprache, Uhrzeit, Erscheinungsbild und System
+Comment[it]=Lingua, ora, aspetto e sistema
 Exec=cairn-settings
 Icon=preferences-system
 Terminal=false

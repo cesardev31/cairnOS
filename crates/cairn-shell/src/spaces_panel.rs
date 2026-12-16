@@ -4,6 +4,7 @@
 //! ventanas en su posición) y la lista de ventanas del escritorio activo con
 //! sus acciones. Geometría, dibujo y zonas de clic salen del mismo cálculo.
 
+use crate::i18n::tr;
 use cairn_theme::motion::{MotionSpec, SpringIntegrator};
 
 use crate::desktop_render::{TextPainter, TextStyle};
@@ -319,8 +320,8 @@ fn draw_body(
     let ink = |a: f32| white.with_alpha(a * content);
 
     // Cabecera.
-    text.draw(c, PAD, PAD + 21.0, "Escritorios", TextStyle { size_px: 17.0, weight: 700.0, display: true, color: ink(1.0) });
-    let title_w = text.measure("Escritorios", TextStyle { size_px: 17.0, weight: 700.0, display: true, color: white });
+    text.draw(c, PAD, PAD + 21.0, tr("Escritorios"), TextStyle { size_px: 17.0, weight: 700.0, display: true, color: ink(1.0) });
+    let title_w = text.measure(tr("Escritorios"), TextStyle { size_px: 17.0, weight: 700.0, display: true, color: white });
     text.draw(c, PAD + title_w + 10.0, PAD + 21.0, "Ctrl+Alt+← →", style(11.0, 500.0, ink(0.45)));
     let nb = layout.new_button;
     let nh = if anim.hover == PanelHit::New { hover_t } else { 0.0 };
@@ -329,7 +330,7 @@ fn draw_body(
     c.fill_rounded_with(nb, nb.h * 0.5, |t| accent.mix(light, t).with_alpha(content));
     c.inset_highlight(nb, nb.h * 0.5, white.with_alpha(0.35 * content));
     crate::icon::draw(c, "Plus", Rect::new(nb.x + 12.0, nb.y + 8.0, 14.0, 14.0), 2.2, ink(1.0));
-    text.draw(c, nb.x + 32.0, nb.y + 19.5, "Nuevo", style(12.5, 650.0, ink(1.0)));
+    text.draw(c, nb.x + 32.0, nb.y + 19.5, tr("Nuevo"), style(12.5, 650.0, ink(1.0)));
 
     // Miniaturas con entrada escalonada.
     let n = model.spaces.len();
@@ -396,11 +397,11 @@ fn draw_body(
     // Ventanas del escritorio activo.
     let sy = layout.section_y;
     c.fill_rect_vgradient(Rect::new(PAD, sy - 7.0, r.w - PAD * 2.0, 1.0), &[(0.0, white.with_alpha(0.08 * content))]);
-    let section = format!("VENTANAS · {}", model.active_name.to_uppercase());
+    let section = format!("{} · {}", tr("Ventanas").to_uppercase(), model.active_name.to_uppercase());
     text.draw(c, PAD, sy + 14.0, &section, style(10.5, 700.0, ink(0.45)));
     if layout.rows.is_empty() {
         let y = sy + SECTION_H + 6.0;
-        text.draw(c, PAD + 4.0, y + 25.0, "Este escritorio no tiene ventanas", style(12.5, 500.0, ink(0.50)));
+        text.draw(c, PAD + 4.0, y + 25.0, tr("Este escritorio no tiene ventanas"), style(12.5, 500.0, ink(0.50)));
     }
     let can_move = n > 1;
     for (i, (row, data)) in layout.rows.iter().zip(&model.rows).enumerate() {

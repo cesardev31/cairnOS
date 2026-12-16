@@ -1,5 +1,6 @@
 //! Composición de escena del prototipo vertical (ventana + dock + isla dinámica + banners).
 
+use crate::i18n::tr;
 use cairn_theme::colors::{
     Accent, DEFAULT_TRANSPARENCY_PCT, Rgba, ThemeMode, ThemeTokens, theme_vars,
 };
@@ -69,15 +70,15 @@ impl DesktopShell {
             DockMode::Floating,
             // Aplicaciones del sistema en el orden de `SYSTEM_APPS` del prototipo.
             vec![
-                ("archivos", "Archivos"),
-                ("navegador", "Navegador"),
-                ("fotos", "Fotos"),
-                ("codigo", "Código"),
-                ("terminal", "Terminal"),
-                ("notas", "Notas"),
-                ("calculadora", "Calculadora"),
-                ("monitor", "Monitor"),
-                ("ajustes", "Ajustes"),
+                ("archivos", tr("Archivos")),
+                ("navegador", tr("Navegador")),
+                ("fotos", tr("Fotos")),
+                ("codigo", tr("Código")),
+                ("terminal", tr("Terminal")),
+                ("notas", tr("Notas")),
+                ("calculadora", tr("Calculadora")),
+                ("monitor", tr("Monitor")),
+                ("ajustes", tr("Ajustes")),
             ],
             DockState::base_for_output(output_width, 9),
         );

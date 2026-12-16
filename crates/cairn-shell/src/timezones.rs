@@ -1,11 +1,14 @@
 //! Zonas horarias del sistema para Ajustes: lista de la base IANA
-//! (`/usr/share/zoneinfo/zone.tab`) con ciudad y país en español, desfase
-//! actual de cada una y cambio de `/etc/localtime` con `cairn-timezone`.
+//! (`/usr/share/zoneinfo/zone.tab`) con ciudad y país en el idioma actual, desfase
+//! y posición de cada una y cambio de `/etc/localtime` con `cairn-timezone`.
+use crate::i18n::{self, LANGUAGES};
+use std::collections::HashMap;
 use std::path::Path;
+use std::sync::OnceLock;
 
 pub const ZONEINFO: &str = "/usr/share/zoneinfo";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Zone {
     /// Nombre IANA: `America/Bogota`.
     pub id: String,
@@ -13,6 +16,8 @@ pub struct Zone {
     pub country: String,
     /// Segundos respecto a UTC en el momento de leer la lista.
     pub offset: i32,
+    /// Latitud y longitud en grados; UTC no tiene.
+    pub at: Option<(f32, f32)>,
 }
 
 /// Todas las zonas, por país y ciudad, con UTC al final.
@@ -24,14 +29,15 @@ pub fn load(base: &Path, now: i64) -> Vec<Zone> {
         .filter_map(|l| {
             let mut f = l.split('\t');
             let code = f.next()?;
-            let id = f.nth(1)?;
+            let at = coordinates(f.next()?);
+            let id = f.next()?;
             let offset = offset_at(&std::fs::read(base.join(id)).ok()?, now)?;
-            Some(Zone { id: id.into(), city: city(id), country: country(code).into(), offset })
+            Some(Zone { id: id.into(), city: city(id), country: place(code).into(), offset, at })
         })
         .collect();
     zones.sort_by_cached_key(|z| (sort_key(&z.country), sort_key(&z.city)));
     if base.join("UTC").is_file() {
-        zones.push(Zone { id: "UTC".into(), city: "UTC".into(), country: "Tiempo universal coordinado".into(), offset: 0 });
+        zones.push(Zone { id: "UTC".into(), city: "UTC".into(), country: i18n::tr("Tiempo universal coordinado").into(), offset: 0, at: None });
     }
     zones
 }
@@ -41,11 +47,11 @@ pub fn sort_key(s: &str) -> String {
     s.to_lowercase()
         .chars()
         .map(|c| match c {
-            'á' | 'ã' | 'å' => 'a',
-            'é' => 'e',
-            'í' => 'i',
-            'ó' => 'o',
-            'ú' | 'ü' => 'u',
+            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
             'ñ' => 'n',
             'ç' => 'c',
             '_' => ' ',
@@ -62,8 +68,9 @@ pub fn matches(zone: &Zone, query: &str) -> bool {
 
 /// «Bogotá», «Nueva York»… a partir del nombre IANA.
 pub fn city(id: &str) -> String {
-    if let Some((_, name)) = CITIES.iter().find(|(z, _)| *z == id) {
-        return (*name).into();
+    let name = place(id);
+    if name != id {
+        return name.into();
     }
     id.rsplit('/').next().unwrap_or(id).replace('_', " ")
 }
@@ -129,101 +136,58 @@ pub fn set_system(id: &str) -> Result<(), String> {
     Err(error.trim().trim_start_matches("cairn-timezone: ").to_string())
 }
 
-/// Ciudades cuyo nombre en español difiere del de la base.
-const CITIES: &[(&str, &str)] = &[
-    ("Africa/Addis_Ababa", "Adís Abeba"), ("Africa/Algiers", "Argel"), ("Africa/Cairo", "El Cairo"),
-    ("Africa/Dar_es_Salaam", "Dar es-Salam"), ("Africa/Djibouti", "Yibuti"), ("Africa/El_Aaiun", "El Aaiún"),
-    ("Africa/Johannesburg", "Johannesburgo"), ("Africa/Khartoum", "Jartum"), ("Africa/Lome", "Lomé"),
-    ("Africa/Mogadishu", "Mogadiscio"), ("Africa/Ndjamena", "Yamena"), ("Africa/Sao_Tome", "Santo Tomé"),
-    ("Africa/Tripoli", "Trípoli"), ("Africa/Tunis", "Túnez"), ("America/Araguaina", "Araguaína"),
-    ("America/Argentina/Cordoba", "Córdoba"), ("America/Argentina/Rio_Gallegos", "Río Gallegos"),
-    ("America/Argentina/Tucuman", "Tucumán"), ("America/Asuncion", "Asunción"), ("America/Bahia", "Bahía"),
-    ("America/Bahia_Banderas", "Bahía de Banderas"), ("America/Belem", "Belém"), ("America/Belize", "Belice"),
-    ("America/Bogota", "Bogotá"), ("America/Cancun", "Cancún"), ("America/Cayenne", "Cayena"),
-    ("America/Cayman", "Islas Caimán"), ("America/Ciudad_Juarez", "Ciudad Juárez"), ("America/Cuiaba", "Cuiabá"),
-    ("America/Curacao", "Curazao"), ("America/Eirunepe", "Eirunepé"), ("America/Grenada", "Granada"),
-    ("America/Guadeloupe", "Guadalupe"), ("America/Havana", "La Habana"), ("America/Indiana/Indianapolis", "Indianápolis"),
-    ("America/Los_Angeles", "Los Ángeles"), ("America/Maceio", "Maceió"), ("America/Martinique", "Martinica"),
-    ("America/Mazatlan", "Mazatlán"), ("America/Merida", "Mérida"), ("America/Mexico_City", "Ciudad de México"),
-    ("America/New_York", "Nueva York"), ("America/Panama", "Panamá"), ("America/Port-au-Prince", "Puerto Príncipe"),
-    ("America/Port_of_Spain", "Puerto España"), ("America/Puerto_Rico", "San Juan"), ("America/Santarem", "Santarém"),
-    ("America/Sao_Paulo", "São Paulo"), ("America/St_Johns", "San Juan de Terranova"), ("America/St_Lucia", "Santa Lucía"),
-    ("America/St_Thomas", "Santo Tomás"), ("America/St_Vincent", "San Vicente"), ("Asia/Aden", "Adén"),
-    ("Asia/Amman", "Amán"), ("Asia/Ashgabat", "Asjabad"), ("Asia/Baghdad", "Bagdad"), ("Asia/Bahrain", "Baréin"),
-    ("Asia/Baku", "Bakú"), ("Asia/Beirut", "Beirut"), ("Asia/Brunei", "Brunéi"), ("Asia/Damascus", "Damasco"),
-    ("Asia/Dhaka", "Daca"), ("Asia/Dubai", "Dubái"), ("Asia/Dushanbe", "Dusambé"), ("Asia/Ho_Chi_Minh", "Ciudad Ho Chi Minh"),
-    ("Asia/Jakarta", "Yakarta"), ("Asia/Jerusalem", "Jerusalén"), ("Asia/Kathmandu", "Katmandú"), ("Asia/Kolkata", "Calcuta"),
-    ("Asia/Krasnoyarsk", "Krasnoyarsk"), ("Asia/Macau", "Macao"), ("Asia/Muscat", "Mascate"), ("Asia/Phnom_Penh", "Nom Pen"),
-    ("Asia/Pyongyang", "Pionyang"), ("Asia/Qatar", "Catar"), ("Asia/Riyadh", "Riad"), ("Asia/Samarkand", "Samarcanda"),
-    ("Asia/Seoul", "Seúl"), ("Asia/Shanghai", "Shanghái"), ("Asia/Singapore", "Singapur"), ("Asia/Taipei", "Taipéi"),
-    ("Asia/Tashkent", "Taskent"), ("Asia/Tbilisi", "Tiflis"), ("Asia/Tehran", "Teherán"), ("Asia/Thimphu", "Timbu"),
-    ("Asia/Tokyo", "Tokio"), ("Asia/Ulaanbaatar", "Ulán Bator"), ("Asia/Yangon", "Rangún"), ("Asia/Yekaterinburg", "Ekaterimburgo"),
-    ("Asia/Yerevan", "Ereván"), ("Atlantic/Azores", "Azores"), ("Atlantic/Bermuda", "Bermudas"), ("Atlantic/Canary", "Canarias"),
-    ("Atlantic/Cape_Verde", "Cabo Verde"), ("Atlantic/Faroe", "Islas Feroe"), ("Atlantic/Reykjavik", "Reikiavik"),
-    ("Atlantic/St_Helena", "Santa Elena"), ("Atlantic/South_Georgia", "Georgia del Sur"), ("Europe/Amsterdam", "Ámsterdam"),
-    ("Europe/Athens", "Atenas"), ("Europe/Belgrade", "Belgrado"), ("Europe/Berlin", "Berlín"), ("Europe/Brussels", "Bruselas"),
-    ("Europe/Bucharest", "Bucarest"), ("Europe/Chisinau", "Chisináu"), ("Europe/Copenhagen", "Copenhague"), ("Europe/Dublin", "Dublín"),
-    ("Europe/Isle_of_Man", "Isla de Man"), ("Europe/Istanbul", "Estambul"), ("Europe/Kaliningrad", "Kaliningrado"),
-    ("Europe/Kyiv", "Kiev"), ("Europe/Lisbon", "Lisboa"), ("Europe/Ljubljana", "Liubliana"), ("Europe/London", "Londres"),
-    ("Europe/Luxembourg", "Luxemburgo"), ("Europe/Monaco", "Mónaco"), ("Europe/Moscow", "Moscú"), ("Europe/Paris", "París"),
-    ("Europe/Prague", "Praga"), ("Europe/Rome", "Roma"), ("Europe/Sofia", "Sofía"), ("Europe/Stockholm", "Estocolmo"),
-    ("Europe/Tallinn", "Tallin"), ("Europe/Tirane", "Tirana"), ("Europe/Vatican", "Ciudad del Vaticano"), ("Europe/Vienna", "Viena"),
-    ("Europe/Vilnius", "Vilna"), ("Europe/Volgograd", "Volgogrado"), ("Europe/Warsaw", "Varsovia"), ("Europe/Zurich", "Zúrich"),
-    ("Indian/Christmas", "Isla de Navidad"), ("Indian/Comoro", "Comoras"), ("Indian/Maldives", "Maldivas"),
-    ("Indian/Mauritius", "Mauricio"), ("Indian/Reunion", "Reunión"), ("Pacific/Easter", "Isla de Pascua"),
-    ("Pacific/Fiji", "Fiyi"), ("Pacific/Galapagos", "Galápagos"), ("Pacific/Honolulu", "Honolulú"),
-    ("Pacific/Marquesas", "Islas Marquesas"), ("Pacific/Noumea", "Numea"), ("Pacific/Palau", "Palaos"), ("Pacific/Tahiti", "Tahití"),
-];
-
-/// Nombre en español de un país o territorio (ISO 3166-1).
-fn country(code: &str) -> &str {
-    COUNTRIES.iter().find(|(c, _)| *c == code).map_or(code, |(_, name)| name)
+/// Nombre de un país (ISO 3166-1) o de la ciudad de una zona en el idioma
+/// actual, según Unicode CLDR (`scripts/update_places.py`).
+pub fn place(code: &str) -> &str {
+    type Names = HashMap<&'static str, [&'static str; LANGUAGES.len()]>;
+    static PLACES: OnceLock<Names> = OnceLock::new();
+    let places = PLACES.get_or_init(|| {
+        include_str!("../data/places.tsv")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .filter_map(|l| {
+                let (code, names) = l.split_once('\t')?;
+                Some((code, names.split('\t').collect::<Vec<_>>().try_into().ok()?))
+            })
+            .collect()
+    });
+    places.get(code).map_or(code, |names| names[i18n::current()])
 }
 
-const COUNTRIES: &[(&str, &str)] = &[
-    ("AD", "Andorra"), ("AE", "Emiratos Árabes Unidos"), ("AF", "Afganistán"), ("AG", "Antigua y Barbuda"), ("AI", "Anguila"),
-    ("AL", "Albania"), ("AM", "Armenia"), ("AO", "Angola"), ("AQ", "Antártida"), ("AR", "Argentina"), ("AS", "Samoa Americana"),
-    ("AT", "Austria"), ("AU", "Australia"), ("AW", "Aruba"), ("AX", "Islas Åland"), ("AZ", "Azerbaiyán"), ("BA", "Bosnia y Herzegovina"),
-    ("BB", "Barbados"), ("BD", "Bangladés"), ("BE", "Bélgica"), ("BF", "Burkina Faso"), ("BG", "Bulgaria"), ("BH", "Baréin"),
-    ("BI", "Burundi"), ("BJ", "Benín"), ("BL", "San Bartolomé"), ("BM", "Bermudas"), ("BN", "Brunéi"), ("BO", "Bolivia"),
-    ("BQ", "Caribe neerlandés"), ("BR", "Brasil"), ("BS", "Bahamas"), ("BT", "Bután"), ("BW", "Botsuana"), ("BY", "Bielorrusia"),
-    ("BZ", "Belice"), ("CA", "Canadá"), ("CC", "Islas Cocos"), ("CD", "República Democrática del Congo"), ("CF", "República Centroafricana"),
-    ("CG", "Congo"), ("CH", "Suiza"), ("CI", "Costa de Marfil"), ("CK", "Islas Cook"), ("CL", "Chile"), ("CM", "Camerún"), ("CN", "China"),
-    ("CO", "Colombia"), ("CR", "Costa Rica"), ("CU", "Cuba"), ("CV", "Cabo Verde"), ("CW", "Curazao"), ("CX", "Isla de Navidad"),
-    ("CY", "Chipre"), ("CZ", "Chequia"), ("DE", "Alemania"), ("DJ", "Yibuti"), ("DK", "Dinamarca"), ("DM", "Dominica"),
-    ("DO", "República Dominicana"), ("DZ", "Argelia"), ("EC", "Ecuador"), ("EE", "Estonia"), ("EG", "Egipto"), ("EH", "Sáhara Occidental"),
-    ("ER", "Eritrea"), ("ES", "España"), ("ET", "Etiopía"), ("FI", "Finlandia"), ("FJ", "Fiyi"), ("FK", "Islas Malvinas"),
-    ("FM", "Micronesia"), ("FO", "Islas Feroe"), ("FR", "Francia"), ("GA", "Gabón"), ("GB", "Reino Unido"), ("GD", "Granada"),
-    ("GE", "Georgia"), ("GF", "Guayana Francesa"), ("GG", "Guernsey"), ("GH", "Ghana"), ("GI", "Gibraltar"), ("GL", "Groenlandia"),
-    ("GM", "Gambia"), ("GN", "Guinea"), ("GP", "Guadalupe"), ("GQ", "Guinea Ecuatorial"), ("GR", "Grecia"),
-    ("GS", "Georgia del Sur y Sandwich del Sur"), ("GT", "Guatemala"), ("GU", "Guam"), ("GW", "Guinea-Bisáu"), ("GY", "Guyana"),
-    ("HK", "Hong Kong"), ("HN", "Honduras"), ("HR", "Croacia"), ("HT", "Haití"), ("HU", "Hungría"), ("ID", "Indonesia"), ("IE", "Irlanda"),
-    ("IL", "Israel"), ("IM", "Isla de Man"), ("IN", "India"), ("IO", "Territorio Británico del Océano Índico"), ("IQ", "Irak"),
-    ("IR", "Irán"), ("IS", "Islandia"), ("IT", "Italia"), ("JE", "Jersey"), ("JM", "Jamaica"), ("JO", "Jordania"), ("JP", "Japón"),
-    ("KE", "Kenia"), ("KG", "Kirguistán"), ("KH", "Camboya"), ("KI", "Kiribati"), ("KM", "Comoras"), ("KN", "San Cristóbal y Nieves"),
-    ("KP", "Corea del Norte"), ("KR", "Corea del Sur"), ("KW", "Kuwait"), ("KY", "Islas Caimán"), ("KZ", "Kazajistán"), ("LA", "Laos"),
-    ("LB", "Líbano"), ("LC", "Santa Lucía"), ("LI", "Liechtenstein"), ("LK", "Sri Lanka"), ("LR", "Liberia"), ("LS", "Lesoto"),
-    ("LT", "Lituania"), ("LU", "Luxemburgo"), ("LV", "Letonia"), ("LY", "Libia"), ("MA", "Marruecos"), ("MC", "Mónaco"), ("MD", "Moldavia"),
-    ("ME", "Montenegro"), ("MF", "San Martín"), ("MG", "Madagascar"), ("MH", "Islas Marshall"), ("MK", "Macedonia del Norte"), ("ML", "Mali"),
-    ("MM", "Birmania"), ("MN", "Mongolia"), ("MO", "Macao"), ("MP", "Islas Marianas del Norte"), ("MQ", "Martinica"), ("MR", "Mauritania"),
-    ("MS", "Montserrat"), ("MT", "Malta"), ("MU", "Mauricio"), ("MV", "Maldivas"), ("MW", "Malaui"), ("MX", "México"), ("MY", "Malasia"),
-    ("MZ", "Mozambique"), ("NA", "Namibia"), ("NC", "Nueva Caledonia"), ("NE", "Níger"), ("NF", "Isla Norfolk"), ("NG", "Nigeria"),
-    ("NI", "Nicaragua"), ("NL", "Países Bajos"), ("NO", "Noruega"), ("NP", "Nepal"), ("NR", "Nauru"), ("NU", "Niue"), ("NZ", "Nueva Zelanda"),
-    ("OM", "Omán"), ("PA", "Panamá"), ("PE", "Perú"), ("PF", "Polinesia Francesa"), ("PG", "Papúa Nueva Guinea"), ("PH", "Filipinas"),
-    ("PK", "Pakistán"), ("PL", "Polonia"), ("PM", "San Pedro y Miquelón"), ("PN", "Islas Pitcairn"), ("PR", "Puerto Rico"), ("PS", "Palestina"),
-    ("PT", "Portugal"), ("PW", "Palaos"), ("PY", "Paraguay"), ("QA", "Catar"), ("RE", "Reunión"), ("RO", "Rumanía"), ("RS", "Serbia"),
-    ("RU", "Rusia"), ("RW", "Ruanda"), ("SA", "Arabia Saudí"), ("SB", "Islas Salomón"), ("SC", "Seychelles"), ("SD", "Sudán"),
-    ("SE", "Suecia"), ("SG", "Singapur"), ("SH", "Santa Elena"), ("SI", "Eslovenia"), ("SJ", "Svalbard y Jan Mayen"), ("SK", "Eslovaquia"),
-    ("SL", "Sierra Leona"), ("SM", "San Marino"), ("SN", "Senegal"), ("SO", "Somalia"), ("SR", "Surinam"), ("SS", "Sudán del Sur"),
-    ("ST", "Santo Tomé y Príncipe"), ("SV", "El Salvador"), ("SX", "Sint Maarten"), ("SY", "Siria"), ("SZ", "Esuatini"),
-    ("TC", "Islas Turcas y Caicos"), ("TD", "Chad"), ("TF", "Tierras Australes Francesas"), ("TG", "Togo"), ("TH", "Tailandia"),
-    ("TJ", "Tayikistán"), ("TK", "Tokelau"), ("TL", "Timor Oriental"), ("TM", "Turkmenistán"), ("TN", "Túnez"), ("TO", "Tonga"),
-    ("TR", "Turquía"), ("TT", "Trinidad y Tobago"), ("TV", "Tuvalu"), ("TW", "Taiwán"), ("TZ", "Tanzania"), ("UA", "Ucrania"),
-    ("UG", "Uganda"), ("UM", "Islas menores de EE. UU."), ("US", "Estados Unidos"), ("UY", "Uruguay"), ("UZ", "Uzbekistán"),
-    ("VA", "Ciudad del Vaticano"), ("VC", "San Vicente y las Granadinas"), ("VE", "Venezuela"), ("VG", "Islas Vírgenes Británicas"),
-    ("VI", "Islas Vírgenes de EE. UU."), ("VN", "Vietnam"), ("VU", "Vanuatu"), ("WF", "Wallis y Futuna"), ("WS", "Samoa"), ("YE", "Yemen"),
-    ("YT", "Mayotte"), ("ZA", "Sudáfrica"), ("ZM", "Zambia"), ("ZW", "Zimbabue"),
-];
+/// Latitud y longitud en grados de una coordenada ISO 6709 (`+0436-07405`).
+fn coordinates(text: &str) -> Option<(f32, f32)> {
+    let split = text.get(1..)?.find(['+', '-'])? + 1;
+    let part = |s: &str, degrees: usize| -> Option<f32> {
+        let digits = s.get(1..)?;
+        let field = |r: std::ops::Range<usize>| digits.get(r).and_then(|d| d.parse::<f32>().ok());
+        let value = field(0..degrees)?
+            + field(degrees..degrees + 2).unwrap_or(0.) / 60.
+            + field(degrees + 2..degrees + 4).unwrap_or(0.) / 3600.;
+        Some(if s.starts_with('-') { -value } else { value })
+    };
+    Some((part(&text[..split], 2)?, part(&text[split..], 3)?))
+}
+
+/// Punto de la Tierra con el Sol en el cenit (latitud y longitud en grados),
+/// con las fórmulas aproximadas del «Astronomical Almanac» (error < 0,1°).
+pub fn subsolar(unix: i64) -> (f32, f32) {
+    let days = unix as f64 / 86_400. - 10_957.5;
+    let mean_longitude = 280.460 + 0.985_647_4 * days;
+    let anomaly = (357.528 + 0.985_600_3 * days).to_radians();
+    let ecliptic = (mean_longitude + 1.915 * anomaly.sin() + 0.020 * (2. * anomaly).sin()).to_radians();
+    let tilt = (23.439 - 0.000_000_4 * days).to_radians();
+    let declination = (tilt.sin() * ecliptic.sin()).asin();
+    let ascension = (tilt.cos() * ecliptic.sin()).atan2(ecliptic.cos());
+    let sidereal = (280.460_618_37 + 360.985_647_366_29 * days).to_radians();
+    let longitude = (ascension - sidereal).to_degrees().rem_euclid(360.);
+    (declination.to_degrees() as f32, (if longitude > 180. { longitude - 360. } else { longitude }) as f32)
+}
+
+/// Seno de la altura del Sol en un lugar: positivo de día.
+pub fn sun_height((lat, lon): (f32, f32), (sun_lat, sun_lon): (f32, f32)) -> f32 {
+    let (a, b) = (lat.to_radians(), sun_lat.to_radians());
+    a.sin() * b.sin() + a.cos() * b.cos() * (lon - sun_lon).to_radians().cos()
+}
 
 #[cfg(test)]
 mod tests {
@@ -271,7 +235,8 @@ mod tests {
     }
 
     #[test]
-    fn lista_en_espanol_y_busqueda() {
+    fn lista_traducida_y_busqueda() {
+        let _guard = i18n::test_lock();
         let base = std::env::temp_dir().join(format!("cairn-zonas-{}", std::process::id()));
         for (id, offset) in [("America/Bogota", -18000), ("America/New_York", -18000), ("Asia/Kolkata", 19800), ("UTC", 0)] {
             let path = base.join(id);
@@ -288,6 +253,8 @@ mod tests {
         let names: Vec<(&str, &str)> = zones.iter().map(|z| (z.city.as_str(), z.country.as_str())).collect();
         assert_eq!(names[..3], [("Bogotá", "Colombia"), ("Nueva York", "Estados Unidos"), ("Calcuta", "India")]);
         assert_eq!(zones[3].id, "UTC");
+        let bogota = zones[0].at.unwrap();
+        assert!((bogota.0 - 4.6).abs() < 0.01 && (bogota.1 + 74.083).abs() < 0.01);
         let find = |q: &str| zones.iter().filter(|z| matches(z, q)).map(|z| z.id.as_str()).collect::<Vec<_>>();
         assert_eq!(find("bogota"), ["America/Bogota"]);
         assert_eq!(find("new york"), ["America/New_York"]);
@@ -295,6 +262,27 @@ mod tests {
         assert_eq!(find("utc-5"), ["America/Bogota", "America/New_York"]);
         assert_eq!(find("+5:30"), ["Asia/Kolkata"]);
         assert!(find("xyz").is_empty());
+    }
+
+    #[test]
+    fn posicion_del_sol() {
+        // Equinoccio de marzo de 2026: 20 de marzo, 14:46 UTC.
+        let (lat, lon) = subsolar(1_774_017_960);
+        assert!(lat.abs() < 0.1 && (lon + 39.6).abs() < 0.6, "{lat} {lon}");
+        // Solsticio de diciembre de 2026: 21 de diciembre, 20:50 UTC.
+        assert!((subsolar(1_797_886_200).0 + 23.43).abs() < 0.05);
+        assert!(sun_height((4.6, -74.), (0., -74.)) > 0.9);
+        assert!(sun_height((4.6, 106.), (0., -74.)) < -0.9);
+    }
+
+    #[test]
+    fn nombres_en_cada_idioma() {
+        let _guard = i18n::test_lock();
+        i18n::set("de");
+        let names = (place("CO").to_string(), city("America/New_York"), city("America/Argentina/Buenos_Aires"));
+        i18n::set("es");
+        assert_eq!(names, ("Kolumbien".into(), "New York".into(), "Buenos Aires".into()));
+        assert_eq!(city("America/New_York"), "Nueva York");
     }
 
     #[test]

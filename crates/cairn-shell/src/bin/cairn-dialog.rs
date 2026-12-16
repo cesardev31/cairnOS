@@ -45,6 +45,7 @@ fn show<U: cairn_shell::app_window::AppUi + 'static>(mut ui: U, args: &[String])
 
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 fn main() {
+    use cairn_shell::i18n::tr;
     use cairn_shell::file_dialog::{FileDialog, Filter, Mode, Request};
     use cairn_shell::preferences;
     use cairn_shell::prompt::{self, Art, Choice, Prompt};
@@ -74,8 +75,8 @@ fn main() {
             let mut ui = FileDialog::new(
                 Request {
                     mode,
-                    title: value("--title").unwrap_or_else(|| "Elegir archivo".into()),
-                    accept: value("--accept").unwrap_or_else(|| if kind == "save" { "Guardar".into() } else { "Abrir".into() }),
+                    title: value("--title").unwrap_or_else(|| tr("Elegir archivo").into()),
+                    accept: value("--accept").unwrap_or_else(|| if kind == "save" { tr("Guardar").into() } else { tr("Abrir").into() }),
                     filters: all("--filter").iter().map(|f| Filter::parse(f)).collect(),
                     filter: value("--current-filter").and_then(|v| v.parse().ok()).unwrap_or(0),
                     folder: value("--folder").map(Into::into),
@@ -129,7 +130,7 @@ fn main() {
                     heading: value("--heading").unwrap_or_default(),
                     body: value("--body").unwrap_or_default(),
                     icon: value("--icon").unwrap_or_else(|| "ShieldCheck".into()),
-                    accept: value("--accept").unwrap_or_else(|| "Permitir".into()),
+                    accept: value("--accept").unwrap_or_else(|| tr("Permitir").into()),
                     deny: value("--deny").unwrap_or_else(|| "No permitir".into()),
                     choices,
                     multiple: has("--multiple"),

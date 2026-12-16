@@ -49,11 +49,14 @@ struct App {
     cursor: Option<WpCursorShapeDeviceV1>,
     enter_serial: u32,
     keyboard: Option<xkb::State>,
+    top: Option<xdg_toplevel::XdgToplevel>,
+    /// Minuto dibujado: la hora del mapa avanza sola.
+    minute: i64,
 }
 impl App {
     fn action(&mut self, a: Action) {
-        let x = self.pointer.0 as f32;
-        let effect = self.ui.activate(a, x);
+        let at = (self.pointer.0 as f32, self.pointer.1 as f32);
+        let effect = self.ui.activate(a, at);
         self.apply(effect);
     }
     fn apply(&mut self, effect: Effect) {
@@ -63,11 +66,14 @@ impl App {
                 Ok(()) => {
                     self.stamp = crate::preferences::stamp();
                     println!(
-                        "{{\"settings\":\"saved\",\"mode\":\"{}\",\"accent\":\"{}\",\"wallpaper\":\"{}\",\"transparency\":{},\"dock\":\"{}\",\"reduced_motion\":{},\"keyboard\":\"{}\",\"clock_24h\":{}}}",
-                        p.mode.id(), p.accent, p.wallpaper, p.transparency, p.dock, p.reduced_motion, p.keyboard, p.clock_24h
+                        "{{\"settings\":\"saved\",\"mode\":\"{}\",\"accent\":\"{}\",\"wallpaper\":\"{}\",\"transparency\":{},\"dock\":\"{}\",\"reduced_motion\":{},\"keyboard\":\"{}\",\"language\":\"{}\",\"region\":\"{}\",\"clock_24h\":{}}}",
+                        p.mode.id(), p.accent, p.wallpaper, p.transparency, p.dock, p.reduced_motion, p.keyboard, p.language, p.region, p.clock_24h
                     );
                 }
                 Err(e) => eprintln!("cairn-settings: no se pudo guardar: {e}"),
+            }
+            if let Some(top) = &self.top {
+                top.set_title(crate::i18n::tr("Ajustes").into());
             }
         }
         self.dirty = true;
@@ -144,11 +150,10 @@ impl App {
         Ok(())
     }
     fn pointer(&mut self) {
-        let hover = self.ui.hit(self.pointer.0, self.pointer.1);
-        if self.ui.hover != hover {
-            self.ui.hover = hover;
+        if self.ui.point(self.pointer.0, self.pointer.1) {
             self.dirty = true;
         }
+        let hover = self.ui.hover;
         if let Some(cursor) = &self.cursor {
             let shape = if hover.is_some() {
                 Shape::Pointer
@@ -190,6 +195,8 @@ pub fn run() -> Result<(), String> {
         cursor: None,
         enter_serial: 0,
         keyboard: None,
+        top: None,
+        minute: 0,
     };
     queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
     let surface = app
@@ -203,7 +210,8 @@ pub fn run() -> Result<(), String> {
         .ok_or("Falta xdg-shell")?
         .get_xdg_surface(&surface, &qh, ());
     let top = xdg.get_toplevel(&qh, ());
-    top.set_title("Ajustes".into());
+    top.set_title(crate::i18n::tr("Ajustes").into());
+    app.top = Some(top.clone());
     top.set_app_id("org.cairnos.Settings".into());
     top.set_min_size(720, 480);
     app.surface = Some(surface.clone());
@@ -219,6 +227,11 @@ pub fn run() -> Result<(), String> {
     }
     while !app.close {
         app.reload();
+        let minute = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64 / 60);
+        if minute != app.minute {
+            app.minute = minute;
+            app.dirty |= app.ui.section == crate::settings::Section::Language;
+        }
         if let Some(d) = app.disk.as_ref().and_then(|rx| rx.try_recv().ok()) {
             app.ui.sys.disk = d;
             app.disk = None;
@@ -530,8 +543,8 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
                         a.dirty = true;
                     }
                     28 => {
-                        a.ui.enter();
-                        a.dirty = true;
+                        let e = a.ui.enter();
+                        a.apply(e);
                     }
                     15 => {
                         a.ui.close_menus();

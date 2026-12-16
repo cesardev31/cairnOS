@@ -41,6 +41,7 @@ impl CairnState {
 
         let mut cycle_focus = false;
         let mut quit_requested = false;
+        let mut next_keyboard = false;
         let allow_vt_switch = self.allow_vt_switch;
         let mut requested_vt = None;
         let mut workspace_action = None;
@@ -86,7 +87,13 @@ impl CairnState {
                     return FilterResult::Intercept(());
                 }
                 if modifiers.logo && key_state == smithay::backend::input::KeyState::Pressed {
-                    if sym == Keysym::q || sym == Keysym::Q {
+                    if sym == Keysym::space {
+                        next_keyboard = true;
+                        return FilterResult::Intercept(());
+                    }
+                    // Con un teclado no latino la tecla sigue siendo la misma.
+                    let latin = handle.raw_latin_sym_or_raw_current_sym().unwrap_or(sym);
+                    if latin == Keysym::q || latin == Keysym::Q {
                         quit_requested = true;
                         return FilterResult::Intercept(());
                     }
@@ -107,6 +114,9 @@ impl CairnState {
                 let target = self.workspaces.adjacent(direction);
                 self.switch_workspace(&target);
             }
+        }
+        if next_keyboard {
+            self.next_keyboard();
         }
         if quit_requested {
             self.shutdown_requested = true;

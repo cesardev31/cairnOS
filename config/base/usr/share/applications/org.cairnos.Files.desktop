@@ -1,8 +1,23 @@
 [Desktop Entry]
 Type=Application
 Name=Archivos
+Name[en]=Files
+Name[pt]=Arquivos
+Name[fr]=Fichiers
+Name[de]=Dateien
+Name[it]=File
 GenericName=Explorador de archivos
+GenericName[en]=File Manager
+GenericName[pt]=Gerenciador de arquivos
+GenericName[fr]=Gestionnaire de fichiers
+GenericName[de]=Dateiverwaltung
+GenericName[it]=Gestore file
 Comment=Explorador de archivos
+Comment[en]=File manager
+Comment[pt]=Gerenciador de arquivos
+Comment[fr]=Gestionnaire de fichiers
+Comment[de]=Dateiverwaltung
+Comment[it]=Gestore file
 Exec=thunar %U
 Icon=system-file-manager
 Terminal=false

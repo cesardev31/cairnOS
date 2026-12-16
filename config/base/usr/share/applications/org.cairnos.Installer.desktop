@@ -1,6 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Instalar CairnOS
+Name[en]=Install CairnOS
+Name[pt]=Instalar o CairnOS
+Name[fr]=Installer CairnOS
+Name[de]=CairnOS installieren
+Name[it]=Installa CairnOS
 Exec=cairn-onboarding
 Icon=system-software-install
 Terminal=false

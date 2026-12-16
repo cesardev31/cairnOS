@@ -1,8 +1,23 @@
 [Desktop Entry]
 Type=Application
 Name=Navegador
+Name[en]=Browser
+Name[pt]=Navegador
+Name[fr]=Navigateur
+Name[de]=Browser
+Name[it]=Browser
 GenericName=Navegador web
+GenericName[en]=Web Browser
+GenericName[pt]=Navegador da web
+GenericName[fr]=Navigateur web
+GenericName[de]=Webbrowser
+GenericName[it]=Browser web
 Comment=Navegar por la web con Brave
+Comment[en]=Browse the web with Brave
+Comment[pt]=Navegar na web com o Brave
+Comment[fr]=Naviguer sur le web avec Brave
+Comment[de]=Mit Brave im Web surfen
+Comment[it]=Naviga sul web con Brave
 Exec=brave %U
 Icon=brave-browser
 Terminal=false

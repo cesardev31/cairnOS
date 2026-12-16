@@ -6,6 +6,7 @@
 //! cierra. La rueda o RePág/AvPág cambian de página. Clic derecho en una app:
 //! añadirla al dock o quitarla.
 
+use crate::i18n::{tr, trf};
 use crate::apps::AppEntry;
 use crate::desktop_render::{TextPainter, TextStyle, draw_app_icon};
 use crate::paint::{Canvas, Color, Rect};
@@ -210,7 +211,7 @@ pub fn draw(
     let baseline = field.y + 28.0;
     let caret_x = if state.query.is_empty() {
         let hint = style(15.0, 450.0, Color::hex(0x9aa0d6));
-        text.draw(canvas, tx, baseline, "Buscar aplicaciones", hint);
+        text.draw(canvas, tx, baseline, tr("Buscar aplicaciones"), hint);
         tx
     } else {
         let shown = fit(&state.query, field.w - 60.0, input, text);
@@ -226,7 +227,7 @@ pub fn draw(
     let y0 = field.y + FIELD_H + 40.0;
     if state.results.is_empty() {
         let s = style(14.0, 500.0, Color::hex(0x9aa0d6));
-        let message = format!("Sin resultados para «{}»", state.query);
+        let message = trf("Sin resultados para «{}»", &[&state.query]);
         let mw = text.measure(&message, s);
         text.draw(canvas, (w - mw) * 0.5, y0 + 60.0, &message, s);
         return hits;
