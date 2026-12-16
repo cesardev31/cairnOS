@@ -50,7 +50,7 @@ class Session:
         install_shadow(self.image, hash_password(self.password))
         lines = ['mkdir /usr/libexec/cairn-tests']
         for target, local in (files or {}).items():
-            lines += [f'write {local} {target}', f'set_inode_field {target} uid 0',
+            lines += [f'rm {target}', f'write {local} {target}', f'set_inode_field {target} uid 0',
                       f'set_inode_field {target} gid 0', f'set_inode_field {target} mode 0100755']
         commands = WORK / f'{name}.debugfs'
         commands.write_text('\n'.join(lines) + '\n')

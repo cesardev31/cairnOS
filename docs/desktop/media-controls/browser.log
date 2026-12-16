@@ -1,0 +1,6 @@
+[224:224:1216/184605.406526:INFO:CONSOLE:7] "CHECK a playing", source: file:///usr/libexec/cairn-tests/media.html (7)
+[224:224:1216/184618.158348:INFO:CONSOLE:8] "CHECK a paused", source: file:///usr/libexec/cairn-tests/media.html (8)
+[224:224:1216/184622.893894:INFO:CONSOLE:7] "CHECK a playing", source: file:///usr/libexec/cairn-tests/media.html (7)
+[224:224:1216/184630.868621:INFO:CONSOLE:8] "CHECK a paused", source: file:///usr/libexec/cairn-tests/media.html (8)
+[224:224:1216/184630.868686:INFO:CONSOLE:7] "CHECK v playing", source: file:///usr/libexec/cairn-tests/media.html (7)
+[224:224:1216/184643.306852:INFO:CONSOLE:8] "CHECK v paused", source: file:///usr/libexec/cairn-tests/media.html (8)

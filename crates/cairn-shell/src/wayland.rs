@@ -325,6 +325,8 @@ struct App {
     /// Ocultación de dock, islas laterales e isla central (0 visible, 1 oculta).
     hide: [f32; 3],
     /// Avisos del servidor `org.freedesktop.Notifications`.
+    media: crate::media::Monitor,
+    media_choice: String,
     notices: Option<(std::sync::mpsc::Receiver<crate::notify_server::Event>, std::os::unix::net::UnixStream)>,
     /// Zonas pulsables de la isla abierta (coordenadas de su superficie).
     island_hits: Vec<desktop_render::IslandHit>,
@@ -561,6 +563,7 @@ impl App {
                         r,
                         &format!("{} {}", self.clock.1, self.clock.0),
                         self.shell.island.unread,
+                        (self.workspaces.len(), self.workspaces.iter().position(|s| s.active).unwrap_or(0)),
                         self.text.as_mut(),
                     );
                     0.0
@@ -589,7 +592,7 @@ impl App {
                 // sale con un aviso, abierta o mientras se recoge.
                 let island = &self.shell.island;
                 let resting = (island.height.value - crate::island::ISLAND_CLOSED_HEIGHT).abs() < 0.5;
-                if full_bar && !island.is_open() && !island.flashing() && resting {
+                if full_bar && !island.is_open() && !island.flashing() && island.player.is_none() && resting {
                     self.island_hits.clear();
                     return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
                 }
@@ -669,12 +672,16 @@ impl App {
             .filter(|w| Some(&w.space) == active_id.as_ref())
             .cloned()
             .collect();
-        let layout = sp::layout(
+        let mut layout = sp::layout(
             (width, height),
             self.topbar_layout.switcher,
             self.workspaces.len().max(1),
             self.panel_rows.len(),
         );
+        if self.shell.dock.mode == DockMode::FullBar {
+            layout.rect.y = height - crate::dock::BAR_H - layout.rect.h - 8.;
+            layout.anchor = (40., height - crate::dock::BAR_H * 0.5);
+        }
         let thumb = layout.thumbs[0];
         let size = (thumb.w as usize, thumb.h as usize);
         let wall = match self.mini_wallpaper.take() {
@@ -968,7 +975,7 @@ impl App {
         {
             eprintln!("{{\"shell\":\"bar\",\"hit\":\"{hit:?}\"}}");
             match hit {
-                desktop_render::BarHit::Menu | desktop_render::BarHit::Search => self.toggle_launcher(),
+                desktop_render::BarHit::Spaces => self.set_spaces_panel(!self.panel.open),
                 desktop_render::BarHit::Settings => self.activate_or_launch("ajustes", false),
                 desktop_render::BarHit::Clock => {
                     if self.shell.island.is_open() {
@@ -1145,6 +1152,10 @@ impl App {
             items.len()
         );
         let dock = &mut self.shell.dock;
+        if dock.mode == DockMode::FullBar {
+            dock.hide_tip = true;
+            self.surfaces[Kind::Dock as usize].dirty = true;
+        }
         let (side_x, margin) = if dock.mode == DockMode::Lateral {
             // A la derecha del icono, donde estaría su etiqueta.
             dock.hide_tip = true;
@@ -1152,7 +1163,7 @@ impl App {
             let margin = crate::previews::side_margin(output.1, icon.y + icon.h * 0.5);
             (Some(dock.side_reach()), margin)
         } else {
-            (None, crate::previews::surface_margin(dock.reach()))
+            (None, crate::previews::surface_margin(if dock.mode == DockMode::FullBar { crate::dock::BAR_H + 8. } else { dock.reach() }))
         };
         self.previews = Some(crate::previews::PreviewPanel {
             side_x,
@@ -1789,12 +1800,6 @@ impl App {
                 self.set_spaces_panel(!self.panel.open);
                 return;
             }
-            Some(TopbarHit::Tray(0)) => {
-                self.topbar.press(self.shell.reduced_motion);
-                self.set_spaces_panel(false);
-                self.toggle_launcher();
-                return;
-            }
             // Red, sonido y avisos aún no tienen servicio: no fingen acciones.
             Some(TopbarHit::Tray(_) | TopbarHit::Left) => return,
             None => {}
@@ -1825,6 +1830,17 @@ impl App {
             return;
         };
         match &action {
+            IslandAction::Media(command) => {
+                if let Some(p) = &self.shell.island.player { let _ = self.media.commands.send((p.bus.clone(), *command)); }
+            }
+            IslandAction::MediaSelect => {
+                let island = &mut self.shell.island;
+                if !island.players.is_empty() {
+                    let i = island.players.iter().position(|p| island.player.as_ref().is_some_and(|c| c.bus == p.bus)).unwrap_or(0);
+                    island.player = Some(island.players[(i + 1) % island.players.len()].clone());
+                    self.media_choice = island.player.as_ref().unwrap().bus.clone();
+                }
+            }
             IslandAction::OpenFile(index) => {
                 if let Some(file) = self.shell.island.recent.get(*index) {
                     match crate::launch::open_path(&file.path) {
@@ -2069,7 +2085,7 @@ impl App {
         let hide = maximized && !overlay;
         let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews)) || self.dock_press.is_some();
         let on_top = self.pointer_on == Some(Kind::Island);
-        let island_busy = self.shell.island.is_open() || self.shell.island.flashing();
+        let island_busy = self.shell.island.is_open() || self.shell.island.flashing() || self.shell.island.player.is_some();
         [
             (hide && !on_dock) as u8 as f32,
             (hide && !on_top) as u8 as f32,
@@ -2398,6 +2414,8 @@ pub fn run(
         prefs_stamp: crate::preferences::stamp(),
         hide: [0.0; 3],
         notices: None,
+        media: crate::media::spawn(),
+        media_choice: String::new(),
         island_hits: Vec::new(),
         bar_hits: Vec::new(),
         clock: local_clock(),
@@ -2512,6 +2530,23 @@ pub fn run(
                 && connection_closed(error)?
             {
                 break;
+            }
+        }
+        let mut media = None;
+        while let Ok(players) = app.media.updates.try_recv() { media = Some(players); }
+        if let Some(players) = media {
+            let current = app.shell.island.player.as_ref().map_or("", |p| p.bus.as_str());
+            let selected = players.iter().find(|p| p.bus == app.media_choice).cloned()
+                .or_else(|| crate::media::selected(&players, current));
+            if selected != app.shell.island.player || players != app.shell.island.players {
+                let old = app.shell.island.player.as_ref().map(|p| (&p.bus, &p.title, p.playing));
+                let new = selected.as_ref().map(|p| (&p.bus, &p.title, p.playing));
+                if old != new {
+                    eprintln!("{{\"shell\":\"media\",\"player\":{:?},\"title\":{:?},\"playing\":{}}}", selected.as_ref().map(|p| p.bus.as_str()).unwrap_or(""), selected.as_ref().map(|p| p.title.as_str()).unwrap_or(""), selected.as_ref().is_some_and(|p| p.playing));
+                }
+                app.shell.island.players = players;
+                app.shell.island.player = selected;
+                app.surfaces[Kind::Island as usize].dirty = true;
             }
         }
         app.drain_notices();
@@ -3186,6 +3221,7 @@ impl Dispatch<WsHandle, ()> for App {
         app.surfaces[Kind::Island as usize].dirty = true;
         if app.panel.visible() {
             app.refresh_window_spaces();
+            app.surfaces[Kind::Dock as usize].dirty = true;
             app.surfaces[Kind::Launcher as usize].dirty = true;
         }
     }

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "command": "python3 scripts/testbed_media_controls.py",
+  "accelerator": "kvm",
+  "checks": {
+    "music_detected": true,
+    "pause": true,
+    "resume": true,
+    "video_detected": true,
+    "video_pause": true,
+    "closed_player": true
+  }
+}
