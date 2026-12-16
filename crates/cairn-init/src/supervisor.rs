@@ -1,6 +1,6 @@
 //! Orden de arranque, sesión principal, reinicios y apagado.
 use crate::linux::{call, pause};
-use crate::{fail, kernel_arg, poweroff, services, write};
+use crate::{fail, kernel_arg, poweroff, reboot, services, write};
 /// Comprobación privilegiada que pide el arranque de prueba (`cairn.selftest=`):
 /// seguridad de la base o el gestor de paquetes.
 fn selftest() -> Option<&'static core::ffi::CStr> {
@@ -153,6 +153,14 @@ pub(crate) fn boot(uuid: &str) -> ! {
         for (index, count) in restarts.iter_mut().enumerate() {
             if pid == services::pid(index) {
                 services::clear(index);
+                if services::UNITS[index].name == b"power" {
+                    // `cairn-power` termina así cuando alguien lo pide en el escritorio.
+                    match status >> 8 {
+                        10 => poweroff(),
+                        11 => reboot(),
+                        _ => {}
+                    }
+                }
                 if services::UNITS[index].restart_limit == 0 {
                     // Unidad de una sola ejecución; su salida es lo esperado.
                     if status != 0 {

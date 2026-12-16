@@ -61,11 +61,19 @@ fn mount(kind: &[u8], location: &[u8]) {
 }
 
 fn poweroff() -> ! {
+    halt(b"CAIRN_POWEROFF\n", 0x4321fedc)
+}
+
+fn reboot() -> ! {
+    halt(b"CAIRN_REBOOT\n", 0x01234567)
+}
+
+fn halt(message: &[u8], command: usize) -> ! {
     supervisor::shutdown();
-    write(b"CAIRN_POWEROFF\n");
+    write(message);
     drain_console();
     call(162, [0; 6]); // sync
-    call(169, [0xfee1dead, 0x28121969, 0x4321fedc, 0, 0, 0]);
+    call(169, [0xfee1dead, 0x28121969, command, 0, 0, 0]);
     loop {
         call(34, [0; 6]);
     }

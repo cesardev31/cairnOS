@@ -262,6 +262,7 @@ def login():
     for crate, binary_name in (('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'),
                                ('cairn-logd', 'cairn-logd'), ('cairn-timesync', 'cairn-timesync'),
                                ('cairn-timezone', 'cairn-timezone'),
+                               ('cairn-power', 'cairn-power'),
                                ('cairn-devsync', 'cairn-devsync'),
                                ('cairn-programs', 'cairn')):
         command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',

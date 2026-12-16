@@ -108,7 +108,7 @@ def build(image=IMAGE, installer_payload=None):
         return
     if (SYSROOT / 'usr/bin/busybox').exists():
         raise RuntimeError('BusyBox ya no forma parte de la base; ejecutar make base-packages.')
-    for name in ('zsh', 'cairn-login', 'sudo', 'cairn', 'cairn-logd', 'cairn-timesync', 'cairn-timezone', 'cairn-devsync', 'logger', 'dhcpcd', 'ip', 'ss'):
+    for name in ('zsh', 'cairn-login', 'sudo', 'cairn', 'cairn-logd', 'cairn-timesync', 'cairn-timezone', 'cairn-power', 'cairn-devsync', 'logger', 'dhcpcd', 'ip', 'ss'):
         if not (SYSROOT / 'usr/bin' / name).is_file():
             raise RuntimeError('Falta ' + name + '; primero ejecutar make base-packages.')
     for name in ('logs', 'home'): (WORK / name).mkdir(parents=True, exist_ok=True)

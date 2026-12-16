@@ -149,6 +149,20 @@ pub(crate) const UNITS: &[Unit] = &[
     },
     Unit {
         group: 0,
+        name: b"power",
+        pid_file: c"/run/cairn/power.pid",
+        program: c"/usr/bin/cairn-power",
+        condition: Some(c"/usr/bin/cairn-power"),
+        args: &[c"cairn-power"],
+        // Los controles de /sys son de root: no necesita ninguna capacidad.
+        capabilities: 0,
+        file_limit: 1024 * 1024,
+        restart_limit: 5,
+        restart_delay_ms: 200,
+        writable_sysfs: true,
+    },
+    Unit {
+        group: 0,
         name: b"seat",
         pid_file: c"/run/cairn/seat.pid",
         program: c"/usr/bin/seatd",
