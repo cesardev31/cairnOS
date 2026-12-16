@@ -52,6 +52,7 @@ use smithay::wayland::output::{OutputHandler, OutputManagerState};
 use smithay::wayland::selection::data_device::{
     ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler,
 };
+use smithay::wayland::selection::primary_selection::{PrimarySelectionState, PrimarySelectionHandler, set_primary_focus};
 use smithay::wayland::selection::{SelectionHandler, SelectionSource, SelectionTarget};
 use smithay::wayland::shell::wlr_layer::{
     Layer, LayerSurface as WlrLayerSurface, LayerSurfaceData, WlrLayerShellHandler,
@@ -125,6 +126,7 @@ pub struct CairnState {
     pub output_manager_state: OutputManagerState,
     pub seat_state: SeatState<Self>,
     pub data_device_state: DataDeviceState,
+    pub primary_selection_state: PrimarySelectionState,
 
     pub space: Space<Window>,
     pub popups: smithay::desktop::PopupManager,
@@ -178,6 +180,7 @@ impl CairnState {
         let shm_state = ShmState::new::<Self>(&dh, vec![]);
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
+        let primary_selection_state = PrimarySelectionState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
 
         let mut seat = seat_state.new_wl_seat(&dh, "seat0");
@@ -374,6 +377,7 @@ impl CairnState {
             output_manager_state,
             seat_state,
             data_device_state,
+            primary_selection_state,
             space,
             popups: smithay::desktop::PopupManager::default(),
             seat,
@@ -1147,7 +1151,11 @@ impl SeatHandler for CairnState {
         &mut self.seat_state
     }
 
-    fn focus_changed(&mut self, _seat: &Seat<Self>, _focused: Option<&Self::KeyboardFocus>) {}
+    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&Self::KeyboardFocus>) {
+        let client = focused.and_then(|surface| surface.client());
+        smithay::wayland::selection::data_device::set_data_device_focus(&self.display_handle, seat, client.clone());
+        set_primary_focus(&self.display_handle, seat, client);
+    }
 
     fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
         if let CursorImageStatus::Named(icon) = &image
@@ -1176,6 +1184,11 @@ impl DataDeviceHandler for CairnState {
         &self.data_device_state
     }
 }
+
+impl PrimarySelectionHandler for CairnState {
+    fn primary_selection_state(&self) -> &PrimarySelectionState { &self.primary_selection_state }
+}
+smithay::delegate_primary_selection!(CairnState);
 
 impl ClientDndGrabHandler for CairnState {}
 impl ServerDndGrabHandler for CairnState {}
