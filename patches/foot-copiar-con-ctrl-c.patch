@@ -1,0 +1,20 @@
+Ctrl+C copia si hay texto seleccionado y, si no, sigue siendo la interrupción.
+
+`clipboard-copy` solo consume la tecla cuando hay selección; al copiar la quita,
+así el siguiente Ctrl+C interrumpe el programa.
+
+--- a/foot-1.28.0/input.c
++++ b/foot-1.28.0/input.c
+@@ -178,7 +178,12 @@
+         break;
+ 
+     case BIND_ACTION_CLIPBOARD_COPY:
++        if (term->selection.coords.start.row < 0 ||
++            term->selection.coords.end.row < 0)
++            break;
+         selection_to_clipboard(seat, term, serial);
++        if (binding->k.sym == XKB_KEY_c)
++            selection_cancel(term);
+         return true;
+ 
+     case BIND_ACTION_CLIPBOARD_PASTE:

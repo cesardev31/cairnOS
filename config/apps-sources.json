@@ -98,6 +98,9 @@
       "-Dterminfo=disabled",
       "-Ddefault-terminfo=xterm-256color",
       "-Dutmp-backend=none"
+    ],
+    "patches": [
+      "foot-copiar-con-ctrl-c.patch"
     ]
   },
   {

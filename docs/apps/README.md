@@ -59,7 +59,7 @@ foot no tiene pestañas ni divisiones; el resto del comportamiento cotidiano de 
 
 | Función | Cómo |
 | --- | --- |
-| Copiar / pegar | Ctrl+Mayús+C / V (y las teclas dedicadas); la selección va también al portapapeles principal |
+| Copiar / pegar | Ctrl+C con texto seleccionado / Ctrl+V. Sin selección, Ctrl+C interrumpe. También Ctrl+Mayús+C / V, y con el ratón: seleccionar copia y el clic derecho pega |
 | Nueva ventana en la misma carpeta | Ctrl+Mayús+N; zsh informa la carpeta con OSC 7 |
 | Saltar entre órdenes | Ctrl+Mayús+Z / X (o Ctrl+Mayús+RePág / AvPág); zsh marca cada orden con OSC 133 |
 | Buscar en el historial | Ctrl+Mayús+F (o Ctrl+Mayús+R); dentro, Ctrl+R / Ctrl+S |
