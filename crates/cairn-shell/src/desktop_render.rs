@@ -435,16 +435,15 @@ fn draw_dock_icons(
 /// Zonas pulsables de los extremos de la barra completa.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarHit {
-    /// Logo y nombre: abre Aplicaciones.
-    Menu,
-    Search,
+    /// Selector de escritorios.
+    Spaces,
     /// Atajo a Ajustes.
     Settings,
     /// Fecha y hora: abre la isla con Avisos.
     Clock,
 }
 
-/// Extremos de la barra completa (`desktop-*-barra.png`): marca a la
+/// Extremos de la barra completa (`desktop-*-barra.png`): selector de escritorios a la
 /// izquierda; bandeja, fecha y hora a la derecha. `bar` en coordenadas del
 /// lienzo. Devuelve las zonas pulsables.
 pub fn draw_bar_ends(
@@ -453,18 +452,22 @@ pub fn draw_bar_ends(
     bar: Rect,
     clock: &str,
     unread: usize,
+    spaces: (usize, usize),
     text: &mut dyn TextPainter,
 ) -> Vec<(Rect, BarHit)> {
     let mut hits = Vec::new();
     let cy = bar.y + bar.h * 0.5;
     let ink: Color = theme.text.into();
     let muted: Color = theme.muted.into();
-    // Marca y «Cairn».
-    let mark = Rect::new(bar.x + 18.0, cy - 9.0, 18.0, 18.0);
-    crate::topbar::draw_cairn_mark(canvas, mark, 1.0);
-    let name = style(13.0, 650.0, false, ink);
-    let w = text.draw(canvas, mark.x + 24.0, cy + 4.5, "Cairn", name);
-    hits.push((Rect::new(bar.x + 8.0, bar.y + 6.0, w + 44.0, bar.h - 12.0), BarHit::Menu));
+    // Selector de escritorios, con el activo resaltado como en la isla.
+    let count = spaces.0.max(1).min(8);
+    for i in 0..count {
+        let dot = Rect::new(bar.x + 20. + i as f32 * 14., cy - 3., if i == spaces.1 { 12. } else { 6. }, 6.);
+        canvas.fill_rounded(dot, 3., if i == spaces.1 { theme.accent.into() } else { muted });
+    }
+    let x = bar.x + 24. + count as f32 * 14.;
+    icon(canvas, "Layers", x, cy - 8., 16., ink);
+    hits.push((Rect::new(bar.x + 8., bar.y + 4., x + 24. - bar.x, bar.h - 8.), BarHit::Spaces));
     // Fecha y hora a la derecha.
     let ts = style(13.0, 600.0, false, ink);
     let tw = text.measure(clock, ts);
@@ -475,13 +478,12 @@ pub fn draw_bar_ends(
         canvas.fill_circle(x - 10.0, cy, 3.5, theme.accent.into());
         x -= 12.0;
     }
-    // Bandeja: sonido y red (informativos), ajustes y búsqueda.
+    // Bandeja: sonido y red (informativos), y ajustes.
     x -= 22.0;
     for (glyph, hit) in [
         ("Volume2", None),
         ("Wifi", None),
         ("SlidersHorizontal", Some(BarHit::Settings)),
-        ("Search", Some(BarHit::Search)),
     ] {
         x -= 16.0;
         icon(canvas, glyph, x, cy - 8.0, 16.0, if hit.is_some() { ink } else { muted });
@@ -625,7 +627,13 @@ fn draw_island_compact(
             text.draw(canvas, right - wc, cy + 4.5, &label, count);
         }
         IslandMode::Notice(_) => {}
-        IslandMode::Idle | IslandMode::Media { .. } => {
+        IslandMode::Media { title, playing } => {
+            icon(canvas, if *playing { "Music2" } else { "Pause" }, left, cy - 8., 16., island_ink::accent());
+            let s = style(12.5, 600., false, island_ink::text());
+            let label = fit(title, right - left - 28., s, text);
+            text.draw(canvas, left + 26., cy + 4., &label, s);
+        }
+        IslandMode::Idle => {
             // Avisos sin leer: contador a la derecha, que se lleva su hueco.
             let right = if island.unread > 0 {
                 let label = island.unread.min(9).to_string();
@@ -699,7 +707,7 @@ fn draw_island_open(
 
     let body = top + 38.0;
     match island.tab {
-        IslandTab::Ahora => draw_island_now(canvas, x0, inner, body, text),
+        IslandTab::Ahora => draw_island_now(canvas, island, x0, inner, body, text, hits),
         IslandTab::Timer => draw_island_timer(canvas, island, x0, inner, body, text, hits),
         IslandTab::Avisos => draw_island_notices(canvas, island, x0, inner, body, text, hits),
         IslandTab::Bandeja => draw_island_tray(canvas, island, x0, inner, body, text, hits),
@@ -804,8 +812,8 @@ fn draw_island_notice(canvas: &mut Canvas, notice: &crate::island::Notice, rect:
     }
 }
 
-/// Ahora: sin un servicio de reproducción no hay pista; se muestra el estado vacío.
-fn draw_island_now(canvas: &mut Canvas, x0: f32, inner: f32, body: f32, text: &mut dyn TextPainter) {
+/// Ahora: sesión MPRIS elegida y controles que el reproductor anuncia.
+fn draw_island_now(canvas: &mut Canvas, island: &DynamicIslandState, x0: f32, inner: f32, body: f32, text: &mut dyn TextPainter, hits: &mut Vec<IslandHit>) {
     let art = Rect::new(x0, body, 108.0, 108.0);
     canvas.fill_rounded_with(art, 16.0, |t| {
         crate::paint::gradient_at(&[(0.0, Color::hex(0x3d4190)), (1.0, Color::hex(0x1a1d45))], t)
@@ -814,23 +822,42 @@ fn draw_island_now(canvas: &mut Canvas, x0: f32, inner: f32, body: f32, text: &m
     let col = x0 + 108.0 + 14.0;
     let w = inner - 108.0 - 14.0;
     let title = style(14.0, 600.0, false, island_ink::text());
-    let shown = fit("Nada en reproducción", w, title, text);
+    let player = island.player.as_ref();
+    let shown = fit(player.map_or("Nada en reproducción", |p| p.title.as_str()), w, title, text);
     text.draw(canvas, col, body + 15.0, &shown, title);
     let sub = style(11.5, 450.0, false, island_ink::muted());
-    let shown = fit("Ninguna aplicación reproduce audio", w, sub, text);
+    let subtitle = player.map(|p| if p.artist.is_empty() { p.app.clone() } else { format!("{} · {}", p.artist, p.app) });
+    let shown = fit(subtitle.as_deref().unwrap_or("Ninguna sesión multimedia activa"), w, sub, text);
     text.draw(canvas, col, body + 32.0, &shown, sub);
-    canvas.fill_rounded(Rect::new(col, body + 45.0, w, 4.0), 2.0, Color::WHITE.with_alpha(0.16));
-    let times = style(10.5, 500.0, false, island_ink::dim());
-    text.draw(canvas, col, body + 64.0, "0:00", times);
-    let tw = text.measure("-0:00", times);
-    text.draw(canvas, col + w - tw, body + 64.0, "-0:00", times);
-    // Controles inactivos hasta que haya un reproductor.
+    let position = player.map_or(0, |p| p.position / 1_000_000);
+    let length = player.map_or(0, |p| p.length / 1_000_000);
+    canvas.fill_rounded(Rect::new(col, body + 45., w, 4.), 2., Color::WHITE.with_alpha(0.16));
+    if length > 0 {
+        canvas.fill_rounded(Rect::new(col, body + 45., w * (position as f32 / length as f32).clamp(0., 1.), 4.), 2., island_ink::accent());
+    }
+    let times = style(10.5, 500., false, island_ink::dim());
+    let elapsed = crate::island::mmss(position.min(u32::MAX as i64) as u32);
+    let duration = if length > 0 { crate::island::mmss(length.min(u32::MAX as i64) as u32) } else { "—".into() };
+    text.draw(canvas, col, body + 64., &elapsed, times);
+    let tw = text.measure(&duration, times);
+    text.draw(canvas, col + w - tw, body + 64., &duration, times);
     let cx = col + w * 0.5;
-    let off = Color::WHITE.with_alpha(0.3);
-    icon(canvas, "SkipBack", cx - 18.0 - 14.0 - 16.0, body + 82.0, 16.0, off);
-    canvas.fill_circle(cx, body + 90.0, 18.0, Color::hex(0xf2f3ff).with_alpha(0.3));
-    icon(canvas, "Play", cx - 7.0, body + 82.0, 16.0, Color::hex(0x14163f).with_alpha(0.7));
-    icon(canvas, "SkipForward", cx + 18.0 + 14.0, body + 82.0, 16.0, off);
+    for (x, glyph, command, enabled) in [
+        (cx - 48., "SkipBack", crate::media::Command::Previous, player.is_some_and(|p| p.can_previous)),
+        (cx, if player.is_some_and(|p| p.playing) { "Pause" } else { "Play" }, crate::media::Command::PlayPause, player.is_some_and(|p| if p.playing { p.can_pause } else { p.can_play })),
+        (cx + 48., "SkipForward", crate::media::Command::Next, player.is_some_and(|p| p.can_next)),
+    ] {
+        let r = Rect::new(x - 18., body + 72., 36., 36.);
+        canvas.fill_rounded(r, 18., Color::WHITE.with_alpha(if enabled { 0.16 } else { 0.04 }));
+        icon(canvas, glyph, x - 8., body + 82., 16., Color::WHITE.with_alpha(if enabled { 1. } else { 0.25 }));
+        if enabled { hits.push((r, IslandAction::Media(command))); }
+    }
+    if island.players.len() > 1 {
+        let label = format!("{} reproductores · Cambiar", island.players.len());
+        text.draw(canvas, x0, body + 142., &label, sub);
+        hits.push((Rect::new(x0, body + 118., inner, 28.), IslandAction::MediaSelect));
+        return;
+    }
 
     let row = Rect::new(x0, body + 118.0, inner, 28.0);
     canvas.fill_rounded(row, 8.0, island_ink::card());
@@ -1039,8 +1066,8 @@ pub fn render_desktop(
     if shell.dock.mode == DockMode::FullBar {
         // Barra completa: sin islas arriba salvo la central con un aviso.
         let stamp = format!("{} {}", clock.1, clock.0);
-        draw_bar_ends(&mut canvas, &shell.theme, bar, &stamp, shell.island.unread, text);
-        if shell.island.flashing() || shell.island.is_open() {
+        draw_bar_ends(&mut canvas, &shell.theme, bar, &stamp, shell.island.unread, (shell.spaces.spaces.len(), shell.spaces.spaces.iter().position(|s| s.id == shell.spaces.active_space_id).unwrap_or(0)), text);
+        if shell.island.flashing() || shell.island.is_open() || shell.island.player.is_some() {
             draw_island(&mut canvas, &shell.island, &shell.theme, w, 0.0, clock, text);
         }
         return canvas;

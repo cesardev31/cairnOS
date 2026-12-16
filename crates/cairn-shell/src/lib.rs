@@ -20,6 +20,7 @@ pub const DIALOG_APP_ID: &str = "org.cairnos.Dialog";
 pub mod app_icons;
 pub mod apps;
 pub mod mime;
+pub mod media;
 pub mod user_dirs;
 pub mod clipboard;
 pub mod clock;

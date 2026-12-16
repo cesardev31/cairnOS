@@ -1,0 +1,12 @@
+{
+  "command": "CARGO_TARGET_DIR=$PWD/build/cargo dbus-run-session -- cargo test -p cairn-shell --features wayland-layer-shell --lib media::bus_tests -- --ignored",
+  "passed": true,
+  "checks": [
+    "session discovery",
+    "metadata and position",
+    "pause",
+    "next track",
+    "disabled previous ignored",
+    "player removed on disconnect"
+  ]
+}

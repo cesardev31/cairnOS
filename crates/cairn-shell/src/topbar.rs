@@ -34,7 +34,7 @@ const CENTER_GAP: f32 = 16.0;
 /// Indicadores de la bandeja. Solo iconos: sin cifras inventadas mientras no
 /// haya un servicio que las dé.
 // Las notificaciones viven en la isla dinámica (pestaña Avisos).
-pub const TRAY: [&str; 3] = ["Search", "Wifi", "Volume2"];
+pub const TRAY: [&str; 2] = ["Wifi", "Volume2"];
 
 /// Muelle del selector: algo flojo para que la píldora se estire y rebote.
 const SWITCHER_SPRING: SpringSpec = SpringSpec {

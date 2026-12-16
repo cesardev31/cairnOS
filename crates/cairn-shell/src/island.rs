@@ -158,6 +158,8 @@ pub enum IslandAction {
     TimerPause,
     TimerResume,
     TimerReset,
+    Media(crate::media::Command),
+    MediaSelect,
     OpenFile(usize),
     /// Borra todas las notificaciones.
     ClearNotices,
@@ -189,6 +191,8 @@ pub struct DynamicIslandState {
     pub radius: SpringIntegrator,
     pub timer: IslandTimer,
     pub recent: Vec<RecentFile>,
+    pub players: Vec<crate::media::Player>,
+    pub player: Option<crate::media::Player>,
     /// Notificaciones, la más reciente primero.
     pub notices: Vec<Notice>,
     /// Notificaciones que llegaron sin que se abriera la pestaña Avisos.
@@ -218,6 +222,8 @@ impl DynamicIslandState {
             radius: SpringIntegrator::new(RADII.island_closed_px, MotionSpec::DYNAMIC_ISLAND),
             timer: IslandTimer::default(),
             recent: Vec::new(),
+            players: Vec::new(),
+            player: None,
             notices: Vec::new(),
             unread: 0,
             pending_hover: None,
@@ -304,7 +310,9 @@ impl DynamicIslandState {
                 done: self.timer.done,
             }
         } else {
-            IslandMode::Idle
+            if let Some(p) = &self.player {
+                IslandMode::Media { title: p.title.clone(), playing: p.playing }
+            } else { IslandMode::Idle }
         };
         if mode != self.mode {
             self.set_mode(mode, reduced_motion);
@@ -412,7 +420,7 @@ impl DynamicIslandState {
             IslandAction::TimerPause => self.timer.pause(),
             IslandAction::TimerResume => self.timer.resume(),
             IslandAction::TimerReset => self.timer.reset(),
-            IslandAction::OpenFile(_) => {}
+            IslandAction::OpenFile(_) | IslandAction::Media(_) | IslandAction::MediaSelect => {}
         }
         if self.is_open() && self.tab == IslandTab::Avisos {
             self.unread = 0;

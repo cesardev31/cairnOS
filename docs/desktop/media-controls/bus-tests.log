@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized] target(s) in 0.11s
+     Running unittests src/lib.rs (build/cargo/debug/build/cairn-shell/3c53433cce9503ee/out/cairn_shell-3c53433cce9503ee)
+
+running 1 test
+test media::bus_tests::discovers_controls_and_removes_players ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 2.03s
+
