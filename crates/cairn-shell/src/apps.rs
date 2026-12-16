@@ -288,6 +288,7 @@ pub fn label_for(id: &str, catalog: &[AppEntry]) -> String {
         "calculadora" => "Calculadora",
         "monitor" => "Monitor",
         "ajustes" => "Ajustes",
+        crate::DIALOG_APP_ID => "CairnOS",
         _ => "",
     };
     if !system.is_empty() {

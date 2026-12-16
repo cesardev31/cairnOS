@@ -1433,27 +1433,27 @@ impl Settings {
 
 /// Colores resueltos del tema para dibujar.
 pub struct Kit {
-    fg: Color,
-    muted: Color,
-    accent: Color,
-    accent_soft: Color,
-    accent_text: Color,
-    card: Color,
-    card_hover: Color,
+    pub(crate) fg: Color,
+    pub(crate) muted: Color,
+    pub(crate) accent: Color,
+    pub(crate) accent_soft: Color,
+    pub(crate) accent_text: Color,
+    pub(crate) card: Color,
+    pub(crate) card_hover: Color,
     /// Tarjeta opaca (teclas, segmento activo).
-    card_solid: Color,
-    line: Color,
-    line_strong: Color,
-    track: Color,
-    side: Color,
-    menu: Color,
-    surface: Color,
-    bg: Color,
-    hover: Color,
+    pub(crate) card_solid: Color,
+    pub(crate) line: Color,
+    pub(crate) line_strong: Color,
+    pub(crate) track: Color,
+    pub(crate) side: Color,
+    pub(crate) menu: Color,
+    pub(crate) surface: Color,
+    pub(crate) bg: Color,
+    pub(crate) hover: Color,
 }
 
 impl Kit {
-    fn new(t: &ThemeTokens) -> Self {
+    pub(crate) fn new(t: &ThemeTokens) -> Self {
         let bg = crate::decoration::opaque(t);
         let card: Color = t.card.into();
         // `--side` del prototipo, translúcido sobre el vidrio de la ventana.
@@ -1482,56 +1482,65 @@ impl Kit {
     }
 }
 
-struct P<'a> {
-    c: &'a mut Canvas,
-    t: &'a mut dyn TextPainter,
-    k: &'a Kit,
+pub(crate) struct P<'a> {
+    pub(crate) c: &'a mut Canvas,
+    pub(crate) t: &'a mut dyn TextPainter,
+    pub(crate) k: &'a Kit,
 }
 
-fn style(size: f32, weight: f32, color: Color) -> TextStyle {
+pub(crate) fn style(size: f32, weight: f32, color: Color) -> TextStyle {
     TextStyle { size_px: size, weight, display: weight >= 700., color }
 }
 
 impl P<'_> {
-    fn text(&mut self, x: f32, y: f32, s: &str, size: f32, weight: f32, color: Color) -> f32 {
+    pub(crate) fn text(&mut self, x: f32, y: f32, s: &str, size: f32, weight: f32, color: Color) -> f32 {
         x + self.t.draw(self.c, x, y, s, style(size, weight, color))
     }
-    fn text_c(&mut self, cx: f32, y: f32, s: &str, size: f32, weight: f32, color: Color) {
+    pub(crate) fn text_c(&mut self, cx: f32, y: f32, s: &str, size: f32, weight: f32, color: Color) {
         let w = self.t.measure(s, style(size, weight, color));
         self.text(cx - w / 2., y, s, size, weight, color);
     }
-    fn text_r(&mut self, rx: f32, y: f32, s: &str, size: f32, weight: f32, color: Color) {
+    pub(crate) fn text_r(&mut self, rx: f32, y: f32, s: &str, size: f32, weight: f32, color: Color) {
         let w = self.t.measure(s, style(size, weight, color));
         self.text(rx - w, y, s, size, weight, color);
     }
-    fn spaced(&mut self, mut x: f32, y: f32, s: &str, size: f32, weight: f32, color: Color, gap: f32) {
+    pub(crate) fn spaced(&mut self, mut x: f32, y: f32, s: &str, size: f32, weight: f32, color: Color, gap: f32) {
         for ch in s.chars() {
             x = self.text(x, y, &ch.to_string(), size, weight, color) + gap + if ch == ' ' { size * 0.3 } else { 0. };
         }
     }
-    fn label(&mut self, x: f32, y: f32, s: &str) {
+    pub(crate) fn label(&mut self, x: f32, y: f32, s: &str) {
         let fg = self.k.fg;
         self.text(x, y, s, 12.5, 600., fg);
     }
-    fn wrap(&mut self, x: f32, mut y: f32, width: f32, s: &str, size: f32, color: Color, lh: f32) -> f32 {
-        let st = style(size, 400., color);
+    pub(crate) fn wrap(&mut self, x: f32, y: f32, width: f32, s: &str, size: f32, color: Color, lh: f32) -> f32 {
+        self.paragraph(x, y, width, s, (size, 400.), color, lh)
+    }
+    /// Título en negrita que puede ocupar varias líneas.
+    pub(crate) fn wrap_bold(&mut self, x: f32, y: f32, width: f32, s: &str) -> f32 {
+        let fg = self.k.fg;
+        self.paragraph(x, y, width, s, (16., 700.), fg, 22.)
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn paragraph(&mut self, x: f32, mut y: f32, width: f32, s: &str, (size, weight): (f32, f32), color: Color, lh: f32) -> f32 {
+        let st = style(size, weight, color);
         let mut line = String::new();
         for word in s.split_whitespace() {
             let next = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
             if self.t.measure(&next, st) > width && !line.is_empty() {
-                self.text(x, y, &line, size, 400., color);
+                self.text(x, y, &line, size, weight, color);
                 y += lh;
                 line = word.into();
             } else {
                 line = next;
             }
         }
-        self.text(x, y, &line, size, 400., color);
+        self.text(x, y, &line, size, weight, color);
         y + lh
     }
 }
 
-fn ellipsis(t: &mut dyn TextPainter, s: &str, max: f32, size: f32, weight: f32) -> String {
+pub(crate) fn ellipsis(t: &mut dyn TextPainter, s: &str, max: f32, size: f32, weight: f32) -> String {
     let st = style(size, weight, Color::hex(0));
     if t.measure(s, st) <= max {
         return s.to_string();
@@ -1581,7 +1590,7 @@ fn avatar(p: &mut P, d: &Desktop, cx: f32, cy: f32, r: f32) {
     p.text_c(cx, cy + size * 0.36, &initials, size, 700., Color::hex(0xffffff));
 }
 
-fn field(p: &mut P, r: Rect, icon: &str, value: &str, placeholder: &str, focused: bool) {
+pub(crate) fn field(p: &mut P, r: Rect, icon: &str, value: &str, placeholder: &str, focused: bool) {
     let k = p.k;
     p.c.fill_rounded(r, 12., k.card);
     p.c.stroke_rounded(r, 12., if focused { 2. } else { 1. }, if focused { k.accent } else { k.line_strong });
@@ -1634,13 +1643,13 @@ fn row(p: &mut P, r: Rect, icon: &str, title: &str, desc: &str, off: bool) {
     p.wrap(tx, top + 19., maxw, desc, 12.5, k.muted, 17.);
 }
 
-fn toggle(c: &mut Canvas, r: Rect, on: bool, k: &Kit) {
+pub(crate) fn toggle(c: &mut Canvas, r: Rect, on: bool, k: &Kit) {
     c.fill_rounded(r, r.h / 2., if on { k.accent } else { k.line_strong });
     let knob = if on { r.x + r.w - r.h / 2. } else { r.x + r.h / 2. };
     c.fill_circle(knob, r.y + r.h / 2., r.h / 2. - 3., Color::hex(0xffffff));
 }
 
-fn button(p: &mut P, r: Rect, label: &str, enabled: bool) {
+pub(crate) fn button(p: &mut P, r: Rect, label: &str, enabled: bool) {
     let k = p.k;
     p.c.fill_rounded(r, 11., if enabled { k.accent_soft } else { k.track });
     p.text_c(r.x + r.w / 2., r.y + r.h / 2. + 5., label, 13.5, 600., if enabled { k.accent_text } else { k.muted });

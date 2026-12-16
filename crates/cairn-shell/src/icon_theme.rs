@@ -130,7 +130,7 @@ fn render(glyph: &str, art: Art, size: u32, symbolic: bool) -> Canvas {
 }
 
 /// Carpeta de la app Archivos: pestaña trasera, papel blanco y frente índigo.
-fn folder(canvas: &mut Canvas, s: f32, inner: Option<&str>) {
+pub(crate) fn folder(canvas: &mut Canvas, s: f32, inner: Option<&str>) {
     let r = s * 0.07;
     let back = Rect::new(s * 0.06, s * 0.16, s * 0.88, s * 0.70);
     canvas.fill_rounded(back, r, Color::hex(0x4a4fc4));
@@ -154,7 +154,7 @@ fn folder(canvas: &mut Canvas, s: f32, inner: Option<&str>) {
 }
 
 /// Documento claro con la esquina doblada y el glifo del tipo.
-fn document(canvas: &mut Canvas, s: f32, glyph: &str) {
+pub(crate) fn document(canvas: &mut Canvas, s: f32, glyph: &str) {
     let page = Rect::new(s * 0.18, s * 0.06, s * 0.64, s * 0.86);
     canvas.drop_shadow(
         page,

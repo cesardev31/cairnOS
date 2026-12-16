@@ -14,8 +14,12 @@
 //! 3. **Portabilidad y pruebas**: toda la lógica de layout, animaciones con `reduced-motion`,
 //!    espacios y notificaciones es portable y verificable con `cargo test` en macOS y Linux.
 
+/// `app_id` de las ventanas de `cairn-dialog`.
+pub const DIALOG_APP_ID: &str = "org.cairnos.Dialog";
+
 pub mod app_icons;
 pub mod apps;
+pub mod mime;
 pub mod clipboard;
 pub mod clock;
 pub mod cursor_theme;
@@ -61,3 +65,9 @@ pub mod onboarding_wayland;
 pub mod settings;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod settings_wayland;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod app_window;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod file_dialog;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod prompt;
