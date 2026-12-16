@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "checks": {
+    "panel_opened": true,
+    "starts_with_preference": true,
+    "open_terminal_follows": true,
+    "new_window_follows": true
+  },
+  "details": {
+    "idle": {
+      "frames": 0,
+      "cpu_ms": 0,
+      "seconds": 4.0
+    },
+    "pointer_over_island": {
+      "frames": 165,
+      "cpu_ms": 630,
+      "seconds": 4.2
+    },
+    "spaces_panel": {
+      "frames": 41,
+      "cpu_ms": 230,
+      "seconds": 9.0
+    },
+    "terminal_brightness": {
+      "0": 25.1,
+      "100": 45.1
+    },
+    "terminals": [
+      "foot --config /run/user/1000/cairn-terminal.ini ",
+      "foot --config /run/user/1000/cairn-terminal.ini ",
+      "include=/etc/xdg/foot/foot.ini",
+      "",
+      "[colors-dark]",
+      "alpha=0.50"
+    ]
+  }
+}
