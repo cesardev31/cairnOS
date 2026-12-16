@@ -10,7 +10,7 @@ default = []
 # Cliente Wayland de capa (wlr-layer-shell) para Linux, desacoplado del compositor.
 # Texto con Fontconfig y FreeType del sistema.
 fonts = []
-wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon", "dep:png", "dep:zbus"]
+wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon", "dep:png", "dep:zbus", "dep:serde_json"]
 
 [dependencies]
 cairn-installer = { path = "../cairn-installer" }
@@ -20,12 +20,14 @@ cairn-theme = { path = "../cairn-theme" }
 [target.'cfg(target_os = "linux")'.dependencies]
 wayland-client = { version = "0.31", optional = true }
 wayland-protocols-wlr = { version = "0.3", features = ["client"], optional = true }
-rustix = { version = "1.1.6", features = ["fs", "event"], optional = true }
+rustix = { version = "1.1.6", features = ["fs", "event", "net", "process"], optional = true }
 wayland-protocols = { version = "0.32.13", features = ["client", "staging", "unstable"], optional = true }
 memmap2 = { version = "0.9.12", optional = true }
 
 xkbcommon = { version = "0.8", optional = true }
 # Iconos PNG de apps de terceros (tema hicolor), p. ej. el de Brave.
 png = { version = "0.17", optional = true }
+# Estado de PipeWire (`pw-dump`).
+serde_json = { version = "=1.0.145", optional = true }
 # Servidor de notificaciones `org.freedesktop.Notifications` en el bus de sesión.
 zbus = { version = "6.6", default-features = false, features = ["default-rt", "service", "p2p", "proxy"], optional = true }

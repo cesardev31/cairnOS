@@ -1,0 +1,9 @@
+[package]
+name = "cairn-power"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Servicio de energía de CairnOS: brillo, perfiles, suspensión, reinicio y apagado"
+
+[dependencies]
+libc = "0.2"
