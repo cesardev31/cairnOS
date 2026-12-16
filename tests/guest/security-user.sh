@@ -7,7 +7,10 @@ test ! -r /etc/shadow
 if (printf 'x' > /etc/cairn/forbidden) 2>/dev/null; then exit 1; fi
 if mount -t tmpfs none /mnt 2>/dev/null; then exit 1; fi
 test "$(awk '/^CapEff:/ {print $2}' /proc/self/status)" = 0000000000000000
-test "$(awk '/^NoNewPrivs:/ {print $2}' /proc/self/status)" -eq 1
+# La sesión puede elevar solo con sudo (setuid): sin NoNewPrivs, pero sin
+# capacidades ni otros programas setuid.
+test "$(awk '/^NoNewPrivs:/ {print $2}' /proc/self/status)" -eq 0
+test "$(find /usr -perm /6000)" = /usr/bin/sudo
 test "$(ulimit -u)" -eq 256
 test -n "$('/usr/bin/zsh' -c 'print -r -- $ZSH_VERSION')"
 test "$(sh -c 'printf sh-ok')" = sh-ok

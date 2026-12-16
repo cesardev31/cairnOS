@@ -111,7 +111,9 @@ pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<(u64
         if !crate::security::restrict(keep, file_limit) {
             child_exit();
         }
-    } else if call(157, [38, 1, 0, 0, 0, 0]) < 0 {
+    } else if !matches!(io, Stdio::Terminal(_)) && call(157, [38, 1, 0, 0, 0, 0]) < 0 {
+        // Las sesiones de consola no llevan NoNewPrivs: `sudo` (setuid) debe
+        // poder elevar a los miembros de wheel. Los servicios sí lo llevan.
         child_exit();
     }
     let env = [

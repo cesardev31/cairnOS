@@ -132,7 +132,8 @@ pub(crate) fn activate(uuid: &str) {
         fail(b"CAIRN_ROOT_UUID_NOT_FOUND\n");
     };
     call(83, [c"/newroot".as_ptr() as usize, 0o755, 0, 0, 0, 0]);
-    mount(Some(device), c"/newroot", Some(c"ext4"), 6, None); // nosuid,nodev
+    // nodev; sin nosuid porque `sudo` es setuid (el único: lo comprueba security-root.sh).
+    mount(Some(device), c"/newroot", Some(c"ext4"), 4, None);
     for (source, target) in [
         (c"/dev", c"/newroot/dev"),
         (c"/proc", c"/newroot/proc"),
@@ -174,6 +175,11 @@ pub(crate) fn activate(uuid: &str) {
         32 | 2 | 4 | 8,
         Some(c"mode=0755,size=64m"),
     );
+    // tmpfs ignora `mode` al remontar y el montaje inicial es 1777: sin este
+    // chmod cualquier usuario podría crear archivos en /run.
+    if call(90, [c"/run".as_ptr() as usize, 0o755, 0, 0, 0, 0]) < 0 {
+        fail(b"CAIRN_RUN_MODE_FAILED\n");
+    }
     mount(
         Some(c"tmpfs"),
         c"/tmp",

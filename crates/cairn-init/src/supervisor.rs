@@ -42,6 +42,10 @@ fn login(tty: &core::ffi::CStr, primary: bool) -> isize {
         let live = crate::linux::open(c"/usr/share/cairnos/installer/manifest.json", 0, 0);
         if live >= 0 && primary {
             call(3, [live as usize, 0, 0, 0, 0, 0]);
+            // El medio de instalación no necesita sudo: su sesión sigue sin poder elevar.
+            if call(157, [38, 1, 0, 0, 0, 0]) < 0 {
+                crate::process::child_exit();
+            }
             crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), c"-f".as_ptr(), c"cairn".as_ptr(), null], io, None);
         }
         crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), null], io, None);
