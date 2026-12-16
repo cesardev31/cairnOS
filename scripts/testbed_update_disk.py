@@ -14,6 +14,9 @@ Es una herramienta de desarrollo para la máquina de prueba; el sistema se
 actualiza con pacman.
 """
 import argparse
+import json
+from accounts import SECRETS, prepare, private_write
+import secrets
 import os
 import selectors
 import shutil
@@ -29,13 +32,13 @@ SYSROOT = ROOT / 'sysroot'
 KERNEL = ROOT / 'images/vmlinuz-7.3.8-cairn'
 FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
          ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
-          'cairn-terminal', 'cairn-installer')}
+          'cairn-terminal', 'cairn-installer', 'cairn-monitor')}
 FILES['usr/bin/cairn-session'] = ROOT / 'config/base/usr/bin/cairn-session'
 FILES['usr/bin/cairn-timezone'] = SYSROOT / 'usr/bin/cairn-timezone'
 for source in sorted((SYSROOT / 'usr/share/zoneinfo').rglob('*')):
     if source.is_file():
         FILES[str(source.relative_to(SYSROOT))] = source
-for name in ('Settings', 'Terminal'):
+for name in ('Settings', 'Terminal', 'Monitor'):
     path = f'usr/share/applications/org.cairnos.{name}.desktop'
     FILES[path] = ROOT / 'config/base' / path
 # Terminal: sudo propio y `clear`/`tput`/`reset` de ncurses, con el zshrc base.
@@ -46,8 +49,8 @@ for path in ('etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
 # Initramfs con el init: se instala en la raíz y `cairn-boot sync` lo pasa a la ESP.
 INITRAMFS = 'usr/lib/cairn/boot/initramfs.cpio.gz'
 FILES[INITRAMFS] = ROOT / 'images/initramfs.cpio.gz'
-MODES = {'usr/share/applications/org.cairnos.Settings.desktop': '644',
-         'usr/bin/cairn-timezone': '4755',
+MODES = {'usr/share/applications/org.cairnos.Monitor.desktop': '644','usr/share/applications/org.cairnos.Settings.desktop': '644',
+         'usr/bin/cairn-timezone': '4755', 'usr/bin/cairn-monitor': '2755',
          'usr/share/applications/org.cairnos.Terminal.desktop': '644',
          'usr/bin/sudo': '4755', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644'}
 
@@ -71,13 +74,13 @@ def update_script(esp):
     Van en un archivo del disco de actualización: la consola serie recorta las
     líneas largas.
     """
-    lines = ['set -e']
+    lines = ['set -e', "if ! grep -q '^procmon:x:26:' /etc/group; then ! grep -q '^[^:]*:[^:]*:26:' /etc/group; echo 'procmon:x:26:' >> /etc/group; fi"]
     for path in FILES:
         if path.startswith('usr/share/zoneinfo/'):
             continue
         mode = '644' if path.startswith('usr/share/zoneinfo/') else MODES.get(path, '755')
         lines += [f'mkdir -p /{Path(path).parent}', f'cp /mnt/u/{path} /{path}.new', f'chown 0:0 /{path}.new',
-                  f'chmod {mode} /{path}.new', f'mv /{path}.new /{path}',
+                  f'chown 0:{26 if path == "usr/bin/cairn-monitor" else 0} /{path}.new', f'chmod {mode} /{path}.new', f'mv /{path}.new /{path}',
                   f'echo "actualizado /{path}"']
     lines += ['mkdir -p /usr/share/zoneinfo',
               'cp -R /mnt/u/usr/share/zoneinfo/. /usr/share/zoneinfo/',
@@ -121,11 +124,20 @@ def payload(directory, esp):
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--image', type=Path, default=ROOT / 'images/cairn-manual.img')
+    p.add_argument('--enable-hot-update', action='store_true', help='Instala el canal de desarrollo autenticado en este disco')
     a = p.parse_args()
     if not a.image.is_file():
         raise SystemExit(f'No existe {a.image}')
     if subprocess.run(['fuser', str(a.image)], capture_output=True).returncode == 0:
         raise SystemExit('El disco está en uso: apaga primero la máquina virtual.')
+    if a.enable_hot_update:
+        prepare()
+        token = SECRETS / 'devsync.token'
+        if not token.exists(): private_write(token, secrets.token_hex(32) + '\n')
+        private_write(SECRETS / 'devsync.json', json.dumps({'image': str(a.image.resolve()), 'token_file': str(token), 'port': 7823}) + '\n')
+        FILES['usr/bin/cairn-devsync'] = SYSROOT / 'usr/bin/cairn-devsync'
+        FILES['etc/cairn/devsync.token'] = token
+        MODES['etc/cairn/devsync.token'] = '400'
     for source in FILES.values():
         if not source.is_file():
             raise SystemExit(f'Falta {source}: ejecuta antes make graphics-compositor')

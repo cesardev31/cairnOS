@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Monitor del sistema
+GenericName=Administrador de tareas
+Comment=Procesos, CPU y memoria en tiempo real
+Exec=cairn-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=CPU;RAM;memoria;procesos;tareas;rendimiento;
+StartupWMClass=org.cairnos.Monitor

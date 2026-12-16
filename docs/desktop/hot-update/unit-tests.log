@@ -1,0 +1,10 @@
+   Compiling cairn-devsync v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-devsync)
+    Finished `test` profile [unoptimized] target(s) in 0.20s
+     Running unittests src/main.rs (build/cargo/debug/build/cairn-devsync/962f06f14936f592/out/cairn_devsync-962f06f14936f592)
+
+running 3 tests
+test tests::only_known_components ... ok
+test tests::rejects_oversized_header ... ok
+test tests::verifies_before_modifying_destination ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

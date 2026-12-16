@@ -104,9 +104,17 @@ wait_socket() {
         sleep 0.1; n=$((n + 1)); test "$n" -lt 100 || break
     done
 }
+shell_supervisor=
 if test "$shell" != 0 && test -x /usr/bin/cairn-shell; then
     wait_socket
-    WAYLAND_DISPLAY=$socket /usr/bin/cairn-shell 2>>"$HOME/.local/state/cairn/shell.log" &
+    (
+        while kill -0 "$compositor" 2>/dev/null; do
+            WAYLAND_DISPLAY=$socket /usr/bin/cairn-shell 2>>"$HOME/.local/state/cairn/shell.log" || true
+            sleep 0.3
+        done
+    ) &
+    shell_supervisor=$!
+    printf '%s\n' "$shell_supervisor" > "$XDG_RUNTIME_DIR/cairn-shell-supervisor"
 fi
 if test "$installer" -eq 1 && test "${CAIRN_ONBOARDING:-1}" != 0; then
     wait_socket
@@ -122,6 +130,10 @@ if test "$installer" -eq 1 && test "${CAIRN_ONBOARDING:-1}" != 0; then
 fi
 status=0
 wait "$compositor" || status=$?
+if test -n "$shell_supervisor"; then
+    kill "$shell_supervisor" 2>/dev/null || true
+    rm -f "$XDG_RUNTIME_DIR/cairn-shell-supervisor"
+fi
 if test "$installer" -eq 1 && test -f "$XDG_RUNTIME_DIR/cairn-installed"; then
     rm -f "$XDG_RUNTIME_DIR/cairn-installed"
     status=0
