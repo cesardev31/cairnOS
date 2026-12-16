@@ -47,14 +47,6 @@ DIRS
             "$HOME" V%C3%ADdeos Vídeos > "$config/gtk-3.0/bookmarks"
     fi
 fi
-# Bus de sesión para las aplicaciones (xfconf, Thunar…); termina con la sesión.
-bus=
-if test -z "${DBUS_SESSION_BUS_ADDRESS:-}" && test -x /usr/bin/dbus-daemon; then
-    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
-    /usr/bin/dbus-daemon --session --nofork --nopidfile \
-        --address="$DBUS_SESSION_BUS_ADDRESS" 2>>"$HOME/.local/state/cairn/dbus.log" &
-    bus=$!
-fi
 # El socket se puede elegir con --socket; el último valor es el que usa el compositor.
 socket=cairn-0
 previous=
@@ -62,6 +54,15 @@ for arg in "$@"; do
     if test "$previous" = --socket; then socket=$arg; fi
     previous=$arg
 done
+# Bus de sesión para las aplicaciones (xfconf, Thunar…); termina con la sesión.
+bus=
+if test -z "${DBUS_SESSION_BUS_ADDRESS:-}" && test -x /usr/bin/dbus-daemon; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+    # Los servicios que arranca el bus (portales) abren ventanas en esta sesión.
+    WAYLAND_DISPLAY=$socket /usr/bin/dbus-daemon --session --nofork --nopidfile \
+        --address="$DBUS_SESSION_BUS_ADDRESS" 2>>"$HOME/.local/state/cairn/dbus.log" &
+    bus=$!
+fi
 keyboard=es
 if test -r "$HOME/.config/cairn/desktop.conf"; then
     while IFS='=' read -r key value; do

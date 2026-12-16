@@ -74,6 +74,10 @@ graphics-sources:
 desktop-sources:
 	python3 scripts/build_desktop.py sources
 
+.PHONY: desktop-packages
+desktop-packages:
+	python3 scripts/build_desktop.py packages
+
 
 root-config:
 	python3 scripts/root_image.py --sync-config
@@ -99,7 +103,7 @@ graphics-packages: graphics-sources compiler-runtime
 graphics-compositor: graphics-packages
 	python3 scripts/build_compositor.py
 
-graphics-system: graphics-compositor base-packages kernel initramfs package-repo
+graphics-system: graphics-compositor desktop-packages base-packages kernel initramfs package-repo
 	python3 scripts/root_image.py --output images/cairn-graphics.ext4
 else
 compiler-runtime graphics-packages graphics-compositor graphics-system:
@@ -153,3 +157,7 @@ test-installation:
 
 run-installed:
 	python3 scripts/run_installed.py
+
+.PHONY: test-portals
+test-portals:
+	python3 scripts/testbed_session.py --portals

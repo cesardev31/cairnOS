@@ -13,6 +13,8 @@ from build_base import ROOT, SYSROOT, WORK, run
 from platform_tools import run_linux
 
 IMAGE = ROOT / 'images/cairn-root.ext4'
+# Únicos programas setuid: sudo y el montaje FUSE sin privilegios (portal de documentos).
+SETUID = ('usr/bin/sudo', 'usr/bin/fusermount3')
 
 
 def offline(image):
@@ -88,6 +90,15 @@ def trim(root):
                        check=True, capture_output=True)
 
 
+def mime_databases(root):
+    """Índices de tipos de archivo y de apps que los abren, con las herramientas del propio sistema."""
+    loader = [str(SYSROOT / 'usr/lib/ld-linux-x86-64.so.2'), '--library-path', str(SYSROOT / 'usr/lib')]
+    for tool, directory in (('update-mime-database', 'usr/share/mime'),
+                            ('update-desktop-database', 'usr/share/applications')):
+        if (SYSROOT / 'usr/bin' / tool).exists():
+            subprocess.run([*loader, str(SYSROOT / 'usr/bin' / tool), str(root / directory)], check=True)
+
+
 def build(image=IMAGE, installer_payload=None):
     if image.exists():
         print('Imagen existente preservada:', image)
@@ -105,6 +116,7 @@ def build(image=IMAGE, installer_payload=None):
     if installer_payload is not None:
         shutil.copytree(installer_payload, root / 'usr/share/cairnos/installer', dirs_exist_ok=True)
     trim(root)
+    mime_databases(root)
     if (root / 'usr/bin/pacman').exists():
         # Paquetes base del repositorio [cairn] registrados en la base local de pacman.
         from package_repo import install_base
@@ -117,6 +129,8 @@ def build(image=IMAGE, installer_payload=None):
                                   # Pantalla de inicio de sesión: sin contraseña ni shell; solo usa el asiento.
                                   'cairn-greeter:x:960:960:Pantalla de inicio:/run/user/960:/bin/false\n')
     (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\n'
+                                 # Dispositivos de sonido (/dev/snd).
+                                 'audio:x:63:cairn\n'
                                  # Administradores: pueden usar sudo con su contraseña.
                                  'wheel:x:10:cairn\n'
                                  'cairn:x:1000:\nalpm:x:946:\ncairn-greeter:x:960:\n')
@@ -141,7 +155,8 @@ def build(image=IMAGE, installer_payload=None):
     (root / 'var/log/messages').touch(mode=0o640)
     for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
     (root / 'usr/bin/cairn-session').chmod(0o755)
-    (root / 'usr/bin/sudo').chmod(0o4755)
+    for path in SETUID:
+        if (root / path).exists(): (root / path).chmod(0o4755)
     (root / 'usr/bin/cairn-greeter-session').chmod(0o755)
     # Mantener el ownership saneado antes de crear la imagen.
     for path in root.rglob('*'):
@@ -161,9 +176,10 @@ def build(image=IMAGE, installer_payload=None):
     commands = WORK / 'ownership.debugfs'
     commands.write_text('set_inode_field /home/cairn uid 1000\nset_inode_field /home/cairn gid 1000\n'
                         'set_inode_field /home/cairn/.zshrc uid 1000\nset_inode_field /home/cairn/.zshrc gid 1000\n'
-                        # sudo: de root y con el bit setuid aunque la copia lo haya perdido.
-                        'set_inode_field /usr/bin/sudo uid 0\nset_inode_field /usr/bin/sudo gid 0\n'
-                        'set_inode_field /usr/bin/sudo mode 0104755\n')
+                        # De root y con el bit setuid aunque la copia lo haya perdido.
+                        + ''.join(f'set_inode_field /{path} uid 0\nset_inode_field /{path} gid 0\n'
+                                  f'set_inode_field /{path} mode 0104755\n'
+                                  for path in SETUID if (root / path).exists()))
     run(['debugfs', '-w', '-f', commands, temporary], ROOT, 'root-image', os.environ.copy())
     temporary.replace(image)
     print('Raíz persistente creada:', image, '(cuenta bloqueada hasta configurar contraseña)' if not HASH.exists() else '')

@@ -1,0 +1,6 @@
+[Default Applications]
+inode/directory=org.cairnos.Files.desktop
+text/html=org.cairnos.Browser.desktop
+application/pdf=org.cairnos.Browser.desktop
+x-scheme-handler/http=org.cairnos.Browser.desktop
+x-scheme-handler/https=org.cairnos.Browser.desktop

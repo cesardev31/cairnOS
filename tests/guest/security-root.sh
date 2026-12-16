@@ -11,9 +11,12 @@ test "$(stat -c %u /etc/shadow)" -eq 0
 test "$(stat -c %u /usr/bin/zsh)" -eq 0
 test "$(stat -c %a /home/cairn)" = 700
 test "$(stat -c %u /home/cairn)" -eq 1000
-# El único programa setuid es sudo, de root y sin escritura para nadie más.
-test "$(find /usr -perm /6000)" = /usr/bin/sudo
-test "$(stat -c %a:%u:%g /usr/bin/sudo)" = 4755:0:0
+# Únicos setuid: sudo y, con escritorio, el montaje FUSE; de root y sin escritura para nadie más.
+for setuid in $(find /usr -perm /6000); do
+    case $setuid in /usr/bin/sudo|/usr/bin/fusermount3) ;; *) exit 1 ;; esac
+    test "$(stat -c %a:%u:%g "$setuid")" = 4755:0:0
+done
+test -u /usr/bin/sudo
 test "$(stat -c %a:%u:%g /run)" = 755:0:0
 for attempt in $(seq 1 100); do
     test -e /run/network.ready && break

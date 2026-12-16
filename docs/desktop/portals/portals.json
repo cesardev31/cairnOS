@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "checks": {
+    "settings": true,
+    "open": true,
+    "filter": true,
+    "cancel": true,
+    "save": true,
+    "notify": true,
+    "documents": true,
+    "dock": true
+  }
+}
