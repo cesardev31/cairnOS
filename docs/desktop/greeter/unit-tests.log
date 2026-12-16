@@ -1,0 +1,389 @@
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling bitflags v2.13.2
+   Compiling libc v0.2.191
+   Compiling rustix v1.1.6
+   Compiling log v0.4.35
+   Compiling linux-raw-sys v0.12.1
+   Compiling once_cell v1.21.4
+   Compiling pkg-config v0.3.34
+   Compiling libloading v0.8.9
+   Compiling syn v3.0.10
+   Compiling find-msvc-tools v0.1.18
+   Compiling shlex v2.0.1
+   Compiling dlib v0.5.3
+   Compiling cc v1.14.0
+   Compiling wayland-sys v0.31.11
+   Compiling smallvec v1.16.6
+   Compiling version_check v0.9.5
+   Compiling downcast-rs v1.2.1
+   Compiling scoped-tls v1.0.1
+   Compiling memchr v2.8.4
+   Compiling quick-xml v0.41.0
+   Compiling wayland-backend v0.3.17
+   Compiling wayland-client v0.31.15
+   Compiling serde_core v1.0.230
+   Compiling wayland-scanner v0.31.11
+   Compiling generic-array v0.14.7
+   Compiling getrandom v0.4.4
+   Compiling typenum v1.20.1
+   Compiling serde v1.0.230
+   Compiling serde_derive v1.0.230
+   Compiling pin-project-lite v0.2.19
+   Compiling xkeysym v0.2.1
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling simd-adler32 v0.3.10
+   Compiling wayland-server v0.31.14
+   Compiling digest v0.10.7
+   Compiling memmap2 v0.9.12
+   Compiling winnow v1.0.5
+   Compiling wayland-protocols v0.32.13
+   Compiling cpufeatures v0.2.17
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling sha2 v0.10.9
+   Compiling serde_json v1.0.145
+   Compiling futures-core v0.3.34
+   Compiling miniz_oxide v0.9.1
+   Compiling zocket v0.2.1
+   Compiling futures-io v0.3.34
+   Compiling zbus_utils v6.2.0
+   Compiling ryu v1.0.23
+   Compiling itoa v1.0.19
+   Compiling zruntime v0.2.5
+   Compiling zbus_macros v6.6.0
+   Compiling zcheapstr v1.4.0
+   Compiling flate2 v1.1.11
+   Compiling ordered-stream v0.2.0
+   Compiling cairn-login v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-login)
+   Compiling miniz_oxide v0.8.9
+   Compiling xkbcommon v0.8.0
+   Compiling fdeflate v0.3.7
+   Compiling uuid v1.29.3
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling socket2 v0.6.7
+   Compiling bitflags v1.3.2
+   Compiling endi v1.1.1
+   Compiling hex v0.4.3
+   Compiling png v0.17.16
+   Compiling cairn-installer v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-installer)
+   Compiling zbus v6.6.0
+   Compiling syn v2.0.119
+   Compiling zerocopy v0.8.66
+   Compiling thiserror v1.0.69
+   Compiling rustix v0.38.44
+   Compiling thiserror-impl v1.0.69
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling polling v3.12.0
+   Compiling getrandom v0.3.4
+   Compiling khronos_api v3.1.0
+   Compiling autocfg v1.5.2
+   Compiling linux-raw-sys v0.4.15
+   Compiling num-traits v0.2.19
+   Compiling slab v0.4.12
+   Compiling tracing-attributes v0.1.32
+   Compiling ahash v0.8.17
+   Compiling cairn-shell v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-shell)
+   Compiling x11-dl v2.21.0
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling xcursor v0.3.12
+   Compiling calloop v0.13.0
+   Compiling xml-rs v0.8.29
+   Compiling cfg_aliases v0.2.2
+   Compiling tracing-core v0.1.37
+   Compiling cursor-icon v1.2.0
+   Compiling wayland-csd-frame v0.3.0
+   Compiling gl_generator v0.14.0
+   Compiling tracing v0.1.44
+   Compiling winit v0.30.13
+   Compiling calloop-wayland-source v0.3.0
+   Compiling wayland-cursor v0.31.14
+   Compiling rand_core v0.9.5
+   Compiling ppv-lite86 v0.2.21
+   Compiling gethostname v1.1.0
+   Compiling drm-fourcc v2.2.0
+   Compiling cgmath v0.18.0
+   Compiling x11rb-protocol v0.13.2
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling thiserror v2.0.21
+   Compiling rand_chacha v0.9.0
+   Compiling approx v0.4.0
+   Compiling smithay v0.7.0
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling profiling-procmacros v1.0.18
+   Compiling xkbcommon-dl v0.4.2
+   Compiling thiserror-impl v2.0.21
+   Compiling hashbrown v0.17.2
+   Compiling smol_str v0.2.2
+   Compiling raw-window-handle v0.6.2
+   Compiling bytemuck v1.25.2
+   Compiling fastrand v2.5.0
+   Compiling dpi v0.1.2
+   Compiling equivalent v1.0.3
+   Compiling percent-encoding v2.3.2
+   Compiling indexmap v2.15.0
+   Compiling tempfile v3.27.0
+   Compiling profiling v1.0.18
+   Compiling rand v0.9.5
+   Compiling calloop v0.14.5
+   Compiling wayland-protocols-misc v0.3.12
+   Compiling wayland-egl v0.32.11
+   Compiling errno v0.3.15
+   Compiling glow v0.16.0
+   Compiling appendlist v1.4.0
+   Compiling atomic_float v1.1.0
+   Compiling x11rb v0.13.2
+   Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
+    Finished `test` profile [unoptimized] target(s) in 43.52s
+     Running unittests src/lib.rs (build/cargo/debug/build/cairn-compositor/73cbb4dd93740b9b/out/cairn_compositor-73cbb4dd93740b9b)
+
+running 19 tests
+test config::tests::parses_valid_cli_options ... ok
+test config::tests::rejects_invalid_backend_and_zero_window ... ok
+test metrics::tests::computes_exact_percentiles_and_dropped_frames ... ok
+test metrics::tests::evicts_old_samples_from_rolling_window ... ok
+test scene::tests::cascades_windows_and_wraps_inside_output ... ok
+test wayland::animation::tests::cambio_de_espacio_usa_resorte_y_funde_la_ventana_saliente ... ok
+test wayland::animation::tests::marco_incluye_la_cabecera ... ok
+test wayland::animation::tests::minimizar_va_del_marco_al_icono_y_se_desvanece ... ok
+test wayland::animation::tests::restaurar_y_maximizar_terminan_opacos_en_su_sitio ... ok
+test metrics::tests::writes_jsonl_to_log_file ... ok
+test wayland::resize::tests::bordes_y_esquinas ... ok
+test wayland::resize::tests::cursores_por_borde ... ok
+test wayland::workspace::tests::a_first_move_can_create_its_adjacent_destination ... ok
+test wayland::workspace::tests::control_line_waits_for_newline_and_rejects_oversized_input ... ok
+test wayland::workspace::tests::moving_a_window_changes_its_membership ... ok
+test wayland::workspace::tests::new_windows_are_assigned_to_the_active_space ... ok
+test wayland::workspace::tests::removing_a_space_reassigns_windows_and_protects_the_last_space ... ok
+test wayland::workspace::tests::switching_spaces_changes_the_active_space_and_adjacent_target ... ok
+test wayland::workspace::tests::control_pump_never_blocks_and_closes_on_eof_or_garbage ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (build/cargo/debug/build/cairn-compositor/cf20d0ca27676a74/out/cairn_compositor-cf20d0ca27676a74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (build/cargo/debug/build/cairn-shell/65a4058b1ee72c40/out/cairn_shell-65a4058b1ee72c40)
+
+running 145 tests
+test app_icons::tests::reescalar_conserva_color_y_transparencia ... ok
+test app_icons::tests::decodifica_png_rgba_premultiplicado ... ok
+test app_icons::tests::busca_el_mayor_png_de_hicolor_y_pixmaps ... ok
+test apps::tests::entrada_localizada ... ok
+test apps::tests::programas_de_consola_en_la_terminal ... ok
+test apps::tests::id_de_dock_por_app_id ... ok
+test apps::tests::busqueda_sin_tildes ... ok
+test clipboard::tests::sorts_pinned_first_filters_and_preserves_pinned_on_clear ... ok
+test control_panel::tests::closing_apps_asks_in_the_middle_of_the_screen ... ok
+test clock::tests::twelve_hour_format ... ok
+test apps::tests::notificacion_encuentra_su_app ... ok
+test control_panel::tests::nothing_is_offered_that_the_machine_lacks ... ok
+test control_panel::tests::a_laptop_shows_brightness_and_battery_and_a_desktop_does_not ... ok
+test control_panel::tests::every_panel_fits_and_its_items_do_not_overlap ... ok
+test controls::backend::tests::dragging_a_slider_sends_only_the_last_value ... ok
+test control_panel::tests::sliders_follow_the_pointer_and_the_speaker_icon_mutes ... ok
+test controls::tests::power_menu_hides_what_the_machine_cannot_do ... ok
+test controls::tests::minutes_read_naturally ... ok
+test controls::tests::graph_tells_who_listens_and_forgets_them ... ok
+test controls::tests::a_desktop_has_neither_battery_nor_brightness ... ok
+test controls::tests::volume_comes_from_the_graph_and_other_clients_do_not_wake_the_desktop ... ok
+test cursor_theme::tests::nombres_heredados ... ok
+test controls::tests::laptop_battery_reports_time_left_and_ignores_the_mouse ... ok
+test app_icons::tests::las_apps_nativas_no_cambian_de_icono ... ok
+test decoration::tests::zonas_de_la_cabecera ... ok
+test cursor_theme::tests::punta_de_la_flecha_opaca ... ok
+test desktop_render::tests::ridges_match_the_prototype_generator ... ok
+test dock::geometry_tests::centros_a_1280x800 ... ok
+test dock::tests::arrastrar_reordena_y_soltar_fuera_quita ... ok
+test dock::tests::cambiar_de_estilo_ajusta_tamano_y_geometria ... ok
+test dock::tests::dock_magnifies_under_pointer_and_disables_under_reduced_motion ... ok
+test dock::tests::fijar_y_quitar ... ok
+test dock::tests::guarda_y_lee_las_fijadas ... ok
+test dock::tests::icono_bajo_el_puntero_con_separador ... ok
+test dock::tests::pulsacion_marca_un_solo_icono ... ok
+test dock::tests::apps_abiertas_sin_fijar_en_su_seccion ... ok
+test dock::tests::rebote_al_abrir_sube_y_vuelve ... ok
+test dock::tests::soltar_una_abierta_dentro_la_fija ... ok
+test dock::tests::tamano_base_segun_la_salida ... ok
+test dock::geometry_tests::icono_bajo_el_puntero_estable_con_magnificacion ... ok
+test decoration::tests::lienzo_con_sombra_y_cabecera ... ok
+test file_dialog::tests::chooses_the_current_folder_or_a_new_one ... ok
+test files::tests::navigates_creates_and_deletes_entries_on_filesystem ... ok
+test formats::tests::fecha_corta_segun_el_formato ... ok
+test formats::tests::regiones_con_nombre ... ok
+test greeter::tests::hits_follow_the_layout ... ok
+test greeter::tests::lists_only_people_with_a_login_shell ... ok
+test greeter::tests::submits_and_handles_verdicts ... ok
+test i18n::tests::catalogo_completo ... ok
+test i18n::tests::plantillas_y_entorno ... ok
+test i18n::tests::tablas_traducidas ... ok
+test icon::tests::banderas_de_arco_pegadas ... ok
+test icon::tests::circulo_por_arcos ... ok
+test icon::tests::todos_los_iconos_se_aplanan ... ok
+test icon::tests::trazo_cubre_la_linea ... ok
+test icon_theme::tests::crc_y_adler_conocidos ... ok
+test icon_theme::tests::todos_los_glifos_existen ... ok
+test island::tests::aviso_breve_vuelve_al_temporizador ... ok
+test island::tests::formato_mmss ... ok
+test island::tests::hover_abre_y_cierra_con_retardo ... ok
+test island::tests::island_expands_and_collapses_matching_jsx_geometry ... ok
+test island::tests::notificacion_crece_se_recoge_y_queda_sin_leer ... ok
+test island::tests::temporizador_cuenta_pausa_y_termina ... ok
+test island::tests::timer_done_switches_tab_to_timer ... ok
+test keyboards::tests::listas_y_variantes ... ok
+test keyboards::tests::nombres_traducidos ... ok
+test launch::tests::exec_sin_codigos_de_campo ... ok
+test launch::tests::todas_las_apps_tienen_identificador ... ok
+test launcher::tests::cuadricula_segun_la_salida ... ok
+test launcher::tests::escribir_filtra_y_intro_abre ... ok
+test launcher::tests::flechas_y_paginas ... ok
+test media::bus_tests::discovers_controls_and_removes_players ... ignored, requiere bus D-Bus aislado: dbus-run-session -- cargo test ... --ignored
+test media::tests::selection_follows_playback_and_preserves_paused_player ... ok
+test mime::tests::default_is_replaced_once_and_keeps_the_rest ... ok
+test mime::tests::numbers_sort_by_value ... ok
+test mime::tests::patterns ... ok
+test monitor::tests::memory_fields_use_kibibytes ... ok
+test monitor::tests::proc_stat_with_parentheses_in_name ... ok
+test notifications::tests::banners_auto_dismiss_pause_on_hover_and_support_swipe ... ok
+test notify_server::tests::markup_becomes_plain_text ... ok
+test onboarding::tests::confirmation_required_before_install_request ... ok
+test onboarding::tests::edited_fields_invalidate_confirmation ... ok
+test control_panel::tests::draws_each_panel_and_grows_from_its_icon ... ok
+test onboarding::tests::incomplete_account_cannot_advance ... ok
+test file_dialog::tests::opens_several_filtered_files ... ok
+test paint::tests::bands_go_back_to_the_rounded_shapes_they_came_from ... ok
+test paint::tests::gradient_and_mix_follow_css_semantics ... ok
+test paint::tests::only_the_changed_area_of_each_third_is_damaged ... ok
+test paint::tests::polygon_coverage_is_partial_on_diagonal_edges ... ok
+test paint::tests::rounded_bands_cover_the_shape_and_merge_straight_rows ... ok
+test paint::tests::rounded_rect_is_opaque_inside_and_clear_at_corners ... ok
+test paint::tests::shadow_fades_with_distance ... ok
+test preferences::tests::reads_installer_files_and_ignores_unknown_values ... ok
+test preferences::tests::render_and_parse_round_trip ... ok
+test previews::screen_tests::miniatura_en_la_salida_de_pruebas ... ok
+test cursor_theme::tests::xcursor_ida_y_vuelta ... ok
+test previews::tests::panel_centrado_sobre_el_icono_y_dentro_de_la_salida ... ok
+test previews::tests::panel_junto_al_dock_lateral ... ok
+test prompt::tests::permission_needs_a_click ... ok
+test file_dialog::tests::filter_menu_search_and_navigation ... ok
+test recent::tests::iconos_por_extension ... ok
+test recent::tests::lee_el_registro_xbel_en_orden ... ok
+test recent::tests::sin_registro_usa_los_archivos_mas_nuevos ... ok
+test scene::tests::vertical_prototype_emits_window_dock_island_and_banner ... ok
+test previews::tests::miniatura_conserva_proporcion_y_promedia ... ok
+test file_dialog::tests::saving_asks_before_replacing ... ok
+test prompt::tests::picks_one_and_remembers ... ok
+test desktop_render::tests::desktop_render_places_dock_and_island_over_wallpaper ... ok
+test settings::region::tests::el_mapa_elige_la_ciudad_mas_cercana ... ok
+test onboarding::tests::keyboard_menu_sits_above_the_content_and_closes_on_choice ... ok
+test cursor_theme::tests::todos_los_cursores_se_dibujan_en_todos_los_tamanos ... ok
+test settings::tests::name_field_edits_the_display_name ... ok
+test settings::tests::reads_the_pacman_database ... ok
+test settings::tests::search_filters_sections_and_follows_the_match ... ok
+test settings_panel::tests::settings_panel_controls_all_subsystems_over_unix_socket ... ok
+test spaces::tests::manages_spaces_window_migration_and_switch_animation ... ok
+test settings::tests::appearance_controls_change_and_save_preferences ... ok
+test spaces_panel::tests::hits_match_the_drawn_geometry ... ok
+test spaces_panel::tests::opens_with_a_spring_and_keeps_drawing_while_closing ... ok
+test spaces_panel::tests::panel_grows_from_the_switcher_and_fits_its_content ... ok
+test terminal::tests::process_names_with_spaces_do_not_confuse_the_parent ... ok
+test terminal::tests::the_terminal_uses_the_opacity_of_the_other_windows ... ok
+test timezones::tests::desfase_vigente_en_cada_momento ... ok
+test timezones::tests::etiquetas_del_desfase ... ok
+test settings::tests::clock_format_switches ... ok
+test spaces_panel::tests::draws_a_translucent_panel_with_thumbnails ... ok
+test timezones::tests::posicion_del_sol ... ok
+test topbar::tests::draws_three_glass_islands_without_touching_the_center ... ok
+test topbar::tests::hits_resolve_switcher_tray_and_pass_through_elsewhere ... ok
+test topbar::tests::islands_share_the_dynamic_island_row_and_never_overlap_it ... ok
+test topbar::tests::left_island_grows_with_the_title_and_stays_clamped ... ok
+test topbar::tests::privacy_appears_without_moving_the_buttons_and_leaves ... ok
+test topbar::tests::reduced_motion_jumps_without_animating ... ok
+test topbar::tests::switcher_pill_springs_to_the_active_space_and_title_crossfades ... ok
+test tray::tests::toggles_tray_popovers_with_contract_widths ... ok
+test wayland::topbar_tests::topbar_reserves_its_row_and_leaves_room_for_the_open_island ... ok
+test welcome::tests::walks_all_eight_welcome_steps ... ok
+test window::tests::window_enter_animation_respects_reduced_motion ... ok
+test settings::tests::every_section_keeps_its_controls_inside_the_window ... ok
+test onboarding::tests::every_step_paints_inside_the_card ... ok
+test settings::region::tests::el_selector_cabe_en_la_ventana ... ok
+test settings::region::tests::idioma_region_y_teclados_se_guardan ... ok
+test settings::region::tests::zona_con_buscador_y_errores ... ok
+test timezones::tests::lista_traducida_y_busqueda ... ok
+test timezones::tests::nombres_en_cada_idioma ... ok
+
+test result: ok. 144 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+     Running unittests src/bin/cairn-cursor-theme.rs (build/cargo/debug/build/cairn-shell/010d39e5c99de45c/out/cairn_cursor_theme-010d39e5c99de45c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/cairn-dialog.rs (build/cargo/debug/build/cairn-shell/99e5b7cf789e33ee/out/cairn_dialog-99e5b7cf789e33ee)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/cairn-greeter.rs (build/cargo/debug/build/cairn-shell/30eec6ef59d7bcdc/out/cairn_greeter-30eec6ef59d7bcdc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/cairn-icon-theme.rs (build/cargo/debug/build/cairn-shell/b3b923a1d9511a81/out/cairn_icon_theme-b3b923a1d9511a81)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/cairn-monitor.rs (build/cargo/debug/build/cairn-shell/92c21fba41ad9d78/out/cairn_monitor-92c21fba41ad9d78)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/cairn-onboarding.rs (build/cargo/debug/build/cairn-shell/43cad8aff579b253/out/cairn_onboarding-43cad8aff579b253)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/cairn-settings.rs (build/cargo/debug/build/cairn-shell/7fa4e8b64201e701/out/cairn_settings-7fa4e8b64201e701)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (build/cargo/debug/build/cairn-shell/5a525b64f9c60c62/out/cairn_shell-5a525b64f9c60c62)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/cairn-terminal.rs (build/cargo/debug/build/cairn-shell/7378af648a86e7bd/out/cairn_terminal-7378af648a86e7bd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cairn_compositor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cairn_shell
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
