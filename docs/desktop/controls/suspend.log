@@ -1,0 +1,45 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+udevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; cairn-power state; echo CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_1_IN
+profiles=
+profile=balanced
+suspend=1
+ok
+CAIRN_STEP_1_OUT=0
+cairn-power suspend
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hccairn-power suspend[?1l>[?2004l
+ok
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004h[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; true; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+CAIRN_STEP_2_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; cairn-power state; echo CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+profiles=
+profile=balanced
+suspend=1
+ok
+CAIRN_STEP_3_OUT=0
+[1m[7m%[m[1m

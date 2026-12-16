@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "checks": {
+    "control_opens": true,
+    "volume_drag": true,
+    "mute": true,
+    "unmute": true,
+    "microphone_mute": true,
+    "dark_saved": true,
+    "do_not_disturb": true,
+    "escape_closes": true,
+    "microphone_shown": true,
+    "screen_shown": true,
+    "sharing_stopped": true,
+    "privacy_leaves": true,
+    "camera_shown": true,
+    "cancel_keeps_session": true,
+    "restart": true,
+    "suspend_offered": true,
+    "suspended": true,
+    "woke_up": true,
+    "switch_shows_greeter": true,
+    "session_kept": true,
+    "session_resumed": true,
+    "input_after_switch": true,
+    "logged_out": true,
+    "power_off": true
+  }
+}

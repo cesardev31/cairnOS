@@ -1,0 +1,101 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+udevd[102]: specified group 'dialout' unknown
+udevd[102]: specified group 'kmem' unknown
+udevd[102]: specified group 'sgx' unknown
+udevd[102]: specified group 'lp' unknown
+udevd[102]: specified group 'disk' unknown
+udevd[102]: specified group 'cdrom' unknown
+udevd[102]: specified group 'tape' unknown
+udevd[102]: specified group 'kvm' unknown
+CAIRN_GREETER_READY
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_1_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_1_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_2_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hCAIRN_GREETER_LOGIN user=cairn
+eecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_3_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_4_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_4_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_5_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_5_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_5_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_6_IN
+CAIRN_STEP_6_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0; echo CAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_7_IN
+CAIRN_STEP_7_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_8_"IN"; sleep 1234 &; echo CAIRN_STEP_8_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; sleep 1234 &; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_8_IN
+[1] 2789
+CAIRN_STEP_8_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_9_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm | head -1; echo CAIRN_STEP_9_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm | head [K  -1; echo CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_9_IN
+/proc/323/comm
+CAIRN_STEP_9_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[102]: specified group 'dialout' unknown
+udevd[102]: specified group 'kmem' unknown
+udevd[102]: specified group 'sgx' unknown
+udevd[102]: specified group 'lp' unknown
+udevd[102]: specified group 'disk' unknown
+udevd[102]: specified group 'cdrom' unknown
+udevd[102]: specified group 'tape' unknown
+udevd[102]: specified group 'kvm' unknown
+CAIRN_GREETER_READY
+eecho CAIRN_STEP_10_"IN"; sleep 1; echo CAIRN_STEP_10_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_IN
+CAIRN_STEP_10_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; test -d /proc/323; echo CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_IN
+CAIRN_STEP_11_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hCAIRN_GREETER_LOGIN user=cairn
+CAIRN_SESSION_RESUMED console=1
+eecho CAIRN_STEP_12_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm | hea [Kdd -1; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+/proc/323/comm
+CAIRN_STEP_12_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_13_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_STEP_13_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; : > ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_13_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -qE 'quick-panel.*Control' ~/.local/state/c [Kaairn/shell.log; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+CAIRN_STEP_14_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hCAIRN_SESSION_ENDED
+CAIRN_GREETER_READY
+eecho CAIRN_STEP_15_"IN"; sleep 1; echo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+CAIRN_STEP_15_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; test -d /proc/323; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+CAIRN_STEP_16_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hCAIRN_GREETER_LOGIN user=cairn
+CAIRN_SERVICES_STOPPING
+CAIRN_ROOT_READONLY
+CAIRN_POWEROFF
