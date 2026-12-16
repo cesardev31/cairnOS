@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import tomllib
@@ -56,7 +57,17 @@ def boot_test(image, password, stage, uefi=False):
             elif state in (1, 3) and b'Password:' in tail:
                 outgoing = (b'wrong-password\n' if state == 1 else password.encode() + b'\n'); state += 1
             elif state == 4 and b'cairn$ ' in tail:
-                outgoing = f"sh /usr/libexec/cairn-tests/security-user.sh {stage}; rc=$?; echo CAIRN_USER_RC=$rc; exit\n".encode(); state = 5
+                outgoing = f"sh /usr/libexec/cairn-tests/security-user.sh {stage}; rc=$?; echo CAIRN_USER_RC=$rc\n".encode(); state = 5
+            # Las comillas de los marcadores evitan que el eco de la orden cuente como resultado.
+            # sudo: un miembro de wheel pasa a root con su contraseña (pedida en /dev/tty).
+            elif state == 5 and re.search(rb'CAIRN_USER_RC=\d', tail):
+                outgoing = b"sudo -k; sudo id -u > /tmp/sudo-uid; echo CAIRN_SUDO_RC=$?\n"; state = 6
+            elif state == 6 and b'[sudo] contrase' in tail:
+                outgoing = password.encode() + b'\n'; state = 7
+            elif state in (6, 7) and re.search(rb'CAIRN_SUDO_RC=\d', tail):
+                outgoing = (b"test \"$(cat /tmp/sudo-uid)\" = 0 && echo CAIRN_SUDO_\"ROOT\"; "
+                            b"sudo -n true && echo CAIRN_SUDO_\"CACHED\"; "
+                            b"TERM=xterm-256color clear >/dev/null && TERM=xterm-256color tput cols >/dev/null && echo CAIRN_CLEAR_\"OK\"; exit\n"); state = 8
             if outgoing:
                 process.stdin.write(outgoing); process.stdin.flush(); pos = len(data)
         process.wait(timeout=5); data.extend(process.stdout.read())
@@ -70,7 +81,8 @@ def boot_test(image, password, stage, uefi=False):
     log_path.write_text(transcript)
     markers = ['CAIRN_PRIVILEGED_OK', 'Login incorrect', 'CAIRN_USER_SECURITY_OK', 'CAIRN_USER_RC=0',
                'CAIRN_DNS_RESOLUTION_OK', 'CAIRN_NTP_SYNC_OK', 'CAIRN_TCP_CONNECT_OK',
-               'CAIRN_ROOT_READONLY', 'CAIRN_POWEROFF']
+               'CAIRN_ROOT_READONLY', 'CAIRN_POWEROFF', 'CAIRN_SUDO_RC=0', 'CAIRN_SUDO_ROOT',
+               'CAIRN_SUDO_CACHED', 'CAIRN_CLEAR_OK']
     if stage == 'verify':
         # El registro del sistema conserva el mensaje del usuario del arranque anterior.
         markers.append('CAIRN_USER_LOG_PERSISTED')
@@ -82,7 +94,10 @@ def boot_test(image, password, stage, uefi=False):
               'timeout': timeout, 'missing': missing, 'failures': failures,
               'checks': {'dns_resolution_as_user': 'CAIRN_DNS_RESOLUTION_OK' in transcript,
                          'clock_sync_visible_to_user': 'CAIRN_NTP_SYNC_OK' in transcript,
-                         'tcp_connection_as_user': 'CAIRN_TCP_CONNECT_OK' in transcript},
+                         'tcp_connection_as_user': 'CAIRN_TCP_CONNECT_OK' in transcript,
+                         'sudo_as_wheel_member': 'CAIRN_SUDO_ROOT' in transcript,
+                         'sudo_grace_period': 'CAIRN_SUDO_CACHED' in transcript,
+                         'clear_and_tput': 'CAIRN_CLEAR_OK' in transcript},
               'seconds': round(time.monotonic() - started, 2)}
     (DOCS / (name + '.json')).write_text(json.dumps(report, indent=2) + '\n')
     print(transcript[-5000:], flush=True)
