@@ -94,7 +94,7 @@ def build(image=IMAGE, installer_payload=None):
         return
     if (SYSROOT / 'usr/bin/busybox').exists():
         raise RuntimeError('BusyBox ya no forma parte de la base; ejecutar make base-packages.')
-    for name in ('zsh', 'cairn-login', 'cairn-logd', 'cairn-timesync', 'logger', 'dhcpcd', 'ip', 'ss'):
+    for name in ('zsh', 'cairn-login', 'sudo', 'cairn-logd', 'cairn-timesync', 'logger', 'dhcpcd', 'ip', 'ss'):
         if not (SYSROOT / 'usr/bin' / name).is_file():
             raise RuntimeError('Falta ' + name + '; primero ejecutar make base-packages.')
     for name in ('logs', 'home'): (WORK / name).mkdir(parents=True, exist_ok=True)
@@ -116,7 +116,10 @@ def build(image=IMAGE, installer_payload=None):
                                   'alpm:x:946:946:Descargas de pacman:/var/lib/pacman:/bin/false\n'
                                   # Pantalla de inicio de sesión: sin contraseña ni shell; solo usa el asiento.
                                   'cairn-greeter:x:960:960:Pantalla de inicio:/run/user/960:/bin/false\n')
-    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\ncairn:x:1000:\nalpm:x:946:\ncairn-greeter:x:960:\n')
+    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\n'
+                                 # Administradores: pueden usar sudo con su contraseña.
+                                 'wheel:x:10:cairn\n'
+                                 'cairn:x:1000:\nalpm:x:946:\ncairn-greeter:x:960:\n')
     (root / 'etc/shadow').write_text(shadow(HASH.read_text().strip() if HASH.exists() else '!'))
     (root / 'etc/shadow').chmod(0o600)
     (root / 'etc/securetty').write_text('')
@@ -138,6 +141,7 @@ def build(image=IMAGE, installer_payload=None):
     (root / 'var/log/messages').touch(mode=0o640)
     for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
     (root / 'usr/bin/cairn-session').chmod(0o755)
+    (root / 'usr/bin/sudo').chmod(0o4755)
     (root / 'usr/bin/cairn-greeter-session').chmod(0o755)
     # Mantener el ownership saneado antes de crear la imagen.
     for path in root.rglob('*'):
@@ -156,7 +160,10 @@ def build(image=IMAGE, installer_payload=None):
         'root-image', os.environ.copy())
     commands = WORK / 'ownership.debugfs'
     commands.write_text('set_inode_field /home/cairn uid 1000\nset_inode_field /home/cairn gid 1000\n'
-                        'set_inode_field /home/cairn/.zshrc uid 1000\nset_inode_field /home/cairn/.zshrc gid 1000\n')
+                        'set_inode_field /home/cairn/.zshrc uid 1000\nset_inode_field /home/cairn/.zshrc gid 1000\n'
+                        # sudo: de root y con el bit setuid aunque la copia lo haya perdido.
+                        'set_inode_field /usr/bin/sudo uid 0\nset_inode_field /usr/bin/sudo gid 0\n'
+                        'set_inode_field /usr/bin/sudo mode 0104755\n')
     run(['debugfs', '-w', '-f', commands, temporary], ROOT, 'root-image', os.environ.copy())
     temporary.replace(image)
     print('Raíz persistente creada:', image, '(cuenta bloqueada hasta configurar contraseña)' if not HASH.exists() else '')

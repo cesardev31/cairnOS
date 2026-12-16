@@ -255,19 +255,21 @@ def initramfs():
 
 
 def login():
-    """`cairn-login`, `cairn-logd` y `cairn-timesync` estáticos en la raíz: leen
+    """`cairn-login`, `sudo`, `cairn-logd` y `cairn-timesync` estáticos en la raíz: leen
     las cuentas, escriben el registro y resuelven nombres sin NSS ni bibliotecas
     de la raíz."""
-    for crate in ('cairn-login', 'cairn-logd', 'cairn-timesync'):
+    # `sudo` sale del mismo crate que el login y comparte su verificación de contraseñas.
+    for crate, binary_name in (('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'),
+                               ('cairn-logd', 'cairn-logd'), ('cairn-timesync', 'cairn-timesync')):
         command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
-                 'x86_64-unknown-linux-gnu', '-p', crate, '--bin', crate, '--',
-                 '-C', 'target-feature=+crt-static'], ROOT, crate)
-        binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release' / crate
+                 'x86_64-unknown-linux-gnu', '-p', crate, '--bin', binary_name, '--',
+                 '-C', 'target-feature=+crt-static'], ROOT, binary_name)
+        binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release' / binary_name
         dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
         program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
         assert 'NEEDED' not in dynamic and 'INTERP' not in program
-        shutil.copy2(binary, ROOT / 'sysroot/usr/bin' / crate)
-        (ROOT / 'sysroot/usr/bin' / crate).chmod(0o755)
+        shutil.copy2(binary, ROOT / 'sysroot/usr/bin' / binary_name)
+        (ROOT / 'sysroot/usr/bin' / binary_name).chmod(0o755)
 
 
 def tool():
