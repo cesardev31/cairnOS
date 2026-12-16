@@ -1,0 +1,138 @@
+{
+  "scope": "máquina de prueba con GPU del anfitrión (virgl), 1920×1080, 2 núcleos × 2 hilos, 4 GB",
+  "before": {
+    "vacio": {
+      "quieto": {
+        "frames": 0,
+        "shell_cpu_ms": 0,
+        "compositor_cpu_ms": 1350,
+        "seconds": 4.0
+      },
+      "isla": {
+        "frames": 252,
+        "shell_cpu_ms": 2020,
+        "compositor_cpu_ms": 1740,
+        "seconds": 4.3
+      },
+      "panel": {
+        "frames": 219,
+        "shell_cpu_ms": 3510,
+        "compositor_cpu_ms": 4960,
+        "seconds": 11.2
+      }
+    },
+    "1 terminal": {
+      "quieto": {
+        "frames": 0,
+        "shell_cpu_ms": 0,
+        "compositor_cpu_ms": 1920,
+        "seconds": 4.0
+      },
+      "isla": {
+        "frames": 163,
+        "shell_cpu_ms": 1310,
+        "compositor_cpu_ms": 2260,
+        "seconds": 4.3
+      },
+      "panel": {
+        "frames": 261,
+        "shell_cpu_ms": 4160,
+        "compositor_cpu_ms": 6540,
+        "seconds": 11.2
+      }
+    },
+    "2 ventanas": {
+      "quieto": {
+        "frames": 0,
+        "shell_cpu_ms": 0,
+        "compositor_cpu_ms": 2350,
+        "seconds": 4.0
+      },
+      "isla": {
+        "frames": 159,
+        "shell_cpu_ms": 1330,
+        "compositor_cpu_ms": 2790,
+        "seconds": 4.3
+      },
+      "panel": {
+        "frames": 239,
+        "shell_cpu_ms": 4010,
+        "compositor_cpu_ms": 7810,
+        "seconds": 11.2
+      }
+    }
+  },
+  "after": {
+    "vacio": {
+      "quieto": {
+        "frames": 0,
+        "shell_cpu_ms": 0,
+        "compositor_cpu_ms": 0,
+        "seconds": 4.0
+      },
+      "isla": {
+        "frames": 164,
+        "shell_cpu_ms": 970,
+        "compositor_cpu_ms": 400,
+        "seconds": 4.3
+      },
+      "panel": {
+        "frames": 260,
+        "shell_cpu_ms": 2510,
+        "compositor_cpu_ms": 700,
+        "seconds": 11.2
+      }
+    },
+    "1 terminal": {
+      "quieto": {
+        "frames": 0,
+        "shell_cpu_ms": 0,
+        "compositor_cpu_ms": 60,
+        "seconds": 4.0
+      },
+      "isla": {
+        "frames": 168,
+        "shell_cpu_ms": 940,
+        "compositor_cpu_ms": 430,
+        "seconds": 4.3
+      },
+      "panel": {
+        "frames": 267,
+        "shell_cpu_ms": 2580,
+        "compositor_cpu_ms": 1020,
+        "seconds": 11.2
+      }
+    },
+    "2 ventanas": {
+      "quieto": {
+        "frames": 0,
+        "shell_cpu_ms": 0,
+        "compositor_cpu_ms": 60,
+        "seconds": 4.0
+      },
+      "isla": {
+        "frames": 168,
+        "shell_cpu_ms": 930,
+        "compositor_cpu_ms": 440,
+        "seconds": 4.4
+      },
+      "panel": {
+        "frames": 268,
+        "shell_cpu_ms": 2430,
+        "compositor_cpu_ms": 1120,
+        "seconds": 11.2
+      }
+    }
+  },
+  "panel_paint_ms_1080p": {
+    "before": 65.1,
+    "after": 14.3
+  },
+  "island_paint_ms_1920": {
+    "before": 6.58,
+    "after": 2.05
+  },
+  "unverified": [
+    "equipo real"
+  ]
+}

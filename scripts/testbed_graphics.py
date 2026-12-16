@@ -142,7 +142,7 @@ def boot_pass(mode):
                 compositor_frames = 5200 if mode == 'accelerated' else 900
                 outgoing = ("export XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_rc=$?; "
                             f"cairn-session --socket cairn-check --frames {compositor_frames} "
-                            "--screenshot $HOME/.local/state/cairn/desktop.ppm@420 "
+                            "--screenshot $HOME/.local/state/cairn/desktop.ppm@250 "
                             "--screenshot $HOME/.local/state/cairn/spaces.ppm@4900 "
                             "--screenshot $HOME/.local/state/cairn/apps.ppm@2200 >/tmp/drm.log 2>&1 & compositor=$!; "
                             # El escritorio se mapea antes que la ventana, como en una sesión real.

@@ -12,14 +12,14 @@ CAIRN_BASE_READY
 
 cairn login: cairn
 Password: 
-udevd[103]: specified group 'dialout' unknown
-udevd[103]: specified group 'kmem' unknown
-udevd[103]: specified group 'sgx' unknown
-udevd[103]: specified group 'lp' unknown
-udevd[103]: specified group 'disk' unknown
-udevd[103]: specified group 'cdrom' unknown
-udevd[103]: specified group 'tape' unknown
-udevd[103]: specified group 'kvm' unknown
+udevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_1_IN
 CAIRN_STEP_1_OUT=0
@@ -27,7 +27,6 @@ echo CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_2_IN
 CAIRN_STEP_2_OUT=0
-echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_3_"OUT"=$?
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_3_IN
 grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
@@ -38,41 +37,41 @@ CAIRN_STEP_4_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; printf hola > ~/Documentos/nota.txt; echo CAIRN_S [KTTEP_5_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_5_IN
 CAIRN_STEP_5_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_6_"IN"; wpctl status | grep -q "\[vol"; echo CAIRN_STEP_6_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; wpctl status | grep -q "\[vol"; echo CAIRN_STEP_6 [K__"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_6_"IN"; wpctl status | grep -q "\[vol"; echo CAIRN_STEP_6_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; wpctl status | grep -q "\[vol"; echo CAIRN_STEP_6 [K__"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_6_IN
 CAIRN_STEP_6_OUT=0
-echo CAIRN_STEP_7_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0; echo CAIRN_STEP_7_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0; echo C [KAAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_7_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0; echo CAIRN_STEP_7_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0; echo C [KAAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_7_IN
 CAIRN_STEP_7_OUT=0
-echo CAIRN_STEP_8_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-default-browser-check --start-maximized --enable-logging=stderr file:///usr/libexec/cairn-tests/page.html >/tmp/brave.log 2>&1 &; echo CAIRN_STEP_8_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-defaul [Ktt-browser-check --start-maximized --enable-logging=stderr file:///usr/libexec/ca [Kiirn-tests/page.html >/tmp/brave.log 2>&1 &; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_8_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-default-browser-check --start-maximized --enable-logging=stderr file:///usr/libexec/cairn-tests/page.html >/tmp/brave.log 2>&1 &; echo CAIRN_STEP_8_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-defaul [Ktt-browser-check --start-maximized --enable-logging=stderr file:///usr/libexec/ca [Kiirn-tests/page.html >/tmp/brave.log 2>&1 &; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_8_IN
 CAIRN_STEP_8_OUT=0
-echo CAIRN_STEP_9_"IN"; grep -q brave-browser /tmp/session.log; echo CAIRN_STEP_9_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; grep -q brave-browser /tmp/session.log; echo CAIR [KNN_STEP_9_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_9_"IN"; grep -q brave-browser /tmp/session.log; echo CAIRN_STEP_9_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; grep -q brave-browser /tmp/session.log; echo CAIR [KNN_STEP_9_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_9_IN
 CAIRN_STEP_9_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[103]: specified group 'dialout' unknown
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[99]: specified group 'dialout' unknown
 eecho CAIRN_STEP_10_"IN"; grep -q brave-browser /tmp/session.log; echo CAI [KRRN_STEP_10_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_10_IN
-CAIRN_STEP_10_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; grep -q brave-browser /tmp/session.log; echo CAI [KRRN_STEP_11_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; grep -q "CHECK tone running" /tmp/brave.log; ech [Koo CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_11_IN
 CAIRN_STEP_11_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep -q "CHECK tone running" /tmp/brave.log; ech [Koo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_12_IN
 CAIRN_STEP_12_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; grep -q "CHECK file nota.txt 4" /tmp/brave.log;  [Keecho CAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_13_IN
 CAIRN_STEP_13_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -q "CHECK file nota.txt 4" /tmp/brave.log;  [Keecho CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_14_IN
 CAIRN_STEP_14_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; grep -q "CHECK frames" /tmp/brave.log; echo CAIR [KNN_STEP_15_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_15_IN
-CAIRN_STEP_15_OUT=0
+CAIRN_STEP_15_OUT=1
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -q "CHECK frames" /tmp/brave.log; echo CAIR [KNN_STEP_16_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_16_IN
 CAIRN_STEP_16_OUT=1
@@ -96,69 +95,79 @@ CAIRN_STEP_22_IN
 CAIRN_STEP_22_OUT=1
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; grep -q "CHECK frames" /tmp/brave.log; echo CAIR [KNN_STEP_23_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_23_IN
-CAIRN_STEP_23_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-screencas [K;; echo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; grep -q "CHECK frames" /tmp/brave.log; echo CAIR [KNN_STEP_24_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_24_IN
-CAIRN_STEP_24_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; echo CAIRN_STEP_25_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_24_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; grep -q "CHECK frames" /tmp/brave.log; echo CAIR [KNN_STEP_25_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_25_IN
 CAIRN_STEP_25_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep -q "CHECK ended" /tmp/brave.log; echo CAIRN [K__STEP_26_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep -q "CHECK frames" /tmp/brave.log; echo CAIR [KNN_STEP_26_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_26_IN
 CAIRN_STEP_26_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep -v "^$" /tmp/brave.log | tail -n 40; tail - [Knn 15 ~/.local/state/cairn/dbus.log; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-screencas [K;; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_27_IN
-[228:228:1216/164028.264851:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[228:228:1216/164028.266572:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
-[184:184:1216/164028.326326:WARNING:dbus/property.cc:94] Failed to connect to PropertiesChangedsignal.
-[184:184:1216/164028.326347:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
-[184:184:1216/164028.326350:WARNING:dbus/property.cc:174] GetAll request failed for: org.freedesktop.UPower.Device
-[184:184:1216/164028.326381:WARNING:ui/ozone/platform/wayland/host/org_gnome_mutter_idle_monitor.cc:111] org.gnome.Mutter.IdleMonitor D-Bus service does not exist
-[184:184:1216/164028.344387:WARNING:ui/base/idle/idle_linux.cc:111] None of the known D-Bus ScreenSaver services could be used.
-[184:184:1216/164028.349757:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.GlobalShortcuts”
-[184:184:1216/164028.349824:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.Inhibit”
-[333:333:1216/164028.376429:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[333:333:1216/164028.376517:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[333:333:1216/164028.377243:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[333:333:1216/164028.377279:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[333:333:1216/164028.377307:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[333:333:1216/164028.377332:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[333:333:1216/164028.377352:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[333:333:1216/164028.378685:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
-[346:346:1216/164028.434969:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[346:346:1216/164028.435088:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[346:346:1216/164028.435962:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[346:346:1216/164028.436005:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[346:346:1216/164028.436022:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[346:346:1216/164028.436035:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[346:346:1216/164028.436048:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[346:346:1216/164028.437226:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
-[184:184:1216/164028.465199:INFO:brave/components/ntp_background_images/browser/ntp_background_images_service.cc:270] Registering NTP Sponsored Images component for CO with ID ogdjnhmejccgjdnclbeghpffmecndeai
-[184:184:1216/164031.240460:WARNING:brave/browser/brave_stats/brave_stats_updater_params.cc:114] Couldn't find the time of first run. This should only happen when running tests, but never in production code.
-[379:379:1216/164041.242294:WARNING:media/audio/linux/audio_manager_linux.cc:53] Falling back to ALSA for audio output. PulseAudio is not available or could not be initialized.
-[184:184:1216/164044.239540:INFO:CONSOLE:6] "CHECK tone running", source: file:///usr/libexec/cairn-tests/page.html (6)
-[184:184:1216/164059.684907:INFO:CONSOLE:6] "CHECK file nota.txt 4", source: file:///usr/libexec/cairn-tests/page.html (6)
-[184:184:1216/164103.183364:ERROR:third_party/webrtc/modules/desktop_capture/linux/x11/shared_x_display.cc:44] Unable to open display
-[184:184:1216/164103.183932:ERROR:third_party/webrtc/modules/desktop_capture/linux/x11/shared_x_display.cc:44] Unable to open display
-[184:184:1216/164119.571884:ERROR:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:776] Failed to load OpenGL entry functions.
-[184:184:1216/164119.571895:WARNING:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:761] EglDmaBuf initialization failed
-[184:184:1216/164125.212132:WARNING:ui/ozone/platform/wayland/host/wayland_connection.cc:422] text-input-v3 not available.
-[184:227:1216/164125.215903:ERROR:third_party/webrtc/modules/desktop_capture/linux/x11/shared_x_display.cc:44] Unable to open display
-[184:184:1216/164126.897939:ERROR:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:776] Failed to load OpenGL entry functions.
-[184:184:1216/164126.897954:WARNING:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:761] EglDmaBuf initialization failed
-[184:184:1216/164131.681174:INFO:CONSOLE:6] "CHECK frames 1280x800", source: file:///usr/libexec/cairn-tests/page.html (6)
-[184:184:1216/164138.370948:INFO:CONSOLE:6] "CHECK ended", source: file:///usr/libexec/cairn-tests/page.html (6)
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.6' (uid=1000 pid=184 comm="/opt/brave/brave --ozone-platform=wayland --lang=e")
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.7' (uid=1000 pid=233 comm="/usr/libexec/xdg-desktop-portal")
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.a11y.Bus' requested by ':1.5' (uid=1000 pid=184 comm="/opt/brave/brave --ozone-platform=wayland --lang=e")
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.portal.Documents' requested by ':1.7' (uid=1000 pid=233 comm="/usr/libexec/xdg-desktop-portal")
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.a11y.Bus'
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.portal.Documents'
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.impl.portal.desktop.cairn' requested by ':1.7' (uid=1000 pid=233 comm="/usr/libexec/xdg-desktop-portal")
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.desktop.cairn'
-
-(/usr/libexec/xdg-desktop-portal:233): xdg-desktop-portal-WARNING **: 16:40:28.276: Failed to create RealtimeKit proxy: Could not connect: No existe el fichero o el directorio
-dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.portal.Desktop'
 CAIRN_STEP_27_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_28_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; echo CAIRN_STEP_28_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -q "CHECK ended" /tmp/brave.log; echo CAIRN [K__STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_30_"IN"; grep -v "^$" /tmp/brave.log | tail -n 40; tail -n 15 ~/.local/state/cairn/dbus.log; echo CAIRN_STEP_30_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; grep -v "^$" /tmp/brave.log | tail -n 40; tail - [Knn 15 ~/.local/state/cairn/dbus.log; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+[204:204:1216/175437.964517:WARNING:ui/ozone/platform/wayland/host/wayland_connection.cc:422] text-input-v3 not available.
+[204:228:1216/175438.030159:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[204:228:1216/175438.030183:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[204:204:1216/175438.036239:WARNING:dbus/property.cc:94] Failed to connect to PropertiesChangedsignal.
+[204:204:1216/175438.036253:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[204:204:1216/175438.036258:WARNING:dbus/property.cc:174] GetAll request failed for: org.freedesktop.UPower.Device
+[204:204:1216/175438.040850:WARNING:ui/base/idle/idle_linux.cc:111] None of the known D-Bus ScreenSaver services could be used.
+[204:204:1216/175438.044307:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.GlobalShortcuts”
+[204:204:1216/175438.044333:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.Inhibit”
+[353:353:1216/175438.065404:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[353:353:1216/175438.065522:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[353:353:1216/175438.066232:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[353:353:1216/175438.066264:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[353:353:1216/175438.066279:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[353:353:1216/175438.066297:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[353:353:1216/175438.066309:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[353:353:1216/175438.067358:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[364:364:1216/175438.110996:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[364:364:1216/175438.111102:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[364:364:1216/175438.111785:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[364:364:1216/175438.111860:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[364:364:1216/175438.111881:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[364:364:1216/175438.111900:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[364:364:1216/175438.111918:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[364:364:1216/175438.112915:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[204:204:1216/175438.173420:INFO:brave/components/ntp_background_images/browser/ntp_background_images_service.cc:270] Registering NTP Sponsored Images component for CO with ID ogdjnhmejccgjdnclbeghpffmecndeai
+[204:204:1216/175440.954460:WARNING:brave/browser/brave_stats/brave_stats_updater_params.cc:114] Couldn't find the time of first run. This should only happen when running tests, but never in production code.
+[410:410:1216/175450.947052:WARNING:media/audio/linux/audio_manager_linux.cc:53] Falling back to ALSA for audio output. PulseAudio is not available or could not be initialized.
+[204:204:1216/175453.931184:INFO:CONSOLE:6] "CHECK tone running", source: file:///usr/libexec/cairn-tests/page.html (6)
+[204:204:1216/175509.648251:INFO:CONSOLE:6] "CHECK file nota.txt 4", source: file:///usr/libexec/cairn-tests/page.html (6)
+[204:204:1216/175513.524591:ERROR:third_party/webrtc/modules/desktop_capture/linux/x11/shared_x_display.cc:44] Unable to open display
+[204:204:1216/175513.525038:ERROR:third_party/webrtc/modules/desktop_capture/linux/x11/shared_x_display.cc:44] Unable to open display
+[204:204:1216/175529.308713:ERROR:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:776] Failed to load OpenGL entry functions.
+[204:204:1216/175529.308725:WARNING:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:761] EglDmaBuf initialization failed
+[204:204:1216/175534.800028:WARNING:ui/ozone/platform/wayland/host/wayland_connection.cc:422] text-input-v3 not available.
+[204:249:1216/175534.801176:ERROR:third_party/webrtc/modules/desktop_capture/linux/x11/shared_x_display.cc:44] Unable to open display
+[204:204:1216/175535.555173:ERROR:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:776] Failed to load OpenGL entry functions.
+[204:204:1216/175535.555188:WARNING:third_party/webrtc/modules/desktop_capture/linux/wayland/egl_dmabuf.cc:761] EglDmaBuf initialization failed
+[204:204:1216/175543.287719:INFO:CONSOLE:6] "CHECK frames 1280x800", source: file:///usr/libexec/cairn-tests/page.html (6)
+[204:204:1216/175550.132544:INFO:CONSOLE:6] "CHECK ended", source: file:///usr/libexec/cairn-tests/page.html (6)
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.6' (uid=1000 pid=204 comm="/opt/brave/brave --ozone-platform=wayland --lang=e")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.7' (uid=1000 pid=246 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.portal.Documents' requested by ':1.7' (uid=1000 pid=246 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.freedesktop.impl.portal.desktop.cairn' requested by ':1.7' (uid=1000 pid=246 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.desktop.cairn'
+
+(/usr/libexec/xdg-desktop-portal:246): xdg-desktop-portal-WARNING **: 17:54:37.955: Failed to create RealtimeKit proxy: Could not connect: No existe el fichero o el directorio
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Activating service name='org.a11y.Bus' requested by ':1.5' (uid=1000 pid=204 comm="/opt/brave/brave --ozone-platform=wayland --lang=e")
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[158]: [session uid=1000 pid=158 pidfd=4] Successfully activated service 'org.freedesktop.portal.Desktop'
+CAIRN_STEP_30_OUT=0

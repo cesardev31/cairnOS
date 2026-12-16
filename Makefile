@@ -167,6 +167,11 @@ test-portals:
 test-media:
 	python3 scripts/testbed_session.py --media
 
+# CPU de la isla y los escritorios, y transparencia de la terminal.
+.PHONY: test-fluidity
+test-fluidity:
+	python3 scripts/testbed_session.py --fluidity
+
 # Lo mismo desde el navegador, más elegir un archivo.
 .PHONY: test-browser-portals
 test-browser-portals:

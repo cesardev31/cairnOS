@@ -5,7 +5,8 @@
 escritorio y ofrece órdenes, ratón, teclado y capturas. Con `--portals` prueba
 los portales: abrir, guardar, enlaces, avisos y ajustes. Con `--media` prueba el
 sonido y compartir la pantalla o una ventana, y con `--browser` lo mismo desde
-el navegador real."""
+el navegador real. `--fluidity` mide la CPU de la isla y los escritorios y prueba
+la transparencia de la terminal."""
 import argparse
 import array
 import json
@@ -28,6 +29,8 @@ ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / 'build/graphics/testbed'
 IMAGE = ROOT / 'images/cairn-graphics.ext4'
 TARGET_BIN = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release'
+# Selector de escritorios, en la isla izquierda.
+SPACES_BUTTON = (75, 24)
 KEYS = {' ': 'spc', '.': 'dot', '-': 'slash', '\n': 'ret'}
 
 
@@ -427,11 +430,108 @@ def browser(docs):
     print('Navegador con sonido, archivos y pantalla compartida: correcto.')
 
 
+
+def fluidity(docs):
+    """CPU que gasta el escritorio con la isla izquierda y transparencia de la terminal."""
+    docs.mkdir(parents=True, exist_ok=True)
+    details = {}
+    checks = {}
+    with Session('fluidity') as s:
+        # El registro del protocolo permite contar los cuadros.
+        s.run('export WAYLAND_DEBUG=1')
+        s.desktop()
+        s.run('unset WAYLAND_DEBUG')
+        pid = s.run("grep -lx cairn-shell /proc/[0-9]*/comm | head -1 | cut -d/ -f3")[1].strip()
+
+        def measure(action):
+            """Cuadros dibujados y milisegundos de CPU del escritorio durante `action`."""
+            def sample():
+                values = s.run(f"cut -d' ' -f14,15 /proc/{pid}/stat; "
+                               "grep -c 'wl_surface.*commit' ~/.local/state/cairn/shell.log")[1].split()
+                return int(values[-1]), (int(values[-3]) + int(values[-2])) * 10
+            before = sample()
+            start = time.monotonic()
+            action()
+            seconds = time.monotonic() - start
+            frames, cpu = (b - a for a, b in zip(before, sample()))
+            return {'frames': frames, 'cpu_ms': cpu, 'seconds': round(seconds, 1)}
+
+        def wander():
+            for step in range(240):
+                qmp_call(s.stream, 'input-send-event', {'events': [
+                    {'type': 'abs', 'data': {'axis': 'x', 'value': round((30 + step % 60) * 32767 / OUTPUT[0])}},
+                    {'type': 'abs', 'data': {'axis': 'y', 'value': round((20 + step % 8) * 32767 / OUTPUT[1])}}]})
+                time.sleep(1 / 60)
+
+        def toggle():
+            for _ in range(6):
+                s.key('esc', pause=.1)
+                s.click(*SPACES_BUTTON, pause=1)
+
+        def shot(name):
+            path = WORK / f'{name}.ppm'
+            qmp_call(s.stream, 'screendump', {'filename': str(path), 'device': 'video0', 'head': 0})
+            return read_ppm(path)
+
+        details['idle'] = measure(lambda: time.sleep(4))
+        s.move(400, 600)
+        details['pointer_over_island'] = measure(wander)
+        s.move(400, 600)
+        details['spaces_panel'] = measure(toggle)
+        picture = shot('fluidity-panel')
+        (docs / 'escritorios.png').write_bytes(to_png(*picture))
+        # Un clic fuera cierra el panel.
+        s.click(700, 600)
+        checks['panel_opened'] = s.run("grep -c 'spaces-panel.*true' ~/.local/state/cairn/shell.log")[1].strip() not in ('', '0')
+
+        if s.run('command -v cairn-terminal')[0] == 0:
+            def transparency(value):
+                s.run(f'mkdir -p ~/.config/cairn; touch ~/.config/cairn/desktop.conf; '
+                      f'(grep -v ^transparency= ~/.config/cairn/desktop.conf; echo transparency={value}) > /tmp/d; '
+                      'cp /tmp/d ~/.config/cairn/desktop.conf')
+                time.sleep(3)
+
+            def level(name):
+                """Brillo medio del centro de la pantalla, ocupado por la terminal."""
+                w, h, pixels = shot(name)
+                (docs / f'{name}.png').write_bytes(to_png(w, h, pixels))
+                rows = range(h // 2, h // 2 + 80, 4)
+                values = [pixels[(y * w + x) * 3 + c] for y in rows for x in range(w // 2, w // 2 + 160, 4) for c in range(3)]
+                return round(sum(values) / len(values), 1)
+
+            transparency(0)
+            s.run('cairn-terminal >/tmp/terminal.log 2>&1 &')
+            time.sleep(4)
+            opaque = level('terminal-0')
+            checks['starts_with_preference'] = s.run('grep -qx alpha=0.94 $XDG_RUNTIME_DIR/cairn-terminal.ini')[0] == 0
+            transparency(100)
+            clear = level('terminal-100')
+            details['terminal_brightness'] = {'0': opaque, '100': clear}
+            checks['open_terminal_follows'] = abs(clear - opaque) > 8
+            # La ventana nueva que abre foot hereda la configuración.
+            s.key('ctrl', 'shift', 'n', pause=5)
+            commands = s.run("for p in $(grep -lx foot /proc/[0-9]*/comm | cut -d/ -f3); do tr '\\0' ' ' < /proc/$p/cmdline; echo; done; "
+                             "cat $XDG_RUNTIME_DIR/cairn-terminal.ini")[1]
+            details['terminals'] = commands.strip().split('\n')
+            checks['new_window_follows'] = commands.count('--config /run/user/1000/cairn-terminal.ini') == 2 and 'alpha=0.50' in commands
+            level('terminal-nueva')
+        (docs / 'fluidity.log').write_text(s.transcript)
+    expected = ('panel_opened', 'open_terminal_follows', 'starts_with_preference', 'new_window_follows')
+    passed = all(checks.get(name) for name in expected)
+    (docs / 'fluidity.json').write_text(json.dumps({'passed': passed, 'checks': checks, 'details': details},
+                                                   indent=2, ensure_ascii=False) + '\n')
+    print(json.dumps({'checks': checks, 'details': details}, indent=2))
+    if not passed:
+        raise RuntimeError('Falló la prueba de fluidez y transparencia')
+    print('Fluidez y transparencia: correcto.')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--portals', action='store_true')
     parser.add_argument('--media', action='store_true')
     parser.add_argument('--browser', action='store_true')
+    parser.add_argument('--fluidity', action='store_true')
     args = parser.parse_args()
     try:
         if args.portals:
@@ -440,5 +540,7 @@ if __name__ == '__main__':
             media(ROOT / 'docs/desktop/media')
         if args.browser:
             browser(ROOT / 'docs/desktop/media')
+        if args.fluidity:
+            fluidity(ROOT / 'docs/desktop/fluidity')
     except (RuntimeError, subprocess.CalledProcessError) as error:
         raise SystemExit(str(error))
