@@ -11,32 +11,30 @@ CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 
 cairn login: cairn
-Password: 
-udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'audio' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
+Password: udevd[98]: specified group 'dialout' unknown
+udevd[98]: specified group 'kmem' unknown
+
+udevd[98]: specified group 'sgx' unknown
+udevd[98]: specified group 'lp' unknown
+udevd[98]: specified group 'disk' unknown
+udevd[98]: specified group 'cdrom' unknown
+udevd[98]: specified group 'tape' unknown
+udevd[98]: specified group 'kvm' unknown
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heexport XDG_RUNTIME_DIR=/run/user/1000; cairn-wayland-check --fonts; font_ [Krrc=$?; cairn-session --socket cairn-check --frames 5200 --screenshot $HOME/.loca [Kll/state/cairn/desktop.ppm@420 --screenshot $HOME/.local/state/cairn/spaces.ppm@4 [K9900 --screenshot $HOME/.local/state/cairn/apps.ppm@2200 >/tmp/drm.log 2>&1 & com [Kppositor=$!; n=0; while ! grep -q mapped $HOME/.local/state/cairn/shell.log 2>/de [Kvv/null; do sleep 0.1; n=$((n+1)); test $n -lt 150 || break; done; WAYLAND_DISPLA [KYY=cairn-check cairn-wayland-check 600 >/tmp/client.log 2>&1 & checker=$!; sleep  [K22; echo CAIRN_GRAPHICS_INPUT_READY; wait $checker; client_rc=$?; wait $composito [Krr; compositor_rc=$?; cat /tmp/drm.log /tmp/client.log $HOME/.local/state/cairn/s [Khhell.log; echo CAIRN_GRAPHICS_CLIENT_RC=$client_rc; echo CAIRN_GRAPHICS_COMPOSIT [KOOR_RC=$compositor_rc; echo CAIRN_GRAPHICS_FONT_RC=$font_rc; cat $HOME/.local/sta [Ktte/cairn/frames.jsonl; echo CAIRN_DOCK_CONF; cat $HOME/.config/cairn/dock.conf 2 [K>>/dev/null; rm -f $HOME/.config/cairn/dock.conf; echo CAIRN_GRAPHICS_DONE; sleep [K  2; exit[?1l>[?2004l
 CAIRN_FONT_SHAPING_OK family=Onest glyphs=7
 CAIRN_FONT_SHAPING_OK family=Bricolage Grotesque glyphs=7
-[1] 145
-[2] 171
+[1] 144
+[2] 185
 CAIRN_GRAPHICS_INPUT_READY
 [2]  + done       WAYLAND_DISPLAY=cairn-check cairn-wayland-check 600 > /tmp/client.log 2>&1
-udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'audio' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
+udevd[98]: specified group 'dialout' unknown
+udevd[98]: specified group 'kmem' unknown
+udevd[98]: specified group 'sgx' unknown
+udevd[98]: specified group 'lp' unknown
+udevd[98]: specified group 'disk' unknown
+udevd[98]: specified group 'cdrom' unknown
+udevd[98]: specified group 'tape' unknown
+udevd[98]: specified group 'kvm' unknown
 [1]  + done       cairn-session --socket cairn-check --frames 5200 --screenshot  --screenshot  
 {"renderer":"virgl (Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2))","vendor":"Mesa","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
 cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
@@ -51,7 +49,9 @@ cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-che
 {"window":"move","x":172,"y":246,"w":640,"h":400}
 {"window":"animate","kind":"Resize","ms":220}
 {"window":"maximize","x":0,"y":34,"w":1280,"h":766}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-46ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-102ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-115ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-50ms), your system is too slow
 {"window":"animate","kind":"Resize","ms":220}
 {"window":"restore","x":172,"y":246,"w":640,"h":400}
 {"screenshot":"/home/cairn/.local/state/cairn/desktop.ppm","size":[1280,800]}
@@ -61,7 +61,7 @@ libinput error: client bug: timer button-debounce-debounce-event1: scheduled exp
 {"cursor":"default"}
 {"cursor":"pointer"}
 {"window":"map","title":"","app_id":"org.cairnos.Terminal"}
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-31ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-29ms), your system is too slow
 {"cursor":"default"}
 {"window":"animate","kind":"Minimize","ms":300}
 {"window":"minimize"}
@@ -75,19 +75,17 @@ libinput error: client bug: timer button-debounce-debounce-short-event1: schedul
 {"popup":"new"}
 {"popup":"grab"}
 libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-20ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-33ms), your system is too slow
+libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
 {"popup":"closed"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 26ms, your system is too slow
 {"cursor":"pointer"}
 {"cursor":"default"}
-{"window":"map","title":"Sin título - Brave","app_id":"brave-browser"}
 {"cursor":"pointer"}
+{"window":"map","title":"Sin título - Brave","app_id":"brave-browser"}
 {"dmabuf_imported":true}
 {"capture":"window","w":780,"h":426}
 {"cursor":"default"}
 {"cursor":"pointer"}
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-81ms), your system is too slow
-libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
+libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 120ms, your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
 {"cursor":"grabbing"}
@@ -98,14 +96,13 @@ libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discard
 {"capture":"window","w":780,"h":426}
 {"capture":"window","w":940,"h":546}
 {"capture":"window","w":1018,"h":738}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 53ms, your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
 {"workspace":"create","id":"workspace-2","name":"Escritorio 2"}
 {"cursor":"default"}
 {"cursor":"pointer"}
-{"screenshot":"/home/cairn/.local/state/cairn/apps.ppm","size":[1280,800]}
 {"workspace":"move-window","app_id":"org.cairnos.Terminal","title":"~","to":"workspace-2"}
+{"screenshot":"/home/cairn/.local/state/cairn/apps.ppm","size":[1280,800]}
 {"window":"animate","kind":"WorkspaceOut","ms":320}
 {"window":"animate","kind":"WorkspaceOut","ms":320}
 {"workspace":"switch","from":"workspace-1","to":"workspace-2"}
@@ -193,7 +190,7 @@ cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) mod
 {"shell":"island","open":false}
 {"shell":"context-menu","source":"Dock"}
 {"shell":"context-menu-closed"}
-{"shell":"launch","app":"terminal","pid":180}
+{"shell":"launch","app":"terminal","pid":193}
 warn: wayland.c:1871: compositor does not implement the primary selection interface
 warn: wayland.c:1874: compositor does not implement XDG activation, bell.urgent will fall back to coloring the window margins red
 warn: wayland.c:1880: compositor does not implement fractional scaling
@@ -205,30 +202,32 @@ warn: wayland.c:1893: text input interface not implemented by compositor; IME wi
 {"shell":"dock-state","app":"terminal","running":true,"minimized":false,"pinned":true}
 {"shell":"activate","app":"terminal"}
 {"shell":"dock-state","app":"terminal","running":false,"minimized":false,"pinned":true}
-{"shell":"launch","app":"terminal","pid":193}
+{"shell":"launch","app":"terminal","pid":206}
 warn: wayland.c:1871: compositor does not implement the primary selection interface
 warn: wayland.c:1874: compositor does not implement XDG activation, bell.urgent will fall back to coloring the window margins red
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
 {"shell":"dock-state","app":"terminal","running":true,"minimized":false,"pinned":true}
-{"shell":"launch","app":"archivos","pid":206}
+{"shell":"launch","app":"archivos","pid":219}
 
-(thunar:206): Gtk-WARNING **: 14:18:29.867: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
+(thunar:219): Gtk-WARNING **: 16:33:06.740: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
 
-(thunar:206): Gtk-WARNING **: 14:18:29.867: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
+(thunar:219): Gtk-WARNING **: 16:33:06.740: Negative content width -3 (allocation 5, extents 4x4) while allocating gadget (node image, owner GtkImage)
 
-(thunar:206): thunar-WARNING **: 14:18:29.869: ThunarThumbnailer: Failed to retrieve supported types: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.thumbnails.Thumbnailer1 was not provided by any .service files
+(thunar:219): thunar-WARNING **: 16:33:06.742: ThunarThumbnailer: Failed to retrieve supported types: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.thumbnails.Thumbnailer1 was not provided by any .service files
 {"shell":"dock-state","app":"archivos","running":true,"minimized":false,"pinned":true}
-{"shell":"launch","app":"navegador","pid":221}
-[221:245:1216/141834.655093:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+{"shell":"launch","app":"navegador","pid":265}
+[265:289:1216/163311.467723:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
 Fontconfig warning: We will not regenerate the cache because some cache files were generated by a newer version (0x2012004) of Fontconfig. Please regenerate the cache with the latest version of Fontconfig to avoid any unexpected behavior. (current version: 0x2012003)
-[221:245:1216/141834.735947:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[221:245:1216/141834.735999:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[221:245:1216/141834.736017:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[221:245:1216/141834.940573:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[221:245:1216/141834.940608:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
-[221:221:1216/141834.949985:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[265:289:1216/163311.581333:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[265:289:1216/163311.581379:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[265:289:1216/163311.581393:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[265:289:1216/163311.815273:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[265:289:1216/163311.815313:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No existe el fichero o el directorio
+[265:265:1216/163311.821718:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[265:265:1216/163311.849721:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.GlobalShortcuts”
+[265:265:1216/163311.849753:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.Inhibit”
 {"shell":"dock-state","app":"navegador","running":true,"minimized":false,"pinned":true}
 {"shell":"launcher","open":true,"apps":6}
 {"shell":"launcher-query","query":"a","results":6}
@@ -238,6 +237,7 @@ Fontconfig warning: We will not regenerate the cache because some cache files we
 {"shell":"previews","app":"terminal","windows":1}
 {"shell":"preview-captured","w":780,"h":426,"thumb":[220,120]}
 {"shell":"preview-activate","app":"org.cairnos.Terminal"}
+{"shell":"previews","app":"navegador","windows":1}
 {"shell":"dock-drag","app":"navegador"}
 {"shell":"dock-drop","outcome":"Moved"}
 {"shell":"dock-saved","pinned":["navegador", "archivos", "terminal", "ajustes"]}
@@ -251,8 +251,8 @@ Fontconfig warning: We will not regenerate the cache because some cache files we
 {"shell":"island-timer-done","secs":60}
 Io error: Broken pipe (os error 32)
 {"shell":"compositor-closed"}
- err: wayland.c:1769: failed to read events from the Wayland socket: Broken pipe
-Gdk-Message: 14:19:27.672: Error reading events from display: Tubería rota
+ err: wayland.c:1769: failed to read events from the Wayland socketGdk-Message: 16:34:05.556: Error reading events from display: Tubería rota
+: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
  err: wayland.c:2477: failed to roundtrip Wayland display: Broken pipe
@@ -260,94 +260,94 @@ Gdk-Message: 14:19:27.672: Error reading events from display: Tubería rota
 CAIRN_GRAPHICS_CLIENT_RC=0
 CAIRN_GRAPHICS_COMPOSITOR_RC=0
 CAIRN_GRAPHICS_FONT_RC=0
-{"ts_ms":1797430695104,"backend":"drm","samples":120,"total_frames":120,"dropped_frames":4,"min_ms":0.211,"p50_ms":6.985,"p95_ms":9.049,"p99_ms":46.496,"max_ms":58.489,"mean_ms":8.094}
-{"ts_ms":1797430695137,"backend":"drm-interval","samples":120,"total_frames":120,"dropped_frames":2,"min_ms":9.860,"p50_ms":13.338,"p95_ms":15.998,"p99_ms":22.456,"max_ms":52.076,"mean_ms":13.749}
-{"ts_ms":1797430697146,"backend":"drm","samples":240,"total_frames":240,"dropped_frames":16,"min_ms":0.211,"p50_ms":6.688,"p95_ms":39.504,"p99_ms":45.646,"max_ms":58.489,"mean_ms":9.078}
-{"ts_ms":1797430697177,"backend":"drm-interval","samples":240,"total_frames":240,"dropped_frames":14,"min_ms":9.860,"p50_ms":13.339,"p95_ms":41.261,"p99_ms":53.372,"max_ms":53.410,"mean_ms":15.375}
-{"ts_ms":1797430698745,"backend":"drm","samples":360,"total_frames":360,"dropped_frames":16,"min_ms":0.211,"p50_ms":6.736,"p95_ms":9.049,"p99_ms":44.630,"max_ms":58.489,"mean_ms":8.362}
-{"ts_ms":1797430698858,"backend":"drm-interval","samples":360,"total_frames":360,"dropped_frames":16,"min_ms":9.860,"p50_ms":13.338,"p95_ms":16.010,"p99_ms":53.364,"max_ms":53.410,"mean_ms":14.917}
-{"ts_ms":1797430700787,"backend":"drm","samples":480,"total_frames":480,"dropped_frames":23,"min_ms":0.211,"p50_ms":6.740,"p95_ms":10.396,"p99_ms":46.372,"max_ms":127.132,"mean_ms":8.605}
-{"ts_ms":1797430700818,"backend":"drm-interval","samples":480,"total_frames":480,"dropped_frames":23,"min_ms":9.860,"p50_ms":13.338,"p95_ms":16.013,"p99_ms":53.368,"max_ms":133.368,"mean_ms":15.272}
-{"ts_ms":1797430702466,"backend":"drm","samples":600,"total_frames":600,"dropped_frames":25,"min_ms":0.211,"p50_ms":7.038,"p95_ms":9.510,"p99_ms":46.032,"max_ms":127.132,"mean_ms":8.625}
-{"ts_ms":1797430702498,"backend":"drm-interval","samples":600,"total_frames":600,"dropped_frames":25,"min_ms":9.860,"p50_ms":13.337,"p95_ms":15.996,"p99_ms":53.366,"max_ms":133.368,"mean_ms":15.017}
-{"ts_ms":1797430704063,"backend":"drm","samples":600,"total_frames":720,"dropped_frames":25,"min_ms":1.766,"p50_ms":6.713,"p95_ms":9.289,"p99_ms":45.471,"max_ms":127.132,"mean_ms":8.079}
-{"ts_ms":1797430704098,"backend":"drm-interval","samples":600,"total_frames":720,"dropped_frames":25,"min_ms":11.677,"p50_ms":13.336,"p95_ms":13.413,"p99_ms":53.366,"max_ms":133.368,"mean_ms":14.935}
-{"ts_ms":1797430705903,"backend":"drm","samples":600,"total_frames":840,"dropped_frames":27,"min_ms":1.766,"p50_ms":6.548,"p95_ms":9.070,"p99_ms":46.032,"max_ms":127.132,"mean_ms":7.381}
-{"ts_ms":1797430705934,"backend":"drm-interval","samples":600,"total_frames":840,"dropped_frames":27,"min_ms":11.809,"p50_ms":13.336,"p95_ms":13.395,"p99_ms":53.334,"max_ms":133.368,"mean_ms":14.357}
-{"ts_ms":1797430707699,"backend":"drm","samples":600,"total_frames":960,"dropped_frames":32,"min_ms":1.766,"p50_ms":6.242,"p95_ms":9.108,"p99_ms":47.668,"max_ms":127.132,"mean_ms":7.534}
-{"ts_ms":1797430707734,"backend":"drm-interval","samples":600,"total_frames":960,"dropped_frames":32,"min_ms":11.809,"p50_ms":13.337,"p95_ms":13.403,"p99_ms":53.349,"max_ms":133.368,"mean_ms":14.557}
-{"ts_ms":1797430709340,"backend":"drm","samples":600,"total_frames":1080,"dropped_frames":33,"min_ms":4.107,"p50_ms":6.212,"p95_ms":8.914,"p99_ms":47.027,"max_ms":53.528,"mean_ms":7.039}
-{"ts_ms":1797430709374,"backend":"drm-interval","samples":600,"total_frames":1080,"dropped_frames":33,"min_ms":12.282,"p50_ms":13.337,"p95_ms":13.398,"p99_ms":53.344,"max_ms":66.740,"mean_ms":14.023}
-{"ts_ms":1797430711061,"backend":"drm","samples":600,"total_frames":1200,"dropped_frames":35,"min_ms":1.216,"p50_ms":6.141,"p95_ms":8.335,"p99_ms":48.566,"max_ms":73.109,"mean_ms":6.909}
-{"ts_ms":1797430711094,"backend":"drm-interval","samples":600,"total_frames":1200,"dropped_frames":35,"min_ms":11.836,"p50_ms":13.338,"p95_ms":13.400,"p99_ms":53.346,"max_ms":80.168,"mean_ms":14.090}
-{"ts_ms":1797430712728,"backend":"drm","samples":600,"total_frames":1320,"dropped_frames":36,"min_ms":1.216,"p50_ms":6.537,"p95_ms":8.730,"p99_ms":49.118,"max_ms":73.109,"mean_ms":7.368}
-{"ts_ms":1797430712761,"backend":"drm-interval","samples":600,"total_frames":1320,"dropped_frames":36,"min_ms":11.836,"p50_ms":13.341,"p95_ms":13.400,"p99_ms":53.349,"max_ms":80.168,"mean_ms":14.201}
-{"ts_ms":1797430714394,"backend":"drm","samples":600,"total_frames":1440,"dropped_frames":37,"min_ms":1.216,"p50_ms":6.793,"p95_ms":8.747,"p99_ms":48.566,"max_ms":73.109,"mean_ms":7.598}
-{"ts_ms":1797430714428,"backend":"drm-interval","samples":600,"total_frames":1440,"dropped_frames":37,"min_ms":11.836,"p50_ms":13.341,"p95_ms":13.400,"p99_ms":53.346,"max_ms":80.168,"mean_ms":14.157}
-{"ts_ms":1797430716622,"backend":"drm","samples":600,"total_frames":1560,"dropped_frames":44,"min_ms":1.216,"p50_ms":7.164,"p95_ms":11.366,"p99_ms":70.785,"max_ms":116.349,"mean_ms":8.741}
-{"ts_ms":1797430716681,"backend":"drm-interval","samples":600,"total_frames":1560,"dropped_frames":59,"min_ms":11.836,"p50_ms":13.344,"p95_ms":14.866,"p99_ms":79.982,"max_ms":120.016,"mean_ms":14.912}
-{"ts_ms":1797430718757,"backend":"drm","samples":600,"total_frames":1680,"dropped_frames":50,"min_ms":1.216,"p50_ms":7.653,"p95_ms":13.944,"p99_ms":70.971,"max_ms":116.349,"mean_ms":9.612}
-{"ts_ms":1797430718788,"backend":"drm-interval","samples":600,"total_frames":1680,"dropped_frames":90,"min_ms":11.679,"p50_ms":13.348,"p95_ms":26.671,"p99_ms":80.035,"max_ms":120.016,"mean_ms":15.690}
-{"ts_ms":1797430720531,"backend":"drm","samples":600,"total_frames":1800,"dropped_frames":51,"min_ms":5.760,"p50_ms":8.221,"p95_ms":13.944,"p99_ms":71.166,"max_ms":142.259,"mean_ms":10.062}
-{"ts_ms":1797430720562,"backend":"drm-interval","samples":600,"total_frames":1800,"dropped_frames":94,"min_ms":11.679,"p50_ms":13.349,"p95_ms":26.670,"p99_ms":80.296,"max_ms":146.675,"mean_ms":15.779}
-{"ts_ms":1797430722130,"backend":"drm","samples":600,"total_frames":1920,"dropped_frames":51,"min_ms":6.060,"p50_ms":8.639,"p95_ms":13.678,"p99_ms":71.166,"max_ms":142.259,"mean_ms":10.276}
-{"ts_ms":1797430722162,"backend":"drm-interval","samples":600,"total_frames":1920,"dropped_frames":94,"min_ms":11.586,"p50_ms":13.343,"p95_ms":26.667,"p99_ms":80.245,"max_ms":146.675,"mean_ms":15.668}
-{"ts_ms":1797430723731,"backend":"drm","samples":600,"total_frames":2040,"dropped_frames":51,"min_ms":6.152,"p50_ms":8.915,"p95_ms":13.633,"p99_ms":29.483,"max_ms":142.259,"mean_ms":10.405}
-{"ts_ms":1797430723762,"backend":"drm-interval","samples":600,"total_frames":2040,"dropped_frames":94,"min_ms":11.586,"p50_ms":13.344,"p95_ms":26.666,"p99_ms":40.587,"max_ms":146.675,"mean_ms":15.557}
-{"ts_ms":1797430725533,"backend":"drm","samples":600,"total_frames":2160,"dropped_frames":52,"min_ms":6.152,"p50_ms":8.932,"p95_ms":12.707,"p99_ms":17.422,"max_ms":142.259,"mean_ms":9.842}
-{"ts_ms":1797430725562,"backend":"drm-interval","samples":600,"total_frames":2160,"dropped_frames":106,"min_ms":11.586,"p50_ms":13.342,"p95_ms":26.309,"p99_ms":26.751,"max_ms":146.675,"mean_ms":14.801}
-{"ts_ms":1797430727302,"backend":"drm","samples":600,"total_frames":2280,"dropped_frames":54,"min_ms":5.743,"p50_ms":8.805,"p95_ms":11.836,"p99_ms":14.166,"max_ms":142.259,"mean_ms":9.529}
-{"ts_ms":1797430727335,"backend":"drm-interval","samples":600,"total_frames":2280,"dropped_frames":110,"min_ms":11.586,"p50_ms":13.338,"p95_ms":14.534,"p99_ms":26.722,"max_ms":146.675,"mean_ms":14.246}
-{"ts_ms":1797430729317,"backend":"drm","samples":600,"total_frames":2400,"dropped_frames":59,"min_ms":5.743,"p50_ms":8.443,"p95_ms":11.847,"p99_ms":52.934,"max_ms":137.796,"mean_ms":9.565}
-{"ts_ms":1797430729349,"backend":"drm-interval","samples":600,"total_frames":2400,"dropped_frames":115,"min_ms":11.586,"p50_ms":13.339,"p95_ms":14.209,"p99_ms":65.665,"max_ms":146.810,"mean_ms":14.646}
-{"ts_ms":1797430730918,"backend":"drm","samples":600,"total_frames":2520,"dropped_frames":59,"min_ms":5.743,"p50_ms":8.090,"p95_ms":11.751,"p99_ms":52.934,"max_ms":137.796,"mean_ms":9.290}
-{"ts_ms":1797430730949,"backend":"drm-interval","samples":600,"total_frames":2520,"dropped_frames":115,"min_ms":11.715,"p50_ms":13.338,"p95_ms":13.844,"p99_ms":65.665,"max_ms":146.810,"mean_ms":14.646}
-{"ts_ms":1797430732517,"backend":"drm","samples":600,"total_frames":2640,"dropped_frames":59,"min_ms":4.946,"p50_ms":7.796,"p95_ms":11.637,"p99_ms":52.934,"max_ms":137.796,"mean_ms":9.113}
-{"ts_ms":1797430732549,"backend":"drm-interval","samples":600,"total_frames":2640,"dropped_frames":115,"min_ms":12.459,"p50_ms":13.338,"p95_ms":13.817,"p99_ms":65.665,"max_ms":146.810,"mean_ms":14.646}
-{"ts_ms":1797430734117,"backend":"drm","samples":600,"total_frames":2760,"dropped_frames":59,"min_ms":4.946,"p50_ms":7.390,"p95_ms":10.066,"p99_ms":51.737,"max_ms":137.796,"mean_ms":8.491}
-{"ts_ms":1797430734149,"backend":"drm-interval","samples":600,"total_frames":2760,"dropped_frames":115,"min_ms":12.754,"p50_ms":13.337,"p95_ms":13.400,"p99_ms":54.483,"max_ms":146.810,"mean_ms":14.312}
-{"ts_ms":1797430735717,"backend":"drm","samples":600,"total_frames":2880,"dropped_frames":59,"min_ms":4.946,"p50_ms":7.189,"p95_ms":8.976,"p99_ms":10.888,"max_ms":137.796,"mean_ms":8.044}
-{"ts_ms":1797430735749,"backend":"drm-interval","samples":600,"total_frames":2880,"dropped_frames":115,"min_ms":12.829,"p50_ms":13.334,"p95_ms":13.400,"p99_ms":13.817,"max_ms":146.810,"mean_ms":14.023}
-{"ts_ms":1797430737316,"backend":"drm","samples":600,"total_frames":3000,"dropped_frames":59,"min_ms":4.946,"p50_ms":7.239,"p95_ms":8.792,"p99_ms":9.397,"max_ms":10.277,"mean_ms":7.416}
-{"ts_ms":1797430737350,"backend":"drm-interval","samples":600,"total_frames":3000,"dropped_frames":115,"min_ms":13.195,"p50_ms":13.333,"p95_ms":13.396,"p99_ms":13.416,"max_ms":13.468,"mean_ms":13.334}
-{"ts_ms":1797430739930,"backend":"drm","samples":600,"total_frames":3120,"dropped_frames":60,"min_ms":4.946,"p50_ms":7.264,"p95_ms":8.802,"p99_ms":9.397,"max_ms":24.962,"mean_ms":7.467}
-{"ts_ms":1797430739976,"backend":"drm-interval","samples":600,"total_frames":3120,"dropped_frames":116,"min_ms":13.181,"p50_ms":13.332,"p95_ms":13.396,"p99_ms":13.419,"max_ms":99.209,"mean_ms":13.477}
-{"ts_ms":1797430741530,"backend":"drm","samples":600,"total_frames":3240,"dropped_frames":60,"min_ms":6.278,"p50_ms":7.273,"p95_ms":8.830,"p99_ms":9.299,"max_ms":24.962,"mean_ms":7.488}
-{"ts_ms":1797430741576,"backend":"drm-interval","samples":600,"total_frames":3240,"dropped_frames":116,"min_ms":13.181,"p50_ms":13.332,"p95_ms":13.392,"p99_ms":13.416,"max_ms":99.209,"mean_ms":13.477}
-{"ts_ms":1797430743130,"backend":"drm","samples":600,"total_frames":3360,"dropped_frames":60,"min_ms":6.278,"p50_ms":7.235,"p95_ms":8.841,"p99_ms":9.284,"max_ms":24.962,"mean_ms":7.473}
-{"ts_ms":1797430743176,"backend":"drm-interval","samples":600,"total_frames":3360,"dropped_frames":116,"min_ms":13.181,"p50_ms":13.332,"p95_ms":13.392,"p99_ms":13.416,"max_ms":99.209,"mean_ms":13.477}
-{"ts_ms":1797430744730,"backend":"drm","samples":600,"total_frames":3480,"dropped_frames":60,"min_ms":6.298,"p50_ms":7.262,"p95_ms":8.704,"p99_ms":9.025,"max_ms":24.962,"mean_ms":7.464}
-{"ts_ms":1797430744776,"backend":"drm-interval","samples":600,"total_frames":3480,"dropped_frames":116,"min_ms":13.181,"p50_ms":13.334,"p95_ms":13.388,"p99_ms":13.412,"max_ms":99.209,"mean_ms":13.478}
-{"ts_ms":1797430746330,"backend":"drm","samples":600,"total_frames":3600,"dropped_frames":60,"min_ms":4.343,"p50_ms":7.291,"p95_ms":8.760,"p99_ms":9.137,"max_ms":24.962,"mean_ms":7.476}
-{"ts_ms":1797430746376,"backend":"drm-interval","samples":600,"total_frames":3600,"dropped_frames":116,"min_ms":12.970,"p50_ms":13.333,"p95_ms":13.384,"p99_ms":13.408,"max_ms":99.209,"mean_ms":13.477}
-{"ts_ms":1797430747931,"backend":"drm","samples":600,"total_frames":3720,"dropped_frames":60,"min_ms":4.343,"p50_ms":7.276,"p95_ms":8.725,"p99_ms":9.280,"max_ms":10.263,"mean_ms":7.447}
-{"ts_ms":1797430747977,"backend":"drm-interval","samples":600,"total_frames":3720,"dropped_frames":116,"min_ms":12.970,"p50_ms":13.334,"p95_ms":13.390,"p99_ms":13.407,"max_ms":13.804,"mean_ms":13.334}
-{"ts_ms":1797430749543,"backend":"drm","samples":600,"total_frames":3840,"dropped_frames":60,"min_ms":3.229,"p50_ms":7.225,"p95_ms":8.636,"p99_ms":9.097,"max_ms":9.811,"mean_ms":7.379}
-{"ts_ms":1797430749590,"backend":"drm-interval","samples":600,"total_frames":3840,"dropped_frames":117,"min_ms":12.970,"p50_ms":13.334,"p95_ms":13.395,"p99_ms":13.407,"max_ms":26.633,"mean_ms":13.357}
-{"ts_ms":1797430751144,"backend":"drm","samples":600,"total_frames":3960,"dropped_frames":60,"min_ms":3.229,"p50_ms":7.261,"p95_ms":8.657,"p99_ms":9.104,"max_ms":9.967,"mean_ms":7.387}
-{"ts_ms":1797430751190,"backend":"drm-interval","samples":600,"total_frames":3960,"dropped_frames":117,"min_ms":12.970,"p50_ms":13.335,"p95_ms":13.395,"p99_ms":13.411,"max_ms":26.633,"mean_ms":13.357}
-{"ts_ms":1797430752744,"backend":"drm","samples":600,"total_frames":4080,"dropped_frames":60,"min_ms":3.229,"p50_ms":7.293,"p95_ms":8.679,"p99_ms":9.279,"max_ms":9.967,"mean_ms":7.408}
-{"ts_ms":1797430752790,"backend":"drm-interval","samples":600,"total_frames":4080,"dropped_frames":117,"min_ms":12.970,"p50_ms":13.335,"p95_ms":13.397,"p99_ms":13.414,"max_ms":26.633,"mean_ms":13.357}
-{"ts_ms":1797430754344,"backend":"drm","samples":600,"total_frames":4200,"dropped_frames":60,"min_ms":3.229,"p50_ms":7.235,"p95_ms":8.657,"p99_ms":9.166,"max_ms":10.076,"mean_ms":7.389}
-{"ts_ms":1797430754390,"backend":"drm-interval","samples":600,"total_frames":4200,"dropped_frames":117,"min_ms":13.046,"p50_ms":13.335,"p95_ms":13.396,"p99_ms":13.413,"max_ms":26.633,"mean_ms":13.357}
-{"ts_ms":1797430755944,"backend":"drm","samples":600,"total_frames":4320,"dropped_frames":60,"min_ms":3.229,"p50_ms":7.217,"p95_ms":8.644,"p99_ms":9.128,"max_ms":10.076,"mean_ms":7.365}
-{"ts_ms":1797430755991,"backend":"drm-interval","samples":600,"total_frames":4320,"dropped_frames":117,"min_ms":13.046,"p50_ms":13.336,"p95_ms":13.396,"p99_ms":13.413,"max_ms":26.633,"mean_ms":13.357}
-{"ts_ms":1797430757544,"backend":"drm","samples":600,"total_frames":4440,"dropped_frames":60,"min_ms":5.510,"p50_ms":7.217,"p95_ms":8.657,"p99_ms":9.131,"max_ms":10.076,"mean_ms":7.371}
-{"ts_ms":1797430757591,"backend":"drm-interval","samples":600,"total_frames":4440,"dropped_frames":117,"min_ms":13.046,"p50_ms":13.335,"p95_ms":13.394,"p99_ms":13.410,"max_ms":13.566,"mean_ms":13.334}
-{"ts_ms":1797430759145,"backend":"drm","samples":600,"total_frames":4560,"dropped_frames":60,"min_ms":5.510,"p50_ms":7.154,"p95_ms":8.625,"p99_ms":9.131,"max_ms":10.076,"mean_ms":7.356}
-{"ts_ms":1797430759191,"backend":"drm-interval","samples":600,"total_frames":4560,"dropped_frames":117,"min_ms":13.202,"p50_ms":13.334,"p95_ms":13.396,"p99_ms":13.412,"max_ms":13.460,"mean_ms":13.334}
-{"ts_ms":1797430760746,"backend":"drm","samples":600,"total_frames":4680,"dropped_frames":60,"min_ms":5.510,"p50_ms":7.152,"p95_ms":8.625,"p99_ms":9.112,"max_ms":10.076,"mean_ms":7.334}
-{"ts_ms":1797430760791,"backend":"drm-interval","samples":600,"total_frames":4680,"dropped_frames":117,"min_ms":13.208,"p50_ms":13.335,"p95_ms":13.396,"p99_ms":13.410,"max_ms":13.460,"mean_ms":13.334}
-{"ts_ms":1797430762345,"backend":"drm","samples":600,"total_frames":4800,"dropped_frames":60,"min_ms":5.510,"p50_ms":7.158,"p95_ms":8.639,"p99_ms":9.110,"max_ms":9.711,"mean_ms":7.337}
-{"ts_ms":1797430762391,"backend":"drm-interval","samples":600,"total_frames":4800,"dropped_frames":117,"min_ms":13.208,"p50_ms":13.335,"p95_ms":13.394,"p99_ms":13.410,"max_ms":13.460,"mean_ms":13.334}
-{"ts_ms":1797430763959,"backend":"drm","samples":600,"total_frames":4920,"dropped_frames":60,"min_ms":5.510,"p50_ms":7.155,"p95_ms":8.635,"p99_ms":9.101,"max_ms":9.711,"mean_ms":7.343}
-{"ts_ms":1797430764004,"backend":"drm-interval","samples":600,"total_frames":4920,"dropped_frames":118,"min_ms":12.340,"p50_ms":13.335,"p95_ms":13.393,"p99_ms":13.410,"max_ms":27.679,"mean_ms":13.357}
-{"ts_ms":1797430765563,"backend":"drm","samples":600,"total_frames":5040,"dropped_frames":60,"min_ms":6.191,"p50_ms":7.172,"p95_ms":8.745,"p99_ms":9.385,"max_ms":11.269,"mean_ms":7.409}
-{"ts_ms":1797430765618,"backend":"drm-interval","samples":600,"total_frames":5040,"dropped_frames":119,"min_ms":12.340,"p50_ms":13.335,"p95_ms":13.397,"p99_ms":13.424,"max_ms":27.679,"mean_ms":13.379}
-{"ts_ms":1797430767172,"backend":"drm","samples":600,"total_frames":5160,"dropped_frames":60,"min_ms":6.191,"p50_ms":7.234,"p95_ms":8.944,"p99_ms":9.712,"max_ms":11.269,"mean_ms":7.457}
-{"ts_ms":1797430767218,"backend":"drm-interval","samples":600,"total_frames":5160,"dropped_frames":119,"min_ms":12.340,"p50_ms":13.335,"p95_ms":13.392,"p99_ms":13.420,"max_ms":27.679,"mean_ms":13.379}
-{"ts_ms":1797430767671,"backend":"drm-interval","samples":600,"total_frames":5194,"dropped_frames":119,"min_ms":12.340,"p50_ms":13.335,"p95_ms":13.392,"p99_ms":13.420,"max_ms":27.679,"mean_ms":13.379}
-{"ts_ms":1797430767672,"backend":"drm","samples":600,"total_frames":5197,"dropped_frames":60,"min_ms":6.191,"p50_ms":7.230,"p95_ms":8.810,"p99_ms":9.730,"max_ms":11.269,"mean_ms":7.451}
+{"ts_ms":1797438772234,"backend":"drm","samples":120,"total_frames":120,"dropped_frames":3,"min_ms":0.188,"p50_ms":7.340,"p95_ms":10.592,"p99_ms":48.618,"max_ms":55.070,"mean_ms":8.496}
+{"ts_ms":1797438772267,"backend":"drm-interval","samples":120,"total_frames":120,"dropped_frames":4,"min_ms":13.185,"p50_ms":13.338,"p95_ms":13.382,"p99_ms":36.251,"max_ms":53.299,"mean_ms":14.112}
+{"ts_ms":1797438774313,"backend":"drm","samples":240,"total_frames":240,"dropped_frames":15,"min_ms":0.188,"p50_ms":7.234,"p95_ms":42.940,"p99_ms":49.836,"max_ms":55.070,"mean_ms":9.776}
+{"ts_ms":1797438774347,"backend":"drm-interval","samples":240,"total_frames":240,"dropped_frames":16,"min_ms":13.185,"p50_ms":13.340,"p95_ms":53.285,"p99_ms":53.375,"max_ms":53.404,"mean_ms":15.723}
+{"ts_ms":1797438776217,"backend":"drm","samples":360,"total_frames":360,"dropped_frames":19,"min_ms":0.188,"p50_ms":7.242,"p95_ms":33.110,"p99_ms":51.040,"max_ms":131.566,"mean_ms":9.810}
+{"ts_ms":1797438776254,"backend":"drm-interval","samples":360,"total_frames":360,"dropped_frames":20,"min_ms":13.185,"p50_ms":13.340,"p95_ms":27.273,"p99_ms":53.387,"max_ms":133.345,"mean_ms":15.779}
+{"ts_ms":1797438778094,"backend":"drm","samples":480,"total_frames":480,"dropped_frames":24,"min_ms":0.188,"p50_ms":7.197,"p95_ms":14.482,"p99_ms":50.610,"max_ms":131.566,"mean_ms":9.469}
+{"ts_ms":1797438778134,"backend":"drm-interval","samples":480,"total_frames":480,"dropped_frames":27,"min_ms":12.375,"p50_ms":13.340,"p95_ms":26.769,"p99_ms":53.391,"max_ms":133.345,"mean_ms":15.751}
+{"ts_ms":1797438779756,"backend":"drm","samples":600,"total_frames":600,"dropped_frames":25,"min_ms":0.188,"p50_ms":7.328,"p95_ms":11.288,"p99_ms":49.339,"max_ms":131.566,"mean_ms":9.280}
+{"ts_ms":1797438779787,"backend":"drm-interval","samples":600,"total_frames":600,"dropped_frames":29,"min_ms":11.350,"p50_ms":13.340,"p95_ms":15.003,"p99_ms":53.388,"max_ms":133.345,"mean_ms":15.357}
+{"ts_ms":1797438781353,"backend":"drm","samples":600,"total_frames":720,"dropped_frames":25,"min_ms":2.187,"p50_ms":7.039,"p95_ms":10.623,"p99_ms":48.153,"max_ms":131.566,"mean_ms":8.696}
+{"ts_ms":1797438781387,"backend":"drm-interval","samples":600,"total_frames":720,"dropped_frames":29,"min_ms":11.350,"p50_ms":13.340,"p95_ms":13.438,"p99_ms":53.388,"max_ms":133.345,"mean_ms":15.201}
+{"ts_ms":1797438783074,"backend":"drm","samples":600,"total_frames":840,"dropped_frames":30,"min_ms":2.187,"p50_ms":6.893,"p95_ms":10.062,"p99_ms":54.059,"max_ms":131.566,"mean_ms":8.156}
+{"ts_ms":1797438783110,"backend":"drm-interval","samples":600,"total_frames":840,"dropped_frames":34,"min_ms":11.350,"p50_ms":13.339,"p95_ms":13.417,"p99_ms":66.644,"max_ms":133.345,"mean_ms":14.846}
+{"ts_ms":1797438784770,"backend":"drm","samples":600,"total_frames":960,"dropped_frames":32,"min_ms":2.187,"p50_ms":6.687,"p95_ms":9.853,"p99_ms":52.859,"max_ms":114.915,"mean_ms":7.588}
+{"ts_ms":1797438784804,"backend":"drm-interval","samples":600,"total_frames":960,"dropped_frames":36,"min_ms":11.350,"p50_ms":13.337,"p95_ms":13.412,"p99_ms":66.637,"max_ms":119.955,"mean_ms":14.490}
+{"ts_ms":1797438786481,"backend":"drm","samples":600,"total_frames":1080,"dropped_frames":34,"min_ms":2.447,"p50_ms":6.681,"p95_ms":9.798,"p99_ms":52.859,"max_ms":58.416,"mean_ms":7.449}
+{"ts_ms":1797438786511,"backend":"drm-interval","samples":600,"total_frames":1080,"dropped_frames":39,"min_ms":11.350,"p50_ms":13.337,"p95_ms":13.406,"p99_ms":66.637,"max_ms":66.797,"mean_ms":14.201}
+{"ts_ms":1797438788304,"backend":"drm","samples":600,"total_frames":1200,"dropped_frames":37,"min_ms":2.447,"p50_ms":6.534,"p95_ms":10.189,"p99_ms":54.132,"max_ms":79.476,"mean_ms":7.584}
+{"ts_ms":1797438788338,"backend":"drm-interval","samples":600,"total_frames":1200,"dropped_frames":48,"min_ms":11.451,"p50_ms":13.338,"p95_ms":13.417,"p99_ms":66.655,"max_ms":93.385,"mean_ms":14.490}
+{"ts_ms":1797438789985,"backend":"drm","samples":600,"total_frames":1320,"dropped_frames":38,"min_ms":2.447,"p50_ms":6.988,"p95_ms":10.497,"p99_ms":54.601,"max_ms":79.476,"mean_ms":8.155}
+{"ts_ms":1797438790018,"backend":"drm-interval","samples":600,"total_frames":1320,"dropped_frames":50,"min_ms":11.451,"p50_ms":13.338,"p95_ms":13.424,"p99_ms":66.659,"max_ms":93.385,"mean_ms":14.623}
+{"ts_ms":1797438791752,"backend":"drm","samples":600,"total_frames":1440,"dropped_frames":40,"min_ms":2.447,"p50_ms":7.365,"p95_ms":10.708,"p99_ms":52.829,"max_ms":79.476,"mean_ms":8.255}
+{"ts_ms":1797438791911,"backend":"drm-interval","samples":600,"total_frames":1440,"dropped_frames":61,"min_ms":11.451,"p50_ms":13.338,"p95_ms":14.491,"p99_ms":66.659,"max_ms":119.978,"mean_ms":14.668}
+{"ts_ms":1797438794722,"backend":"drm","samples":600,"total_frames":1560,"dropped_frames":62,"min_ms":2.208,"p50_ms":8.053,"p95_ms":16.643,"p99_ms":75.570,"max_ms":128.236,"mean_ms":10.233}
+{"ts_ms":1797438794765,"backend":"drm-interval","samples":600,"total_frames":1560,"dropped_frames":128,"min_ms":11.451,"p50_ms":13.346,"p95_ms":26.701,"p99_ms":80.016,"max_ms":133.521,"mean_ms":16.601}
+{"ts_ms":1797438796485,"backend":"drm","samples":600,"total_frames":1680,"dropped_frames":63,"min_ms":2.208,"p50_ms":8.855,"p95_ms":16.530,"p99_ms":75.818,"max_ms":128.236,"mean_ms":10.789}
+{"ts_ms":1797438796512,"backend":"drm-interval","samples":600,"total_frames":1680,"dropped_frames":132,"min_ms":11.451,"p50_ms":13.347,"p95_ms":26.701,"p99_ms":80.210,"max_ms":133.521,"mean_ms":16.668}
+{"ts_ms":1797438798254,"backend":"drm","samples":600,"total_frames":1800,"dropped_frames":64,"min_ms":2.208,"p50_ms":9.156,"p95_ms":16.130,"p99_ms":76.100,"max_ms":161.371,"mean_ms":11.046}
+{"ts_ms":1797438798285,"backend":"drm-interval","samples":600,"total_frames":1800,"dropped_frames":134,"min_ms":11.518,"p50_ms":13.343,"p95_ms":26.692,"p99_ms":80.476,"max_ms":173.393,"mean_ms":16.579}
+{"ts_ms":1797438799920,"backend":"drm","samples":600,"total_frames":1920,"dropped_frames":64,"min_ms":2.208,"p50_ms":9.362,"p95_ms":16.090,"p99_ms":75.889,"max_ms":161.371,"mean_ms":11.158}
+{"ts_ms":1797438799952,"backend":"drm-interval","samples":600,"total_frames":1920,"dropped_frames":139,"min_ms":11.518,"p50_ms":13.342,"p95_ms":26.692,"p99_ms":80.415,"max_ms":173.393,"mean_ms":16.557}
+{"ts_ms":1797438801643,"backend":"drm","samples":600,"total_frames":2040,"dropped_frames":65,"min_ms":2.208,"p50_ms":9.526,"p95_ms":16.090,"p99_ms":69.036,"max_ms":161.371,"mean_ms":11.343}
+{"ts_ms":1797438801672,"backend":"drm-interval","samples":600,"total_frames":2040,"dropped_frames":144,"min_ms":11.518,"p50_ms":13.340,"p95_ms":26.687,"p99_ms":53.646,"max_ms":173.393,"mean_ms":16.268}
+{"ts_ms":1797438803336,"backend":"drm","samples":600,"total_frames":2160,"dropped_frames":66,"min_ms":5.369,"p50_ms":9.363,"p95_ms":12.107,"p99_ms":15.063,"max_ms":161.371,"mean_ms":10.081}
+{"ts_ms":1797438803365,"backend":"drm-interval","samples":600,"total_frames":2160,"dropped_frames":148,"min_ms":11.518,"p50_ms":13.335,"p95_ms":13.436,"p99_ms":26.708,"max_ms":173.393,"mean_ms":14.335}
+{"ts_ms":1797438805294,"backend":"drm","samples":600,"total_frames":2280,"dropped_frames":69,"min_ms":3.263,"p50_ms":8.917,"p95_ms":12.049,"p99_ms":17.081,"max_ms":161.371,"mean_ms":10.031}
+{"ts_ms":1797438805326,"backend":"drm-interval","samples":600,"total_frames":2280,"dropped_frames":152,"min_ms":12.398,"p50_ms":13.336,"p95_ms":13.420,"p99_ms":28.825,"max_ms":173.393,"mean_ms":14.690}
+{"ts_ms":1797438807161,"backend":"drm","samples":600,"total_frames":2400,"dropped_frames":72,"min_ms":3.263,"p50_ms":8.607,"p95_ms":12.174,"p99_ms":57.427,"max_ms":150.356,"mean_ms":9.924}
+{"ts_ms":1797438807192,"backend":"drm-interval","samples":600,"total_frames":2400,"dropped_frames":159,"min_ms":12.398,"p50_ms":13.337,"p95_ms":13.448,"p99_ms":66.686,"max_ms":159.859,"mean_ms":14.846}
+{"ts_ms":1797438808762,"backend":"drm","samples":600,"total_frames":2520,"dropped_frames":72,"min_ms":3.263,"p50_ms":8.342,"p95_ms":12.074,"p99_ms":57.427,"max_ms":150.356,"mean_ms":9.705}
+{"ts_ms":1797438808793,"backend":"drm-interval","samples":600,"total_frames":2520,"dropped_frames":159,"min_ms":12.871,"p50_ms":13.337,"p95_ms":13.427,"p99_ms":66.686,"max_ms":159.859,"mean_ms":14.735}
+{"ts_ms":1797438810361,"backend":"drm","samples":600,"total_frames":2640,"dropped_frames":72,"min_ms":3.263,"p50_ms":8.047,"p95_ms":11.901,"p99_ms":55.500,"max_ms":150.356,"mean_ms":9.309}
+{"ts_ms":1797438810393,"backend":"drm-interval","samples":600,"total_frames":2640,"dropped_frames":159,"min_ms":12.871,"p50_ms":13.340,"p95_ms":13.414,"p99_ms":66.620,"max_ms":159.859,"mean_ms":14.534}
+{"ts_ms":1797438811961,"backend":"drm","samples":600,"total_frames":2760,"dropped_frames":72,"min_ms":3.263,"p50_ms":7.719,"p95_ms":9.894,"p99_ms":14.894,"max_ms":150.356,"mean_ms":8.732}
+{"ts_ms":1797438811993,"backend":"drm-interval","samples":600,"total_frames":2760,"dropped_frames":159,"min_ms":12.871,"p50_ms":13.343,"p95_ms":13.411,"p99_ms":27.514,"max_ms":159.859,"mean_ms":14.379}
+{"ts_ms":1797438813561,"backend":"drm","samples":600,"total_frames":2880,"dropped_frames":72,"min_ms":4.494,"p50_ms":7.767,"p95_ms":9.527,"p99_ms":12.589,"max_ms":113.409,"mean_ms":8.226}
+{"ts_ms":1797438813593,"backend":"drm-interval","samples":600,"total_frames":2880,"dropped_frames":159,"min_ms":13.182,"p50_ms":13.342,"p95_ms":13.406,"p99_ms":26.557,"max_ms":120.019,"mean_ms":13.779}
+{"ts_ms":1797438816174,"backend":"drm","samples":600,"total_frames":3000,"dropped_frames":73,"min_ms":4.494,"p50_ms":7.724,"p95_ms":9.275,"p99_ms":9.895,"max_ms":25.047,"mean_ms":7.831}
+{"ts_ms":1797438816220,"backend":"drm-interval","samples":600,"total_frames":3000,"dropped_frames":160,"min_ms":13.190,"p50_ms":13.342,"p95_ms":13.403,"p99_ms":13.427,"max_ms":83.700,"mean_ms":13.452}
+{"ts_ms":1797438817774,"backend":"drm","samples":600,"total_frames":3120,"dropped_frames":73,"min_ms":4.565,"p50_ms":7.717,"p95_ms":9.148,"p99_ms":9.837,"max_ms":25.047,"mean_ms":7.804}
+{"ts_ms":1797438817820,"backend":"drm-interval","samples":600,"total_frames":3120,"dropped_frames":160,"min_ms":13.190,"p50_ms":13.341,"p95_ms":13.398,"p99_ms":13.417,"max_ms":83.700,"mean_ms":13.451}
+{"ts_ms":1797438819375,"backend":"drm","samples":600,"total_frames":3240,"dropped_frames":73,"min_ms":4.999,"p50_ms":7.680,"p95_ms":9.199,"p99_ms":10.007,"max_ms":25.047,"mean_ms":7.800}
+{"ts_ms":1797438819420,"backend":"drm-interval","samples":600,"total_frames":3240,"dropped_frames":160,"min_ms":13.190,"p50_ms":13.337,"p95_ms":13.396,"p99_ms":13.414,"max_ms":83.700,"mean_ms":13.452}
+{"ts_ms":1797438820991,"backend":"drm","samples":600,"total_frames":3360,"dropped_frames":73,"min_ms":4.999,"p50_ms":7.705,"p95_ms":9.265,"p99_ms":10.575,"max_ms":25.047,"mean_ms":7.818}
+{"ts_ms":1797438821033,"backend":"drm-interval","samples":600,"total_frames":3360,"dropped_frames":161,"min_ms":13.045,"p50_ms":13.335,"p95_ms":13.395,"p99_ms":13.415,"max_ms":83.700,"mean_ms":13.474}
+{"ts_ms":1797438822615,"backend":"drm","samples":600,"total_frames":3480,"dropped_frames":73,"min_ms":4.999,"p50_ms":7.704,"p95_ms":9.391,"p99_ms":10.663,"max_ms":25.047,"mean_ms":7.851}
+{"ts_ms":1797438822660,"backend":"drm-interval","samples":600,"total_frames":3480,"dropped_frames":163,"min_ms":13.045,"p50_ms":13.335,"p95_ms":13.393,"p99_ms":13.417,"max_ms":83.700,"mean_ms":13.518}
+{"ts_ms":1797438824216,"backend":"drm","samples":600,"total_frames":3600,"dropped_frames":73,"min_ms":4.999,"p50_ms":7.718,"p95_ms":9.196,"p99_ms":10.119,"max_ms":12.096,"mean_ms":7.799}
+{"ts_ms":1797438824260,"backend":"drm-interval","samples":600,"total_frames":3600,"dropped_frames":163,"min_ms":13.045,"p50_ms":13.334,"p95_ms":13.388,"p99_ms":13.409,"max_ms":26.704,"mean_ms":13.401}
+{"ts_ms":1797438825815,"backend":"drm","samples":600,"total_frames":3720,"dropped_frames":73,"min_ms":5.364,"p50_ms":7.706,"p95_ms":9.103,"p99_ms":10.119,"max_ms":12.096,"mean_ms":7.776}
+{"ts_ms":1797438825860,"backend":"drm-interval","samples":600,"total_frames":3720,"dropped_frames":163,"min_ms":13.045,"p50_ms":13.334,"p95_ms":13.388,"p99_ms":13.409,"max_ms":26.704,"mean_ms":13.401}
+{"ts_ms":1797438827416,"backend":"drm","samples":600,"total_frames":3840,"dropped_frames":73,"min_ms":5.364,"p50_ms":7.733,"p95_ms":9.061,"p99_ms":10.023,"max_ms":12.096,"mean_ms":7.781}
+{"ts_ms":1797438827461,"backend":"drm-interval","samples":600,"total_frames":3840,"dropped_frames":163,"min_ms":13.045,"p50_ms":13.334,"p95_ms":13.390,"p99_ms":13.420,"max_ms":26.704,"mean_ms":13.401}
+{"ts_ms":1797438829014,"backend":"drm","samples":600,"total_frames":3960,"dropped_frames":73,"min_ms":5.364,"p50_ms":7.674,"p95_ms":8.938,"p99_ms":9.705,"max_ms":12.096,"mean_ms":7.735}
+{"ts_ms":1797438829061,"backend":"drm-interval","samples":600,"total_frames":3960,"dropped_frames":163,"min_ms":13.097,"p50_ms":13.335,"p95_ms":13.391,"p99_ms":13.423,"max_ms":26.704,"mean_ms":13.379}
+{"ts_ms":1797438830617,"backend":"drm","samples":600,"total_frames":4080,"dropped_frames":73,"min_ms":5.364,"p50_ms":7.664,"p95_ms":8.924,"p99_ms":9.342,"max_ms":9.865,"mean_ms":7.711}
+{"ts_ms":1797438830661,"backend":"drm-interval","samples":600,"total_frames":4080,"dropped_frames":163,"min_ms":13.097,"p50_ms":13.335,"p95_ms":13.391,"p99_ms":13.423,"max_ms":13.549,"mean_ms":13.334}
+{"ts_ms":1797438832215,"backend":"drm","samples":600,"total_frames":4200,"dropped_frames":73,"min_ms":3.124,"p50_ms":7.636,"p95_ms":8.952,"p99_ms":9.574,"max_ms":10.302,"mean_ms":7.700}
+{"ts_ms":1797438832261,"backend":"drm-interval","samples":600,"total_frames":4200,"dropped_frames":163,"min_ms":13.185,"p50_ms":13.335,"p95_ms":13.398,"p99_ms":13.425,"max_ms":13.487,"mean_ms":13.334}
+{"ts_ms":1797438833815,"backend":"drm","samples":600,"total_frames":4320,"dropped_frames":73,"min_ms":3.124,"p50_ms":7.613,"p95_ms":8.952,"p99_ms":9.574,"max_ms":10.302,"mean_ms":7.699}
+{"ts_ms":1797438833861,"backend":"drm-interval","samples":600,"total_frames":4320,"dropped_frames":163,"min_ms":13.185,"p50_ms":13.336,"p95_ms":13.403,"p99_ms":13.425,"max_ms":13.487,"mean_ms":13.335}
+{"ts_ms":1797438835414,"backend":"drm","samples":600,"total_frames":4440,"dropped_frames":73,"min_ms":3.124,"p50_ms":7.603,"p95_ms":8.942,"p99_ms":9.707,"max_ms":10.302,"mean_ms":7.685}
+{"ts_ms":1797438835461,"backend":"drm-interval","samples":600,"total_frames":4440,"dropped_frames":163,"min_ms":13.185,"p50_ms":13.336,"p95_ms":13.405,"p99_ms":13.426,"max_ms":13.487,"mean_ms":13.334}
+{"ts_ms":1797438837016,"backend":"drm","samples":600,"total_frames":4560,"dropped_frames":73,"min_ms":3.124,"p50_ms":7.631,"p95_ms":9.005,"p99_ms":9.860,"max_ms":10.967,"mean_ms":7.705}
+{"ts_ms":1797438837061,"backend":"drm-interval","samples":600,"total_frames":4560,"dropped_frames":163,"min_ms":13.185,"p50_ms":13.336,"p95_ms":13.406,"p99_ms":13.425,"max_ms":13.474,"mean_ms":13.334}
+{"ts_ms":1797438838629,"backend":"drm","samples":600,"total_frames":4680,"dropped_frames":73,"min_ms":3.124,"p50_ms":7.636,"p95_ms":9.068,"p99_ms":9.860,"max_ms":12.870,"mean_ms":7.705}
+{"ts_ms":1797438838675,"backend":"drm-interval","samples":600,"total_frames":4680,"dropped_frames":164,"min_ms":13.225,"p50_ms":13.335,"p95_ms":13.407,"p99_ms":13.424,"max_ms":26.691,"mean_ms":13.357}
+{"ts_ms":1797438840229,"backend":"drm","samples":600,"total_frames":4800,"dropped_frames":73,"min_ms":3.970,"p50_ms":7.625,"p95_ms":9.131,"p99_ms":9.862,"max_ms":12.870,"mean_ms":7.722}
+{"ts_ms":1797438840275,"backend":"drm-interval","samples":600,"total_frames":4800,"dropped_frames":164,"min_ms":13.235,"p50_ms":13.336,"p95_ms":13.406,"p99_ms":13.417,"max_ms":26.691,"mean_ms":13.357}
+{"ts_ms":1797438841856,"backend":"drm","samples":600,"total_frames":4920,"dropped_frames":73,"min_ms":3.970,"p50_ms":7.677,"p95_ms":9.188,"p99_ms":10.056,"max_ms":12.870,"mean_ms":7.751}
+{"ts_ms":1797438841902,"backend":"drm-interval","samples":600,"total_frames":4920,"dropped_frames":166,"min_ms":10.208,"p50_ms":13.336,"p95_ms":13.404,"p99_ms":13.420,"max_ms":29.776,"mean_ms":13.401}
+{"ts_ms":1797438843457,"backend":"drm","samples":600,"total_frames":5040,"dropped_frames":73,"min_ms":3.970,"p50_ms":7.727,"p95_ms":9.231,"p99_ms":10.056,"max_ms":12.870,"mean_ms":7.788}
+{"ts_ms":1797438843502,"backend":"drm-interval","samples":600,"total_frames":5040,"dropped_frames":166,"min_ms":10.208,"p50_ms":13.337,"p95_ms":13.402,"p99_ms":13.416,"max_ms":29.776,"mean_ms":13.401}
+{"ts_ms":1797438845057,"backend":"drm","samples":600,"total_frames":5160,"dropped_frames":73,"min_ms":3.970,"p50_ms":7.738,"p95_ms":9.181,"p99_ms":9.842,"max_ms":12.870,"mean_ms":7.802}
+{"ts_ms":1797438845102,"backend":"drm-interval","samples":600,"total_frames":5160,"dropped_frames":166,"min_ms":10.208,"p50_ms":13.339,"p95_ms":13.398,"p99_ms":13.416,"max_ms":29.776,"mean_ms":13.401}
+{"ts_ms":1797438845555,"backend":"drm-interval","samples":600,"total_frames":5194,"dropped_frames":166,"min_ms":10.208,"p50_ms":13.339,"p95_ms":13.398,"p99_ms":13.412,"max_ms":29.776,"mean_ms":13.379}
+{"ts_ms":1797438845555,"backend":"drm","samples":600,"total_frames":5197,"dropped_frames":73,"min_ms":3.970,"p50_ms":7.732,"p95_ms":9.178,"p99_ms":9.840,"max_ms":11.669,"mean_ms":7.785}
 CAIRN_DOCK_CONF
 pinned=navegador,archivos,terminal
 CAIRN_GRAPHICS_DONE

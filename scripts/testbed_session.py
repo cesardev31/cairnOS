@@ -3,8 +3,11 @@
 
 `Session` arranca una copia de la imagen, entra por la consola serie, abre el
 escritorio y ofrece órdenes, ratón, teclado y capturas. Con `--portals` prueba
-los portales: abrir, guardar, enlaces, avisos y ajustes."""
+los portales: abrir, guardar, enlaces, avisos y ajustes. Con `--media` prueba el
+sonido y compartir la pantalla o una ventana, y con `--browser` lo mismo desde
+el navegador real."""
 import argparse
+import array
 import json
 import os
 from pathlib import Path
@@ -130,11 +133,23 @@ class Session:
 
     def desktop(self):
         """Abre la sesión gráfica en segundo plano."""
-        self.run('export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=cairn-0 '
+        self.run('export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn '
                  'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true')
         self.run('env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &')
         self.wait('grep -q mapped ~/.local/state/cairn/shell.log', 60, 'escritorio visible')
         time.sleep(2)
+
+    def fetch(self, remote, local):
+        """Trae un archivo del disco de la VM. La primera vez la apaga."""
+        if self.process.poll() is None:
+            self.run('sync')
+            self.process.kill()
+            self.process.wait()
+            run_linux(['e2fsck', '-fy', str(self.image)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        Path(local).unlink(missing_ok=True)
+        run_linux(['debugfs', '-R', f'dump {remote} {local}', str(self.image)],
+                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return Path(local).exists() and Path(local).stat().st_size > 0
 
     def move(self, x, y):
         qmp_call(self.stream, 'input-send-event', {'events': [
@@ -192,9 +207,9 @@ def portals(docs):
             def pick():
                 dialog()
                 s.shot(docs / 'portal-abrir.png')
-                # Todo por teclado: buscar la carpeta, entrar y elegir.
-                s.type('im'); s.key('down'); s.key('ret', pause=2)
-                s.key('down'); s.shot(docs / 'portal-elegido.png'); s.key('ret')
+                # Con ratón: sin GPU cada cuadro tarda y el teclado repetiría teclas.
+                s.click(278, 287, pause=3); s.click(468, 215, pause=3)
+                s.shot(docs / 'portal-elegido.png'); s.click(1028, 653)
             out = ask('open', pick)
             checks['open'] = 'PORTAL_CODE=0' in out and 'foto%201.png' in out
             checks['filter'] = 'nota.txt' not in out
@@ -208,6 +223,12 @@ def portals(docs):
             out = ask('save informe.pdf', save)
             checks['save'] = 'PORTAL_CODE=0' in out and '/Descargas/informe.pdf' in out
 
+            def allow():
+                dialog(); s.shot(docs / 'portal-captura.png'); s.click(740, 463)
+            out = ask('screenshot', allow)
+            checks['screenshot'] = ('PORTAL_CODE=0' in out and 'Captura.png' in out
+                                    and s.run('test -s ~/Imágenes/Captura.png')[0] == 0)
+
             checks['notify'] = 'PORTAL_CODE=0' in ask('notify', lambda: None)
             time.sleep(2)
             s.shot(docs / 'portal-aviso.png')
@@ -217,7 +238,7 @@ def portals(docs):
             log = s.run('cat /tmp/session.log ~/.local/state/cairn/*.log | tail -60')[1] if s.process.poll() is None else ''
             docs.mkdir(parents=True, exist_ok=True)
             (docs / 'portals.log').write_text(s.transcript)
-    expected = ('settings', 'open', 'filter', 'cancel', 'save', 'notify', 'documents', 'dock')
+    expected = ('settings', 'open', 'filter', 'cancel', 'save', 'screenshot', 'notify', 'documents', 'dock')
     passed = all(checks.get(name) for name in expected)
     (docs / 'portals.json').write_text(json.dumps({'passed': passed, 'checks': checks}, indent=2) + '\n')
     print(json.dumps(checks, indent=2))
@@ -226,12 +247,198 @@ def portals(docs):
     print('Portales: abrir, guardar, avisos y ajustes: correcto.')
 
 
+def tone_level(path):
+    """Duración con sonido (s) y frecuencia dominante de un WAV de 16 bits estéreo."""
+    # QEMU no cierra la cabecera si se le corta: se leen los datos a mano.
+    raw = Path(path).read_bytes()
+    rate = int.from_bytes(raw[24:28], 'little')
+    samples = array.array('h', raw[44:44 + (len(raw) - 44) // 4 * 4])[::2]
+    loud = [i for i, v in enumerate(samples) if abs(v) > 500]
+    if not loud:
+        return 0, 0
+    part = samples[loud[0]:loud[-1]]
+    crossings = sum(1 for a, b in zip(part, part[1:]) if a < 0 <= b)
+    return len(part) / rate, crossings * rate / max(len(part), 1)
+
+
+def media(docs):
+    """Sonido por la tarjeta virtual (grabado en un WAV) y pantalla compartida por el portal."""
+    tests = '/usr/libexec/cairn-tests'
+    client, receiver = f'{tests}/cairn-portal-check', f'{tests}/cairn-media-check'
+    wav = WORK / 'media.wav'
+    wav.unlink(missing_ok=True)
+    checks, details = {}, {}
+    docs.mkdir(parents=True, exist_ok=True)
+    with Session('media', {client: TARGET_BIN / 'cairn-portal-check', receiver: TARGET_BIN / 'cairn-media-check'},
+                 ['-audiodev', f'wav,id=sound,path={wav}', '-device', 'intel-hda',
+                  '-device', 'hda-output,audiodev=sound']) as s:
+        def dialog():
+            s.wait('cat /proc/[0-9]*/comm | grep -qx cairn-dialog', 30, 'ventana del diálogo')
+            time.sleep(3)
+
+        def cast(name, select, kind=''):
+            s.run(f'rm -f /tmp/cast.out; {client} cast {receiver} ~/{name}.ppm {kind} >/tmp/cast.out 2>&1 &')
+            dialog()
+            s.shot(docs / f'{name}-elegir.png')
+            select()
+            time.sleep(2)
+            # Cambios en pantalla mientras se comparte.
+            for x in range(200, 900, 100):
+                s.move(x, 500)
+            s.shot(docs / f'{name}-aviso.png')
+            s.wait('grep -q "PORTAL_CODE\\|PORTAL_ERROR" /tmp/cast.out', 40, 'fin de la prueba')
+            out = s.run('cat /tmp/cast.out')[1]
+            details[name] = out
+            checks[name] = 'PORTAL_RECEIVED=true' in out and 'PORTAL_CLOSED=true' in out
+            time.sleep(1)
+            checks[name + '_stopped'] = s.run('cat /proc/[0-9]*/comm | grep -qx cairn-screencas')[0] != 0
+
+        try:
+            s.desktop()
+            s.wait('wpctl status | grep -q "\\[vol"', 20, 'salida de sonido')
+            details['sound'] = s.run('wpctl status')[1]
+            checks['services'] = all(s.run(f'cat /proc/[0-9]*/comm | grep -qx {n}')[0] == 0
+                                     for n in ('pipewire', 'wireplumber', 'pipewire-pulse'))
+            checks['card'] = 'Built-in' in details['sound'] or 'alsa' in details['sound'].lower()
+            # Hilo de sonido con prioridad de tiempo real (política FIFO o RR).
+            checks['realtime'] = s.run("cat /proc/$(grep -lx pipewire /proc/[0-9]*/comm | head -1 | cut -d/ -f3)"
+                                       "/task/*/stat | cut -d' ' -f41 | grep -qx '[12]'")[0] == 0
+            s.run('wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0')
+            checks['played'] = s.run(f'{receiver} tone 3')[0] == 0
+            time.sleep(1)
+            cast('pantalla', lambda: (s.key('down'), s.key('ret')))
+            s.run('cairn-settings >/dev/null 2>&1 &')
+            time.sleep(4)
+            cast('ventana', lambda: (s.key('down'), s.key('ret')), 'window')
+        finally:
+            log = ''
+            if s.process.poll() is None:
+                log = s.run('tail -n 30 /tmp/session.log ~/.local/state/cairn/{shell,dbus,pipewire,wireplumber,pipewire-pulse}.log')[1]
+            (docs / 'media.log').write_text(s.transcript)
+        for name in ('pantalla', 'ventana'):
+            if s.fetch(f'/home/cairn/{name}.ppm', WORK / f'{name}.ppm'):
+                (docs / f'{name}-recibido.png').write_bytes(to_png(*read_ppm(WORK / f'{name}.ppm')))
+    duration, frequency = tone_level(wav)
+    details['tone'] = {'seconds': round(duration, 2), 'hertz': round(frequency, 1)}
+    checks['tone'] = duration > 2 and abs(frequency - 440) < 5
+    wav.unlink()
+    expected = ('services', 'card', 'realtime', 'played', 'tone', 'pantalla', 'pantalla_stopped', 'ventana', 'ventana_stopped')
+    passed = all(checks.get(name) for name in expected)
+    (docs / 'media.json').write_text(json.dumps({'passed': passed, 'checks': checks, 'details': details},
+                                                indent=2, ensure_ascii=False) + '\n')
+    print(json.dumps(checks, indent=2))
+    if not passed:
+        raise RuntimeError('Falló la prueba de sonido y pantalla compartida:\n' + log)
+    print('Sonido y pantalla compartida: correcto.')
+
+
+BROWSER_PAGE = """<!doctype html><meta charset=utf-8><title>Prueba</title>
+<style>body{margin:0;font:28px sans-serif;background:#123}button,label{display:inline-block;width:32%;height:200px;font:inherit;
+background:#cde;border:0;text-align:center;line-height:200px}input{display:none}video{height:340px;display:block;margin:10px auto}</style>
+<button id=share>Compartir</button> <label>Archivo<input type=file id=file></label> <button id=tone>Sonido</button>
+<video id=v autoplay muted></video><script>
+const log = t => console.log('CHECK ' + t);
+share.onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({video: true});
+    stream.getVideoTracks()[0].onended = () => log('ended');
+    v.srcObject = stream;
+    let frames = 0;
+    const count = (now, m) => { if (++frames == 3) log(`frames ${m.width}x${m.height}`); v.requestVideoFrameCallback(count); };
+    v.requestVideoFrameCallback(count);
+  } catch (e) { log('error ' + e); }
+};
+file.onchange = () => log('file ' + file.files[0].name + ' ' + file.files[0].size);
+tone.onclick = () => { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 440;
+  o.connect(a.destination); o.start(); o.stop(3); o.onended = () => log('tone ' + a.state); };
+</script>"""
+
+
+def browser(docs):
+    """Brave usa los portales y el sonido sin opciones especiales."""
+    page = WORK / 'browser-page.html'
+    page.write_text(BROWSER_PAGE)
+    wav = WORK / 'browser.wav'
+    wav.unlink(missing_ok=True)
+    checks, log = {}, ''
+    docs.mkdir(parents=True, exist_ok=True)
+    with Session('browser', {'/usr/libexec/cairn-tests/page.html': page},
+                 ['-audiodev', f'wav,id=sound,path={wav}', '-device', 'intel-hda',
+                  '-device', 'hda-output,audiodev=sound'], ram='4G', cpus='4') as s:
+        def logged(text, timeout=40):
+            try:
+                s.wait(f'grep -q "CHECK {text}" /tmp/brave.log', timeout)
+                return True
+            except RuntimeError:
+                return False
+
+        def dialog():
+            s.wait('cat /proc/[0-9]*/comm | grep -qx cairn-dialog', 40, 'ventana del diálogo')
+            time.sleep(3)
+
+        try:
+            s.desktop()
+            s.run('printf hola > ~/Documentos/nota.txt')
+            s.wait('wpctl status | grep -q "\\[vol"', 20, 'salida de sonido')
+            s.run('wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0')
+            s.run('LANG=es_CO.UTF-8 brave --no-first-run --no-default-browser-check --start-maximized --enable-logging=stderr '
+                  'file:///usr/libexec/cairn-tests/page.html >/tmp/brave.log 2>&1 &')
+            s.wait('grep -q brave-browser /tmp/session.log', 90, 'ventana del navegador')
+            time.sleep(12)
+            s.shot(docs / 'navegador.png')
+            s.click(1080, 250, pause=6)
+            checks['tone'] = logged('tone running')
+            s.click(640, 250)
+            dialog()
+            s.shot(docs / 'navegador-archivo.png')
+            # Con ratón: sin GPU cada cuadro tarda y el teclado repetiría teclas.
+            s.click(278, 223, pause=3); s.click(468, 215, pause=3); s.click(1028, 653, pause=3)
+            checks['file'] = logged('file nota.txt 4')
+            s.click(200, 250)
+            time.sleep(6)
+            # Brave pregunta primero qué clase de fuente; «Pantalla completa» abre el portal.
+            s.click(800, 207)
+            dialog()
+            s.shot(docs / 'navegador-compartir.png')
+            s.click(640, 354, pause=3); s.click(750, 515, pause=4)
+            s.shot(docs / 'navegador-aviso.png')
+            s.click(857, 570, pause=4)
+            checks['cast'] = logged('frames')
+            s.shot(docs / 'navegador-compartido.png')
+            # El aviso ya se recogió: se para desde la lista de la isla.
+            checks['running'] = s.run('cat /proc/[0-9]*/comm | grep -qx cairn-screencas')[0] == 0
+            checks['asked_once'] = s.run('cat /proc/[0-9]*/comm | grep -qx cairn-dialog')[0] != 0
+            s.click(640, 24, pause=2); s.click(680, 31, pause=2)
+            s.shot(docs / 'navegador-isla.png')
+            s.click(560, 100)
+            checks['stopped'] = logged('ended', 20)
+        finally:
+            if s.process.poll() is None:
+                log = s.run('grep -v "^$" /tmp/brave.log | tail -n 40; tail -n 15 ~/.local/state/cairn/dbus.log')[1]
+            (docs / 'browser.log').write_text(s.transcript)
+    duration, frequency = tone_level(wav)
+    checks['sound'] = duration > 2 and abs(frequency - 440) < 5
+    wav.unlink()
+    passed = all(checks.get(name) for name in ('tone', 'sound', 'file', 'cast', 'running', 'asked_once', 'stopped'))
+    (docs / 'browser.json').write_text(json.dumps({'passed': passed, 'checks': checks, 'tone': [round(duration, 2), round(frequency, 1)]}, indent=2) + '\n')
+    print(json.dumps(checks, indent=2))
+    if not passed:
+        raise RuntimeError('Falló la prueba del navegador:\n' + log)
+    print('Navegador con sonido, archivos y pantalla compartida: correcto.')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--portals', action='store_true')
+    parser.add_argument('--media', action='store_true')
+    parser.add_argument('--browser', action='store_true')
     args = parser.parse_args()
     try:
         if args.portals:
             portals(ROOT / 'docs/desktop/portals')
+        if args.media:
+            media(ROOT / 'docs/desktop/media')
+        if args.browser:
+            browser(ROOT / 'docs/desktop/media')
     except (RuntimeError, subprocess.CalledProcessError) as error:
         raise SystemExit(str(error))

@@ -132,7 +132,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 82.51
+      "seconds": 83.72
     },
     "scanout": {
       "passed": true,
@@ -150,7 +150,7 @@
         "version": "OpenGL ES 3.1 Mesa 26.3.2",
         "software": true
       },
-      "window_blue_pixels": 128000,
+      "window_blue_pixels": 140000,
       "screendump_error": null,
       "errors": [],
       "command": [
@@ -200,7 +200,7 @@
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/testbed/qmp.sock,server=on,wait=off"
       ],
       "returncode": 0,
-      "seconds": 58.66
+      "seconds": 59.95
     }
   },
   "scope": "virtual-hardware-drm",

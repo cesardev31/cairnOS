@@ -1,0 +1,238 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+udevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_1_IN
+CAIRN_STEP_1_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+CAIRN_STEP_2_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_3_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_3_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_4_IN
+CAIRN_STEP_4_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; wpctl status | grep -q "\[vol"; echo CAIRN_STEP_5 [K__"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_5_IN
+CAIRN_STEP_5_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_6_"IN"; wpctl status; echo CAIRN_STEP_6_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; wpctl status; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_6_IN
+PipeWire 'pipewire-0' [1.6.12, cairn@cairn, cookie:1191148078]
+ └─ Clients:
+        32. pipewire                            [1.6.12, cairn@cairn, pid:162]
+        34. WirePlumber                         [1.6.12, cairn@cairn, pid:161]
+        43. wpctl                               [1.6.12, cairn@cairn, pid:181]
+        47. WirePlumber [client]                [1.6.12, cairn@cairn, pid:161]
+
+Audio
+ ├─ Devices:
+ │      48. Audio Interno                       [alsa]
+ │  
+ ├─ Sinks:
+ │  *   49. Audio Interno Estéreo analógico   [vol: 0.40]
+ │  
+ ├─ Sources:
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Video
+ ├─ Devices:
+ │  
+ ├─ Sinks:
+ │  
+ ├─ Sources:
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Settings
+ └─ Default Configured Devices:
+CAIRN_STEP_6_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_7_"IN"; cat /proc/[0-9]*/comm | grep -qx pipewire; echo CAIRN_STEP_7_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; cat /proc/[0-9]*/comm | grep -qx pipewire; echo C [KAAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_7_IN
+CAIRN_STEP_7_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_8_"IN"; cat /proc/[0-9]*/comm | grep -qx wireplumber; echo CAIRN_STEP_8_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; cat /proc/[0-9]*/comm | grep -qx wireplumber; ech [Koo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_8_IN
+CAIRN_STEP_8_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_9_"IN"; cat /proc/[0-9]*/comm | grep -qx pipewire-pulse; echo CAIRN_STEP_9_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; cat /proc/[0-9]*/comm | grep -qx pipewire-pulse;  [Keecho CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_9_IN
+CAIRN_STEP_9_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_10_"IN"; cat /proc/$(grep -lx pipewire /proc/[0-9]*/comm | head -1 | cut -d/ -f3)/task/*/stat | cut -d' ' -f41 | grep -qx '[12]'; echo CAIRN_STEP_10_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; cat /proc/$(grep -lx pipewire /proc/[0-9]*/comm  [K|| head -1 | cut -d/ -f3)/task/*/stat | cut -d' ' -f41 | grep -qx '[12]'; echo CA [KIIRN_STEP_10_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_IN
+CAIRN_STEP_10_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_11_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0; echo CAIRN_STEP_11_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0; echo  [KCCAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_IN
+CAIRN_STEP_11_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_12_"IN"; /usr/libexec/cairn-tests/cairn-media-check tone 3; echo CAIRN_STEP_12_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; /usr/libexec/cairn-tests/cairn-media-check tone  [K33; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+MEDIA_STATUS=Status { state: Streaming, node: Some(50), size: None, error: None }
+CAIRN_STEP_12_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[67C[38m3.0 s[39m[72D[?1h=[?2004heecho CAIRN_STEP_13_"IN"; rm -f /tmp/cast.out; /usr/libexec/cairn-te[Ksts/ca [Kiirn-portal-check cast /usr/libexec/cairn-tests/cairn-media-check ~/pantalla.ppm  [K  >/tmp/cast.out 2>&1 &; echo CAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+CAIRN_STEP_14_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hudevd[99]: specified group 'dialout' unknown
+udevd[99]: specified group 'kmem' unknown
+udevd[99]: specified group 'sgx' unknown
+udevd[99]: specified group 'lp' unknown
+udevd[99]: specified group 'disk' unknown
+udevd[99]: specified group 'cdrom' unknown
+udevd[99]: specified group 'tape' unknown
+udevd[99]: specified group 'kvm' unknown
+eecho CAIRN_STEP_15_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+CAIRN_STEP_15_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+CAIRN_STEP_16_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+CAIRN_STEP_17_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+CAIRN_STEP_18_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+CAIRN_STEP_19_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; cat /tmp/cast.out; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+MEDIA_STATUS=Status { state: Streaming, node: Some(53), size: Some([1280, 800]), error: None }
+MEDIA_FRAMES=5
+PORTAL_RECEIVED=true
+PORTAL_CLOSED=true
+PORTAL_CODE=0
+PORTAL_streams=OwnedVariant(Array(Array { elements: [Structure(Structure { fields: [U32(52), Dict(Dict { map: {Str("position"): Variant(Structure(Structure { fields: [I32(0), I32(0)], signature: Structure(Dynamic { fields: [I32, I32] }) })), Str("size"): Variant(Structure(Structure { fields: [I32(1280), I32(800)], signature: Structure(Dynamic { fields: [I32, I32] }) })), Str("source_type"): Variant(U32(1))}, signature: Dict { key: Static { child: Str }, value: Static { child: Variant } } })], signature: Structure(Dynamic { fields: [U32, Dict { key: Static { child: Str }, value: Static { child: Variant } }] }) })], signature: Array(Dynamic { child: Structure(Dynamic { fields: [U32, Dict { key: Static { child: Str }, value: Static { child: Variant } }] }) }) }))
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-screencas [K;; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+CAIRN_STEP_21_OUT=1
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_22_"IN"; cairn-settings >/dev/null 2>&1 &; echo CAIRN_STEP_22_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; cairn-settings >/dev/null 2>&1 &; echo CAIRN_STE [KPP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+CAIRN_STEP_22_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; rm -f /tmp/cast.out; /usr/libexec/cairn-tests/ca [Kiirn-portal-check cast /usr/libexec/cairn-tests/cairn-media-check ~/ventana.ppm w [Kiindow >/tmp/cast.out 2>&1 &; echo CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+CAIRN_STEP_23_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_24_IN
+CAIRN_STEP_24_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-dialog; e [Kccho CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_25_IN
+CAIRN_STEP_25_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+CAIRN_STEP_26_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -q "PORTAL_CODE\|PORTAL_ERROR" /tmp/cast.ou [Ktt; echo CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; cat /tmp/cast.out; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+MEDIA_STATUS=Status { state: Streaming, node: Some(53), size: Some([980, 660]), error: None }
+MEDIA_FRAMES=9
+PORTAL_RECEIVED=true
+PORTAL_CLOSED=true
+PORTAL_CODE=0
+PORTAL_streams=OwnedVariant(Array(Array { elements: [Structure(Structure { fields: [U32(52), Dict(Dict { map: {Str("size"): Variant(Structure(Structure { fields: [I32(980), I32(660)], signature: Structure(Dynamic { fields: [I32, I32] }) })), Str("source_type"): Variant(U32(2))}, signature: Dict { key: Static { child: Str }, value: Static { child: Variant } } })], signature: Structure(Dynamic { fields: [U32, Dict { key: Static { child: Str }, value: Static { child: Variant } }] }) })], signature: Array(Dynamic { child: Structure(Dynamic { fields: [U32, Dict { key: Static { child: Str }, value: Static { child: Variant } }] }) }) }))
+CAIRN_STEP_30_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; cat /proc/[0-9]*/comm | grep -qx cairn-screencas [K;; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+CAIRN_STEP_31_OUT=1
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_32_"IN"; tail -n 30 /tmp/session.log ~/.local/state/cairn/{shell,dbus,pipewire,wireplumber,pipewire-pulse}.log; echo CAIRN_STEP_32_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; tail -n 30 /tmp/session.log ~/.local/state/cairn [K//{shell,dbus,pipewire,wireplumber,pipewire-pulse}.log; echo CAIRN_STEP_32_"OUT"= [K$$?[?1l>[?2004l
+CAIRN_STEP_32_IN
+==> /tmp/session.log <==
+{"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
+cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
+{"window":"map","title":"Compartir pantalla","app_id":"org.cairnos.Dialog"}
+{"capture":"output","w":1280,"h":800}
+{"window":"map","title":"Ajustes","app_id":"org.cairnos.Settings"}
+{"window":"map","title":"Compartir pantalla","app_id":"org.cairnos.Dialog"}
+libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 85ms, your system is too slow
+{"capture":"window","w":980,"h":660}
+
+==> /home/cairn/.local/state/cairn/shell.log <==
+{"shell":"glass","available":true}
+{"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
+{"shell":"started","surfaces":6}
+{"shell":"notifications","bus":true}
+{"shell":"mapped","output":[1280,800]}
+{"shell":"notification","id":1,"app":"CairnOS","entry":"","icon":Some("ajustes"),"title":"Compartiendo"}
+{"shell":"dock-state","app":"ajustes","running":true,"minimized":false,"pinned":true}
+{"shell":"notification","id":2,"app":"CairnOS","entry":"","icon":Some("ajustes"),"title":"Compartiendo"}
+
+==> /home/cairn/.local/state/cairn/dbus.log <==
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.4' (uid=1000 pid=209 comm="/usr/libexec/cairn-tests/cairn-portal-check cast /")
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.5' (uid=1000 pid=211 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.portal.Documents' requested by ':1.5' (uid=1000 pid=211 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Activating service name='org.freedesktop.impl.portal.desktop.cairn' requested by ':1.5' (uid=1000 pid=211 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.impl.portal.desktop.cairn'
+
+(/usr/libexec/xdg-desktop-portal:211): xdg-desktop-portal-WARNING **: 16:41:48.847: Failed to create RealtimeKit proxy: Could not connect: No existe el fichero o el directorio
+dbus-daemon[157]: [session uid=1000 pid=157 pidfd=4] Successfully activated service 'org.freedesktop.portal.Desktop'
+
+==> /home/cairn/.local/state/cairn/pipewire.log <==
+
+==> /home/cairn/.local/state/cairn/wireplumber.log <==
+N 16:41:42.369795 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x36111ef0> optional component 'support.system-dbus [module: libwireplumber-module-dbus-connection]' failed to load: Failed to connect to bus: Could not connect: No existe el fichero o el directorio
+N 16:41:42.369824 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x36111ef0> skipping component 'support.modem-manager [module: libwireplumber-module-modem-manager]' because some of its dependencies were not loaded
+N 16:41:42.369828 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x36111ef0> skipping component 'hooks.device.profile.find-voice-call [script/lua: device/find-voice-call-profile.lua]' because some of its dependencies were not loaded
+N 16:41:42.408765 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x36111ef0> optional component 'support.logind [module: libwireplumber-module-logind]' failed to load: Failed to locate module libwireplumber-module-logind
+N 16:41:42.408781 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x36111ef0> skipping component 'monitor.bluez.seat-monitoring [virtual]' because some of its dependencies were not loaded
+N 16:41:42.409290          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.bluez5.enum.dbus' could not be loaded: No existe el fichero o el directorio
+N 16:41:42.409298   s-monitors-bluez enumerate-device.lua:47:createMonitor: PipeWire's BlueZ SPA plugin is missing or broken. Bluetooth devices will not be supported.
+N 16:41:42.409527          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.bluez5.midi.enum' could not be loaded: No existe el fichero o el directorio
+N 16:41:42.409534         s-monitors bluez-midi.lua:95:createMonitor: PipeWire's BlueZ MIDI SPA missing or broken. Bluetooth not supported.
+E 16:41:42.409557        pw.resource ../../sources/pipewire-1.6.12/src/pipewire/resource.c:255:pw_resource_errorf_id: can't create node: No existe el fichero o el directorio
+N 16:41:42.409560            wp-node ../../sources/wireplumber-0.5.21/lib/wp/node.c:998:wp_impl_node_new_from_pw_factory: failed to create node from factory 'spa-node-factory': No existe el fichero o el directorio
+N 16:41:42.409563         s-monitors bluez-midi.lua:130:createServers: Failed to create BLE MIDI server.
+N 16:41:42.409947 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x36111ef0> skipping component 'monitor.camera.seat-monitoring [virtual]' because some of its dependencies were not loaded
+N 16:41:42.410332          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.v4l2.enum.udev' could not be loaded: No existe el fichero o el directorio
+N 16:41:42.410339    s-monitors-v4l2 enumerate-device.lua:33:createMonitor: PipeWire's V4L2 SPA plugin is missing or broken. Some camera types may not be supported.
+N 16:41:42.416165          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.libcamera.enum.manager' could not be loaded: No existe el fichero o el directorio
+N 16:41:42.416179 s-monitors-libcame enumerate-device.lua:33:createMonitor: PipeWire's libcamera SPA plugin is missing or broken. Some camera types may not be supported.
+
+==> /home/cairn/.local/state/cairn/pipewire-pulse.log <==
+CAIRN_STEP_32_OUT=0

@@ -14,6 +14,8 @@ app ── org.freedesktop.portal.* ──> xdg-desktop-portal ── impl.porta
 | `FileChooser` | Abrir (uno, varios, carpeta), guardar con aviso antes de reemplazar, filtros por nombre y tipo |
 | `AppChooser` | «Abrir con»; «Usar siempre» se guarda en `~/.config/mimeapps.list` |
 | `Access` | Pregunta de permiso; Intro no lo concede |
+| `ScreenCast` | Compartir la pantalla o una ventana (`../media/README.md`) |
+| `Screenshot` | Captura en Imágenes, con pregunta cada vez |
 | `Notification` | Avisos en la isla dinámica; el clic vuelve a la app |
 | `Settings` | Tema, acento y movimiento de Ajustes, con cambios en vivo |
 
@@ -29,4 +31,4 @@ app ── org.freedesktop.portal.* ──> xdg-desktop-portal ── impl.porta
 
 ## Prueba
 
-`cargo test -p xdg-desktop-portal-cairn` cubre el backend con un diálogo simulado. `python3 scripts/testbed_session.py --portals` abre el escritorio en la máquina de prueba y maneja los diálogos reales por teclado; resultado en `portals.json`, registro en `portals.log` y capturas junto a este archivo.
+`cargo test -p xdg-desktop-portal-cairn` cubre el backend con un diálogo simulado. `python3 scripts/testbed_session.py --portals` abre el escritorio en la máquina de prueba y maneja los diálogos reales con ratón y teclado; resultado en `portals.json`, registro en `portals.log` y capturas junto a este archivo.

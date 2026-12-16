@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "checks": {
+    "tone": true,
+    "file": true,
+    "cast": true,
+    "running": true,
+    "asked_once": true,
+    "stopped": true,
+    "sound": true
+  },
+  "tone": [
+    3.0,
+    439.7
+  ]
+}
