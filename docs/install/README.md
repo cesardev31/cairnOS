@@ -238,6 +238,14 @@ cargo test -p cairn-compositor -p cairn-installer -p cairn-shell \
 
 Pasaron 49 pruebas: 8 del compositor, 3 del plan de instalación y 38 del shell.
 
+## Número de archivos
+
+ext4 fija los inodos al crear la raíz y el instalador hereda la proporción al ampliarla. La raíz se crea con uno por cada 16 KiB (`BYTES_PER_INODE` en `scripts/root_image.py`): 1,5 millones en 24 GiB. La proporción anterior daba unos 129 000 y se agotaba con pocos programas de Nixpkgs, con 20 GiB libres.
+
+Un disco de prueba ya instalado se rehace, apagado, con `python3 scripts/testbed_recreate_root.py --image ORIGINAL --output NUEVO`. El original solo se lee; se comparan metadatos y contenido de todos los archivos. Resultado en `recreate-root.json`.
+
+El medio de instalación hay que reconstruirlo para que herede la proporción nueva; la ampliación se comprobó sobre la imagen raíz, sin repetir `make test-installation`.
+
 ## Límites conocidos
 
 - Solo se probaron discos virtuales. La instalación física no está autorizada

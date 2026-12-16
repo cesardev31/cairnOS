@@ -17,6 +17,7 @@ IMAGE = ROOT / 'images/cairn-root.ext4'
 # Únicos programas setuid: sudo, el cambio de zona horaria y el montaje FUSE sin
 # privilegios (portal de documentos).
 SETUID = ('usr/bin/sudo', 'usr/bin/cairn-timezone', 'usr/bin/fusermount3')
+BYTES_PER_INODE = 16384
 
 
 def offline(image):
@@ -180,8 +181,11 @@ def build(image=IMAGE, installer_payload=None):
     temporary = image.with_suffix('.new.ext4')
     with temporary.open('wb') as stream: stream.truncate(capacity * 1024**3)
     temporary.chmod(0o600)
+    # Un inodo por cada 16 KiB. La proporción queda fija al crear la raíz y el
+    # instalador la hereda al ampliarla: los programas de Nixpkgs traen cientos de
+    # miles de archivos pequeños y ext4 no puede añadir inodos después.
     mkfs = ['mkfs.ext4', '-F', '-L', 'CAIRN_ROOT', '-U', resource['root']['uuid'], '-m', '1',
-            '-N', '131072', '-J', 'size=32', '-E', 'lazy_itable_init=0,lazy_journal_init=0',
+            '-i', str(BYTES_PER_INODE), '-J', 'size=32', '-E', 'lazy_itable_init=0,lazy_journal_init=0',
             '-d', str(root), str(temporary)]
     fakeroot_script = 'chown -R 0:0 "$1" && exec ' + ' '.join(shlex.quote(arg) for arg in mkfs)
     run(['fakeroot', 'sh', '-c', fakeroot_script, 'fakeroot', str(root)], ROOT,
