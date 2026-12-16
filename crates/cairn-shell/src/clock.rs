@@ -14,6 +14,14 @@ pub struct LocalTime {
     pub year: i32,
 }
 
+/// La zona horaria es la de `/etc/localtime`, que se cambia en Ajustes. Una `TZ`
+/// heredada (sesiones abiertas con un `/etc/profile` anterior) la taparía, aquí y
+/// en las apps que abre el escritorio. Se llama al empezar `main`, sin más hilos.
+pub fn follow_system_zone() {
+    // SAFETY: aún no hay otros hilos que lean el entorno.
+    unsafe { std::env::remove_var("TZ") };
+}
+
 pub fn local_time() -> LocalTime {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     at(now.map_or(0, |d| d.as_secs() as i64))

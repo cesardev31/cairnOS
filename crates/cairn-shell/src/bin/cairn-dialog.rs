@@ -45,6 +45,7 @@ fn show<U: cairn_shell::app_window::AppUi + 'static>(mut ui: U, args: &[String])
 
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 fn main() {
+    cairn_shell::clock::follow_system_zone();
     use cairn_shell::i18n::tr;
     use cairn_shell::file_dialog::{FileDialog, Filter, Mode, Request};
     use cairn_shell::preferences;

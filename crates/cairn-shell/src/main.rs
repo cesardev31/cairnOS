@@ -4,6 +4,7 @@ use cairn_shell::island::IslandMode;
 use cairn_shell::scene::DesktopShell;
 
 fn main() -> ExitCode {
+    cairn_shell::clock::follow_system_zone();
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "-h" || a == "--help") {
         println!(
