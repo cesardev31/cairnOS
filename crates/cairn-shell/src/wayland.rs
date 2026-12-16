@@ -260,6 +260,8 @@ enum MenuAction {
     Activate(Handle),
     Pin(String, String),
     Unpin(String),
+    /// Acción en la Terminal: la ejecuta el compositor (`copy`, `paste`…).
+    Terminal(&'static str),
     Cancel,
 }
 
@@ -307,6 +309,9 @@ struct App {
     surfaces: Vec<Surface>,
     shell: DesktopShell,
     menu: Option<ContextMenu>,
+    /// Elegida en el menú; se envía cuando el menú ya soltó el teclado.
+    terminal_action: Option<&'static str>,
+    terminal_menu_stamp: Option<std::time::SystemTime>,
     text: Box<dyn TextPainter>,
     pointer_on: Option<Kind>,
     pointer: (f64, f64),
@@ -340,6 +345,8 @@ struct App {
     frames: u64,
     /// Apps instaladas (entradas de escritorio).
     catalog: Vec<crate::apps::AppEntry>,
+    /// `app_id` sin entrada por los que ya se releyó el catálogo.
+    unknown_apps: std::collections::HashSet<String>,
     launcher: crate::launcher::LauncherState,
     launcher_hits: Vec<(Rect, crate::launcher::LauncherHit)>,
     /// Icono pulsado en el dock y posición de la pulsación (coordenadas de la salida).
@@ -460,6 +467,27 @@ fn watch_preferences() -> Option<std::os::fd::OwnedFd> {
     Some(watch)
 }
 
+/// Última vez que la Terminal pidió su menú.
+fn terminal_menu_stamp() -> Option<std::time::SystemTime> {
+    std::fs::metadata(crate::terminal::menu_path()?).ok()?.modified().ok()
+}
+
+/// Petición al canal privado del compositor.
+fn compositor_request(request: &str) -> Option<String> {
+    use std::io::{Read, Write};
+    let path = std::path::PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-workspaces.sock");
+    let mut stream = std::os::unix::net::UnixStream::connect(path).ok()?;
+    // Si el compositor no contesta, el escritorio sigue.
+    let timeout = Some(std::time::Duration::from_millis(300));
+    stream.set_read_timeout(timeout).ok()?;
+    stream.set_write_timeout(timeout).ok()?;
+    stream.write_all(format!("{request}\n").as_bytes()).ok()?;
+    let _ = stream.shutdown(std::net::Shutdown::Write);
+    let mut response = String::new();
+    stream.read_to_string(&mut response).ok()?;
+    Some(response)
+}
+
 /// Hora y fecha para la isla, con el formato elegido en Ajustes.
 pub fn local_clock() -> (String, String) {
     let h24 = crate::preferences::cached().1.is_none_or(|p| p.clock_24h);
@@ -546,18 +574,20 @@ impl App {
                             crate::paint::Color::hex(0x7272dd).with_alpha(0.3),
                         );
                     }
-                    self.text.draw(
-                        canvas,
-                        row.x + 10.0,
-                        row.y + 23.0,
-                        label,
-                        desktop_render::TextStyle {
-                            size_px: 14.0,
-                            weight: 500.0,
-                            display: false,
-                            color: self.shell.theme.text.into(),
-                        },
-                    );
+                    // Tras un tabulador, el atajo, a la derecha y atenuado.
+                    let (label, shortcut) = label.split_once('\t').unwrap_or((label, ""));
+                    let style = |size_px, color: crate::paint::Color| desktop_render::TextStyle {
+                        size_px,
+                        weight: 500.0,
+                        display: false,
+                        color: color.into(),
+                    };
+                    self.text.draw(canvas, row.x + 10.0, row.y + 23.0, label, style(14.0, self.shell.theme.text.into()));
+                    if !shortcut.is_empty() {
+                        let hint = style(12.0, self.shell.theme.muted.into());
+                        let w = self.text.measure(shortcut, hint);
+                        self.text.draw(canvas, row.x + row.w - 10.0 - w, row.y + 22.0, shortcut, hint);
+                    }
                 }
                 // El primer clic fuera descarta el menú sin pulsar otra superficie.
                 (Some(Rect::new(0.0, 0.0, ow, oh)), None)
@@ -1673,6 +1703,11 @@ impl App {
             ));
         }
         items.push((tr("Cancelar").into(), MenuAction::Cancel));
+        self.show_menu(&format!("{kind:?}"), (x, y), items);
+    }
+
+    fn show_menu(&mut self, source: &str, (x, y): (f32, f32), items: Vec<(String, MenuAction)>) {
+        let (ow, oh) = self.output();
         let height = items.len() as f32 * 34.0 + 12.0;
         self.menu = Some(ContextMenu {
             rect: Rect::new(
@@ -1685,7 +1720,7 @@ impl App {
             hover: None,
         });
         self.surfaces[Kind::Menu as usize].dirty = true;
-        eprintln!("{{\"shell\":\"context-menu\",\"source\":\"{kind:?}\"}}");
+        eprintln!("{{\"shell\":\"context-menu\",\"source\":\"{source}\"}}");
     }
 
     fn menu_click(&mut self) {
@@ -1714,6 +1749,7 @@ impl App {
                     eprintln!("{{\"shell\":\"dock-unpin\",\"app\":{id:?}}}");
                     self.dock_changed();
                 }
+                MenuAction::Terminal(action) => self.terminal_action = Some(action),
                 MenuAction::Cancel => {}
             }
         }
@@ -1926,23 +1962,39 @@ impl App {
         self.surfaces[Kind::Island as usize].dirty = true;
     }
 
+    /// Menú del clic derecho de la Terminal, donde está el puntero.
+    fn terminal_menu(&mut self) {
+        if let Some(action) = self.terminal_action
+            && self.menu.is_none()
+        {
+            let menu = &self.surfaces[Kind::Menu as usize];
+            if !menu.dirty && !menu.frame_pending {
+                self.terminal_action = None;
+                let done = compositor_request(&format!("terminal\t{action}")).is_some_and(|r| r == "ok\n");
+                eprintln!("{{\"shell\":\"terminal-action\",\"action\":{action:?},\"done\":{done}}}");
+            }
+        }
+        let stamp = terminal_menu_stamp();
+        if stamp == self.terminal_menu_stamp {
+            return;
+        }
+        self.terminal_menu_stamp = stamp;
+        let Some((x, y)) = compositor_request("pointer").and_then(|r| {
+            let (x, y) = r.trim().split_once('\t')?;
+            Some((x.parse::<f32>().ok()?, y.parse::<f32>().ok()?))
+        }) else {
+            return;
+        };
+        self.show_menu("Terminal", (x, y), vec![
+            (format!("{}\tCtrl+C", tr("Copiar")), MenuAction::Terminal("copy")),
+            (format!("{}\tCtrl+V", tr("Pegar")), MenuAction::Terminal("paste")),
+            (format!("{}\tCtrl+{}+F", tr("Buscar"), tr("Mayús")), MenuAction::Terminal("search")),
+            (format!("{}\tCtrl+{}+N", tr("Nueva ventana"), tr("Mayús")), MenuAction::Terminal("new")),
+        ]);
+    }
+
     fn refresh_window_spaces(&mut self) {
-        use std::io::{Read, Write};
-        let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else {
-            return;
-        };
-        let path = std::path::PathBuf::from(runtime).join("cairn-workspaces.sock");
-        let Ok(mut stream) = std::os::unix::net::UnixStream::connect(path) else {
-            return;
-        };
-        // Si el compositor no contesta, el panel sigue sin la lista.
-        let timeout = Some(std::time::Duration::from_millis(300));
-        let _ = stream.set_read_timeout(timeout);
-        let _ = stream.set_write_timeout(timeout);
-        let _ = stream.write_all(b"list\n");
-        let _ = stream.shutdown(std::net::Shutdown::Write);
-        let mut response = String::new();
-        if stream.read_to_string(&mut response).is_ok() {
+        if let Some(response) = compositor_request("list") {
             self.window_spaces = response
                 .lines()
                 .filter_map(|line| {
@@ -2490,6 +2542,8 @@ pub fn run(
         surfaces,
         shell,
         menu: None,
+        terminal_action: None,
+        terminal_menu_stamp: terminal_menu_stamp(),
         text,
         pointer_on: None,
         pointer: (0.0, 0.0),
@@ -2513,6 +2567,7 @@ pub fn run(
         closed: false,
         frames: 0,
         catalog: crate::apps::catalog(),
+        unknown_apps: Default::default(),
         launcher: Default::default(),
         launcher_hits: Vec::new(),
         dock_press: None,
@@ -2654,6 +2709,7 @@ pub fn run(
         app.drain_notices();
         app.reload_preferences();
         app.reload_keyboard();
+        app.terminal_menu();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {
@@ -3051,6 +3107,18 @@ impl App {
         if window != self.topbar_window {
             self.topbar_window = window;
             self.surfaces[Kind::Island as usize].dirty = true;
+        }
+        // Una app recién instalada abre su ventana antes de que se mire el catálogo.
+        let known: Vec<String> = self.toplevels.iter().map(|t| t.app_id.clone()).filter(|a| !a.is_empty()).collect();
+        for app_id in known {
+            let id = self.dock_id(&app_id);
+            if crate::launch::desktop_id(&id).is_none()
+                && !self.catalog.iter().any(|a| a.id == id)
+                && self.unknown_apps.insert(app_id)
+            {
+                self.catalog = crate::apps::catalog();
+                crate::app_icons::register_catalog(&self.catalog);
+            }
         }
         let mut running: Vec<(String, String, bool)> = Vec::new();
         for top in &self.toplevels {

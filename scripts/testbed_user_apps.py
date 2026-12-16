@@ -94,13 +94,19 @@ def main():
             time.sleep(1)
             shot('terminal-pegado')
             checks['copy_paste'] = s.run('test -e /tmp/pegado')[0] == 0
-            # Solo con el ratón: seleccionar copia y el clic derecho pega.
+            # Solo con el ratón: menú del clic derecho, Copiar y después Pegar.
             s.run('rm -f /tmp/pegado')
             drag(s, (95, 181), (95 + 8 * 18, 181))
-            click_right(s)
+            for row, name in ((0, 'copiar'), (1, 'pegar')):
+                s.move(400, 300)
+                click_right(s)
+                time.sleep(1.5)
+                shot(f'terminal-menu-{name}')
+                s.click(440, 300 + 6 + 17 + 34 * row, pause=2)
             s.key('ret')
             time.sleep(1)
-            checks['mouse'] = s.run('test -e /tmp/pegado')[0] == 0
+            checks['mouse'] = (s.run('test -e /tmp/pegado')[0] == 0
+                               and s.run(f'grep -c \'"terminal-action".*"done":true\' {SHELL_LOG} | grep -qx 2')[0] == 0)
             # El atajo clásico de las terminales también vale.
             s.run('rm -f /tmp/pegado')
             drag(s, (95, 181), (95 + 8 * 18, 181))

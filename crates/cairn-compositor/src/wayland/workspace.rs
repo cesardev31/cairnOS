@@ -197,8 +197,58 @@ impl WorkspaceModel {
 }
 
 impl super::CairnState {
-    /// Canal privado del shell: `list` o `move<TAB>workspace<TAB>clave`.
+    /// Pulsa en la Terminal, si es la ventana de delante, las teclas de una acción
+    /// del menú del clic derecho.
+    fn terminal_action(&mut self, action: &str) -> bool {
+        // Códigos de evdev; copiar y pegar tienen tecla propia, igual en todos los teclados.
+        let keys: &[u32] = match action {
+            "copy" => &[133],
+            "paste" => &[135],
+            "search" => &[29, 42, 33],
+            "new" => &[29, 42, 49],
+            _ => return false,
+        };
+        let Some(window) = self.space.elements().next_back().cloned() else {
+            return false;
+        };
+        let is_terminal = window.toplevel().is_some_and(|top| {
+            smithay::wayland::compositor::with_states(top.wl_surface(), |states| {
+                states
+                    .data_map
+                    .get::<smithay::wayland::shell::xdg::XdgToplevelSurfaceData>()
+                    .is_some_and(|data| data.lock().unwrap().app_id.as_deref() == Some("org.cairnos.Terminal"))
+            })
+        });
+        let Some(keyboard) = self.seat.get_keyboard().filter(|_| is_terminal) else {
+            return false;
+        };
+        self.focus_window(&window, smithay::utils::SERIAL_COUNTER.next_serial());
+        use smithay::backend::input::KeyState;
+        let press = keys.iter().map(|k| (*k, KeyState::Pressed));
+        let release = keys.iter().rev().map(|k| (*k, KeyState::Released));
+        for (key, state) in press.chain(release) {
+            let time = std::time::Duration::from(self.clock.now()).as_millis() as u32;
+            keyboard.input::<(), _>(
+                self,
+                (key + 8).into(),
+                state,
+                smithay::utils::SERIAL_COUNTER.next_serial(),
+                time,
+                |_, _, _| smithay::input::keyboard::FilterResult::Forward,
+            );
+        }
+        true
+    }
+
+    /// Canal privado del shell: `list`, `pointer`, `terminal<TAB>acción` o
+    /// `move<TAB>workspace<TAB>clave`.
     pub fn workspace_control(&mut self, command: &str) -> String {
+        if command.trim() == "pointer" {
+            return format!("{}\t{}\n", self.pointer_location.x, self.pointer_location.y);
+        }
+        if let Some(action) = command.trim().strip_prefix("terminal\t") {
+            return if self.terminal_action(action) { "ok\n" } else { "error\n" }.into();
+        }
         if command.trim() == "list" {
             let mut out = String::new();
             for (key, window, location) in &self.workspace_windows {

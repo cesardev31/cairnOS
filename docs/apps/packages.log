@@ -2363,3 +2363,36 @@ returncode=0
  /usr/bin/install -c -m 644 thunar.service '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/systemd/user'
 make[2]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
 make[1]: Leaving directory '/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/thunar'
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/foot /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Ddocs=disabled -Dthemes=false -Dime=true -Dgrapheme-clustering=disabled -Dtests=false -Dterminfo=disabled -Ddefault-terminfo=xterm-256color -Dutmp-backend=none
+returncode=0
+    sysconfdir               : /etc
+    terminfo                 : disabled
+    tests                    : false
+    themes                   : false
+    utmp-backend             : none
+    wrap_mode                : nofallback
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /opt/build-tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/foot -j4
+returncode=0
+[140/147] Compiling C object foot.p/url-mode.c.o
+[141/147] Linking static target libtokenizelib.a
+[142/147] Linking target footclient
+[143/147] Compiling C object utils/xtgettcap.p/xtgettcap.c.o
+[144/147] Linking target utils/xtgettcap
+[145/147] Compiling C object foot.p/wayland.c.o
+[146/147] Compiling C object foot.p/render.c.o
+[147/147] Linking target foot
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/foot install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/footclient.desktop to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/applications
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/foot.ini to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/xdg/foot
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/zsh/_foot to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/zsh/site-functions
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/zsh/_footclient to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/zsh/site-functions
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/fish/foot.fish to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/fish/vendor_completions.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/fish/footclient.fish to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/fish/vendor_completions.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/bash/foot to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/bash-completion/completions
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/foot-1.28.0/completions/bash/footclient to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/bash-completion/completions

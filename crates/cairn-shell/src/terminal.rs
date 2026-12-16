@@ -12,6 +12,15 @@ use std::path::{Path, PathBuf};
 /// Fondo de `/etc/xdg/foot/foot.ini`.
 const BACKGROUND: &str = "0e102c";
 
+/// El clic derecho abre el menú del escritorio (Copiar, Pegar…). Los programas que
+/// usan el ratón (vim, htop) lo siguen recibiendo; con Mayús sale igualmente.
+const MENU: &str = "[mouse-bindings]\nselect-extend=none\nclipboard-paste=none\npipe-visible=[cairn-terminal --menu] BTN_RIGHT\n";
+
+/// Archivo con el que la Terminal pide el menú: el shell vigila su carpeta.
+pub fn menu_path() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-terminal-menu"))
+}
+
 /// ¿Tiene la cuenta su propia configuración de foot?
 fn customized() -> bool {
     let config = std::env::var_os("XDG_CONFIG_HOME")
@@ -23,7 +32,7 @@ fn customized() -> bool {
 /// Configuración de foot: la del sistema con la opacidad elegida.
 fn configuration(transparency: u8) -> String {
     let alpha = cairn_theme::colors::surface_alpha(transparency);
-    format!("include=/etc/xdg/foot/foot.ini\n\n[colors-dark]\nalpha={alpha:.2}\n")
+    format!("include=/etc/xdg/foot/foot.ini\n\n{MENU}\n[colors-dark]\nalpha={alpha:.2}\n")
 }
 
 /// Guarda la configuración para la sesión y devuelve dónde. Va en un archivo
