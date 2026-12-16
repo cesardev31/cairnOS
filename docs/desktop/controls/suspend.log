@@ -28,7 +28,6 @@ profile=balanced
 suspend=1
 ok
 CAIRN_STEP_1_OUT=0
-cairn-power suspend
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004hccairn-power suspend[?1l>[?2004l
 ok
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004h[?1l>[?2004l
@@ -42,4 +41,3 @@ profile=balanced
 suspend=1
 ok
 CAIRN_STEP_3_OUT=0
-[1m[7m%[m[1m

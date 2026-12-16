@@ -1,6 +1,7 @@
 {
   "passed": true,
   "checks": {
+    "idle_is_quiet": true,
     "control_opens": true,
     "volume_drag": true,
     "mute": true,

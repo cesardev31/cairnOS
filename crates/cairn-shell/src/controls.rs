@@ -2,8 +2,9 @@
 //! privacidad. Todo sale del equipo: lo que no existe queda en `None` o vacío y
 //! el panel no lo enseña.
 //!
-//! - Sonido: `pw-dump --monitor` avisa de cada cambio de PipeWire; el volumen se
-//!   lee y se cambia con `wpctl`.
+//! - Sonido: `pw-dump --monitor` avisa de cada cambio de PipeWire, con el volumen;
+//!   se cambia con `wpctl`. Leer no puede lanzar ningún cliente de PipeWire: su
+//!   entrada sería otro aviso y el escritorio se respondería a sí mismo sin parar.
 //! - Brillo, perfiles, suspender, reiniciar y apagar: `cairn-power`.
 //! - Batería, pantalla y red: `/sys`.
 //! - Cambiar de sesión: `cairn-login`.
@@ -250,12 +251,6 @@ pub fn wired(sys: &Path) -> Option<bool> {
     Some(cards.iter().any(|p| read(&p.join("carrier")).as_deref() == Some("1")))
 }
 
-/// `Volume: 0.40 [MUTED]` de `wpctl get-volume`.
-pub fn parse_level(text: &str) -> Option<Level> {
-    let value: f32 = text.trim().strip_prefix("Volume:")?.split_whitespace().next()?.parse().ok()?;
-    Some(Level { percent: (value * 100.0).round().clamp(0.0, 100.0) as u8, muted: text.contains("[MUTED]") })
-}
-
 /// «2 h 10 min».
 pub fn duration(minutes: u32) -> String {
     match (minutes / 60, minutes % 60) {
@@ -270,7 +265,7 @@ pub fn duration(minutes: u32) -> String {
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod graph {
     //! Objetos de PipeWire que anuncia `pw-dump --monitor`.
-    use super::{Output, Privacy};
+    use super::{Level, Output, Privacy};
     use serde_json::Value;
     use std::collections::BTreeMap;
 
@@ -283,9 +278,10 @@ pub mod graph {
         camera: bool,
         /// Graba lo que suena, no el micrófono, o solo mide el nivel.
         listens_output: bool,
+        level: Option<Level>,
     }
 
-    #[derive(Debug, Clone, Default)]
+    #[derive(Debug, Clone, Default, PartialEq, Eq)]
     pub struct Graph {
         nodes: BTreeMap<u64, Node>,
         sink: String,
@@ -300,9 +296,23 @@ pub mod graph {
         value == &Value::Bool(true) || value.as_str() == Some("true")
     }
 
+    /// Volumen de un nodo. PipeWire guarda la amplitud; el porcentaje que se
+    /// enseña, como en `wpctl`, es su raíz cúbica.
+    fn level(info: &Value) -> Option<Level> {
+        let props = info["params"]["Props"].as_array()?.iter().find(|p| p["channelVolumes"].is_array())?;
+        let amplitude = props["channelVolumes"].as_array()?.iter().filter_map(Value::as_f64).reduce(f64::max)?;
+        Some(Level { percent: (amplitude.cbrt() * 100.0).round().clamp(0.0, 100.0) as u8, muted: yes(&props["mute"]) })
+    }
+
     impl Graph {
-        /// Aplica un lote de cambios.
-        pub fn apply(&mut self, batch: &[Value]) {
+        /// Aplica un lote de cambios; `true` si alguno importa al escritorio.
+        pub fn apply(&mut self, batch: &[Value]) -> bool {
+            let before = self.clone();
+            self.update(batch);
+            *self != before
+        }
+
+        fn update(&mut self, batch: &[Value]) {
             for object in batch {
                 let Some(id) = object["id"].as_u64() else { continue };
                 if let Some(entries) = object["metadata"].as_array() {
@@ -331,7 +341,9 @@ pub mod graph {
                     let name = text(&props["node.name"]).unwrap_or("");
                     let label = ["node.description", "node.nick"].iter().find_map(|k| text(&props[*k])).unwrap_or(name);
                     let app = ["application.name", "application.process.binary"].iter().find_map(|k| text(&props[*k])).unwrap_or(label);
+                    let level = level(info).or_else(|| self.nodes.get(&id)?.level);
                     self.nodes.insert(id, Node {
+                        level,
                         class: class.into(),
                         name: name.into(),
                         label: if class.starts_with("Stream/") { app } else { label }.into(),
@@ -344,12 +356,23 @@ pub mod graph {
                     });
                 } else if let Some(node) = self.nodes.get_mut(&id) {
                     node.running = running;
+                    node.level = level(info).or(node.level);
                 }
             }
         }
 
-        pub fn has_output(&self) -> bool {
-            self.nodes.values().any(|n| n.class == "Audio/Sink" && n.name != "auto_null")
+        /// Volumen de la salida predeterminada.
+        pub fn volume(&self) -> Option<Level> {
+            self.default_level("Audio/Sink", &self.sink)
+        }
+
+        pub fn microphone(&self) -> Option<Level> {
+            self.default_level("Audio/Source", &self.source)
+        }
+
+        fn default_level(&self, class: &str, name: &str) -> Option<Level> {
+            let all = || self.nodes.values().filter(|n| n.class == class && n.name != "auto_null");
+            all().find(|n| n.name == name).or_else(|| all().next())?.level
         }
 
         pub fn has_microphone(&self) -> bool {
@@ -450,9 +473,12 @@ mod backend {
         std::fs::metadata("/proc/self").map_or(u32::MAX, |m| m.uid())
     }
 
-    fn wpctl(args: &[&str]) -> Option<String> {
-        let out = Run::new("wpctl").args(args).stdin(Stdio::null()).output().ok()?;
-        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    fn wpctl(args: &[&str]) {
+        match Run::new("wpctl").args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status() {
+            Ok(status) if status.success() => {}
+            Ok(status) => log(args[0], status),
+            Err(e) => log(args[0], e),
+        }
     }
 
     /// Sigue a PipeWire mientras dure la sesión; si se reinicia, vuelve a empezar.
@@ -465,8 +491,7 @@ mod backend {
                 let output = BufReader::new(child.stdout.take().unwrap());
                 for batch in serde_json::Deserializer::from_reader(output).into_iter::<Vec<serde_json::Value>>() {
                     let Ok(batch) = batch else { break };
-                    graph.apply(&batch);
-                    if messages.send(Message::Graph(graph.clone())).is_err() {
+                    if graph.apply(&batch) && messages.send(Message::Graph(graph.clone())).is_err() {
                         let _ = child.kill();
                         let _ = child.wait();
                         return;
@@ -577,8 +602,8 @@ mod backend {
         fn sound(&mut self) {
             let s = &mut self.status;
             s.outputs = self.graph.outputs();
-            s.volume = self.graph.has_output().then(|| wpctl(&["get-volume", "@DEFAULT_AUDIO_SINK@"])).flatten().as_deref().and_then(parse_level);
-            s.microphone = self.graph.has_microphone().then(|| wpctl(&["get-volume", "@DEFAULT_AUDIO_SOURCE@"])).flatten().as_deref().and_then(parse_level);
+            s.volume = self.graph.volume();
+            s.microphone = self.graph.microphone();
         }
 
         fn privacy(&mut self) {
@@ -621,9 +646,9 @@ mod backend {
                     }
                     wpctl(&["set-volume", "@DEFAULT_AUDIO_SINK@", &format!("{:.2}", f32::from(v) / 100.0)]);
                 }
-                Command::ToggleMute => drop(wpctl(&["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])),
-                Command::ToggleMicrophone => drop(wpctl(&["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])),
-                Command::Output(id) => drop(wpctl(&["set-default", &id.to_string()])),
+                Command::ToggleMute => wpctl(&["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]),
+                Command::ToggleMicrophone => wpctl(&["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]),
+                Command::Output(id) => wpctl(&["set-default", &id.to_string()]),
                 Command::Brightness(v) => drop(power(&format!("brightness {v}"))),
                 Command::Profile(p) => drop(power(&format!("profile {}", p.id()))),
                 Command::StopSharing => stop_sharing(),
@@ -711,7 +736,9 @@ mod backend {
                         Message::Graph(g) => graph = Some(g),
                     }
                 }
-                let acted = !commands.is_empty();
+                // El sonido avisa solo; lo demás hay que volver a mirarlo.
+                let look = commands.iter().any(|c| matches!(c, Command::Brightness(_) | Command::Profile(_) | Command::StopSharing | Command::Watch(_)));
+                let sliding = commands.iter().any(|c| matches!(c, Command::Volume(_) | Command::Brightness(_)));
                 for command in coalesce(commands) {
                     b.run(command);
                 }
@@ -719,11 +746,13 @@ mod backend {
                     b.graph = g;
                     b.sound();
                     b.privacy();
-                } else if acted {
-                    b.sound();
                 }
-                if acted {
+                if look {
                     checked = None;
+                }
+                if sliding {
+                    // Al arrastrar bastan 20 cambios por segundo; los del medio se descartan.
+                    std::thread::sleep(Duration::from_millis(50));
                 }
             }
         });
@@ -794,10 +823,7 @@ mod tests {
     }
 
     #[test]
-    fn volume_text_is_understood() {
-        assert_eq!(parse_level("Volume: 0.40\n"), Some(Level { percent: 40, muted: false }));
-        assert_eq!(parse_level("Volume: 1.20 [MUTED]"), Some(Level { percent: 100, muted: true }));
-        assert_eq!(parse_level("error"), None);
+    fn minutes_read_naturally() {
         assert_eq!(duration(130), "2 h 10 min");
         assert_eq!(duration(60), "1 h");
     }
@@ -837,5 +863,23 @@ mod tests {
             node(50, "suspended", json!({"media.class": "Stream/Input/Audio", "application.name": "Discord"})),
         ]);
         assert_eq!(g.privacy(), Privacy::default(), "una app en pausa no graba");
+    }
+
+    #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+    #[test]
+    fn volume_comes_from_the_graph_and_other_clients_do_not_wake_the_desktop() {
+        use serde_json::json;
+        let sink = |volume: f64, mute: bool| json!({"id": 49, "type": "PipeWire:Interface:Node", "info": {"state": "suspended",
+            "props": {"media.class": "Audio/Sink", "node.name": "speakers"},
+            "params": {"Props": [{"mute": mute, "channelVolumes": [volume, volume]}, {"params": []}]}}});
+        let mut g = graph::Graph::default();
+        assert!(g.apply(&[sink(0.125, false)]));
+        assert_eq!(g.volume(), Some(Level { percent: 50, muted: false }));
+        assert_eq!(g.microphone(), None);
+        assert!(g.apply(&[sink(0.027, true)]));
+        assert_eq!(g.volume(), Some(Level { percent: 30, muted: true }));
+        // Un programa que entra y sale de PipeWire, o un aviso repetido.
+        assert!(!g.apply(&[json!({"id": 54, "type": "PipeWire:Interface:Client", "info": {"props": {"application.name": "wpctl"}}})]));
+        assert!(!g.apply(&[json!({"id": 54, "info": null}), sink(0.027, true)]));
     }
 }
