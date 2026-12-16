@@ -55,8 +55,8 @@ def sync_configuration(image):
     run_linux(['debugfs', '-w', '-f', commands, image], cwd=ROOT, check=True)
 
 
-# Idiomas que lleva la imagen: traducciones, locales de Brave y páginas de ayuda.
-LANGUAGES = ('es', 'en')
+# Idiomas del escritorio (los de `i18n.rs`): traducciones, locales de Brave y páginas de ayuda.
+LANGUAGES = ('es', 'en', 'pt', 'fr', 'de', 'it')
 STRIP = ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-strip'
 
 
