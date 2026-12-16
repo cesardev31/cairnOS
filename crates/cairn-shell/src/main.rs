@@ -22,6 +22,7 @@ fn main() -> ExitCode {
                --dock-running ID  Con --render-ppm: añade ID como app abierta sin fijar\n\
                --launcher TEXTO   Con --render-ppm: lanzador abierto buscando TEXTO (\"\" = todo)\n\
                --previews N       Con --render-ppm: vistas previas de N ventanas de la Terminal\n\
+               --panel PANEL      Con --render-ppm: control, energia o privacidad (--laptop: en un portátil)\n\
                --spaces N         Con --render-ppm: barra y panel con N escritorios\n\
                -h, --help         Muestra esta ayuda"
         );
@@ -79,6 +80,9 @@ fn main() -> ExitCode {
                 }
                 if let Some(count) = value("--previews").and_then(|n| n.parse::<usize>().ok()) {
                     draw_previews(&mut canvas, &shell, count, &mut fonts);
+                }
+                if let Some(panel) = value("--panel") {
+                    draw_quick(&mut canvas, &shell, panel, args.iter().any(|a| a == "--laptop"), &mut fonts);
                 }
                 if let Some(count) = value("--spaces").and_then(|n| n.parse::<usize>().ok()) {
                     draw_spaces(&mut canvas, &shell, count.max(1), &mut fonts);
@@ -319,6 +323,42 @@ fn draw_previews(
     canvas.draw_canvas(&strip, 0, top as i32);
 }
 
+/// Isla derecha con uno de sus paneles abierto y datos de ejemplo.
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+fn draw_quick(
+    canvas: &mut cairn_shell::paint::Canvas,
+    shell: &DesktopShell,
+    panel: &str,
+    laptop: bool,
+    text: &mut dyn cairn_shell::desktop_render::TextPainter,
+) {
+    use cairn_shell::control_panel::{self, Panel};
+    use cairn_shell::topbar;
+    let [portable, fixed] = control_panel::samples();
+    let status = if laptop { portable } else { fixed };
+    let (w, h) = (shell.output_width, shell.output_height);
+    let accent = shell.theme.accent.into();
+    let sensors = status.privacy.active();
+    let model = topbar::TopbarModel {
+        app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &sensors, low_battery: false,
+    };
+    let mut state = topbar::TopbarState::new();
+    state.sync(&model, w, shell.island.rect(w).w, text, true);
+    state.tick(1.0, true);
+    let bar = topbar::draw(canvas, &state, &model, w, accent, text);
+    let (panel, slot, confirm) = match panel {
+        "energia" => (Panel::Power, 1, None),
+        "confirmar" => (Panel::Confirm, 1, Some(cairn_shell::controls::Power::PowerOff)),
+        "privacidad" => (Panel::Privacy, topbar::PRIVACY_SLOT, None),
+        _ => (Panel::Control, 0, None),
+    };
+    let view = control_panel::View { status: &status, dark: true, do_not_disturb: false, confirm };
+    let layout = control_panel::layout(panel, &view, (w, h), bar.slots[slot], false);
+    let mut anim = control_panel::Anim::default();
+    anim.set(Some(panel), true);
+    control_panel::draw(canvas, &layout, &anim, accent, text);
+}
+
 /// Barra con `count` escritorios y su panel abierto, con ventanas de ejemplo.
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 fn draw_spaces(
@@ -338,6 +378,8 @@ fn draw_spaces(
         space_count: count,
         active_space: 0,
         panel_open: true,
+        sensors: &[],
+        low_battery: false,
     };
     let mut state = topbar::TopbarState::new();
     state.sync(&model, w, shell.island.rect(w).w, text, true);

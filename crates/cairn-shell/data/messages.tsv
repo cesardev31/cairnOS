@@ -326,3 +326,39 @@ Claro de 7:00 a 19:00 y oscuro el resto del día.	Light from 7:00 to 19:00, dark
 Copiar	Copy	Copiar	Copier	Kopieren	Copia
 Pegar	Paste	Colar	Coller	Einfügen	Incolla
 Buscar	Find	Buscar	Rechercher	Suchen	Cerca
+# Centro de control, energía y privacidad
+Activado	On	Ativado	Activé	Ein	Attivo
+Desactivado	Off	Desativado	Désactivé	Aus	Disattivato
+No molestar	Do not disturb	Não perturbe	Ne pas déranger	Nicht stören	Non disturbare
+Modo oscuro	Dark mode	Modo escuro	Mode sombre	Dunkelmodus	Modalità scura
+Micrófono	Microphone	Microfone	Micro	Mikrofon	Microfono
+Silenciado	Muted	Silenciado	Coupé	Stumm	Disattivato
+Salida de sonido	Sound output	Saída de som	Sortie audio	Tonausgabe	Uscita audio
+Energía	Power	Energia	Énergie	Energie	Energia
+Ahorro	Saver	Economia	Économie	Sparen	Risparmio
+Equilibrado	Balanced	Equilibrado	Équilibré	Normal	Bilanciato
+Batería {} %	Battery {}%	Bateria {} %	Batterie {} %	Akku {} %	Batteria {} %
+Conectada	Connected	Conectada	Connectée	Verbunden	Connessa
+Sin conexión	Not connected	Sem conexão	Non connecté	Nicht verbunden	Non connessa
+Cargando	Charging	Carregando	En charge	Wird geladen	In carica
+Llena en {}	Full in {}	Cheia em {}	Pleine dans {}	Voll in {}	Carica tra {}
+Quedan {}	{} left	Restam {}	Reste {}	Noch {}	Restano {}
+En uso	In use	Em uso	En cours d’utilisation	In Gebrauch	In uso
+Procesador {} %	Processor {}%	Processador {} %	Processeur {} %	Prozessor {} %	Processore {} %
+Memoria {} de {} GB	Memory {} of {} GB	Memória {} de {} GB	Mémoire {} sur {} Go	Speicher {} von {} GB	Memoria {} di {} GB
+Red por cable	Wired network	Rede com fio	Réseau filaire	Kabelnetzwerk	Rete cablata
+Suspender	Suspend	Suspender	Mettre en veille	Bereitschaft	Sospendi
+Cambiar sesión	Switch user	Trocar de usuário	Changer d’utilisateur	Benutzer wechseln	Cambia utente
+Cerrar sesión	Log out	Encerrar sessão	Se déconnecter	Abmelden	Esci
+Apagar	Shut down	Desligar	Éteindre	Ausschalten	Spegni
+En uso ahora	In use now	Em uso agora	Utilisé maintenant	Gerade in Benutzung	In uso ora
+Cámara	Camera	Câmera	Caméra	Kamera	Fotocamera
+Pantalla	Screen	Tela	Écran	Bildschirm	Schermo
+Se está compartiendo	Being shared	Está sendo compartilhada	Partage en cours	Wird geteilt	In condivisione
+Activar	Turn on	Ativar	Activer	Einschalten	Attiva
+Silenciar	Mute	Silenciar	Couper	Stummschalten	Disattiva
+Dejar de compartir	Stop sharing	Parar de compartilhar	Arrêter le partage	Nicht mehr teilen	Interrompi condivisione
+¿Cerrar tu sesión?	Log out?	Encerrar sua sessão?	Fermer votre session ?	Abmelden?	Uscire dalla sessione?
+¿Reiniciar el equipo?	Restart the computer?	Reiniciar o computador?	Redémarrer l’ordinateur ?	Computer neu starten?	Riavviare il computer?
+¿Apagar el equipo?	Shut down the computer?	Desligar o computador?	Éteindre l’ordinateur ?	Computer ausschalten?	Spegnere il computer?
+Se cerrarán las aplicaciones. Guarda tu trabajo.	Your apps will close. Save your work.	Os apps serão fechados. Salve seu trabalho.	Les applis vont se fermer. Enregistrez votre travail.	Alle Apps werden beendet. Sichere deine Arbeit.	Le app si chiuderanno. Salva il lavoro.

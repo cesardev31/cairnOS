@@ -25,6 +25,8 @@ pub mod monitor;
 pub mod user_dirs;
 pub mod clipboard;
 pub mod clock;
+pub mod control_panel;
+pub mod controls;
 pub mod cursor_theme;
 pub mod decoration;
 pub mod desktop_render;

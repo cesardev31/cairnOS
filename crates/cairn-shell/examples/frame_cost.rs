@@ -6,7 +6,7 @@ fn main() {
     let mut text = FontText::new().unwrap();
     for w in [1280usize, 1920, 2560] {
         let mut s = TopbarState::new();
-        let m = |t| TopbarModel { app: "Navegador", title: t, space_count: 3, active_space: 1, panel_open: false };
+        let m = |t| TopbarModel { app: "Navegador", title: t, space_count: 3, active_space: 1, panel_open: false, sensors: &[], low_battery: false };
         s.sync(&m("uno"), w as f32, 190., &mut text, false);
         let mut out = vec![0u8; w * 236 * 4];
         let mut t = [0f64; 4];

@@ -438,8 +438,9 @@ fn draw_dock_icons(
 pub enum BarHit {
     /// Selector de escritorios.
     Spaces,
-    /// Atajo a Ajustes.
-    Settings,
+    Control,
+    Power,
+    Privacy,
     /// Fecha y hora: abre la isla con Avisos.
     Clock,
 }
@@ -454,6 +455,7 @@ pub fn draw_bar_ends(
     clock: &str,
     unread: usize,
     spaces: (usize, usize),
+    sensors: &[crate::controls::Sensor],
     text: &mut dyn TextPainter,
 ) -> Vec<(Rect, BarHit)> {
     let mut hits = Vec::new();
@@ -479,19 +481,22 @@ pub fn draw_bar_ends(
         canvas.fill_circle(x - 10.0, cy, 3.5, theme.accent.into());
         x -= 12.0;
     }
-    // Bandeja: sonido y red (informativos), y ajustes.
+    // Energía, centro de control y, si algo está en uso, privacidad.
     x -= 22.0;
-    for (glyph, hit) in [
-        ("Volume2", None),
-        ("Wifi", None),
-        ("SlidersHorizontal", Some(BarHit::Settings)),
-    ] {
+    for (glyph, hit) in [("Power", BarHit::Power), ("SlidersHorizontal", BarHit::Control)] {
         x -= 16.0;
-        icon(canvas, glyph, x, cy - 8.0, 16.0, if hit.is_some() { ink } else { muted });
-        if let Some(hit) = hit {
-            hits.push((Rect::new(x - 8.0, bar.y + 8.0, 32.0, bar.h - 16.0), hit));
-        }
+        icon(canvas, glyph, x, cy - 8.0, 16.0, ink);
+        hits.push((Rect::new(x - 8.0, bar.y + 8.0, 32.0, bar.h - 16.0), hit));
         x -= 18.0;
+    }
+    if !sensors.is_empty() {
+        let w = crate::topbar::privacy_width(sensors.len());
+        x -= w - 8.0;
+        // Sobre la barra clara los colores necesitan un fondo oscuro.
+        let pill = Rect::new(x - 4.0, cy - 13.0, w, 26.0);
+        canvas.fill_rounded(pill, 13.0, Color::new(0.05, 0.055, 0.15, 0.80));
+        crate::topbar::draw_sensors(canvas, sensors, x + 2.0, cy, 1.0, 0.0);
+        hits.push((pill, BarHit::Privacy));
     }
     hits
 }
@@ -1045,7 +1050,7 @@ pub fn render_desktop(
     if shell.dock.mode == DockMode::FullBar {
         // Barra completa: sin islas arriba salvo la central con un aviso.
         let stamp = format!("{} {}", clock.1, clock.0);
-        draw_bar_ends(&mut canvas, &shell.theme, bar, &stamp, shell.island.unread, (shell.spaces.spaces.len(), shell.spaces.spaces.iter().position(|s| s.id == shell.spaces.active_space_id).unwrap_or(0)), text);
+        draw_bar_ends(&mut canvas, &shell.theme, bar, &stamp, shell.island.unread, (shell.spaces.spaces.len(), shell.spaces.spaces.iter().position(|s| s.id == shell.spaces.active_space_id).unwrap_or(0)), &[], text);
         if shell.island.flashing() || shell.island.is_open() || shell.island.player.is_some() {
             draw_island(&mut canvas, &shell.island, &shell.theme, w, 0.0, clock, text);
         }
@@ -1057,6 +1062,8 @@ pub fn render_desktop(
         space_count: 1,
         active_space: 0,
         panel_open: false,
+        sensors: &[],
+        low_battery: false,
     };
     let mut topbar = crate::topbar::TopbarState::new();
     topbar.sync(&model, w, shell.island.rect(w).w, text, true);

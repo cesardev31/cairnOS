@@ -74,6 +74,7 @@ use wayland_protocols_wlr::foreign_toplevel::v1::client::{
     zwlr_foreign_toplevel_manager_v1::{self as manager, ZwlrForeignToplevelManagerV1 as Manager},
 };
 
+use crate::control_panel::{self, Panel};
 use crate::desktop_render::{self, TextPainter};
 use crate::dock::{DockMode, DockState};
 use crate::island::IslandAction;
@@ -377,6 +378,19 @@ struct App {
     /// Fondo reducido para las miniaturas de escritorio.
     mini_wallpaper: Option<Canvas>,
     topbar: crate::topbar::TopbarState,
+    /// Centro de control, energía y privacidad.
+    controls: Option<crate::controls::Monitor>,
+    status: crate::controls::Status,
+    quick: control_panel::Anim,
+    quick_layout: Option<control_panel::Layout>,
+    /// Icono del que nace el panel, en coordenadas de la salida.
+    quick_icon: Rect,
+    quick_confirm: Option<crate::controls::Power>,
+    /// Deslizador que se arrastra.
+    quick_drag: Option<control_panel::Hit>,
+    /// Hasta entonces manda el valor que puso el usuario, no el que llega.
+    quick_hold: Option<Instant>,
+    do_not_disturb: bool,
     /// Geometría del último cuadro dibujado (entrada, vidrio y clics).
     topbar_layout: crate::topbar::TopbarLayout,
     island_hovering: bool,
@@ -467,6 +481,19 @@ fn watch_preferences() -> Option<std::os::fd::OwnedFd> {
     Some(watch)
 }
 
+/// Existe mientras está activo «No molestar»: sobrevive a cerrar la sesión.
+fn do_not_disturb_path() -> Option<std::path::PathBuf> {
+    Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".local/state/cairn/do-not-disturb"))
+}
+
+fn save_do_not_disturb(on: bool) {
+    let Some(path) = do_not_disturb_path() else { return };
+    let result = if on { std::fs::write(&path, "") } else { std::fs::remove_file(&path) };
+    if let Err(e) = result {
+        eprintln!("{{\"shell\":\"do-not-disturb\",\"error\":{:?}}}", e.to_string());
+    }
+}
+
 /// Última vez que la Terminal pidió su menú.
 fn terminal_menu_stamp() -> Option<std::time::SystemTime> {
     std::fs::metadata(crate::terminal::menu_path()?).ok()?.modified().ok()
@@ -537,6 +564,11 @@ impl App {
                 (Some(rect), Some((rect, 16.0)))
             }
             Kind::Launcher => {
+                if self.quick.visible() {
+                    let glass = self.draw_quick_panel(canvas, (ow, oh));
+                    let input = if self.quick.open.is_some() { Rect::new(0.0, 0.0, ow, oh) } else { Rect::new(0.0, 0.0, 0.0, 0.0) };
+                    return (Some(input), Some(glass));
+                }
                 if self.panel.visible() {
                     let glass = self.draw_spaces_panel(canvas, ow, oh);
                     // Mientras se cierra no captura clics.
@@ -613,6 +645,7 @@ impl App {
                         &format!("{} {}", self.clock.1, self.clock.0),
                         self.shell.island.unread,
                         (self.workspaces.len(), self.workspaces.iter().position(|s| s.active).unwrap_or(0)),
+                        &self.status.privacy.active(),
                         self.text.as_mut(),
                     );
                     0.0
@@ -697,18 +730,36 @@ impl App {
         let (app, title) = self.active_window();
         let space_count = self.workspaces.len().max(1);
         let active_space = self.workspaces.iter().position(|s| s.active).unwrap_or(0);
+        let sensors = self.status.privacy.active();
         let model = crate::topbar::TopbarModel {
             app: &app,
             title: &title,
             space_count,
             active_space,
             panel_open: self.panel.open,
+            sensors: &sensors,
+            low_battery: self.status.battery.is_some_and(|b| b.percent <= 15 && !b.charging && !b.full),
         };
         let center_w = self.shell.island.rect(ow).w;
         let reduced = self.shell.reduced_motion;
         self.topbar.sync(&model, ow, center_w, self.text.as_mut(), reduced);
         let accent = self.shell.theme.accent.into();
         self.topbar_layout = crate::topbar::draw(canvas, &self.topbar, &model, ow, accent, self.text.as_mut());
+    }
+
+    /// Centro de control, energía o privacidad; devuelve su vidrio.
+    fn draw_quick_panel(&mut self, canvas: &mut Canvas, output: (f32, f32)) -> (Rect, f32) {
+        let view = control_panel::View {
+            status: &self.status,
+            dark: self.shell.theme.dark,
+            do_not_disturb: self.do_not_disturb,
+            confirm: self.quick_confirm,
+        };
+        let above = self.shell.dock.mode == DockMode::FullBar;
+        let layout = control_panel::layout(self.quick.shown, &view, output, self.quick_icon, above);
+        let glass = control_panel::draw(canvas, &layout, &self.quick, self.shell.theme.accent.into(), self.text.as_mut());
+        self.quick_layout = Some(layout);
+        glass
     }
 
     /// Panel de escritorios; devuelve su vidrio (rectángulo y radio).
@@ -793,7 +844,7 @@ impl App {
     /// Las capas cerradas no necesitan reservar una pantalla transparente.
     fn render_size(&self, kind: Kind) -> (u32, u32) {
         let hidden = match kind {
-            Kind::Launcher => !self.panel.visible() && !self.launcher.open,
+            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.open,
             Kind::Menu => self.menu.is_none(),
             Kind::Previews => self.previews.is_none(),
             _ => false,
@@ -876,7 +927,7 @@ impl App {
             }
             if kind == Kind::Launcher {
                 s._layer
-                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open {
+                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() {
                         zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
                     } else {
                         zwlr_layer_surface_v1::KeyboardInteractivity::None
@@ -961,12 +1012,12 @@ impl App {
             s.surface.commit();
         }
         // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
-        if !self.panel.visible() && !self.launcher.open {
+        if !self.panel.visible() && !self.quick.visible() && !self.launcher.open {
             let (w, h) = self.output();
             self.reclaim_heap |= self.scratch.capacity() >= (w * h) as usize;
             self.scratch = Vec::new();
         }
-        if self.reclaim_heap && !self.animating && !self.panel.visible()
+        if self.reclaim_heap && !self.animating && !self.panel.visible() && !self.quick.visible()
             && !self.launcher.open && self.menu.is_none()
         {
             // Devolver a Linux las páginas que el asignador dejó libres al
@@ -1056,7 +1107,9 @@ impl App {
             eprintln!("{{\"shell\":\"bar\",\"hit\":\"{hit:?}\"}}");
             match hit {
                 desktop_render::BarHit::Spaces => self.set_spaces_panel(!self.panel.open),
-                desktop_render::BarHit::Settings => self.activate_or_launch("ajustes", false),
+                desktop_render::BarHit::Control => self.toggle_quick(Panel::Control),
+                desktop_render::BarHit::Power => self.toggle_quick(Panel::Power),
+                desktop_render::BarHit::Privacy => self.toggle_quick(Panel::Privacy),
                 desktop_render::BarHit::Clock => {
                     if self.shell.island.is_open() {
                         self.close_island();
@@ -1805,6 +1858,25 @@ impl App {
             }
         }
         if self.pointer_on == Some(Kind::Launcher)
+            && self.quick.open.is_some()
+            && let Some(layout) = &self.quick_layout
+        {
+            use control_panel::Hit;
+            if let Some(slider) = self.quick_drag {
+                let value = layout.slider_value(slider, x);
+                self.slide(slider, value);
+                self.set_shape(Shape::Pointer);
+                return;
+            }
+            let hit = layout.hit(x, y);
+            if self.quick.set_hover(hit, self.shell.reduced_motion) {
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            if !matches!(hit, Hit::Inside | Hit::Outside) {
+                shape = Shape::Pointer;
+            }
+        }
+        if self.pointer_on == Some(Kind::Launcher)
             && self.panel.open
             && let Some(layout) = &self.panel_layout
         {
@@ -1823,7 +1895,9 @@ impl App {
             let reduced = self.shell.reduced_motion;
             let hit = self.topbar_layout.hit(x, y);
             let slot = match hit {
-                Some(TopbarHit::Tray(i)) => Some(i),
+                Some(TopbarHit::Control) => Some(0),
+                Some(TopbarHit::Power) => Some(1),
+                Some(TopbarHit::Privacy) => Some(crate::topbar::PRIVACY_SLOT),
                 _ => None,
             };
             let before = self.topbar.hover_state();
@@ -1846,7 +1920,7 @@ impl App {
                     self.shell.island.pointer_leave();
                 }
             }
-            if matches!(hit, Some(TopbarHit::Spaces | TopbarHit::Tray(_))) || in_dynamic {
+            if hit == Some(TopbarHit::Spaces) || slot.is_some() || in_dynamic {
                 shape = Shape::Pointer;
             }
         }
@@ -1886,8 +1960,10 @@ impl App {
                 self.set_spaces_panel(!self.panel.open);
                 return;
             }
-            // Red, sonido y avisos aún no tienen servicio: no fingen acciones.
-            Some(TopbarHit::Tray(_) | TopbarHit::Left) => return,
+            Some(TopbarHit::Control) => return self.toggle_quick(Panel::Control),
+            Some(TopbarHit::Power) => return self.toggle_quick(Panel::Power),
+            Some(TopbarHit::Privacy) => return self.toggle_quick(Panel::Privacy),
+            Some(TopbarHit::Left) => return,
             None => {}
         }
         if self.panel.open {
@@ -2014,6 +2090,207 @@ impl App {
         }
     }
 
+    fn control(&self, command: crate::controls::Command) {
+        if let Some(controls) = &self.controls {
+            controls.send(command);
+        }
+    }
+
+    fn toggle_quick(&mut self, panel: Panel) {
+        let same = self.quick.open == Some(panel);
+        self.set_quick((!same).then_some(panel));
+    }
+
+    /// Abre uno de los paneles de la isla derecha o cierra el que haya.
+    fn set_quick(&mut self, panel: Option<Panel>) {
+        if panel == self.quick.open {
+            return;
+        }
+        let reduced = self.shell.reduced_motion;
+        if let Some(panel) = panel {
+            self.close_island();
+            self.set_spaces_panel(false);
+            if self.launcher.open {
+                self.toggle_launcher();
+            }
+            self.topbar.press(reduced);
+            self.quick_icon = if self.shell.dock.mode == DockMode::FullBar {
+                let wanted = match panel {
+                    Panel::Control => desktop_render::BarHit::Control,
+                    Panel::Power => desktop_render::BarHit::Power,
+                    Panel::Privacy => desktop_render::BarHit::Privacy,
+                    // Sale en el centro, no de un icono.
+                    Panel::Confirm => desktop_render::BarHit::Power,
+                };
+                let (ox, oy) = self.origin(Kind::Dock);
+                self.bar_hits.iter().find(|(_, h)| *h == wanted).map_or(self.quick_icon, |(r, _)| Rect::new(r.x + ox, r.y + oy, r.w, r.h))
+            } else {
+                let slot = match panel {
+                    Panel::Control => 0,
+                    Panel::Power | Panel::Confirm => 1,
+                    Panel::Privacy => crate::topbar::PRIVACY_SLOT,
+                };
+                self.topbar_layout.slots.get(slot).copied().unwrap_or(self.quick_icon)
+            };
+        }
+        self.quick.set(panel, reduced);
+        // Al cerrar la pregunta se conserva: aún se ve mientras se recoge.
+        if panel.is_some_and(|p| p != Panel::Confirm) {
+            self.quick_confirm = None;
+        }
+        self.quick_drag = None;
+        self.control(crate::controls::Command::Watch(panel.is_some()));
+        eprintln!("{{\"shell\":\"quick-panel\",\"panel\":\"{panel:?}\"}}");
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+        self.surfaces[Kind::Island as usize].dirty = true;
+    }
+
+    /// Mueve un deslizador: se ve ya y el cambio se pide al sistema.
+    fn slide(&mut self, slider: control_panel::Hit, value: Option<u8>) {
+        use crate::controls::Command;
+        let Some(value) = value else { return };
+        let changed = match (slider, &mut self.status.volume, &mut self.status.brightness) {
+            (control_panel::Hit::Volume, Some(level), _) if level.percent != value => {
+                level.percent = value;
+                level.muted &= value == 0;
+                Some(Command::Volume(value))
+            }
+            (control_panel::Hit::Brightness, _, Some(level)) if *level != value.max(1) => {
+                *level = value.max(1);
+                Some(Command::Brightness(value.max(1)))
+            }
+            _ => None,
+        };
+        if let Some(command) = changed {
+            self.quick_hold = Some(Instant::now() + std::time::Duration::from_millis(600));
+            self.control(command);
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+    }
+
+    fn quick_click(&mut self) {
+        use crate::controls::Command;
+        use control_panel::Hit;
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        let Some(layout) = &self.quick_layout else {
+            return self.set_quick(None);
+        };
+        let hit = layout.hit(x, y);
+        let value = layout.slider_value(hit, x);
+        if hit != Hit::Inside {
+            eprintln!("{{\"shell\":\"quick-click\",\"hit\":\"{hit:?}\"}}");
+        }
+        match hit {
+            Hit::Cancel => self.set_quick(None),
+            Hit::Confirm(_) => self.accept_power(),
+            Hit::Outside if self.quick.open == Some(Panel::Confirm) => self.set_quick(None),
+            Hit::Outside => {
+                // Un clic en otro icono de la barra pasa directamente a su panel.
+                use crate::topbar::TopbarHit;
+                let full_bar = self.shell.dock.mode == DockMode::FullBar;
+                let next = if full_bar {
+                    let (ox, oy) = self.origin(Kind::Dock);
+                    let inside = |r: &Rect| x >= r.x + ox && x < r.x + ox + r.w && y >= r.y + oy && y < r.y + oy + r.h;
+                    self.bar_hits.iter().find(|(r, _)| inside(r)).and_then(|(_, h)| match h {
+                        desktop_render::BarHit::Control => Some(Panel::Control),
+                        desktop_render::BarHit::Power => Some(Panel::Power),
+                        desktop_render::BarHit::Privacy => Some(Panel::Privacy),
+                        _ => None,
+                    })
+                } else {
+                    match self.topbar_layout.hit(x, y) {
+                        Some(TopbarHit::Control) => Some(Panel::Control),
+                        Some(TopbarHit::Power) => Some(Panel::Power),
+                        Some(TopbarHit::Privacy) => Some(Panel::Privacy),
+                        _ => None,
+                    }
+                };
+                self.set_quick(next.filter(|p| self.quick.open != Some(*p)));
+            }
+            Hit::Inside => {}
+            Hit::Volume | Hit::Brightness => {
+                self.quick_drag = Some(hit);
+                self.slide(hit, value);
+            }
+            Hit::Mute => {
+                if let Some(level) = &mut self.status.volume {
+                    level.muted = !level.muted;
+                }
+                self.control(Command::ToggleMute);
+            }
+            Hit::Microphone => {
+                if let Some(level) = &mut self.status.microphone {
+                    level.muted = !level.muted;
+                }
+                self.control(Command::ToggleMicrophone);
+            }
+            Hit::Output(id) => self.control(Command::Output(id)),
+            Hit::Profile(profile) => {
+                self.status.profile = Some(profile);
+                self.control(Command::Profile(profile));
+            }
+            Hit::StopSharing => self.control(Command::StopSharing),
+            Hit::OpenMonitor => {
+                self.set_quick(None);
+                self.activate_or_launch("monitor", false);
+            }
+            Hit::DoNotDisturb => {
+                self.do_not_disturb = !self.do_not_disturb;
+                save_do_not_disturb(self.do_not_disturb);
+            }
+            Hit::Dark => {
+                use crate::preferences::{Mode, cached, save};
+                let mut p = cached().1.unwrap_or_default();
+                p.mode = if self.shell.theme.dark { Mode::Light } else { Mode::Dark };
+                if let Err(e) = save(&p) {
+                    eprintln!("{{\"shell\":\"preferences\",\"error\":{:?}}}", e.to_string());
+                }
+            }
+            Hit::Power(action) => {
+                if action.closes_apps() {
+                    self.quick_confirm = Some(action);
+                    self.set_quick(Some(Panel::Confirm));
+                } else {
+                    self.control(Command::Power(action));
+                    self.set_quick(None);
+                }
+            }
+        }
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    /// Responde que sí a la pregunta de cerrar sesión, reiniciar o apagar.
+    fn accept_power(&mut self) {
+        if let Some(action) = self.quick_confirm.filter(|_| self.quick.open == Some(Panel::Confirm)) {
+            self.control(crate::controls::Command::Power(action));
+            self.set_quick(None);
+        }
+    }
+
+    /// Aplica lo que cuenta el hilo de controles.
+    fn drain_controls(&mut self) {
+        let Some(controls) = &mut self.controls else { return };
+        let mut buf = [0u8; 64];
+        while matches!(std::io::Read::read(&mut controls.wake, &mut buf), Ok(n) if n > 0) {}
+        let Some(mut status) = controls.updates.try_iter().last() else { return };
+        if self.quick_drag.is_some() || self.quick_hold.is_some_and(|until| Instant::now() < until) {
+            status.volume = self.status.volume;
+            status.brightness = self.status.brightness;
+        }
+        let bar = |s: &crate::controls::Status| (s.privacy.active(), s.battery.map(|b| b.percent <= 15 && !b.charging));
+        if bar(&status) != bar(&self.status) {
+            self.surfaces[Kind::Island as usize].dirty = true;
+            self.surfaces[Kind::Dock as usize].dirty = true;
+        }
+        if status != self.status && self.quick.visible() {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+        self.status = status;
+        if self.quick.open == Some(Panel::Privacy) && self.status.privacy.active().is_empty() {
+            self.set_quick(None);
+        }
+    }
+
     /// Abre o cierra el panel de escritorios.
     fn set_spaces_panel(&mut self, open: bool) {
         if open == self.panel.open {
@@ -2021,6 +2298,7 @@ impl App {
         }
         if open {
             self.close_island();
+            self.set_quick(None);
             if self.launcher.open {
                 self.toggle_launcher();
             }
@@ -2167,7 +2445,12 @@ impl App {
                 crate::notify_server::Event::Notify { id, app, entry, title, body } => {
                     let icon = crate::apps::notification_app(&self.catalog, &entry, &app);
                     eprintln!("{{\"shell\":\"notification\",\"id\":{id},\"app\":{app:?},\"entry\":{entry:?},\"icon\":{icon:?},\"title\":{title:?}}}");
-                    self.shell.island.notify(crate::island::Notice { id, app, title, body, icon }, reduced);
+                    let notice = crate::island::Notice { id, app, title, body, icon };
+                    if self.do_not_disturb {
+                        self.shell.island.keep(notice);
+                    } else {
+                        self.shell.island.notify(notice, reduced);
+                    }
                 }
                 crate::notify_server::Event::Close { id } => {
                     self.shell.island.dismiss(id, reduced);
@@ -2183,7 +2466,7 @@ impl App {
     /// central sale sola si llega una notificación.
     fn hide_targets(&self) -> [f32; 3] {
         let maximized = self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized);
-        let overlay = self.launcher.open || self.panel.open || self.menu.is_some() || self.previews.is_some();
+        let overlay = self.launcher.open || self.panel.open || self.quick.open.is_some() || self.menu.is_some() || self.previews.is_some();
         let hide = maximized && !overlay;
         let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews)) || self.dock_press.is_some();
         let on_top = self.pointer_on == Some(Kind::Island);
@@ -2399,6 +2682,10 @@ impl App {
             self.surfaces[Kind::Launcher as usize].dirty = true;
             animating = true;
         }
+        if self.quick.tick(dt, reduced) {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            animating = true;
+        }
         if self.topbar.tick(dt, reduced) {
             self.surfaces[Kind::Island as usize].dirty = true;
             animating = true;
@@ -2592,7 +2879,16 @@ pub fn run(
         workspace_previews: HashMap::new(),
         mini_wallpaper: None,
         topbar: crate::topbar::TopbarState::new(),
-        topbar_layout: crate::topbar::layout(1920.0, 220.0, 1),
+        topbar_layout: crate::topbar::layout(1920.0, 220.0, 1, 0.0),
+        controls: crate::controls::spawn().map_err(|e| eprintln!("cairn-shell: controles: {e}")).ok(),
+        status: Default::default(),
+        quick: Default::default(),
+        quick_layout: None,
+        quick_icon: Rect::new(0.0, 0.0, 0.0, 0.0),
+        quick_confirm: None,
+        quick_drag: None,
+        quick_hold: None,
+        do_not_disturb: do_not_disturb_path().is_some_and(|p| p.exists()),
         island_hovering: false,
         topbar_window: Default::default(),
         scratch: Vec::new(),
@@ -2653,6 +2949,9 @@ pub fn run(
             if let Some((_, wake)) = &app.notices {
                 fds.push(rustix::event::PollFd::new(wake, rustix::event::PollFlags::IN));
             }
+            if let Some(controls) = &app.controls {
+                fds.push(rustix::event::PollFd::new(&controls.wake, rustix::event::PollFlags::IN));
+            }
             if let Some(watch) = &watch {
                 fds.push(rustix::event::PollFd::new(watch, rustix::event::PollFlags::IN));
             }
@@ -2707,6 +3006,7 @@ pub fn run(
             }
         }
         app.drain_notices();
+        app.drain_controls();
         app.reload_preferences();
         app.reload_keyboard();
         app.terminal_menu();
@@ -2941,6 +3241,25 @@ impl Dispatch<WlPointer, ()> for App {
                     app.surfaces[Kind::Dock as usize].dirty = true;
                 }
                 app.dock_release();
+                if app.quick_drag.take().is_some() {
+                    app.pointer_moved();
+                }
+            }
+            wl_pointer::Event::Axis {
+                axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
+                value,
+                ..
+            } if app.pointer_on == Some(Kind::Launcher) && app.quick.open.is_some() => {
+                // La rueda sobre un deslizador lo mueve de 5 en 5.
+                let level = match app.quick.hover {
+                    control_panel::Hit::Brightness => app.status.brightness,
+                    control_panel::Hit::Volume => app.status.volume.map(|v| v.percent),
+                    _ => None,
+                };
+                if let Some(level) = level {
+                    let next = if value > 0.0 { level.saturating_sub(5) } else { (level + 5).min(100) };
+                    app.slide(app.quick.hover, Some(next));
+                }
             }
             wl_pointer::Event::Axis {
                 axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
@@ -2972,6 +3291,11 @@ impl Dispatch<WlPointer, ()> for App {
                 app.close_island();
                 app.dock_press_start()
             }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Launcher) && app.quick.open.is_some() => app.quick_click(),
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
@@ -3060,6 +3384,14 @@ impl Dispatch<WlKeyboard, ()> for App {
                 state: WEnum::Value(wl_keyboard::KeyState::Pressed),
                 ..
             } => {
+                if matches!(key, 28 | 96) && app.quick.open == Some(Panel::Confirm) {
+                    app.accept_power();
+                    return;
+                }
+                if key == 1 && app.quick.open.is_some() {
+                    app.set_quick(None);
+                    return;
+                }
                 if key == 1 && app.panel.open {
                     app.set_spaces_panel(false);
                     return;
