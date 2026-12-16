@@ -1,5 +1,6 @@
-# Programas instalados con `cairn`, antes que los del sistema.
-export PATH="$HOME/.local/state/cairn/programs/current/bin:/usr/bin:/bin"
+# Programas instalados con `cairn`, antes que los del sistema; los que vienen de un
+# archivo descargado, al final: no pueden reemplazar una orden de CairnOS.
+export PATH="$HOME/.local/state/cairn/programs/current/bin:/usr/bin:/bin:$HOME/.local/share/cairn/bin"
 # El escritorio ya trae idioma y formatos; fuera de él, mensajes en inglés y UTF-8.
 # Sin TZ: la zona horaria es la de /etc/localtime, la que se elige en Ajustes.
 export LANG="${LANG:-C.UTF-8}"
