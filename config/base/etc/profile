@@ -1,4 +1,5 @@
-export PATH=/usr/bin:/bin
+# Programas instalados con `cairn`, antes que los del sistema.
+export PATH="$HOME/.local/state/cairn/programs/current/bin:/usr/bin:/bin"
 export LANG=C.UTF-8
 export TZ=UTC
 umask 077
