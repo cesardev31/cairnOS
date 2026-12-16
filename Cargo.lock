@@ -249,6 +249,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cairn-screencast"
+version = "0.1.0"
+dependencies = [
+ "memmap2",
+ "png",
+ "rustix 1.1.6",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
 name = "cairn-settingsd"
 version = "0.1.0"
 

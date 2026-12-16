@@ -11,6 +11,7 @@ members = [
     "crates/cairn-wayland-check",
     "crates/cairn-theme",
     "crates/cairn-shell",
+    "crates/cairn-screencast",
     "crates/cairn-settingsd",
     "crates/xdg-desktop-portal-cairn",
 ]
