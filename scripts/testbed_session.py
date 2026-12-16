@@ -37,7 +37,7 @@ KEYS = {' ': 'spc', '.': 'dot', '-': 'slash', '\n': 'ret'}
 class Session:
     """Una VM con el escritorio abierto. `files`: {ruta en el sistema: archivo local} ejecutables."""
 
-    def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None):
+    def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None, file_modes=None, forward_port=None, file_gids=None):
         if not IMAGE.exists():
             raise RuntimeError('Construye primero graphics-system')
         WORK.mkdir(parents=True, exist_ok=True)
@@ -51,7 +51,7 @@ class Session:
         lines = ['mkdir /usr/libexec/cairn-tests']
         for target, local in (files or {}).items():
             lines += [f'rm {target}', f'write {local} {target}', f'set_inode_field {target} uid 0',
-                      f'set_inode_field {target} gid 0', f'set_inode_field {target} mode 0100755']
+                      f'set_inode_field {target} gid {(file_gids or {}).get(target, 0)}', f'set_inode_field {target} mode 0{oct((file_modes or {}).get(target, 0o100755))[2:]}']
         commands = WORK / f'{name}.debugfs'
         commands.write_text('\n'.join(lines) + '\n')
         run_linux(['debugfs', '-w', '-f', str(commands), str(self.image)], check=True,
@@ -67,6 +67,9 @@ class Session:
         # Salida 2D: QEMU solo captura la pantalla sin aceleración.
         args += ['-vga', 'none', '-device', 'virtio-vga,id=video0', '-device', 'virtio-keyboard-pci',
                  '-device', 'virtio-tablet-pci', '-qmp', f'unix:{self.qmp_path},server=on,wait=off', *extra_args]
+        if forward_port:
+            net = args.index('-netdev') + 1
+            args[net] += f',hostfwd=tcp:127.0.0.1:{forward_port}-:7823'
         self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.selector = selectors.DefaultSelector()
         self.selector.register(self.process.stdout, selectors.EVENT_READ)
@@ -179,7 +182,7 @@ class Session:
 
     def shot(self, path):
         """Captura la pantalla en PNG."""
-        raw = WORK / 'session-shot.ppm'
+        raw = self.qmp_path.with_suffix('.ppm')
         qmp_call(self.stream, 'screendump', {'filename': str(raw), 'device': 'video0', 'head': 0})
         time.sleep(.3)
         Path(path).parent.mkdir(parents=True, exist_ok=True)

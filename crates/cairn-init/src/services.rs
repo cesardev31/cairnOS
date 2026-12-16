@@ -5,6 +5,7 @@ use core::ffi::CStr;
 use core::sync::atomic::{AtomicIsize, Ordering};
 
 pub(crate) struct Unit {
+    pub group: u32,
     pub name: &'static [u8],
     pub pid_file: &'static CStr,
     pub program: &'static CStr,
@@ -19,6 +20,7 @@ pub(crate) struct Unit {
 }
 
 const CAP_CHOWN: u64 = 1 << 0;
+const CAP_KILL: u64 = 1 << 5;
 const CAP_DAC_OVERRIDE: u64 = 1 << 1;
 const CAP_FOWNER: u64 = 1 << 3;
 const CAP_SYS_ADMIN: u64 = 1 << 21;
@@ -31,7 +33,22 @@ const CAP_SYS_TIME: u64 = 1 << 25;
 const CAP_SYSLOG: u64 = 1 << 34;
 
 pub(crate) const UNITS: &[Unit] = &[
+    // Canal de desarrollo opcional: no escucha sin el token instalado expresamente.
     Unit {
+        group: 26,
+        name: b"devsync",
+        pid_file: c"/run/cairn/devsync.pid",
+        program: c"/usr/bin/cairn-devsync",
+        condition: Some(c"/etc/cairn/devsync.token"),
+        args: &[c"cairn-devsync", c"--serve", c"--listen", c"0.0.0.0:7823"],
+        capabilities: CAP_DAC_OVERRIDE | CAP_FOWNER | CAP_KILL | CAP_CHOWN,
+        file_limit: 128 * 1024 * 1024,
+        restart_limit: 3,
+        restart_delay_ms: 1000,
+        writable_sysfs: false,
+    },
+    Unit {
+        group: 0,
         name: b"bootstatus",
         pid_file: c"/run/cairn/bootstatus.pid",
         program: c"/usr/bin/cairn-boot",
@@ -45,6 +62,7 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: false,
     },
     Unit {
+        group: 0,
         name: b"installer",
         pid_file: c"/run/cairn/installer.pid",
         program: c"/usr/bin/cairn-installer",
@@ -57,6 +75,7 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: false,
     },
     Unit {
+        group: 0,
         name: b"logd",
         pid_file: c"/run/cairn/logd.pid",
         program: c"/usr/bin/cairn-logd",
@@ -69,6 +88,7 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: false,
     },
     Unit {
+        group: 0,
         name: b"kernel-log",
         pid_file: c"/run/cairn/kernel-log.pid",
         program: c"/usr/bin/cairn-logd",
@@ -81,6 +101,7 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: false,
     },
     Unit {
+        group: 0,
         name: b"dhcp",
         pid_file: c"/run/cairn/dhcp.pid",
         program: c"/usr/bin/dhcpcd",
@@ -95,6 +116,7 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: false,
     },
     Unit {
+        group: 0,
         name: b"timesync",
         pid_file: c"/run/cairn/timesync.pid",
         program: c"/usr/bin/cairn-timesync",
@@ -107,6 +129,7 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: false,
     },
     Unit {
+        group: 0,
         name: b"devices",
         pid_file: c"/run/cairn/devices.pid",
         program: c"/bin/sh",
@@ -125,6 +148,7 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: true,
     },
     Unit {
+        group: 0,
         name: b"seat",
         pid_file: c"/run/cairn/seat.pid",
         program: c"/usr/bin/seatd",
@@ -184,6 +208,7 @@ pub(crate) fn start(index: usize) -> isize {
     }
     let pid = call(57, [0; 6]);
     if pid == 0 {
+        if call(106, [unit.group as usize, 0, 0, 0, 0, 0]) < 0 { process::child_exit(); }
         let mut args = [core::ptr::null(); 16];
         if unit.args.len() >= args.len() {
             process::child_exit();

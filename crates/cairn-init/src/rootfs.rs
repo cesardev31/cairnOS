@@ -160,7 +160,7 @@ pub(crate) fn activate(uuid: &str) {
         c"/proc",
         Some(c"proc"),
         32 | 2 | 4 | 8,
-        Some(c"hidepid=2"),
+        Some(c"hidepid=2,gid=26"),
     );
     // sysfs queda de solo lectura por montaje, no por superbloque: así la unidad
     // de dispositivos puede tener una vista escribible en su propio espacio de

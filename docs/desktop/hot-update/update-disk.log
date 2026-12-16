@@ -1,0 +1,27 @@
+actualizado /usr/bin/cairn-compositor
+actualizado /usr/bin/cairn-shell
+actualizado /usr/bin/cairn-onboarding
+actualizado /usr/bin/cairn-greeter
+actualizado /usr/bin/cairn-settings
+actualizado /usr/bin/cairn-terminal
+actualizado /usr/bin/cairn-installer
+actualizado /usr/bin/cairn-monitor
+actualizado /usr/bin/cairn-session
+actualizado /usr/bin/cairn-timezone
+actualizado /usr/share/applications/org.cairnos.Settings.desktop
+actualizado /usr/share/applications/org.cairnos.Terminal.desktop
+actualizado /usr/share/applications/org.cairnos.Monitor.desktop
+actualizado /usr/bin/cairn
+actualizado /usr/bin/sudo
+actualizado /usr/bin/clear
+actualizado /usr/bin/tput
+actualizado /usr/bin/tset
+actualizado /usr/bin/reset
+actualizado /etc/zsh/zshrc
+actualizado /etc/zsh/zshenv
+actualizado /etc/profile
+actualizado /usr/lib/cairn/boot/initramfs.cpio.gz
+actualizado /usr/bin/cairn-devsync
+actualizado /etc/cairn/devsync.token
+actualizado /usr/share/zoneinfo
+CAIRN_BOOT_SYNC current=7.3.8-cairn previous=7.3.8-cairn loader=grub-2.14 esp_uuid=EBB8-BA0D

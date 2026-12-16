@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "checks": {
+    "unauthenticated_rejected": true,
+    "shell_replaced": true,
+    "compositor_preserved": true,
+    "terminal_preserved": true,
+    "monitor_installed": true,
+    "monitor_reads_system_processes": true
+  },
+  "reply": "OK files=3 shell_restarted=1 compositor_next_session=false",
+  "before": {
+    "shell": [
+      "176"
+    ],
+    "compositor": [
+      "164"
+    ],
+    "terminal": [
+      "193"
+    ]
+  },
+  "after": {
+    "shell": [
+      "266"
+    ],
+    "compositor": [
+      "164"
+    ],
+    "terminal": [
+      "193"
+    ]
+  }
+}

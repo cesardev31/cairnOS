@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "uefi": true,
+  "greeter_ready": true,
+  "accelerator": "kvm",
+  "source_image": "images/cairn-manual.img",
+  "tested_copy": true,
+  "overlay": true,
+  "hot_update_authenticated": true,
+  "hot_update_reply": "OK files=2 shell_restarted=0 compositor_next_session=false"
+}

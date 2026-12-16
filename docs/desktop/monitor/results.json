@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "checks": {
+    "real_snapshot": true,
+    "ordinary_user_cannot_read_root_processes": true,
+    "terminated": true
+  },
+  "snapshot": {
+    "memory_total": 4126814208,
+    "memory_available": 3872862208,
+    "processes": 105,
+    "cores": 4,
+    "uptime": 9
+  }
+}

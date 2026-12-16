@@ -21,6 +21,7 @@ pub mod app_icons;
 pub mod apps;
 pub mod mime;
 pub mod media;
+pub mod monitor;
 pub mod user_dirs;
 pub mod clipboard;
 pub mod clock;

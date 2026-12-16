@@ -1,0 +1,10 @@
+{
+  "cargo_lock_sha256": "e6e18270208f14dbc70f12c85aa77b3ef4e6b972fb36c3f421e2da957ed507cd",
+  "binaries": {
+    "cairn-devsync": "d0b90624625a4492a7d93a61c4d8175ad7e24324a4bb70300735f6cb0f8911f5",
+    "cairn-monitor": "6590a448db7251b10c7e655a6d9f60f5adf6cbe2f1a46e32f64f7c44898640dc",
+    "cairn-shell": "0e18129745a26d62fabc1857f554fdd42bc5a906e1a28bd1c03ad4d407f136d8",
+    "cairn-compositor": "cadd4f64fc89b96f6c15e66de6252522906893fcb8b81e9244b9644886cf8055"
+  },
+  "source": "Componentes propios del workspace Rust; dependencias fijadas en Cargo.lock; construcción en contenedor y auditoría ELF del constructor"
+}

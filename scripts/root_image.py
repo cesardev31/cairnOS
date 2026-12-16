@@ -2,6 +2,7 @@
 """Empaquetado ext4 sin root; preserva una imagen existente."""
 import os
 import argparse
+import tempfile
 from pathlib import Path
 import shutil
 import shlex
@@ -28,12 +29,12 @@ def offline(image):
 def install_shadow(image, password_hash):
     offline(image)
     prepare()
-    source = SECRETS / 'shadow.new'
-    private_write(source, shadow(password_hash))
-    commands = SECRETS / 'shadow.debugfs'
-    private_write(commands, f'rm /etc/shadow\nwrite {source} /etc/shadow\nset_inode_field /etc/shadow uid 0\nset_inode_field /etc/shadow gid 0\nset_inode_field /etc/shadow mode 0100600\n')
-    run_linux(['debugfs', '-w', '-f', str(commands), str(image)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    source.unlink(); commands.unlink()
+    with tempfile.TemporaryDirectory(prefix='shadow-', dir=SECRETS) as temporary:
+        source = Path(temporary) / 'shadow.new'
+        private_write(source, shadow(password_hash))
+        commands = Path(temporary) / 'shadow.debugfs'
+        private_write(commands, f'rm /etc/shadow\nwrite {source} /etc/shadow\nset_inode_field /etc/shadow uid 0\nset_inode_field /etc/shadow gid 0\nset_inode_field /etc/shadow mode 0100600\n')
+        run_linux(['debugfs', '-w', '-f', str(commands), str(image)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def sync_configuration(image):
@@ -106,7 +107,7 @@ def build(image=IMAGE, installer_payload=None):
         return
     if (SYSROOT / 'usr/bin/busybox').exists():
         raise RuntimeError('BusyBox ya no forma parte de la base; ejecutar make base-packages.')
-    for name in ('zsh', 'cairn-login', 'sudo', 'cairn', 'cairn-logd', 'cairn-timesync', 'cairn-timezone', 'logger', 'dhcpcd', 'ip', 'ss'):
+    for name in ('zsh', 'cairn-login', 'sudo', 'cairn', 'cairn-logd', 'cairn-timesync', 'cairn-timezone', 'cairn-devsync', 'logger', 'dhcpcd', 'ip', 'ss'):
         if not (SYSROOT / 'usr/bin' / name).is_file():
             raise RuntimeError('Falta ' + name + '; primero ejecutar make base-packages.')
     for name in ('logs', 'home'): (WORK / name).mkdir(parents=True, exist_ok=True)
@@ -129,7 +130,7 @@ def build(image=IMAGE, installer_payload=None):
                                   'alpm:x:946:946:Descargas de pacman:/var/lib/pacman:/bin/false\n'
                                   # Pantalla de inicio de sesión: sin contraseña ni shell; solo usa el asiento.
                                   'cairn-greeter:x:960:960:Pantalla de inicio:/run/user/960:/bin/false\n')
-    (root / 'etc/group').write_text('root:x:0:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\n'
+    (root / 'etc/group').write_text('root:x:0:\nprocmon:x:26:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\n'
                                  # Dispositivos de sonido (/dev/snd).
                                  'audio:x:63:cairn\n'
                                  # Administradores: pueden usar sudo con su contraseña.
@@ -192,6 +193,9 @@ def build(image=IMAGE, installer_payload=None):
                         + ''.join(f'set_inode_field /{path} uid 0\nset_inode_field /{path} gid 0\n'
                                   f'set_inode_field /{path} mode 0104755\n'
                                   for path in SETUID if (root / path).exists()))
+    with commands.open('a') as stream:
+        if (root / 'usr/bin/cairn-monitor').exists():
+            stream.write('set_inode_field /usr/bin/cairn-monitor gid 26\nset_inode_field /usr/bin/cairn-monitor mode 0102755\n')
     run(['debugfs', '-w', '-f', commands, temporary], ROOT, 'root-image', os.environ.copy())
     temporary.replace(image)
     print('Raíz persistente creada:', image, '(cuenta bloqueada hasta configurar contraseña)' if not HASH.exists() else '')

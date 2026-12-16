@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Sustituye componentes desde el sysroot en una sesión viva; conserva sus ventanas."""
+import argparse
+import hashlib
+import json
+import socket
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent.parent
+PROGRAMS=('cairn-shell','cairn-settings','cairn-monitor','cairn-terminal','cairn-dialog','cairn-compositor','cairn-screencast')
+def upload(programs,port,token):
+    files=[]
+    for name in programs:
+        if name not in PROGRAMS: raise ValueError('Componente no permitido')
+        path=ROOT/'sysroot/usr/bin'/name
+        files.append((name,path))
+        if name=='cairn-monitor': files.append(('org.cairnos.Monitor.desktop',ROOT/'config/base/usr/share/applications/org.cairnos.Monitor.desktop'))
+    with socket.create_connection(('127.0.0.1',port),timeout=30) as c:
+        c.sendall(f'CAIRN-DEVSYNC-1 {token}\n{len(files)}\n'.encode())
+        for name,path in files:
+            with path.open('rb') as source:
+                digest=hashlib.file_digest(source,'sha256').hexdigest()
+            c.sendall(f'{name} {path.stat().st_size} {digest}\n'.encode())
+            with path.open('rb') as f:
+                while chunk:=f.read(65536):c.sendall(chunk)
+        c.sendall(b'APPLY\n')
+        with c.makefile('rb') as f:reply=f.readline(1024).decode().strip()
+    if not reply.startswith('OK '):raise RuntimeError(reply)
+    return reply
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('programs',nargs='*',metavar='COMPONENTE')
+    args=p.parse_args()
+    try:
+        conf=json.loads((ROOT/'build/secrets/devsync.json').read_text())
+        print(upload(args.programs or ['cairn-shell'],conf['port'],Path(conf['token_file']).read_text().strip()))
+    except (OSError,ValueError,RuntimeError) as error:
+        raise SystemExit(f'No se pudo actualizar: {error}')

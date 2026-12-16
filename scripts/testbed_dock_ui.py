@@ -2,7 +2,7 @@ import sys,time,json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import testbed_session as t
-t.IMAGE=t.ROOT/'images/cairn-dock-test.ext4'
+t.IMAGE=t.ROOT/'images/cairn-desktop-test.ext4'
 docs=t.ROOT/'docs/desktop/dock/ui';docs.mkdir(parents=True,exist_ok=True)
 checks=[]
 with t.Session('dock-modes') as s:
@@ -24,6 +24,6 @@ with t.Session('dock-modes') as s:
  code,out=s.run("cat ~/.local/state/cairn/shell.log")
  (docs/'session.log').write_text(s.transcript)
  (docs/'shell.log').write_text(out)
- result={'command':'python3 scripts/testbed_dock_ui.py','image':'images/cairn-dock-test.ext4','checks':checks,'mode_events':out.count('dock-mode'),'spaces_opened':'spaces-panel' in out}
+ result={'command':'python3 scripts/testbed_dock_ui.py','image':'images/cairn-desktop-test.ext4','checks':checks,'mode_events':out.count('dock-mode'),'spaces_opened':'spaces-panel' in out}
  (docs/'results.json').write_text(json.dumps(result,indent=2)+'\n')
  print(json.dumps(result))
