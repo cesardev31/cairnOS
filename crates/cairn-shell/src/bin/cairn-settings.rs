@@ -1,7 +1,9 @@
 //! Ajustes de CairnOS: tema, color de acento, movimiento y teclado.
 //!
 //! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|idioma|apps|almacenamiento|privacidad|atajos|acerca]
-//!  [--light] [--size AxB] [--menu] [--zones [TEXTO]] [--search TEXTO] [--scroll PX]`
+//!  [--light] [--size AxB] [--pick zona|idioma|region|teclado [--query TEXTO]]
+//!  [--language es|en|pt|fr|de|it] [--region es_CO] [--keyboard latam,us-intl] [--search TEXTO] [--scroll PX]
+//!  [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
 //! dibuja una sección en CPU para capturas de referencia.
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -10,6 +12,7 @@ fn main() {
         #[cfg(all(target_os = "linux", feature = "fonts", feature = "wayland-layer-shell"))]
         {
             use cairn_shell::preferences::{Desktop, Mode};
+            use cairn_shell::settings::region::Pick;
             use cairn_shell::settings::{Disk, Interface, Package, Section, Settings, System};
             let (w, h) = value("--size")
                 .and_then(|s| s.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))))
@@ -19,6 +22,12 @@ fn main() {
                 prefs.mode = Mode::Light;
             }
             prefs.name = "Ana Restrepo".into();
+            for (flag, field) in [("--language", &mut prefs.language), ("--region", &mut prefs.region), ("--keyboard", &mut prefs.keyboard)] {
+                if let Some(v) = value(flag) {
+                    *field = v;
+                }
+            }
+            cairn_shell::i18n::set(&prefs.language);
             let home = std::path::PathBuf::from("/home/ana");
             // Datos de ejemplo: las capturas no deben depender del anfitrión.
             let sys = System {
@@ -57,13 +66,21 @@ fn main() {
                 Some("acerca") => Section::About,
                 _ => Section::Appearance,
             };
-            ui.keyboard_menu = args.iter().any(|a| a == "--menu");
-            if args.iter().any(|a| a == "--zones") {
-                if let Some(base) = value("--zoneinfo") {
-                    ui.zoneinfo = base.into();
+            for (flag, path) in [("--zoneinfo", &mut ui.zoneinfo), ("--xkb-rules", &mut ui.xkb_rules), ("--locales", &mut ui.locales)] {
+                if let Some(v) = value(flag) {
+                    *path = v.into();
                 }
-                ui.open_zones();
-                if let Some(q) = value("--zones").filter(|q| !q.starts_with("--")) {
+            }
+            let kind = match value("--pick").as_deref() {
+                Some("zona") => Some(Pick::Zone),
+                Some("idioma") => Some(Pick::Language),
+                Some("region") => Some(Pick::Region),
+                Some("teclado") => Some(Pick::Keyboard),
+                _ => None,
+            };
+            if let Some(kind) = kind {
+                ui.open_picker(kind);
+                if let Some(q) = value("--query") {
                     ui.input(&q);
                 }
             }

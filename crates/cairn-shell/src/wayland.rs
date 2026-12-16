@@ -9,6 +9,7 @@
 //! Dibuja en CPU (`paint`) sobre buffers `wl_shm` dobles y anima los resortes
 //! del modelo solo mientras hay movimiento, guiado por callbacks de cuadro.
 
+use crate::i18n::{tr, trf};
 use std::os::fd::AsFd;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -322,6 +323,8 @@ struct App {
     last_timers: Instant,
     /// Fecha de `desktop.conf` ya aplicada; si cambia, Ajustes guardó algo.
     prefs_stamp: Option<std::time::SystemTime>,
+    language: &'static str,
+    keyboard_stamp: Option<std::time::SystemTime>,
     /// Ocultación de dock, islas laterales e isla central (0 visible, 1 oculta).
     hide: [f32; 3],
     /// Avisos del servidor `org.freedesktop.Notifications`.
@@ -440,6 +443,21 @@ fn dock_mode(id: &str) -> DockMode {
         "lateral" => DockMode::Lateral,
         _ => DockMode::Floating,
     }
+}
+
+/// Avisa cuando Ajustes guarda las preferencias o cambia el teclado activo,
+/// para aplicarlo sin esperar al siguiente segundo.
+fn watch_preferences() -> Option<std::os::fd::OwnedFd> {
+    use rustix::fs::inotify::{CreateFlags, WatchFlags, add_watch, init};
+    let watch = init(CreateFlags::NONBLOCK | CreateFlags::CLOEXEC).ok()?;
+    for file in [crate::preferences::path(), crate::keyboards::active_path()].into_iter().flatten() {
+        let dir = file.parent()?;
+        let _ = std::fs::create_dir_all(dir);
+        if let Err(error) = add_watch(&watch, dir, WatchFlags::MOVED_TO | WatchFlags::CLOSE_WRITE) {
+            eprintln!("cairn-shell: {}: {error}", dir.display());
+        }
+    }
+    Some(watch)
 }
 
 /// Hora y fecha para la isla, con el formato elegido en Ajustes.
@@ -697,13 +715,21 @@ impl App {
         let row_ids: Vec<String> = self.panel_rows.iter().map(|w| self.dock_id(&w.app_id)).collect();
         let row_names: Vec<String> =
             row_ids.iter().map(|id| crate::apps::label_for(id, &self.catalog)).collect();
+        let names: Vec<String> =
+            self.workspaces.iter().map(|s| crate::spaces::display_name(&s.name)).collect();
+        let active_name = self
+            .workspaces
+            .iter()
+            .find(|s| s.active)
+            .map_or_else(|| crate::spaces::display_name("Escritorio 1"), |s| crate::spaces::display_name(&s.name));
         let spaces = if self.workspaces.is_empty() {
-            vec![sp::PanelSpace { name: "Escritorio 1", active: true, windows: Vec::new() }]
+            vec![sp::PanelSpace { name: &active_name, active: true, windows: Vec::new() }]
         } else {
             self.workspaces
                 .iter()
-                .map(|space| sp::PanelSpace {
-                    name: &space.name,
+                .zip(&names)
+                .map(|(space, name)| sp::PanelSpace {
+                    name,
                     active: space.active,
                     windows: self
                         .window_spaces
@@ -725,12 +751,7 @@ impl App {
             .zip(row_ids.iter().zip(&row_names))
             .map(|(w, (id, name))| sp::PanelRow { id, name, title: &w.title })
             .collect();
-        let active_name = self
-            .workspaces
-            .iter()
-            .find(|s| s.active)
-            .map_or("Escritorio 1", |s| s.name.as_str());
-        let model = sp::PanelModel { output: (width, height), spaces, rows, active_name };
+        let model = sp::PanelModel { output: (width, height), spaces, rows, active_name: &active_name };
         let accent = self.shell.theme.accent.into();
         let glass = sp::draw(canvas, &layout, &model, &self.panel, accent, &wall, self.text.as_mut());
         drop(model);
@@ -1064,7 +1085,7 @@ impl App {
                 let reduced = self.shell.reduced_motion;
                 self.shell
                     .island
-                    .flash(format!("{label} quitado del Dock"), reduced);
+                    .flash(trf("{} quitado del Dock", &[&label]), reduced);
                 self.surfaces[Kind::Island as usize].dirty = true;
             }
             self.save_dock();
@@ -1559,11 +1580,11 @@ impl App {
         let mut items = match kind {
             Kind::Wallpaper => vec![
                 (
-                    "Abrir Archivos".into(),
+                    tr("Abrir Archivos").into(),
                     MenuAction::Launch("archivos".into()),
                 ),
                 (
-                    "Abrir Terminal".into(),
+                    tr("Abrir Terminal").into(),
                     MenuAction::Launch("terminal".into()),
                 ),
             ],
@@ -1600,19 +1621,19 @@ impl App {
                     .collect();
                 actions.push((
                     if actions.is_empty() {
-                        "Abrir aplicación"
+                        tr("Abrir aplicación")
                     } else {
-                        "Nueva ventana"
+                        tr("Nueva ventana")
                     }
                     .into(),
                     MenuAction::Launch(id.clone()),
                 ));
                 let item = &self.shell.dock.items[index];
                 actions.push(if item.pinned {
-                    ("Quitar del Dock".into(), MenuAction::Unpin(id))
+                    (tr("Quitar del Dock").into(), MenuAction::Unpin(id))
                 } else {
                     (
-                        "Mantener en el Dock".into(),
+                        tr("Mantener en el Dock").into(),
                         MenuAction::Pin(id, item.label.clone()),
                     )
                 });
@@ -1627,15 +1648,15 @@ impl App {
                 };
                 let pinned = self.shell.dock.pinned_ids().contains(&entry.id);
                 vec![
-                    ("Abrir".into(), MenuAction::LaunchEntry(index)),
+                    (tr("Abrir").into(), MenuAction::LaunchEntry(index)),
                     if pinned {
                         (
-                            "Quitar del Dock".into(),
+                            tr("Quitar del Dock").into(),
                             MenuAction::Unpin(entry.id.clone()),
                         )
                     } else {
                         (
-                            "Añadir al Dock".into(),
+                            tr("Añadir al Dock").into(),
                             MenuAction::Pin(entry.id.clone(), entry.name.clone()),
                         )
                     },
@@ -1647,11 +1668,11 @@ impl App {
             && std::path::Path::new("/usr/share/cairnos/installer/manifest.json").exists()
         {
             items.push((
-                "Instalar CairnOS".into(),
+                tr("Instalar CairnOS").into(),
                 MenuAction::Launch("instalar".into()),
             ));
         }
-        items.push(("Cancelar".into(), MenuAction::Cancel));
+        items.push((tr("Cancelar").into(), MenuAction::Cancel));
         let height = items.len() as f32 * 34.0 + 12.0;
         self.menu = Some(ContextMenu {
             rect: Rect::new(
@@ -2159,6 +2180,10 @@ impl App {
         let Some(p) = prefs else {
             return;
         };
+        if crate::i18n::language().id != self.language {
+            self.language = crate::i18n::language().id;
+            self.relabel();
+        }
         self.shell.theme = crate::preferences::theme(&p);
         self.shell.reduced_motion = p.reduced_motion;
         self.clock = local_clock();
@@ -2177,6 +2202,41 @@ impl App {
         );
         for s in &mut self.surfaces {
             s.dirty = true;
+        }
+    }
+
+    /// Vuelve a poner los nombres guardados en el idioma nuevo.
+    fn relabel(&mut self) {
+        self.catalog = crate::apps::catalog();
+        crate::app_icons::register_catalog(&self.catalog);
+        for item in &mut self.shell.dock.items {
+            item.label = if item.id == crate::dock::LAUNCHER_ID {
+                tr("Aplicaciones").into()
+            } else {
+                crate::apps::label_for(&item.id, &self.catalog)
+            };
+        }
+        eprintln!("{{\"shell\":\"language\",\"language\":{:?}}}", self.language);
+    }
+
+    /// Enseña en la isla el teclado que activó Super + Espacio.
+    fn reload_keyboard(&mut self) {
+        let stamp = crate::keyboards::active_path().and_then(|p| std::fs::metadata(p).ok()?.modified().ok());
+        if stamp == self.keyboard_stamp {
+            return;
+        }
+        self.keyboard_stamp = stamp;
+        let active = crate::keyboards::active_path()
+            .and_then(|p| std::fs::read_to_string(p).ok()?.parse::<usize>().ok())
+            .unwrap_or(0);
+        let chosen = crate::preferences::cached().1.unwrap_or_default().keyboard;
+        // Con un solo teclado no hay nada que anunciar.
+        if let Some(id) = chosen.split(',').nth(active).filter(|_| chosen.contains(',')) {
+            let name = crate::keyboards::name(id);
+            let reduced = self.shell.reduced_motion;
+            eprintln!("{{\"shell\":\"keyboard\",\"layout\":{id:?}}}");
+            self.shell.island.flash(trf("Teclado: {}", &[&name]), reduced);
+            self.surfaces[Kind::Island as usize].dirty = true;
         }
     }
 
@@ -2247,7 +2307,7 @@ impl App {
         }
         if let Some(total) = finished {
             eprintln!("{{\"shell\":\"island-timer-done\",\"secs\":{total}}}");
-            self.shell.island.flash("Temporizador terminado", reduced);
+            self.shell.island.flash(tr("Temporizador terminado"), reduced);
         }
         if changed || finished.is_some() {
             self.surfaces[Kind::Island as usize].dirty = true;
@@ -2441,6 +2501,8 @@ pub fn run(
         animating: false,
         last_timers: Instant::now(),
         prefs_stamp: crate::preferences::stamp(),
+        language: crate::i18n::language().id,
+        keyboard_stamp: crate::keyboards::active_path().and_then(|p| std::fs::metadata(p).ok()?.modified().ok()),
         hide: [0.0; 3],
         notices: None,
         media: crate::media::spawn(),
@@ -2482,6 +2544,7 @@ pub fn run(
         reclaim_heap: false,
         transparency: preferences.unwrap_or_default().transparency,
     };
+    let watch = watch_preferences();
     crate::app_icons::register_catalog(&app.catalog);
     let own: Vec<&str> = app
         .catalog
@@ -2535,6 +2598,9 @@ pub fn run(
             if let Some((_, wake)) = &app.notices {
                 fds.push(rustix::event::PollFd::new(wake, rustix::event::PollFlags::IN));
             }
+            if let Some(watch) = &watch {
+                fds.push(rustix::event::PollFd::new(watch, rustix::event::PollFlags::IN));
+            }
             // Con retardos, cuentas atrás o animaciones en curso, despierta cada 20 ms.
             let timeout = if app.shell.island.wants_timers()
                 || app.hide_animating()
@@ -2562,6 +2628,12 @@ pub fn run(
                 break;
             }
         }
+        if let Some(watch) = &watch {
+            // Solo interesa despertar: lo que cambió se mira después.
+            let mut buffer = [std::mem::MaybeUninit::uninit(); 1024];
+            let mut reader = rustix::fs::inotify::Reader::new(watch, &mut buffer);
+            while reader.next().is_ok() {}
+        }
         let mut media = None;
         while let Ok(players) = app.media.updates.try_recv() { media = Some(players); }
         if let Some(players) = media {
@@ -2581,6 +2653,7 @@ pub fn run(
         }
         app.drain_notices();
         app.reload_preferences();
+        app.reload_keyboard();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {

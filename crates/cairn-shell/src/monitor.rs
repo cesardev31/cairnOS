@@ -1,4 +1,5 @@
 //! Monitor del sistema: muestras de /proc, sin datos simulados.
+use crate::i18n::{tr, trf};
 use crate::{
     desktop_render::{TextPainter, TextStyle},
     paint::{Canvas, Color, Rect},
@@ -268,9 +269,9 @@ mod ui {
         fn terminate(&mut self) {
             let result = self
                 .selected()
-                .ok_or("El proceso ya terminó".to_string())
+                .ok_or(tr("El proceso ya terminó").to_string())
                 .and_then(|p| terminate(p));
-            self.message = result.map_or_else(|e| e, |_| "Solicitud de cierre enviada".into());
+            self.message = result.map_or_else(|e| e, |_| tr("Solicitud de cierre enviada").into());
             self.confirm = false;
         }
     }
@@ -281,7 +282,7 @@ mod ui {
     }
     fn terminate(p: &Process) -> Result<(), String> {
         if p.uid != unsafe { getuid() } || p.pid <= 1 {
-            return Err("Solo puedes cerrar procesos de tu cuenta".into());
+            return Err(tr("Solo puedes cerrar procesos de tu cuenta").into());
         }
         let fd = unsafe { syscall(434, p.pid, 0) } as i32;
         if fd < 0 {
@@ -298,7 +299,7 @@ mod ui {
                 Err(std::io::Error::last_os_error().to_string())
             }
         } else {
-            Err("El proceso cambió; selecciona de nuevo".into())
+            Err(tr("El proceso cambió; selecciona de nuevo").into())
         };
         unsafe { close(fd) };
         result
@@ -323,7 +324,7 @@ mod ui {
     }
     impl AppUi for Monitor {
         fn title(&self) -> String {
-            "Monitor del sistema".into()
+            tr("Monitor del sistema").into()
         }
         fn app_id(&self) -> &str {
             "org.cairnos.Monitor"
@@ -358,18 +359,18 @@ mod ui {
                 2.,
                 Color::hex(0xe5565f),
             );
-            text(&mut c, t, 66., 35., "Monitor del sistema", 19., 650., fg);
+            text(&mut c, t, 66., 35., tr("Monitor del sistema"), 19., 650., fg);
             text(
                 &mut c,
                 t,
                 66.,
                 54.,
-                "Tu equipo, en tiempo real",
+                tr("Tu equipo, en tiempo real"),
                 12.,
                 450.,
                 muted,
             );
-            for (i, (label, proc)) in [("Rendimiento", false), ("Procesos", true)]
+            for (i, (label, proc)) in [(tr("Rendimiento"), false), (tr("Procesos"), true)]
                 .iter()
                 .enumerate()
             {
@@ -404,14 +405,14 @@ mod ui {
             let cardw = (wf - 64.) / 2.;
             for (i, (label, value, sub, history, col)) in [
                 (
-                    "Procesador",
+                    tr("Procesador"),
                     format!("{:.1} %", self.sample.cpu),
-                    format!("{} procesadores lógicos", self.sample.cores),
+                    trf("{} procesadores lógicos", &[&self.sample.cores]),
                     &self.cpu,
                     accent,
                 ),
                 (
-                    "Memoria",
+                    tr("Memoria"),
                     bytes(used),
                     format!("de {} · {:.0} %", bytes(self.sample.total), mp),
                     &self.ram,
@@ -443,17 +444,17 @@ mod ui {
             }
             if !self.processes {
                 let metrics = [
-                    ("Disponible", bytes(self.sample.available)),
-                    ("Caché recuperable", bytes(self.sample.cached)),
+                    (tr("Disponible"), bytes(self.sample.available)),
+                    (tr("Caché recuperable"), bytes(self.sample.cached)),
                     (
-                        "Intercambio",
+                        tr("Intercambio"),
                         format!(
                             "{} / {}",
                             bytes(self.sample.swap),
                             bytes(self.sample.swap_total)
                         ),
                     ),
-                    ("Procesos", self.sample.processes.len().to_string()),
+                    (tr("Procesos"), self.sample.processes.len().to_string()),
                 ];
                 let cw = (wf - 72.) / 4.;
                 for (i, (label, value)) in metrics.iter().enumerate() {
@@ -462,13 +463,13 @@ mod ui {
                     text(&mut c, t, r.x + 14., r.y + 27., label, 11.5, 500., muted);
                     text(&mut c, t, r.x + 14., r.y + 57., value, 15., 600., fg);
                 }
-                text(&mut c, t, 28., 451., "Último minuto", 13., 600., fg);
+                text(&mut c, t, 28., 451., tr("Último minuto"), 13., 600., fg);
                 text(
                     &mut c,
                     t,
                     28.,
                     476.,
-                    "La memoria disponible incluye caché que Linux puede reutilizar.",
+                    tr("La memoria disponible incluye caché que Linux puede reutilizar."),
                     12.,
                     450.,
                     muted,
@@ -478,7 +479,7 @@ mod ui {
                     t,
                     28.,
                     499.,
-                    "No hace falta vaciar esa caché para liberar memoria para tus apps.",
+                    tr("No hace falta vaciar esa caché para liberar memoria para tus apps."),
                     12.,
                     450.,
                     muted,
@@ -488,10 +489,9 @@ mod ui {
                     t,
                     28.,
                     hf - 28.,
-                    &format!(
+                    &trf(
                         "Tiempo activo: {} h {} min · Actualización cada segundo",
-                        self.sample.uptime / 3600,
-                        self.sample.uptime / 60 % 60
+                        &[&(self.sample.uptime / 3600), &(self.sample.uptime / 60 % 60)],
                     ),
                     11.,
                     450.,
@@ -506,7 +506,7 @@ mod ui {
                     search.x + 14.,
                     search.y + 25.,
                     if self.query.is_empty() {
-                        "Buscar proceso o PID…"
+                        tr("Buscar proceso o PID…")
                     } else {
                         &self.query
                     },
@@ -515,7 +515,7 @@ mod ui {
                     if self.query.is_empty() { muted } else { fg },
                 );
                 self.hits.push((search, Action::Search));
-                for (i, (label, cpu)) in [("CPU", true), ("Memoria", false)].iter().enumerate() {
+                for (i, (label, cpu)) in [("CPU", true), (tr("Memoria"), false)].iter().enumerate() {
                     let r = Rect::new(wf - 202. + i as f32 * 90., 200., 84., 38.);
                     c.fill_rounded(
                         r,
@@ -529,10 +529,10 @@ mod ui {
                     text(&mut c, t, r.x + 14., r.y + 25., label, 12., 550., fg);
                     self.hits.push((r, Action::Sort(*cpu)));
                 }
-                text(&mut c, t, 38., 264., "PROCESO", 10.5, 600., muted);
+                text(&mut c, t, 38., 264., tr("PROCESO"), 10.5, 600., muted);
                 text(&mut c, t, wf - 290., 264., "PID", 10.5, 600., muted);
                 text(&mut c, t, wf - 200., 264., "CPU %", 10.5, 600., muted);
-                text(&mut c, t, wf - 112., 264., "MEMORIA", 10.5, 600., muted);
+                text(&mut c, t, wf - 112., 264., tr("MEMORIA"), 10.5, 600., muted);
                 let q = self.query.to_lowercase();
                 let mut procs: Vec<_> = self
                     .sample
@@ -624,7 +624,7 @@ mod ui {
                     28.,
                     bottom + 14.,
                     if self.message.is_empty() {
-                        "CPU: porcentaje del equipo · Memoria: residente (RSS), puede ser compartida"
+                        tr("CPU: porcentaje del equipo · Memoria: residente (RSS), puede ser compartida")
                     } else {
                         &self.message
                     },
@@ -644,7 +644,7 @@ mod ui {
                     t,
                     r.x + 18.,
                     r.y + 22.,
-                    "Finalizar proceso",
+                    tr("Finalizar proceso"),
                     12.,
                     600.,
                     Color::WHITE.with_alpha(if eligible { 1. } else { 0.3 }),
@@ -663,7 +663,7 @@ mod ui {
                     t,
                     r.x + 24.,
                     r.y + 38.,
-                    "¿Finalizar este proceso?",
+                    tr("¿Finalizar este proceso?"),
                     19.,
                     650.,
                     Color::WHITE,
@@ -671,7 +671,7 @@ mod ui {
                 let name = self
                     .selected()
                     .map(|p| format!("{} · PID {}", p.name, p.pid))
-                    .unwrap_or_else(|| "El proceso ya terminó".into());
+                    .unwrap_or_else(|| tr("El proceso ya terminó").into());
                 text(
                     &mut c,
                     t,
@@ -687,13 +687,13 @@ mod ui {
                     t,
                     r.x + 24.,
                     r.y + 94.,
-                    "Puedes perder cambios que no hayas guardado.",
+                    tr("Puedes perder cambios que no hayas guardado."),
                     12.,
                     450.,
                     muted,
                 );
                 for (i, (label, a)) in
-                    [("Cancelar", Action::Cancel), ("Finalizar", Action::Confirm)]
+                    [(tr("Cancelar"), Action::Cancel), (tr("Finalizar"), Action::Confirm)]
                         .into_iter()
                         .enumerate()
                 {

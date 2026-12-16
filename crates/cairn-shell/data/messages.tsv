@@ -1,0 +1,325 @@
+# Textos del escritorio: es, en, pt, fr, de, it (separados por tabuladores). La clave es el texto en español.
+# Comunes
+Abrir	Open	Abrir	Ouvrir	Öffnen	Apri
+Cancelar	Cancel	Cancelar	Annuler	Abbrechen	Annulla
+Entendido	Got it	Entendi	Compris	Verstanden	Ho capito
+Permitir	Allow	Permitir	Autoriser	Erlauben	Consenti
+Guardar	Save	Salvar	Enregistrer	Sichern	Salva
+Aceptar	OK	OK	OK	OK	OK
+Nuevo	New	Novo	Nouveau	Neu	Nuovo
+Sistema	System	Sistema	Système	System	Sistema
+Personal	Personal	Pessoal	Personnel	Persönlich	Personale
+Memoria	Memory	Memória	Mémoire	Speicher	Memoria
+Procesador	Processor	Processador	Processeur	Prozessor	Processore
+Teclado	Keyboard	Teclado	Clavier	Tastatur	Tastiera
+Hora	Time	Hora	Heure	Uhrzeit	Ora
+Sin resultados para «{}».	No results for “{}”.	Nenhum resultado para “{}”.	Aucun résultat pour « {} ».	Keine Ergebnisse für „{}“.	Nessun risultato per «{}».
+Sin resultados para «{}»	No results for “{}”	Nenhum resultado para “{}”	Aucun résultat pour « {} »	Keine Ergebnisse für „{}“	Nessun risultato per «{}»
+# Aplicaciones
+Archivos	Files	Arquivos	Fichiers	Dateien	File
+Navegador	Browser	Navegador	Navigateur	Browser	Browser
+Fotos	Photos	Fotos	Photos	Fotos	Foto
+Código	Code	Código	Code	Code	Codice
+Terminal	Terminal	Terminal	Terminal	Terminal	Terminale
+Notas	Notes	Notas	Notes	Notizen	Note
+Calculadora	Calculator	Calculadora	Calculatrice	Rechner	Calcolatrice
+Monitor	Monitor	Monitor	Moniteur	Monitor	Monitor
+Ajustes	Settings	Ajustes	Réglages	Einstellungen	Impostazioni
+Aplicaciones	Apps	Aplicativos	Applications	Apps	App
+# Reloj: nombres cortos y largos, y orden de la fecha
+dom	Sun	dom.	dim.	So.	dom
+lun	Mon	seg.	lun.	Mo.	lun
+mar	Tue	ter.	mar.	Di.	mar
+mié	Wed	qua.	mer.	Mi.	mer
+jue	Thu	qui.	jeu.	Do.	gio
+vie	Fri	sex.	ven.	Fr.	ven
+sáb	Sat	sáb.	sam.	Sa.	sab
+ene	Jan	jan	janv.	Jan.	gen
+feb	Feb	fev	févr.	Feb.	feb
+marzo:corto	Mar	mar	mars	März	mar
+abr	Apr	abr	avr.	Apr.	apr
+may	May	mai	mai	Mai	mag
+jun	Jun	jun	juin	Juni	giu
+jul	Jul	jul	juil.	Juli	lug
+ago	Aug	ago	août	Aug.	ago
+sept	Sep	set	sept.	Sept.	set
+oct	Oct	out	oct.	Okt.	ott
+nov	Nov	nov	nov.	Nov.	nov
+dic	Dec	dez	déc.	Dez.	dic
+domingo	Sunday	domingo	dimanche	Sonntag	domenica
+lunes	Monday	segunda-feira	lundi	Montag	lunedì
+martes	Tuesday	terça-feira	mardi	Dienstag	martedì
+miércoles	Wednesday	quarta-feira	mercredi	Mittwoch	mercoledì
+jueves	Thursday	quinta-feira	jeudi	Donnerstag	giovedì
+viernes	Friday	sexta-feira	vendredi	Freitag	venerdì
+sábado	Saturday	sábado	samedi	Samstag	sabato
+enero	January	janeiro	janvier	Januar	gennaio
+febrero	February	fevereiro	février	Februar	febbraio
+marzo	March	março	mars	März	marzo
+abril	April	abril	avril	April	aprile
+mayo	May	maio	mai	Mai	maggio
+junio	June	junho	juin	Juni	giugno
+julio	July	julho	juillet	Juli	luglio
+agosto	August	agosto	août	August	agosto
+septiembre	September	setembro	septembre	September	settembre
+octubre	October	outubro	octobre	Oktober	ottobre
+noviembre	November	novembro	novembre	November	novembre
+diciembre	December	dezembro	décembre	Dezember	dicembre
+{dia}, {n} de {mes}	{dia}, {mes} {n}	{dia} {n} de {mes}	{dia} {n} {mes}	{dia} {n}. {mes}	{dia} {n} {mes}
+{dia}, {n} de {mes} de {año}	{dia}, {mes} {n}, {año}	{dia}, {n} de {mes} de {año}	{dia} {n} {mes} {año}	{dia}, {n}. {mes} {año}	{dia} {n} {mes} {año}
+a. m.	AM	AM	AM	AM	AM
+p. m.	PM	PM	PM	PM	PM
+# Escritorio, dock e isla
+Abrir Archivos	Open Files	Abrir Arquivos	Ouvrir Fichiers	Dateien öffnen	Apri File
+Abrir Terminal	Open Terminal	Abrir Terminal	Ouvrir Terminal	Terminal öffnen	Apri Terminale
+Restaurar {}	Restore {}	Restaurar {}	Restaurer {}	{} wiederherstellen	Ripristina {}
+Activar {}	Switch to {}	Ativar {}	Afficher {}	{} anzeigen	Mostra {}
+Abrir aplicación	Open app	Abrir aplicativo	Ouvrir l’application	App öffnen	Apri app
+Nueva ventana	New window	Nova janela	Nouvelle fenêtre	Neues Fenster	Nuova finestra
+Quitar del Dock	Remove from Dock	Remover do Dock	Retirer du Dock	Aus dem Dock entfernen	Rimuovi dal Dock
+Mantener en el Dock	Keep in Dock	Manter no Dock	Garder dans le Dock	Im Dock behalten	Mantieni nel Dock
+Añadir al Dock	Add to Dock	Adicionar ao Dock	Ajouter au Dock	Zum Dock hinzufügen	Aggiungi al Dock
+Instalar CairnOS	Install CairnOS	Instalar o CairnOS	Installer CairnOS	CairnOS installieren	Installa CairnOS
+{} quitado del Dock	{} removed from Dock	{} removido do Dock	{} retiré du Dock	{} aus dem Dock entfernt	{} rimosso dal Dock
+Temporizador terminado	Timer finished	Temporizador concluído	Minuteur terminé	Timer abgelaufen	Timer terminato
+Teclado: {}	Keyboard: {}	Teclado: {}	Clavier : {}	Tastatur: {}	Tastiera: {}
+Escritorio {}	Desktop {}	Área {}	Bureau {}	Schreibtisch {}	Scrivania {}
+Escritorios	Desktops	Áreas de trabalho	Bureaux	Schreibtische	Scrivanie
+Este escritorio no tiene ventanas	No windows on this desktop	Nenhuma janela nesta área	Aucune fenêtre sur ce bureau	Keine Fenster auf diesem Schreibtisch	Nessuna finestra su questa scrivania
+Buscar aplicaciones	Search apps	Buscar aplicativos	Rechercher des applications	Apps suchen	Cerca app
+Ahora	Now	Agora	En cours	Aktuell	Adesso
+Temporizador	Timer	Temporizador	Minuteur	Timer	Timer
+Avisos	Alerts	Avisos	Alertes	Hinweise	Avvisi
+Bandeja	Tray	Bandeja	Récents	Ablage	Recenti
+Notificaciones	Notifications	Notificações	Notifications	Mitteilungen	Notifiche
+No hay notificaciones	No notifications	Nenhuma notificação	Aucune notification	Keine Mitteilungen	Nessuna notifica
+Limpiar	Clear	Limpar	Effacer	Löschen	Cancella
++{} más	+{} more	+{} mais	+{} de plus	+{} weitere	+{} altre
+Nada en reproducción	Nothing playing	Nada em reprodução	Aucune lecture en cours	Keine Wiedergabe	Nessuna riproduzione
+Ninguna sesión multimedia activa	No active media session	Nenhuma sessão de mídia ativa	Aucun média actif	Keine aktive Mediensitzung	Nessuna sessione multimediale attiva
+Sin más eventos hoy	No more events today	Sem mais eventos hoje	Plus d’événements aujourd’hui	Heute keine weiteren Termine	Nessun altro evento oggi
+Elige una duración para empezar.	Pick a duration to start.	Escolha uma duração para começar.	Choisissez une durée pour commencer.	Wähle eine Dauer zum Starten.	Scegli una durata per iniziare.
+Pausar	Pause	Pausar	Pause	Pause	Pausa
+Reanudar	Resume	Retomar	Reprendre	Fortsetzen	Riprendi
+Reiniciar	Reset	Reiniciar	Réinitialiser	Zurücksetzen	Azzera
+¡Listo!	Done!	Pronto!	Terminé !	Fertig!	Fatto!
+Archivos recientes	Recent files	Arquivos recentes	Fichiers récents	Zuletzt benutzt	File recenti
+No hay archivos todavía.	No files yet.	Ainda não há arquivos.	Aucun fichier pour l’instant.	Noch keine Dateien.	Ancora nessun file.
+# Diálogos de archivos
+Disco de Cairn	Cairn disk	Disco do Cairn	Disque Cairn	Cairn-Festplatte	Disco di Cairn
+Inicio	Home	Início	Dossier personnel	Persönlicher Ordner	Home
+No tienes permiso para ver esta carpeta.	You don’t have permission to view this folder.	Você não tem permissão para ver esta pasta.	Vous n’avez pas l’autorisation de voir ce dossier.	Du darfst diesen Ordner nicht ansehen.	Non hai il permesso di vedere questa cartella.
+No se pudo abrir esta carpeta.	This folder couldn’t be opened.	Não foi possível abrir esta pasta.	Impossible d’ouvrir ce dossier.	Dieser Ordner konnte nicht geöffnet werden.	Impossibile aprire questa cartella.
+No puedes guardar en «{}». Elige otra carpeta.	You can’t save in “{}”. Choose another folder.	Você não pode salvar em “{}”. Escolha outra pasta.	Impossible d’enregistrer dans « {} ». Choisissez un autre dossier.	In „{}“ kann nicht gesichert werden. Wähle einen anderen Ordner.	Non puoi salvare in «{}». Scegli un’altra cartella.
+Ya hay algo llamado «{}» aquí.	Something named “{}” already exists here.	Já existe algo chamado “{}” aqui.	Un élément nommé « {} » existe déjà ici.	Hier gibt es bereits etwas namens „{}“.	Qui esiste già un elemento chiamato «{}».
+No puedes crear carpetas aquí.	You can’t create folders here.	Você não pode criar pastas aqui.	Vous ne pouvez pas créer de dossiers ici.	Hier kannst du keine Ordner anlegen.	Non puoi creare cartelle qui.
+No se pudo crear la carpeta.	The folder couldn’t be created.	Não foi possível criar a pasta.	Impossible de créer le dossier.	Der Ordner konnte nicht angelegt werden.	Impossibile creare la cartella.
+Sin acceso	No access	Sem acesso	Accès refusé	Kein Zugriff	Nessun accesso
+Favoritos	Favorites	Favoritos	Favoris	Favoriten	Preferiti
+Dispositivos	Devices	Dispositivos	Appareils	Geräte	Dispositivi
+Buscar aquí	Search here	Buscar aqui	Rechercher ici	Hier suchen	Cerca qui
+No hay carpetas aquí.	No folders here.	Não há pastas aqui.	Aucun dossier ici.	Hier gibt es keine Ordner.	Nessuna cartella qui.
+Aquí no hay archivos de este tipo.	No files of this type here.	Não há arquivos deste tipo aqui.	Aucun fichier de ce type ici.	Hier gibt es keine Dateien dieses Typs.	Qui non ci sono file di questo tipo.
+Esta carpeta está vacía.	This folder is empty.	Esta pasta está vazia.	Ce dossier est vide.	Dieser Ordner ist leer.	Questa cartella è vuota.
+Nombre del archivo	File name	Nome do arquivo	Nom du fichier	Dateiname	Nome del file
+Se elegirá «{}»	“{}” will be selected	“{}” será escolhida	« {} » sera choisi	„{}“ wird ausgewählt	Verrà scelta «{}»
+Carpeta nueva	New folder	Nova pasta	Nouveau dossier	Neuer Ordner	Nuova cartella
+Nombre de la carpeta	Folder name	Nome da pasta	Nom du dossier	Ordnername	Nome della cartella
+Ya existe un archivo con ese nombre. Si lo reemplazas, se pierde su contenido.	A file with that name already exists. Replacing it erases its contents.	Já existe um arquivo com esse nome. Se você substituí-lo, o conteúdo será perdido.	Un fichier porte déjà ce nom. Le remplacer effacera son contenu.	Eine Datei mit diesem Namen ist bereits vorhanden. Beim Ersetzen geht ihr Inhalt verloren.	Esiste già un file con questo nome. Sostituendolo, il contenuto andrà perso.
+No se pudo	It didn’t work	Não foi possível	Échec	Nicht möglich	Operazione non riuscita
+Crear	Create	Criar	Créer	Anlegen	Crea
+Reemplazar	Replace	Substituir	Remplacer	Ersetzen	Sostituisci
+Elegir archivo	Choose a file	Escolher arquivo	Choisir un fichier	Datei auswählen	Scegli un file
+# Monitor
+Monitor del sistema	System Monitor	Monitor do sistema	Moniteur système	Systemmonitor	Monitor di sistema
+Tu equipo, en tiempo real	Your computer, in real time	Seu computador, em tempo real	Votre ordinateur, en temps réel	Dein Computer in Echtzeit	Il tuo computer, in tempo reale
+Rendimiento	Performance	Desempenho	Performances	Leistung	Prestazioni
+Procesos	Processes	Processos	Processus	Prozesse	Processi
+{} procesadores lógicos	{} logical processors	{} processadores lógicos	{} processeurs logiques	{} logische Prozessoren	{} processori logici
+de {} · {} %	of {} · {}%	de {} · {}%	sur {} · {} %	von {} · {} %	di {} · {}%
+Disponible	Available	Disponível	Disponible	Verfügbar	Disponibile
+Caché recuperable	Reclaimable cache	Cache recuperável	Cache récupérable	Freigebbarer Cache	Cache recuperabile
+Intercambio	Swap	Troca	Échange	Auslagerung	Swap
+Último minuto	Last minute	Último minuto	Dernière minute	Letzte Minute	Ultimo minuto
+La memoria disponible incluye caché que Linux puede reutilizar.	Available memory includes cache that Linux can reuse.	A memória disponível inclui cache que o Linux pode reutilizar.	La mémoire disponible comprend le cache que Linux peut réutiliser.	Verfügbarer Speicher umfasst Cache, den Linux wiederverwenden kann.	La memoria disponibile include la cache che Linux può riutilizzare.
+No hace falta vaciar esa caché para liberar memoria para tus apps.	There’s no need to clear that cache to free memory for your apps.	Não é preciso limpar esse cache para liberar memória para seus apps.	Inutile de vider ce cache pour libérer de la mémoire pour vos applications.	Der Cache muss nicht geleert werden, um Speicher für Apps freizugeben.	Non serve svuotare la cache per liberare memoria per le tue app.
+Tiempo activo: {} h {} min · Actualización cada segundo	Uptime: {} h {} min · Updated every second	Tempo ativo: {} h {} min · Atualizado a cada segundo	Activité : {} h {} min · Actualisé chaque seconde	Laufzeit: {} Std. {} Min. · Jede Sekunde aktualisiert	Tempo di attività: {} h {} min · Aggiornato ogni secondo
+Buscar proceso o PID…	Search process or PID…	Buscar processo ou PID…	Rechercher un processus ou PID…	Prozess oder PID suchen…	Cerca processo o PID…
+PROCESO	PROCESS	PROCESSO	PROCESSUS	PROZESS	PROCESSO
+MEMORIA	MEMORY	MEMÓRIA	MÉMOIRE	SPEICHER	MEMORIA
+CPU: porcentaje del equipo · Memoria: residente (RSS), puede ser compartida	CPU: share of the whole computer · Memory: resident (RSS), may be shared	CPU: porcentagem do computador · Memória: residente (RSS), pode ser compartilhada	CPU : part de l’ordinateur · Mémoire : résidente (RSS), parfois partagée	CPU: Anteil am Computer · Speicher: resident (RSS), evtl. gemeinsam genutzt	CPU: percentuale del computer · Memoria: residente (RSS), può essere condivisa
+Finalizar proceso	End process	Finalizar processo	Terminer	Prozess beenden	Termina processo
+¿Finalizar este proceso?	End this process?	Finalizar este processo?	Terminer ce processus ?	Diesen Prozess beenden?	Terminare questo processo?
+Puedes perder cambios que no hayas guardado.	You may lose unsaved changes.	Você pode perder alterações não salvas.	Vous pourriez perdre des modifications non enregistrées.	Nicht gesicherte Änderungen können verloren gehen.	Potresti perdere le modifiche non salvate.
+Finalizar	End	Finalizar	Terminer	Beenden	Termina
+El proceso ya terminó	The process has already ended	O processo já terminou	Le processus est déjà terminé	Der Prozess ist bereits beendet	Il processo è già terminato
+Solicitud de cierre enviada	Request to quit sent	Solicitação de encerramento enviada	Demande de fermeture envoyée	Aufforderung zum Beenden gesendet	Richiesta di chiusura inviata
+Solo puedes cerrar procesos de tu cuenta	You can only end your own processes	Você só pode encerrar processos da sua conta	Vous ne pouvez terminer que vos propres processus	Du kannst nur eigene Prozesse beenden	Puoi terminare solo i processi del tuo account
+El proceso cambió; selecciona de nuevo	The process changed; select it again	O processo mudou; selecione novamente	Le processus a changé ; sélectionnez-le à nouveau	Der Prozess hat sich geändert; wähle ihn erneut aus	Il processo è cambiato; selezionalo di nuovo
+# Ajustes: secciones
+Buscar en Ajustes	Search Settings	Buscar em Ajustes	Rechercher	Einstellungen suchen	Cerca in Impostazioni
+Tu cuenta	Your account	Sua conta	Votre compte	Dein Konto	Il tuo account
+Nombre, usuario y avatar	Name, username and avatar	Nome, usuário e avatar	Nom, identifiant et avatar	Name, Benutzername und Avatar	Nome, utente e avatar
+Red y Wi-Fi	Network & Wi-Fi	Rede e Wi-Fi	Réseau et Wi-Fi	Netzwerk & WLAN	Rete e Wi-Fi
+Conexiones de este equipo	This computer’s connections	Conexões deste computador	Connexions de cet ordinateur	Verbindungen dieses Computers	Connessioni di questo computer
+Apariencia	Appearance	Aparência	Apparence	Erscheinungsbild	Aspetto
+Tema, acento, fondo y dock	Theme, accent, wallpaper and dock	Tema, destaque, fundo e dock	Thème, accent, fond et dock	Thema, Akzent, Hintergrund und Dock	Tema, accento, sfondo e dock
+Idioma y región	Language & region	Idioma e região	Langue et région	Sprache & Region	Lingua e regione
+Idioma, hora, formatos y teclado	Language, time, formats and keyboard	Idioma, hora, formatos e teclado	Langue, heure, formats et clavier	Sprache, Uhrzeit, Formate und Tastatur	Lingua, ora, formati e tastiera
+Paquetes instalados	Installed packages	Pacotes instalados	Paquets installés	Installierte Pakete	Pacchetti installati
+Almacenamiento	Storage	Armazenamento	Stockage	Speicherplatz	Archiviazione
+Uso del disco	Disk usage	Uso do disco	Utilisation du disque	Festplattennutzung	Uso del disco
+Privacidad y seguridad	Privacy & security	Privacidade e segurança	Confidentialité et sécurité	Datenschutz & Sicherheit	Privacy e sicurezza
+Actualizaciones, cifrado y datos	Updates, encryption and data	Atualizações, criptografia e dados	Mises à jour, chiffrement et données	Updates, Verschlüsselung und Daten	Aggiornamenti, crittografia e dati
+Atajos de teclado	Keyboard shortcuts	Atalhos de teclado	Raccourcis clavier	Tastaturkurzbefehle	Scorciatoie da tastiera
+Combinaciones útiles	Handy combinations	Combinações úteis	Combinaisons utiles	Nützliche Kombinationen	Combinazioni utili
+Acerca de Cairn	About Cairn	Sobre o Cairn	À propos de Cairn	Über Cairn	Informazioni su Cairn
+Versión y equipo	Version and computer	Versão e computador	Version et ordinateur	Version und Computer	Versione e computer
+# Ajustes: cuenta
+Cuenta local	Local account	Conta local	Compte local	Lokales Konto	Account locale
+Tu nombre	Your name	Seu nome	Votre nom	Dein Name	Il tuo nome
+Administrador	Administrator	Administrador	Administrateur	Administrator	Amministratore
+Cuenta estándar	Standard account	Conta padrão	Compte standard	Standardkonto	Account standard
+Nombre	Name	Nome	Nom	Name	Nome
+Cómo quieres que te llamemos	What should we call you?	Como quer ser chamado(a)?	Comment vous appeler ?	Wie sollen wir dich nennen?	Come vuoi che ti chiamiamo?
+Nombre de usuario	Username	Nome de usuário	Identifiant	Benutzername	Nome utente
+Con él inicias sesión. Es fijo: viene de la instalación.	You log in with it. It’s fixed: set during installation.	Você entra com ele. É fixo: vem da instalação.	Il sert à ouvrir la session. Fixé à l’installation.	Damit meldest du dich an. Fest seit der Installation.	Lo usi per accedere. È fisso: viene dall’installazione.
+Contraseña	Password	Senha	Mot de passe	Passwort	Password
+Para cambiarla, escribe «passwd» en la Terminal.	To change it, type “passwd” in Terminal.	Para alterá-la, digite “passwd” no Terminal.	Pour le changer, tapez « passwd » dans le Terminal.	Zum Ändern „passwd“ im Terminal eingeben.	Per cambiarla, scrivi «passwd» nel Terminale.
+Tu nombre y el color del avatar se guardan al momento en este equipo.	Your name and avatar color are saved instantly on this computer.	Seu nome e a cor do avatar são salvos na hora neste computador.	Votre nom et la couleur de l’avatar sont enregistrés aussitôt sur cet ordinateur.	Name und Avatarfarbe werden sofort auf diesem Computer gesichert.	Il nome e il colore dell’avatar vengono salvati subito su questo computer.
+# Ajustes: red
+Conectado por Wi-Fi ({})	Connected over Wi-Fi ({})	Conectado por Wi-Fi ({})	Connecté en Wi-Fi ({})	Über WLAN verbunden ({})	Connesso tramite Wi-Fi ({})
+Conectado por cable ({})	Connected by cable ({})	Conectado por cabo ({})	Connecté par câble ({})	Über Kabel verbunden ({})	Connesso via cavo ({})
+Dirección {}	Address {}	Endereço {}	Adresse {}	Adresse {}	Indirizzo {}
+Sin conexión a internet	No internet connection	Sem conexão com a internet	Pas de connexion Internet	Keine Internetverbindung	Nessuna connessione a Internet
+Conecta un cable de red: la configuración es automática (DHCP).	Plug in a network cable: setup is automatic (DHCP).	Conecte um cabo de rede: a configuração é automática (DHCP).	Branchez un câble réseau : la configuration est automatique (DHCP).	Netzwerkkabel anschließen: Die Einrichtung erfolgt automatisch (DHCP).	Collega un cavo di rete: la configurazione è automatica (DHCP).
+Adaptador detectado. Conectar a redes inalámbricas llegará con el servicio de Wi-Fi.	Adapter detected. Joining wireless networks will arrive with the Wi-Fi service.	Adaptador detectado. A conexão a redes sem fio chegará com o serviço de Wi-Fi.	Adaptateur détecté. La connexion aux réseaux sans fil arrivera avec le service Wi-Fi.	Adapter erkannt. Drahtlose Verbindungen kommen mit dem WLAN-Dienst.	Adattatore rilevato. La connessione alle reti wireless arriverà con il servizio Wi-Fi.
+Este equipo no tiene adaptador Wi-Fi.	This computer has no Wi-Fi adapter.	Este computador não tem adaptador Wi-Fi.	Cet ordinateur n’a pas d’adaptateur Wi-Fi.	Dieser Computer hat keinen WLAN-Adapter.	Questo computer non ha un adattatore Wi-Fi.
+Interfaces	Interfaces	Interfaces	Interfaces	Schnittstellen	Interfacce
+No se encontraron interfaces de red.	No network interfaces found.	Nenhuma interface de rede encontrada.	Aucune interface réseau trouvée.	Keine Netzwerkschnittstellen gefunden.	Nessuna interfaccia di rete trovata.
+Cable	Wired	Cabo	Câble	Kabel	Cavo
+Desconectada	Disconnected	Desconectada	Déconnectée	Getrennt	Disconnessa
+Sin dirección	No address	Sem endereço	Sans adresse	Keine Adresse	Nessun indirizzo
+# Ajustes: apariencia
+Vista previa	Preview	Prévia	Aperçu	Vorschau	Anteprima
+Modo	Mode	Modo	Mode	Modus	Modalità
+Claro	Light	Claro	Clair	Hell	Chiaro
+Oscuro	Dark	Escuro	Sombre	Dunkel	Scuro
+Automático	Automatic	Automático	Automatique	Automatisch	Automatico
+Color de acento	Accent color	Cor de destaque	Couleur d’accent	Akzentfarbe	Colore di accento
+Índigo	Indigo	Índigo	Indigo	Indigo	Indaco
+Violeta	Violet	Violeta	Violet	Violett	Viola
+Azul lago	Lake blue	Azul lago	Bleu lac	Seeblau	Blu lago
+Turquesa	Turquoise	Turquesa	Turquoise	Türkis	Turchese
+Rosa alba	Dawn pink	Rosa alvorada	Rose aube	Morgenrosa	Rosa alba
+Cobre	Copper	Cobre	Cuivre	Kupfer	Rame
+Fondo de escritorio	Wallpaper	Papel de parede	Fond d’écran	Hintergrundbild	Sfondo
+Lago alpino	Alpine lake	Lago alpino	Lac alpin	Bergsee	Lago alpino
+Alba	Dawn	Alvorada	Aube	Morgenröte	Alba
+Noche clara	Clear night	Noite clara	Nuit claire	Klare Nacht	Notte chiara
+Bruma	Mist	Bruma	Brume	Nebel	Bruma
+Transparencia de ventanas	Window transparency	Transparência das janelas	Transparence des fenêtres	Fenstertransparenz	Trasparenza delle finestre
+Panel y dock	Panel and dock	Painel e dock	Panneau et dock	Leiste und Dock	Pannello e dock
+Dock flotante	Floating dock	Dock flutuante	Dock flottant	Schwebendes Dock	Dock fluttuante
+Barra completa	Full bar	Barra completa	Barre complète	Volle Leiste	Barra completa
+Dock lateral	Side dock	Dock lateral	Dock latéral	Seitliches Dock	Dock laterale
+Panel arriba, dock centrado	Panel on top, centered dock	Painel em cima, dock centralizado	Panneau en haut, dock centré	Leiste oben, Dock mittig	Pannello in alto, dock centrato
+Todo en una barra inferior	Everything in a bottom bar	Tudo em uma barra inferior	Tout dans une barre en bas	Alles in einer unteren Leiste	Tutto in una barra in basso
+Panel arriba, dock a la izquierda	Panel on top, dock on the left	Painel em cima, dock à esquerda	Panneau en haut, dock à gauche	Leiste oben, Dock links	Pannello in alto, dock a sinistra
+Reducir movimiento	Reduce motion	Reduzir movimento	Réduire les animations	Bewegung reduzieren	Riduci movimento
+Menos animaciones en ventanas, dock e islas.	Fewer animations in windows, dock and islands.	Menos animações em janelas, dock e ilhas.	Moins d’animations dans les fenêtres, le dock et les îlots.	Weniger Animationen bei Fenstern, Dock und Inseln.	Meno animazioni in finestre, dock e isole.
+# Ajustes: idioma y región
+Zona horaria	Time zone	Fuso horário	Fuseau horaire	Zeitzone	Fuso orario
+Cambiar ciudad	Change city	Mudar cidade	Changer de ville	Stadt ändern	Cambia città
+Idioma y formatos	Language and formats	Idioma e formatos	Langue et formats	Sprache und Formate	Lingua e formati
+Idioma	Language	Idioma	Langue	Sprache	Lingua
+Cairn y tus aplicaciones	Cairn and your apps	Cairn e seus aplicativos	Cairn et vos applications	Cairn und deine Apps	Cairn e le tue app
+Región	Region	Região	Région	Region	Regione
+Fechas, números y moneda	Dates, numbers and currency	Datas, números e moeda	Dates, nombres et monnaie	Datum, Zahlen und Währung	Date, numeri e valuta
+Formato de hora	Time format	Formato de hora	Format de l’heure	Zeitformat	Formato dell’ora
+24 horas	24-hour	24 horas	24 heures	24 Std.	24 ore
+12 horas	12-hour	12 horas	12 heures	12 Std.	12 ore
+Fecha	Date	Data	Date	Datum	Data
+Número	Number	Número	Nombre	Zahl	Numero
+Moneda	Currency	Moeda	Monnaie	Währung	Valuta
+La semana empieza	Week starts on	A semana começa	La semaine débute	Wochenbeginn	La settimana inizia
+Principal	Main	Principal	Principal	Primär	Principale
+Usar primero	Use first	Usar primeiro	En premier	Zuerst nutzen	Usa per prima
+Añadir teclado	Add keyboard	Adicionar teclado	Ajouter un clavier	Tastatur hinzufügen	Aggiungi tastiera
+Escribe aquí para probarlo	Type here to try it out	Digite aqui para testar	Tapez ici pour l’essayer	Zum Testen hier tippen	Scrivi qui per provarla
+Super + Espacio cambia de un teclado a otro.	Super + Space switches keyboards.	Super + Espaço alterna entre os teclados.	Super + Espace change de clavier.	Super + Leertaste wechselt die Tastatur.	Super + Spazio cambia tastiera.
+Todo cambia al momento. Las aplicaciones abiertas toman el idioma y los formatos al volver a abrirlas.	Everything changes instantly. Open apps pick up the language and formats when you reopen them.	Tudo muda na hora. Aplicativos abertos adotam o idioma e os formatos ao serem reabertos.	Tout change aussitôt. Les applications ouvertes adoptent la langue et les formats à leur réouverture.	Alles ändert sich sofort. Geöffnete Apps übernehmen Sprache und Formate beim nächsten Öffnen.	Tutto cambia subito. Le app aperte adottano lingua e formati quando le riapri.
+Buscar ciudad o país	Search city or country	Buscar cidade ou país	Rechercher une ville ou un pays	Stadt oder Land suchen	Cerca città o paese
+Buscar idioma	Search language	Buscar idioma	Rechercher une langue	Sprache suchen	Cerca lingua
+Buscar país	Search country	Buscar país	Rechercher un pays	Land suchen	Cerca paese
+Buscar teclado	Search keyboard	Buscar teclado	Rechercher un clavier	Tastatur suchen	Cerca tastiera
+No hay nada con ese nombre.	Nothing matches that name.	Nada com esse nome.	Rien ne porte ce nom.	Nichts mit diesem Namen.	Nessun risultato con questo nome.
+Tiempo universal coordinado	Coordinated Universal Time	Tempo Universal Coordenado	Temps universel coordonné	Koordinierte Weltzeit	Tempo coordinato universale
+No se pudo cambiar la zona horaria: {}.	The time zone couldn’t be changed: {}.	Não foi possível mudar o fuso horário: {}.	Impossible de changer le fuseau horaire : {}.	Die Zeitzone konnte nicht geändert werden: {}.	Impossibile cambiare il fuso orario: {}.
+solo un administrador puede cambiar la zona horaria	only an administrator can change it	só um administrador pode alterá-lo	seul un administrateur peut le modifier	nur ein Administrator darf sie ändern	solo un amministratore può modificarlo
+# Ajustes: aplicaciones y almacenamiento
+Buscar en los paquetes instalados	Search installed packages	Buscar nos pacotes instalados	Rechercher dans les paquets installés	Installierte Pakete durchsuchen	Cerca nei pacchetti installati
+{} de {} paquetes · {} en total	{} of {} packages · {} in total	{} de {} pacotes · {} no total	{} paquets sur {} · {} au total	{} von {} Paketen · insgesamt {}	{} di {} pacchetti · {} in totale
+No se pudo leer la base de pacman	The pacman database couldn’t be read	Não foi possível ler a base do pacman	Impossible de lire la base de pacman	Die pacman-Datenbank ist nicht lesbar	Impossibile leggere il database di pacman
+/var/lib/pacman/local no está disponible.	/var/lib/pacman/local is not available.	/var/lib/pacman/local não está disponível.	/var/lib/pacman/local n’est pas disponible.	/var/lib/pacman/local ist nicht verfügbar.	/var/lib/pacman/local non è disponibile.
+No hay paquetes que coincidan	No matching packages	Nenhum pacote correspondente	Aucun paquet correspondant	Keine passenden Pakete	Nessun pacchetto corrispondente
+Para instalar o quitar aplicaciones usa pacman en la Terminal. La tienda llegará más adelante.	To install or remove apps, use pacman in Terminal. The store will come later.	Para instalar ou remover aplicativos, use o pacman no Terminal. A loja virá mais adiante.	Pour installer ou supprimer des applications, utilisez pacman dans le Terminal. La boutique viendra plus tard.	Zum Installieren oder Entfernen von Apps pacman im Terminal verwenden. Der Store folgt später.	Per installare o rimuovere app usa pacman nel Terminale. Lo store arriverà più avanti.
+de {} GB	of {} GB	de {} GB	sur {} Go	von {} GB	di {} GB
+{} libres	{} free	{} livres	{} libres	{} frei	{} liberi
+Sistema y aplicaciones	System and apps	Sistema e aplicativos	Système et applications	System und Apps	Sistema e app
+Tus archivos	Your files	Seus arquivos	Vos fichiers	Deine Dateien	I tuoi file
+Papelera	Trash	Lixeira	Corbeille	Papierkorb	Cestino
+Otros	Other	Outros	Autres	Sonstiges	Altro
+Midiendo…	Measuring…	Medindo…	Calcul…	Wird gemessen…	Calcolo…
+1 elemento · {}	1 item · {}	1 item · {}	1 élément · {}	1 Objekt · {}	1 elemento · {}
+{} elementos · {}	{} items · {}	{} itens · {}	{} éléments · {}	{} Objekte · {}	{} elementi · {}
+La papelera está vacía	The trash is empty	A lixeira está vazia	La corbeille est vide	Der Papierkorb ist leer	Il cestino è vuoto
+Vaciar	Empty	Esvaziar	Vider	Leeren	Svuota
+Papelera vaciada.	Trash emptied.	Lixeira esvaziada.	Corbeille vidée.	Papierkorb geleert.	Cestino svuotato.
+No se pudo vaciar la papelera: {}	The trash couldn’t be emptied: {}	Não foi possível esvaziar a lixeira: {}	Impossible de vider la corbeille : {}	Der Papierkorb konnte nicht geleert werden: {}	Impossibile svuotare il cestino: {}
+Cifras reales del disco raíz. «Sistema y aplicaciones» suma los paquetes instalados con pacman.	Actual figures for the root disk. “System and apps” adds up the packages installed with pacman.	Valores reais do disco raiz. “Sistema e aplicativos” soma os pacotes instalados com o pacman.	Chiffres réels du disque racine. « Système et applications » additionne les paquets installés avec pacman.	Echte Werte des Systemlaufwerks. „System und Apps“ summiert die mit pacman installierten Pakete.	Dati reali del disco di sistema. «Sistema e app» somma i pacchetti installati con pacman.
+# Ajustes: privacidad
+Actualizaciones	Updates	Atualizações	Mises à jour	Updates	Aggiornamenti
+Del repositorio [cairn] con «pacman -Syu». Núcleo con arranque A/B y vuelta atrás si falla.	From the [cairn] repository with “pacman -Syu”. A/B kernel boot, with rollback if it fails.	Do repositório [cairn] com “pacman -Syu”. Kernel com inicialização A/B e reversão em caso de falha.	Depuis le dépôt [cairn] avec « pacman -Syu ». Noyau à démarrage A/B, avec retour arrière en cas d’échec.	Aus dem Repository [cairn] mit „pacman -Syu“. Kernel mit A/B-Start und Rückkehr bei Fehlern.	Dal repository [cairn] con «pacman -Syu». Kernel con avvio A/B e ripristino in caso di errore.
+Paquetes firmados	Signed packages	Pacotes assinados	Paquets signés	Signierte Pakete	Pacchetti firmati
+pacman exige la firma de cada paquete y de la base de datos.	pacman requires a signature on every package and on the database.	O pacman exige a assinatura de cada pacote e do banco de dados.	pacman exige la signature de chaque paquet et de la base de données.	pacman verlangt Signaturen für jedes Paket und die Datenbank.	pacman richiede la firma di ogni pacchetto e del database.
+pacman no exige firmas: revisa /etc/pacman.conf.	pacman doesn’t require signatures: check /etc/pacman.conf.	O pacman não exige assinaturas: verifique /etc/pacman.conf.	pacman n’exige pas de signatures : vérifiez /etc/pacman.conf.	pacman verlangt keine Signaturen: /etc/pacman.conf prüfen.	pacman non richiede firme: controlla /etc/pacman.conf.
+Sin telemetría	No telemetry	Sem telemetria	Aucune télémétrie	Keine Telemetrie	Nessuna telemetria
+Cairn no envía datos de uso. No hay nada que activar.	Cairn doesn’t send usage data. There’s nothing to turn off.	O Cairn não envia dados de uso. Não há nada para desativar.	Cairn n’envoie aucune donnée d’utilisation. Rien à désactiver.	Cairn sendet keine Nutzungsdaten. Es gibt nichts auszuschalten.	Cairn non invia dati di utilizzo. Non c’è nulla da disattivare.
+Cifrado de almacenamiento	Storage encryption	Criptografia do armazenamento	Chiffrement du stockage	Speicherverschlüsselung	Crittografia dell’archiviazione
+El disco está cifrado.	The disk is encrypted.	O disco está criptografado.	Le disque est chiffré.	Das Laufwerk ist verschlüsselt.	Il disco è crittografato.
+El disco no está cifrado. Se elige al instalar.	The disk isn’t encrypted. You choose this when installing.	O disco não está criptografado. Isso é escolhido na instalação.	Le disque n’est pas chiffré. Cela se choisit à l’installation.	Das Laufwerk ist nicht verschlüsselt. Das wird bei der Installation gewählt.	Il disco non è crittografato. Si sceglie durante l’installazione.
+Activo	On	Ativo	Actif	Aktiv	Attivo
+No	No	Não	Non	Nein	No
+Estado real de este equipo. Los permisos por aplicación y el aislamiento llegarán con el portal de Cairn.	This computer’s actual state. Per-app permissions and sandboxing will arrive with the Cairn portal.	Estado real deste computador. As permissões por aplicativo e o isolamento chegarão com o portal do Cairn.	État réel de cet ordinateur. Les autorisations par application et l’isolement arriveront avec le portail Cairn.	Tatsächlicher Zustand dieses Computers. App-Berechtigungen und Isolierung kommen mit dem Cairn-Portal.	Stato reale di questo computer. I permessi per app e l’isolamento arriveranno con il portale di Cairn.
+# Ajustes: atajos
+Ventanas	Windows	Janelas	Fenêtres	Fenster	Finestre
+Cambiar de ventana	Switch windows	Alternar janelas	Changer de fenêtre	Fenster wechseln	Cambia finestra
+Cerrar menús y el lanzador	Close menus and the launcher	Fechar menus e o lançador	Fermer les menus et le lanceur	Menüs und Starter schließen	Chiudi menu e launcher
+Espacios de trabajo	Workspaces	Áreas de trabalho virtuais	Espaces de travail	Arbeitsbereiche	Spazi di lavoro
+Espacio anterior · siguiente	Previous · next workspace	Área anterior · seguinte	Espace précédent · suivant	Vorheriger · nächster Bereich	Spazio precedente · successivo
+Llevar la ventana al espacio vecino	Move window to the next workspace	Levar a janela para a área vizinha	Déplacer la fenêtre vers l’espace voisin	Fenster in den Nachbarbereich verschieben	Sposta la finestra nello spazio vicino
+Cambiar de teclado	Switch keyboards	Alternar teclado	Changer de clavier	Tastatur wechseln	Cambia tastiera
+Cambiar a la consola 1–12	Switch to console 1–12	Ir para o console 1–12	Passer à la console 1–12	Zur Konsole 1–12 wechseln	Passa alla console 1–12
+Cerrar la sesión	Log out	Encerrar a sessão	Fermer la session	Abmelden	Esci
+Mayús	Shift	Shift	Maj	Umschalt	Maiusc
+Espacio	Space	Espaço	Espace	Leertaste	Spazio
+# Ajustes: acerca de
+Tu sistema. Tus reglas.	Your system. Your rules.	Seu sistema. Suas regras.	Votre système. Vos règles.	Dein System. Deine Regeln.	Il tuo sistema. Le tue regole.
+Versión	Version	Versão	Version	Version	Versione
+Núcleo	Kernel	Kernel	Noyau	Kernel	Kernel
+Equipo	Computer	Computador	Ordinateur	Computer	Computer
+Disco	Disk	Disco	Disque	Laufwerk	Disco
+Fondo	Wallpaper	Fundo	Fond	Hintergrund	Sfondo
+Transparencia	Transparency	Transparência	Transparence	Transparenz	Trasparenza
+Tu configuración	Your setup	Sua configuração	Votre configuration	Deine Konfiguration	La tua configurazione
+en desarrollo	in development	em desenvolvimento	en développement	in Entwicklung	in sviluppo
+{} núcleos	{} cores	{} núcleos	{} cœurs	{} Kerne	{} core
+{} · {} hilos	{} · {} threads	{} · {} threads	{} · {} threads	{} · {} Threads	{} · {} thread
+# Plurales y avisos sueltos
+Claro de 7:00 a 19:00 y oscuro el resto del día.	Light from 7:00 to 19:00, dark the rest of the day.	Claro das 7:00 às 19:00 e escuro no resto do dia.	Clair de 7:00 à 19:00 et sombre le reste du temps.	Hell von 7:00 bis 19:00, sonst dunkel.	Chiaro dalle 7:00 alle 19:00 e scuro per il resto del giorno.
+1 seleccionado	1 selected	1 selecionado	1 sélectionné	1 ausgewählt	1 selezionato
+{} seleccionados	{} selected	{} selecionados	{} sélectionnés	{} ausgewählt	{} selezionati
+1 elemento	1 item	1 item	1 élément	1 Objekt	1 elemento
+{} elementos	{} items	{} itens	{} éléments	{} Objekte	{} elementi
+¿Reemplazar «{}»?	Replace “{}”?	Substituir “{}”?	Remplacer « {} » ?	„{}“ ersetzen?	Sostituire «{}»?

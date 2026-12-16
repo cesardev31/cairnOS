@@ -114,8 +114,18 @@ pub fn launch_any(id: &str, catalog: &[crate::apps::AppEntry]) -> Result<u32, St
     spawn(id, &entry.exec)
 }
 
+/// Programa con el idioma y los formatos elegidos ahora en Ajustes, que pueden
+/// ser otros que los del inicio de la sesión.
+pub fn localized(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut command = Command::new(program);
+    if let Some(p) = crate::preferences::cached().1 {
+        command.env_remove("LC_ALL").envs(crate::i18n::environment(&p.language, &p.region));
+    }
+    command
+}
+
 fn spawn(app: &str, args: &[String]) -> Result<u32, String> {
-    let mut child = Command::new(&args[0])
+    let mut child = localized(&args[0])
         .args(&args[1..])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -171,7 +181,7 @@ pub fn dock_app_id(app_id: &str) -> Option<&'static str> {
 
 /// Abre un archivo con la aplicación del sistema (`xdg-open`).
 pub fn open_path(path: &Path) -> Result<u32, String> {
-    let mut child = Command::new("xdg-open")
+    let mut child = localized("xdg-open")
         .arg(path)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

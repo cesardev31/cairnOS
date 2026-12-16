@@ -6,6 +6,7 @@ pub mod capture;
 pub mod cursor;
 pub mod decoration;
 pub mod input;
+mod keyboard;
 pub mod popup;
 pub mod resize;
 pub mod toplevel;
@@ -141,6 +142,8 @@ pub struct CairnState {
     pub presented_frames: u64,
     /// Cuadros sin daño en los que no se hizo page flip.
     pub idle_frames: u64,
+    /// Teclados de las preferencias la última vez que se miraron.
+    pub keyboards: Option<String>,
     /// Última vez que un programa, la entrada o un cuadro distinto dieron
     /// motivo para volver a componer.
     pub last_activity: std::time::Instant,
@@ -178,18 +181,25 @@ impl CairnState {
         let mut seat_state = SeatState::new();
 
         let mut seat = seat_state.new_wl_seat(&dh, "seat0");
-        // «us-intl» = distribución «us» con la variante «intl».
-        let (layout, variant) = config
-            .xkb_layout
-            .split_once('-')
-            .unwrap_or((config.xkb_layout.as_str(), ""));
+        let (layout, variant) = cairn_shell::keyboards::xkb(&config.xkb_layout);
         let xkb = XkbConfig {
-            layout,
-            variant,
+            layout: &layout,
+            variant: &variant,
             ..XkbConfig::default()
         };
-        seat.add_keyboard(xkb, 250, 25)
-            .map_err(|err| format!("error inicializando teclado XKB: {err}"))?;
+        if let Err(err) = seat.add_keyboard(xkb, 250, 25) {
+            // Una distribución desconocida no puede dejar a nadie sin sesión.
+            eprintln!("cairn-compositor: teclado {:?}: {err}; se usa el de omisión", config.xkb_layout);
+            seat.add_keyboard(XkbConfig::default(), 250, 25)
+                .map_err(|err| format!("error inicializando teclado XKB: {err}"))?;
+        }
+        let timer = smithay::reexports::calloop::timer::Timer::from_duration(keyboard::POLL);
+        loop_handle
+            .insert_source(timer, |_, _, state| {
+                state.reload_keyboards();
+                smithay::reexports::calloop::timer::TimeoutAction::ToDuration(keyboard::POLL)
+            })
+            .map_err(|err| format!("no se pudo vigilar el teclado elegido: {err}"))?;
         seat.add_pointer();
 
         let output = Output::new(
@@ -392,6 +402,7 @@ impl CairnState {
             last_presented: None,
             presented_frames: 0,
             idle_frames: 0,
+            keyboards: cairn_shell::preferences::load().map(|p| p.keyboard),
             last_activity: std::time::Instant::now(),
             frame_limit: config.frame_limit,
             screenshot: std::cell::RefCell::new(config.screenshot.clone()),

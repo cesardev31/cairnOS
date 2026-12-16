@@ -9,8 +9,33 @@ export XDG_RUNTIME_DIR="/run/user/$uid"
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP=Cairn
 export LIBSEAT_BACKEND=seatd
-# Idioma del escritorio: español de Colombia, como los valores por omisión del prototipo.
-export LANG="${CAIRN_LANG:-es_CO.UTF-8}"
+# Idioma, región y teclados guardados por Ajustes; sin ellos, español de Colombia.
+language=es
+region=es_CO
+keyboard=latam
+if test -r "$HOME/.config/cairn/desktop.conf"; then
+    while IFS='=' read -r key value; do
+        case "$key" in
+            language) case "$value" in es|en|pt|fr|de|it) language=$value ;; esac ;;
+            region) case "$value" in [a-z][a-z]_[A-Z][A-Z]) region=$value ;; esac ;;
+            keyboard) case "$value" in ''|*[!a-zA-Z0-9_,-]*) ;; *) keyboard=$value ;; esac ;;
+        esac
+    done < "$HOME/.config/cairn/desktop.conf"
+fi
+# Mismo criterio que `i18n::environment`, con el que el escritorio abre las aplicaciones.
+case "$region" in
+    "$language"_*) locale=$region ;;
+    *) case "$language" in
+        en) locale=en_US ;; pt) locale=pt_BR ;; fr) locale=fr_FR ;;
+        de) locale=de_DE ;; it) locale=it_IT ;; *) locale=es_CO ;;
+    esac ;;
+esac
+export LANG="${CAIRN_LANG:-$locale.UTF-8}"
+for category in TIME NUMERIC MONETARY MEASUREMENT PAPER ADDRESS TELEPHONE; do
+    export "LC_$category=$region.UTF-8"
+done
+# La zona horaria es la de /etc/localtime: con TZ, cambiarla en Ajustes no tendría efecto.
+unset TZ LC_ALL
 # Tema de cursores Cairn para las apps que lo cargan por su cuenta (GTK, Xcursor).
 export XCURSOR_THEME="${XCURSOR_THEME:-Cairn}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
@@ -78,14 +103,6 @@ if test -x /usr/bin/pipewire && ! test -S "$XDG_RUNTIME_DIR/pipewire-0"; then
     done
     start_media wireplumber
     start_media pipewire-pulse
-fi
-keyboard=es
-if test -r "$HOME/.config/cairn/desktop.conf"; then
-    while IFS='=' read -r key value; do
-        if test "$key" = keyboard; then
-            case "$value" in latam|es|us|us-intl|br) keyboard=$value ;; esac
-        fi
-    done < "$HOME/.config/cairn/desktop.conf"
 fi
 /usr/bin/cairn-compositor --backend drm --socket "$socket" --xkb-layout "$keyboard" \
     --frame-log "$HOME/.local/state/cairn/frames.jsonl" "$@" &

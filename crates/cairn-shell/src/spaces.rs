@@ -4,6 +4,14 @@ use cairn_theme::motion::MotionSpec;
 
 use crate::window::{Rect, ShellWindow, SnapEdge};
 
+/// Nombre visible de un escritorio: los numerados van en el idioma elegido.
+pub fn display_name(name: &str) -> String {
+    match name.strip_prefix("Escritorio ").map(str::parse::<u32>) {
+        Some(Ok(n)) => crate::i18n::trf("Escritorio {}", &[&n]),
+        _ => name.to_string(),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Space {
     pub id: String,

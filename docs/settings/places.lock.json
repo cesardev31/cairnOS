@@ -1,0 +1,65 @@
+{
+  "cldr": "49.0.0",
+  "license": {
+    "cldr": "Unicode-3.0",
+    "natural-earth": "Public-Domain"
+  },
+  "files": {
+    "cldr-LICENSE": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/LICENSE",
+      "sha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
+    },
+    "ne_110m_land.geojson": {
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson",
+      "sha256": "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
+    },
+    "es-territories.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/es/territories.json",
+      "sha256": "027b9c91d4e923d506b404415648691ef41ebde721aa454cee4d9f7f66b3ea62"
+    },
+    "es-zones.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/es/timeZoneNames.json",
+      "sha256": "3d79eedbc66519b66f9fea42d5621087c55db2a5ba774961bbc097a4273ab555"
+    },
+    "en-territories.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/en/territories.json",
+      "sha256": "1326fb3bcdf8b8cf63df73ea02ea7f8bf7a8362cbb60bd12bcdb53f3ad22bf04"
+    },
+    "en-zones.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/en/timeZoneNames.json",
+      "sha256": "094ebe6164483f3c3745496d0810ae52049b2e28ba4aaed22a7c435f65944e91"
+    },
+    "pt-territories.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/pt/territories.json",
+      "sha256": "89604c7cd2eecc83c7a7f65129e7e6fe70a04f2d52263345530d714146f99ee8"
+    },
+    "pt-zones.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/pt/timeZoneNames.json",
+      "sha256": "5442786baa6439e3eab276b097585fb31b9bf8fb8aede519cba9fc7807c66809"
+    },
+    "fr-territories.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/fr/territories.json",
+      "sha256": "42d67b78cb74ffe87380db1d702d06be995c3082d7f711ffd6e75a721133c5e0"
+    },
+    "fr-zones.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/fr/timeZoneNames.json",
+      "sha256": "82c4db7d734f18818aed5c1b208d521701dfd3a2b86e64046e7ba0c0a7221061"
+    },
+    "de-territories.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/de/territories.json",
+      "sha256": "e5b7a831cd70afeaad10a56360c08e2d970e9fe79f254ee8d937a7dfa13686b7"
+    },
+    "de-zones.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/de/timeZoneNames.json",
+      "sha256": "0b87865db2b265573879973cde67dc1dc154b924a227c848daa7d7cb46888320"
+    },
+    "it-territories.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/it/territories.json",
+      "sha256": "d41462485baabf9b0b70de0092a173a45a7af8c415ace686e6cbe1909baf390f"
+    },
+    "it-zones.json": {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/it/timeZoneNames.json",
+      "sha256": "b5c2cd16a744c1f0b51f8b9968333391053a1a0a8a5dbafc7f12682c5fd8e322"
+    }
+  }
+}

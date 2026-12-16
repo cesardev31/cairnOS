@@ -4,6 +4,7 @@
 //! vista abierta con las pestañas Ahora, Temporizador y Bandeja. Se abre al
 //! pasar el puntero (120 ms) o al pulsar, y se cierra al salir (240 ms).
 
+use crate::i18n::tr;
 use cairn_theme::motion::{MotionSpec, SpringIntegrator};
 use cairn_theme::surfaces::RADII;
 
@@ -58,10 +59,10 @@ impl IslandTab {
 
     pub fn label(self) -> &'static str {
         match self {
-            IslandTab::Ahora => "Ahora",
-            IslandTab::Timer => "Temporizador",
-            IslandTab::Avisos => "Avisos",
-            IslandTab::Bandeja => "Bandeja",
+            IslandTab::Ahora => tr("Ahora"),
+            IslandTab::Timer => tr("Temporizador"),
+            IslandTab::Avisos => tr("Avisos"),
+            IslandTab::Bandeja => tr("Bandeja"),
         }
     }
 

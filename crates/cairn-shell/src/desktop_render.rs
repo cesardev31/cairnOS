@@ -3,6 +3,7 @@
 //! Reproduce el prototipo de referencia (`App.jsx` y `styles.css`): fondo
 //! procedural «Lago alpino», dock con mosaicos `.app-icon` e isla dinámica.
 
+use crate::i18n::{tr, trf};
 use cairn_theme::colors::ThemeTokens;
 use cairn_theme::surfaces::RADII;
 
@@ -424,7 +425,7 @@ fn draw_dock_icons(
         );
         canvas.draw_canvas(&layer, 0, 0);
         if drag.remove && item.pinned {
-            draw_tooltip(canvas, theme, ghost, "Quitar del Dock", false, text);
+            draw_tooltip(canvas, theme, ghost, tr("Quitar del Dock"), false, text);
         }
     }
     if let Some((slot, label)) = tip {
@@ -616,7 +617,7 @@ fn draw_island_compact(
             draw_ring(canvas, left + 11.0, cy, 22.0, 3.0, island.timer.fraction(), island_ink::accent());
             let time = style(13.5, 700.0, true, island_ink::text());
             let (label, color) = if *done {
-                (String::from("¡Listo!"), island_ink::ok())
+                (String::from(tr("¡Listo!")), island_ink::ok())
             } else {
                 (crate::island::mmss(*left_secs), island_ink::accent())
             };
@@ -725,21 +726,21 @@ fn draw_island_notices(
     hits: &mut Vec<IslandHit>,
 ) {
     let caption = style(11.5, 500.0, false, island_ink::dim());
-    text.draw(canvas, x0, body + 12.0, "Notificaciones", caption);
+    text.draw(canvas, x0, body + 12.0, tr("Notificaciones"), caption);
     if island.notices.is_empty() {
         icon(canvas, "Bell", x0 + inner * 0.5 - 11.0, body + 46.0, 22.0, island_ink::dim());
         let s = style(12.0, 450.0, false, island_ink::dim());
-        let msg = "No hay notificaciones";
+        let msg = tr("No hay notificaciones");
         let w = text.measure(msg, s);
         text.draw(canvas, x0 + (inner - w) * 0.5, body + 92.0, msg, s);
         return;
     }
     // «Limpiar»: pastilla a la derecha del encabezado.
     let ls = style(11.5, 600.0, false, island_ink::text());
-    let lw = text.measure("Limpiar", ls) + 20.0;
+    let lw = text.measure(tr("Limpiar"), ls) + 20.0;
     let clear = Rect::new(x0 + inner - lw, body - 4.0, lw, 22.0);
     canvas.fill_rounded(clear, 11.0, Color::WHITE.with_alpha(0.12));
-    text.draw(canvas, clear.x + 10.0, clear.y + 15.0, "Limpiar", ls);
+    text.draw(canvas, clear.x + 10.0, clear.y + 15.0, tr("Limpiar"), ls);
     hits.push((clear, IslandAction::ClearNotices));
     let shown_count = 3;
     for (index, notice) in island.notices.iter().take(shown_count).enumerate() {
@@ -771,7 +772,7 @@ fn draw_island_notices(
     let more = island.notices.len().saturating_sub(shown_count);
     if more > 0 {
         let s = style(11.0, 500.0, false, island_ink::dim());
-        let label = format!("+{more} más");
+        let label = trf("+{} más", &[&more]);
         let w = text.measure(&label, s);
         text.draw(canvas, x0 + inner - lw - 10.0 - w, body + 12.0, &label, s);
     }
@@ -823,11 +824,11 @@ fn draw_island_now(canvas: &mut Canvas, island: &DynamicIslandState, x0: f32, in
     let w = inner - 108.0 - 14.0;
     let title = style(14.0, 600.0, false, island_ink::text());
     let player = island.player.as_ref();
-    let shown = fit(player.map_or("Nada en reproducción", |p| p.title.as_str()), w, title, text);
+    let shown = fit(player.map_or(tr("Nada en reproducción"), |p| p.title.as_str()), w, title, text);
     text.draw(canvas, col, body + 15.0, &shown, title);
     let sub = style(11.5, 450.0, false, island_ink::muted());
     let subtitle = player.map(|p| if p.artist.is_empty() { p.app.clone() } else { format!("{} · {}", p.artist, p.app) });
-    let shown = fit(subtitle.as_deref().unwrap_or("Ninguna sesión multimedia activa"), w, sub, text);
+    let shown = fit(subtitle.as_deref().unwrap_or(tr("Ninguna sesión multimedia activa")), w, sub, text);
     text.draw(canvas, col, body + 32.0, &shown, sub);
     let position = player.map_or(0, |p| p.position / 1_000_000);
     let length = player.map_or(0, |p| p.length / 1_000_000);
@@ -863,7 +864,7 @@ fn draw_island_now(canvas: &mut Canvas, island: &DynamicIslandState, x0: f32, in
     canvas.fill_rounded(row, 8.0, island_ink::card());
     icon(canvas, "CalendarDays", row.x + 10.0, row.y + 7.5, 13.0, island_ink::accent());
     let s = style(12.0, 500.0, false, island_ink::text());
-    text.draw(canvas, row.x + 31.0, row.y + 18.0, "Sin más eventos hoy", s);
+    text.draw(canvas, row.x + 31.0, row.y + 18.0, tr("Sin más eventos hoy"), s);
 }
 
 fn draw_island_timer(
@@ -880,7 +881,7 @@ fn draw_island_timer(
     let (cx, cy) = (x0 + 56.0, body + 73.0);
     draw_ring(canvas, cx, cy, 112.0, 6.0, timer.fraction(), color);
     let big = style(24.0, 700.0, true, island_ink::text());
-    let label = if timer.done { String::from("¡Listo!") } else { crate::island::mmss(timer.left_whole()) };
+    let label = if timer.done { String::from(tr("¡Listo!")) } else { crate::island::mmss(timer.left_whole()) };
     let w = text.measure(&label, big);
     text.draw(canvas, cx - w * 0.5, cy + 8.5, &label, big);
 
@@ -910,7 +911,7 @@ fn draw_island_timer(
     y += 28.0 + 12.0;
     if !controls {
         let s = style(11.5, 450.0, false, island_ink::dim());
-        let shown = fit("Elige una duración para empezar.", width, s, text);
+        let shown = fit(tr("Elige una duración para empezar."), width, s, text);
         text.draw(canvas, col, y + 12.0, &shown, s);
         return;
     }
@@ -930,11 +931,11 @@ fn draw_island_timer(
         *x += w + 8.0;
     };
     if timer.running {
-        button(canvas, Some("Pause"), "Pausar", IslandAction::TimerPause, &mut x);
+        button(canvas, Some("Pause"), tr("Pausar"), IslandAction::TimerPause, &mut x);
     } else if timer.left_secs > 0.0 {
-        button(canvas, Some("Play"), "Reanudar", IslandAction::TimerResume, &mut x);
+        button(canvas, Some("Play"), tr("Reanudar"), IslandAction::TimerResume, &mut x);
     }
-    button(canvas, None, "Reiniciar", IslandAction::TimerReset, &mut x);
+    button(canvas, None, tr("Reiniciar"), IslandAction::TimerReset, &mut x);
 }
 
 fn draw_island_tray(
@@ -947,10 +948,10 @@ fn draw_island_tray(
     hits: &mut Vec<IslandHit>,
 ) {
     let caption = style(11.5, 500.0, false, island_ink::dim());
-    text.draw(canvas, x0, body + 12.0, "Archivos recientes", caption);
+    text.draw(canvas, x0, body + 12.0, tr("Archivos recientes"), caption);
     if island.recent.is_empty() {
         let s = style(12.0, 450.0, false, island_ink::dim());
-        text.draw(canvas, x0, body + 40.0, "No hay archivos todavía.", s);
+        text.draw(canvas, x0, body + 40.0, tr("No hay archivos todavía."), s);
         return;
     }
     let w = (inner - 16.0) / 3.0;
@@ -1031,28 +1032,6 @@ pub fn draw_island(
     (rect, hits)
 }
 
-/// Hora y fecha abreviada en español (`15:00`, `dom, 13 de dic`).
-pub fn clock_strings(
-    hour: u32,
-    minute: u32,
-    weekday: u32,
-    day: u32,
-    month: u32,
-) -> (String, String) {
-    const DAYS: [&str; 7] = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
-    const MONTHS: [&str; 12] = [
-        "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic",
-    ];
-    (
-        format!("{hour:02}:{minute:02}"),
-        format!(
-            "{}, {day} de {}",
-            DAYS[weekday as usize % 7],
-            MONTHS[(month as usize).saturating_sub(1) % 12]
-        ),
-    )
-}
-
 /// Composición completa en CPU (fondo + dock + isla) para capturas de referencia.
 pub fn render_desktop(
     shell: &crate::scene::DesktopShell,
@@ -1128,11 +1107,4 @@ mod tests {
         assert_ne!(center, px(40, 1040));
     }
 
-    #[test]
-    fn clock_uses_spanish_abbreviations() {
-        assert_eq!(
-            clock_strings(15, 0, 0, 13, 12),
-            ("15:00".into(), "dom, 13 de dic".into())
-        );
-    }
 }

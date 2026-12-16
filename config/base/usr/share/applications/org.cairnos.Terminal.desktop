@@ -1,8 +1,18 @@
 [Desktop Entry]
 Type=Application
 Name=Terminal
+Name[en]=Terminal
+Name[pt]=Terminal
+Name[fr]=Terminal
+Name[de]=Terminal
+Name[it]=Terminale
 GenericName=Terminal
 Comment=Línea de comandos
+Comment[en]=Command line
+Comment[pt]=Linha de comando
+Comment[fr]=Ligne de commande
+Comment[de]=Befehlszeile
+Comment[it]=Riga di comando
 Exec=cairn-terminal
 Icon=utilities-terminal
 Terminal=false

@@ -3,6 +3,7 @@
 //! Lo muestra `cairn-dialog` cuando una app pide un archivo por el portal. Usa
 //! el diseño de la app Archivos: barra lateral, cabecera y cuadrícula o lista.
 
+use crate::i18n::{tr, trf};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -149,12 +150,12 @@ const HEAD_H: f32 = 56.;
 const FOOT_H: f32 = 64.;
 
 fn file_name(p: &Path) -> String {
-    p.file_name().map_or_else(|| "Disco de Cairn".into(), |n| n.to_string_lossy().into_owned())
+    p.file_name().map_or_else(|| tr("Disco de Cairn").into(), |n| n.to_string_lossy().into_owned())
 }
 
 /// Unidades montadas por el usuario (`/run/media/<usuario>/*`, `/media/*`).
 fn drives() -> Vec<Place> {
-    let mut out = vec![Place { icon: "HardDrive", label: "Disco de Cairn".into(), path: "/".into() }];
+    let mut out = vec![Place { icon: "HardDrive", label: tr("Disco de Cairn").into(), path: "/".into() }];
     let mounts = std::fs::read_to_string("/proc/self/mounts").unwrap_or_default();
     for target in mounts.lines().filter_map(|l| l.split(' ').nth(1)) {
         let path = PathBuf::from(target.replace("\\040", " "));
@@ -174,7 +175,7 @@ fn date(t: SystemTime) -> String {
 
 impl FileDialog {
     pub fn new(req: Request, prefs: Desktop, home: PathBuf) -> Self {
-        let mut places = vec![Place { icon: "Home", label: "Inicio".into(), path: home.clone() }];
+        let mut places = vec![Place { icon: "Home", label: tr("Inicio").into(), path: home.clone() }];
         let dirs = crate::user_dirs::list(&home);
         places.extend(dirs.iter().map(|(_, icon, path)| Place { icon, label: file_name(path), path: path.clone() }));
         // Sin carpeta sugerida: Descargas al guardar, Inicio al abrir.
@@ -271,9 +272,9 @@ impl FileDialog {
                 self.all.sort_by_cached_key(|e| (!e.is_dir, mime::natural_key(&e.name)));
             }
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                self.error = Some("No tienes permiso para ver esta carpeta.".into());
+                self.error = Some(tr("No tienes permiso para ver esta carpeta.").into());
             }
-            Err(_) => self.error = Some("No se pudo abrir esta carpeta.".into()),
+            Err(_) => self.error = Some(tr("No se pudo abrir esta carpeta.").into()),
         }
         self.filter();
     }
@@ -376,7 +377,7 @@ impl FileDialog {
                 return self.go(dir);
             }
             if rustix::fs::access(&self.dir, rustix::fs::Access::WRITE_OK).is_err() {
-                self.notice = Some(format!("No puedes guardar en «{}». Elige otra carpeta.", self.label(&self.dir)));
+                self.notice = Some(trf("No puedes guardar en «{}». Elige otra carpeta.", &[&self.label(&self.dir)]));
                 return;
             }
             if first.symlink_metadata().is_ok() {
@@ -407,9 +408,9 @@ impl FileDialog {
             Err(e) => {
                 self.focus = Focus::List;
                 self.notice = Some(match e.kind() {
-                    std::io::ErrorKind::AlreadyExists => format!("Ya hay algo llamado «{name}» aquí."),
-                    std::io::ErrorKind::PermissionDenied => "No puedes crear carpetas aquí.".into(),
-                    _ => "No se pudo crear la carpeta.".into(),
+                    std::io::ErrorKind::AlreadyExists => trf("Ya hay algo llamado «{}» aquí.", &[&name]),
+                    std::io::ErrorKind::PermissionDenied => tr("No puedes crear carpetas aquí.").into(),
+                    _ => tr("No se pudo crear la carpeta.").into(),
                 });
             }
         }
@@ -523,7 +524,7 @@ impl FileDialog {
     }
 
     fn label(&self, dir: &Path) -> String {
-        if dir == self.home { "Inicio".into() } else { file_name(dir) }
+        if dir == self.home { tr("Inicio").into() } else { file_name(dir) }
     }
 
     fn count(&mut self, dir: &Path) -> Option<usize> {
@@ -539,9 +540,9 @@ impl FileDialog {
             return fmt_bytes(e.size);
         }
         match self.count(&e.path) {
-            Some(1) => "1 elemento".into(),
+            Some(1) => tr("1 elemento").into(),
             Some(n) => format!("{n} elementos"),
-            None => "Sin acceso".into(),
+            None => tr("Sin acceso").into(),
         }
     }
 
@@ -572,7 +573,7 @@ impl FileDialog {
         p.c.fill_rect(Rect::new(0., 0., SIDE_W, h), k.side);
         p.c.fill_rect(Rect::new(SIDE_W - 1., 0., 1., h), k.line);
         let mut y = 12.;
-        let groups = [("Favoritos", &self.places), ("Dispositivos", &self.drives)];
+        let groups = [(tr("Favoritos"), &self.places), (tr("Dispositivos"), &self.drives)];
         let mut rows = Vec::new();
         for (title, places) in groups {
             p.spaced(22., y + 16., &title.to_uppercase(), 11., 700., k.muted, 0.6);
@@ -621,7 +622,7 @@ impl FileDialog {
         let mut right = w - 14.;
         if self.can_create() {
             let r = Rect::new(right - 94., y, 94., 32.);
-            primary(p, r, "Nuevo", Some("Plus"), true, self.hovered(&Action::NewFolder));
+            primary(p, r, tr("Nuevo"), Some("Plus"), true, self.hovered(&Action::NewFolder));
             self.widgets.push((r, Action::NewFolder));
             right -= 104.;
         }
@@ -639,7 +640,7 @@ impl FileDialog {
         right = seg.x - 10.;
         let sw = 170.0_f32.min((right - x - 190.).max(90.));
         let s = Rect::new(right - sw, y, sw, 32.);
-        field(p, s, "Search", &self.search, "Buscar aquí", self.focus == Focus::Search);
+        field(p, s, "Search", &self.search, tr("Buscar aquí"), self.focus == Focus::Search);
         self.widgets.push((s, Action::Search));
         let title = ellipsis(p.t, &self.label(&self.dir), s.x - x - 116., 15., 700.);
         p.text(x + 106., y + 21., &title, 15., 700., k.fg);
@@ -653,13 +654,13 @@ impl FileDialog {
         if let Some(text) = self.error.clone().or_else(|| {
             self.shown.is_empty().then(|| {
                 if !self.search.trim().is_empty() {
-                    format!("Sin resultados para «{}».", self.search.trim())
+                    trf("Sin resultados para «{}».", &[&self.search.trim()])
                 } else if self.directory() {
-                    "No hay carpetas aquí.".into()
+                    tr("No hay carpetas aquí.").into()
                 } else if self.all.iter().any(|e| !e.name.starts_with('.')) {
-                    "Aquí no hay archivos de este tipo.".into()
+                    tr("Aquí no hay archivos de este tipo.").into()
                 } else {
-                    "Esta carpeta está vacía.".into()
+                    tr("Esta carpeta está vacía.").into()
                 }
             })
         }) {
@@ -761,7 +762,7 @@ impl FileDialog {
         p.c.fill_rect(Rect::new(SIDE_W, top, w - SIDE_W, 1.), k.line);
         let y = top + 14.;
         let mut right = w - 16.;
-        let label = if self.selected_dir().is_some() && self.req.mode != Mode::Save { "Abrir".into() } else { self.req.accept.clone() };
+        let label = if self.selected_dir().is_some() && self.req.mode != Mode::Save { tr("Abrir").into() } else { self.req.accept.clone() };
         let enabled = self.selected_dir().is_some() || !self.chosen().is_empty();
         let aw = (p.t.measure(&label, style(13.5, 600., k.fg)) + 36.).max(92.);
         let r = Rect::new(right - aw, y, aw, 36.);
@@ -771,14 +772,14 @@ impl FileDialog {
         }
         right = r.x - 8.;
         let r = Rect::new(right - 96., y, 96., 36.);
-        secondary(p, r, "Cancelar", self.hovered(&Action::Cancel));
+        secondary(p, r, tr("Cancelar"), self.hovered(&Action::Cancel));
         self.widgets.push((r, Action::Cancel));
         right = r.x - 12.;
         let mut left = SIDE_W + 16.;
         if self.req.mode == Mode::Save {
             let fw = (right - left) * if self.req.filters.len() > 1 { 0.62 } else { 1. };
             let r = Rect::new(left, y, fw, 36.);
-            field(p, r, "FileText", &self.name, "Nombre del archivo", self.focus == Focus::Name);
+            field(p, r, "FileText", &self.name, tr("Nombre del archivo"), self.focus == Focus::Name);
             self.widgets.push((r, Action::Name));
             left += fw + 8.;
         }
@@ -793,11 +794,11 @@ impl FileDialog {
         } else if self.req.mode != Mode::Save {
             let n = self.selected.len();
             let text = match self.directory() {
-                true if n == 0 => format!("Se elegirá «{}»", self.label(&self.dir)),
-                _ if n == 1 => "1 seleccionado".into(),
-                _ if n > 1 => format!("{n} seleccionados"),
-                _ if self.shown.len() == 1 => "1 elemento".into(),
-                _ => format!("{} elementos", self.shown.len()),
+                true if n == 0 => trf("Se elegirá «{}»", &[&self.label(&self.dir)]),
+                _ if n == 1 => tr("1 seleccionado").into(),
+                _ if n > 1 => trf("{} seleccionados", &[&n]),
+                _ if self.shown.len() == 1 => tr("1 elemento").into(),
+                _ => trf("{} elementos", &[&self.shown.len()]),
             };
             let text = ellipsis(p.t, &text, right - left, 12.5, 400.);
             p.text(left, y + 23., &text, 12.5, 400., k.muted);
@@ -838,25 +839,25 @@ impl FileDialog {
         let bottom = card.y + card.h - 54.;
         let right = card.x + card.w - 18.;
         if naming {
-            p.text(x, card.y + 40., "Carpeta nueva", 17., 700., k.fg);
+            p.text(x, card.y + 40., tr("Carpeta nueva"), 17., 700., k.fg);
             let r = Rect::new(x, card.y + 62., card.w - 44., 44.);
-            field(p, r, "FolderPlus", &self.new_folder, "Nombre de la carpeta", true);
+            field(p, r, "FolderPlus", &self.new_folder, tr("Nombre de la carpeta"), true);
         } else {
             let (title, body) = match &self.overwrite {
                 Some(path) => (
-                    format!("¿Reemplazar «{}»?", file_name(path)),
-                    "Ya existe un archivo con ese nombre. Si lo reemplazas, se pierde su contenido.".to_string(),
+                    trf("¿Reemplazar «{}»?", &[&file_name(path)]),
+                    tr("Ya existe un archivo con ese nombre. Si lo reemplazas, se pierde su contenido.").to_string(),
                 ),
-                None => ("No se pudo".into(), self.notice.clone().unwrap_or_default()),
+                None => (tr("No se pudo").into(), self.notice.clone().unwrap_or_default()),
             };
             let title = ellipsis(p.t, &title, card.w - 44., 17., 700.);
             p.text(x, card.y + 40., &title, 17., 700., k.fg);
             p.wrap(x, card.y + 68., card.w - 44., &body, 13.5, k.muted, 20.);
         }
         let action = if naming {
-            Some((Action::CreateFolder, "Crear"))
+            Some((Action::CreateFolder, tr("Crear")))
         } else if self.overwrite.is_some() {
-            Some((Action::Overwrite, "Reemplazar"))
+            Some((Action::Overwrite, tr("Reemplazar")))
         } else {
             None
         };
@@ -866,11 +867,11 @@ impl FileDialog {
                 primary(p, r, label, None, !naming || !self.new_folder.trim().is_empty(), self.hovered(&a));
                 self.widgets.push((r, a));
                 let r = Rect::new(r.x - 104., bottom, 96., 36.);
-                secondary(p, r, "Cancelar", self.hovered(&Action::Dismiss));
+                secondary(p, r, tr("Cancelar"), self.hovered(&Action::Dismiss));
                 self.widgets.push((r, Action::Dismiss));
             }
             None => {
-                primary(p, r, "Entendido", None, true, self.hovered(&Action::Dismiss));
+                primary(p, r, tr("Entendido"), None, true, self.hovered(&Action::Dismiss));
                 self.widgets.push((r, Action::Dismiss));
             }
         }
