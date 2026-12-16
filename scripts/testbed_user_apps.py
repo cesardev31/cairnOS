@@ -54,6 +54,10 @@ def install_app(s, checks, shot):
     code, out = s.run('cairn install ghostty', 900)
     checks['installed'] = code == 0 and 'Ábrelo desde Aplicaciones' in out
     checks['drivers'] = s.run('test -e /nix/graphics/lib/libEGL_mesa.so.0')[0] == 0
+    # Una instalación anterior, sin controladores: volver a pedirla la repara.
+    s.run('sudo rm /nix/graphics /etc/glvnd/egl_vendor.d/50_nixpkgs_mesa.json')
+    checks['repaired'] = (s.run('cairn install ghostty', 300)[0] == 0
+                          and s.run('test -e /nix/graphics/lib/libEGL_mesa.so.0')[0] == 0)
     s.run(f'echo "--- lanzador" >> {SHELL_LOG}')
     launcher(s)
     s.type('ghostty')
@@ -66,7 +70,7 @@ def install_app(s, checks, shot):
     checks['opened'] = s.run('cat /proc/[0-9]*/comm | grep -q ghostty')[0] == 0
     checks['no_gl_error'] = s.run(f'grep -q "no EGL driver\\|failed to initialize surface" {SHELL_LOG}')[0] != 0
     s.run('kill $(grep -l ghostty /proc/[0-9]*/comm | cut -d/ -f3)')
-    code, _ = s.run('cairn remove ghostty && cairn clean', 120)
+    code, _ = s.run('cairn desinstalar ghostty && cairn clean', 120)
     checks['cleaned'] = code == 0 and s.run('test -z "$(ls /nix/store)" && ! test -e /etc/glvnd/egl_vendor.d/50_nixpkgs_mesa.json')[0] == 0
 
 
@@ -131,7 +135,7 @@ def main():
             (DOCS / 'user-apps.log').write_text(s.transcript)
     expected = ['copy_paste', 'mouse', 'shift_keys', 'interrupt']
     if not only_terminal:
-        expected += ['installed', 'drivers', 'opened', 'no_gl_error', 'cleaned']
+        expected += ['installed', 'drivers', 'repaired', 'opened', 'no_gl_error', 'cleaned']
     passed = all(checks.get(name) for name in expected)
     (DOCS / 'user-apps.json').write_text(json.dumps({'passed': passed, 'checks': checks}, indent=2) + '\n')
     print(json.dumps(checks, indent=2))
