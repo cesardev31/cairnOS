@@ -1,15 +1,26 @@
-//! `cairn`: instala programas ya compilados de Nixpkgs, sin tocar CairnOS.
+//! `cairn`: instala programas ya compilados, sin tocar CairnOS.
 //!
-//! Los paquetes viven en `/nix/store`, cada uno en su carpeta y con sus propias
+//! - De Nixpkgs (`catalog`, `store`, `profile`).
+//! - De su fabricante o de un archivo `.deb`, `.rpm`, AppImage o `.tar`
+//!   (`sources`, `package`, `apps`), que corren aislados (`sandbox`).
+//!
+//! Los paquetes de Nixpkgs viven en `/nix/store`, cada uno en su carpeta y con sus propias
 //! bibliotecas. Cada cuenta elige los suyos en su perfil (`profile`). Nunca
 //! compila: si un programa no existe ya compilado, lo dice.
+mod apps;
 mod catalog;
+mod elf;
 mod nar;
 mod narinfo;
 mod net;
+mod package;
 mod profile;
+mod progress;
+mod sandbox;
+mod sources;
 mod store;
 
+use apps::Apps;
 use catalog::Catalog;
 use narinfo::NarInfo;
 use profile::{Profile, Program, store_name};
@@ -23,15 +34,19 @@ const HELP: &str = "\
 cairn: programas para CairnOS
 
   cairn install PROGRAMA…   instala (también: instalar)
+  cairn install ARCHIVO     instala un .deb, .rpm, AppImage o .tar descargado
   cairn remove PROGRAMA…    quita (quitar)
   cairn search TEXTO        busca en el catálogo (buscar)
   cairn info PROGRAMA       muestra detalles
   cairn list                programas instalados (lista)
   cairn update              actualiza todos los programas (actualizar)
   cairn rollback            deshace el último cambio (deshacer)
+  cairn permit APP archivos|internet si|no
+                            permisos de una app descargada (permitir)
   cairn clean               libera espacio; después no se puede deshacer (limpiar)
 
-Los programas vienen compilados y firmados de Nixpkgs. No modifican el sistema.";
+Los programas vienen compilados: de Nixpkgs, firmados, o de su fabricante, y
+estos últimos corren aislados. Ninguno modifica el sistema.";
 
 const CACHE: &str = "https://cache.nixos.org";
 
@@ -51,7 +66,7 @@ fn closure(programs: &[Program], directory: &Path) -> Result<Vec<NarInfo>, Strin
         let file = |name: &str| directory.join(format!("{}.narinfo", &name[..32]));
         let list: Vec<_> =
             wave.iter().map(|n| (format!("{CACHE}/{}.narinfo", &n[..32]), file(n))).collect();
-        net::fetch(&list, false).map_err(|e| match e.as_str() {
+        net::fetch(&list, false, 0).map_err(|e| match e.as_str() {
             "no existe" => "falta una parte ya compilada en Nixpkgs; no se puede instalar".into(),
             _ => e,
         })?;
@@ -93,6 +108,12 @@ fn draws(programs: &[Program], infos: &[NarInfo]) -> bool {
 /// Ejecuta la parte que escribe en el almacén, con `sudo` si hace falta.
 fn privileged(args: &[&std::ffi::OsStr]) -> Result<(), String> {
     let root = unsafe { libc::geteuid() } == 0;
+    if !root && progress::wanted() {
+        return match progress::sudo(args)? {
+            true => Ok(()),
+            false => Err("no se confirmó la contraseña; no cambió nada".into()),
+        };
+    }
     let mut command = Command::new(if root { "/usr/bin/cairn" } else { "/usr/bin/sudo" });
     if !root {
         command.arg("/usr/bin/cairn");
@@ -104,8 +125,7 @@ fn privileged(args: &[&std::ffi::OsStr]) -> Result<(), String> {
 /// Deja en el almacén todo lo que necesitan `programs`. Si alguno dibuja con OpenGL
 /// añade también los controladores gráficos, que no forman parte de sus dependencias.
 fn download(programs: &[Program], catalog: &Catalog, renew: bool) -> Result<(), String> {
-    let directory = catalog::downloads()?.join(std::process::id().to_string());
-    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    let directory = catalog::installers()?;
     let result = (|| {
         let mut infos = closure(programs, &directory)?;
         let mut graphics = None;
@@ -124,13 +144,13 @@ fn download(programs: &[Program], catalog: &Catalog, renew: bool) -> Result<(), 
         }
         let (packed, unpacked) =
             infos.iter().fold((0, 0), |(a, b), i| (a + i.file_size, b + i.nar_size));
-        println!("Descarga: {} en {} paquetes · Ocupará: {}", size(packed), infos.len(), size(unpacked));
+        progress::step("descargar", &format!("Descarga: {} en {} paquetes · Ocupará: {}", size(packed), infos.len(), size(unpacked)));
         let files: Vec<_> = infos
             .iter()
             .map(|i| (format!("{CACHE}/{}", i.url), directory.join(format!("{}.nar", &i.name[..32]))))
             .collect();
-        net::fetch(&files, std::io::stderr().is_terminal())?;
-        println!("Comprobando firmas e instalando…");
+        net::fetch(&files, progress::wanted() || std::io::stderr().is_terminal(), packed)?;
+        progress::step("comprobar", "Comprobando firmas e instalando…");
         let mut args = vec!["__store-add".as_ref(), directory.as_os_str()];
         args.extend(graphics.as_ref().map(std::ffi::OsStr::new));
         privileged(&args)
@@ -139,7 +159,132 @@ fn download(programs: &[Program], catalog: &Catalog, renew: bool) -> Result<(), 
     result
 }
 
+/// Programas de Nixpkgs que dan a los descargados sus bibliotecas, el filtro del
+/// bus de sesión y la compatibilidad con X11.
+const BASE: [&str; 3] = ["appimage-run", "xdg-dbus-proxy", "xwayland-satellite"];
+
+/// Piezas comunes ya instaladas. Se anotan junto a las versiones del perfil para
+/// que `cairn clean` las conserve.
+fn base() -> Result<sandbox::Base, String> {
+    let text = fs::read_to_string(Profile::open()?.generations_path().join("base/manifest")).map_err(|_| "faltan las bibliotecas de apoyo")?;
+    let path = |name: &str| {
+        text.lines()
+            .find_map(|l| l.strip_prefix(name)?.strip_prefix(' ')?.split(' ').nth(1))
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.exists())
+            .ok_or("faltan las bibliotecas de apoyo")
+    };
+    let mut pending = vec![path(BASE[0])?.file_name().unwrap_or_default().to_string_lossy().into_owned()];
+    let mut seen = HashSet::new();
+    while let Some(name) = pending.pop() {
+        if name.ends_with("-fhsenv-rootfs") {
+            return Ok(sandbox::Base { rootfs: Path::new(narinfo::STORE).join(name), proxy: path(BASE[1])?, satellite: path(BASE[2])? });
+        }
+        if seen.insert(name.clone()) {
+            pending.extend(store::references(&name)?);
+        }
+    }
+    Err("faltan las bibliotecas de apoyo".into())
+}
+
+/// Las instala la primera vez o, con `renew`, las pone al día.
+fn ensure_base(renew: bool) -> Result<sandbox::Base, String> {
+    let old = base();
+    if old.is_ok() && !renew {
+        return old;
+    }
+    progress::step("bibliotecas", "Preparando las bibliotecas que comparten las apps descargadas (solo la primera vez)…");
+    let catalog = Catalog::load(false)?;
+    let programs = BASE.iter().map(|n| catalog::resolve(catalog.find(n)?)).collect::<Result<Vec<_>, String>>()?;
+    download(&programs, &catalog, renew)?;
+    let directory = Profile::open()?.generations_path().join("base");
+    let text: String = programs.iter().map(|p| format!("{} {} {}\n", p.name, p.version, p.paths.join(" "))).collect();
+    fs::create_dir_all(&directory)
+        .and_then(|_| fs::write(directory.join("nuevo"), text))
+        .and_then(|_| fs::rename(directory.join("nuevo"), directory.join("manifest")))
+        .map_err(|e| e.to_string())?;
+    let new = base()?;
+    if old.is_ok_and(|o| o != new) {
+        Apps::open()?.relink(&new)?;
+    }
+    Ok(new)
+}
+
+/// Instala un archivo descargado.
+fn install_file(file: &Path, origin: &str, version: &str) -> Result<(), String> {
+    let apps = Apps::open()?;
+    let file = fs::canonicalize(file).map_err(|_| format!("no existe el archivo {}", file.display()))?;
+    let work = apps.work()?;
+    let result = (|| {
+        let mut info = package::inspect(&file, &work)?;
+        // En la tienda el nombre es el suyo, se llame como se llame el paquete.
+        if !origin.is_empty() {
+            info.name = origin.into();
+            if let Some(item) = sources::items().iter().find(|i| i.id == origin) {
+                info.title = item.title.into();
+            }
+        }
+        if !version.is_empty() {
+            info.version = version.into();
+        }
+        let base = ensure_base(false)?;
+        progress::step("organizar", &format!("Instalando {} {}…", info.title, info.version));
+        apps.install(&file, &info, &base, &work, origin)
+    })();
+    let _ = fs::remove_dir_all(&work);
+    let app = result?;
+    if progress::wanted() {
+        println!("@listo {}", app.name);
+        return Ok(());
+    }
+    println!("✓ {} {}", app.title, app.version);
+    if !app.missing.is_empty() {
+        println!("Puede que no abra: pide bibliotecas que no están: {}", app.missing.join(", "));
+    }
+    if app.window {
+        println!("Ábrelo desde Aplicaciones, como los demás.");
+    } else {
+        println!("Abre una terminal nueva para usarlo.");
+    }
+    Ok(())
+}
+
+fn install_official(item: &sources::Item) -> Result<(), String> {
+    let found = sources::latest(&item.origin)?;
+    let directory = catalog::downloads()?.join(std::process::id().to_string());
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    let result = (|| {
+        progress::step("descargar", &format!("Descargando {} de su fabricante…", item.title));
+        let file = sources::fetch(&found, &directory)?;
+        install_file(&file, item.id, &found.version)
+    })();
+    let _ = fs::remove_dir_all(directory);
+    result
+}
+
+/// Reparte lo pedido: archivos, programas de la tienda y programas de Nixpkgs.
 fn install(names: &[String]) -> Result<(), String> {
+    let items = sources::items();
+    let apps = Apps::open()?;
+    let mut nix = Vec::new();
+    for name in names {
+        if package::is_file(name) {
+            install_file(Path::new(name), "", "")?;
+            continue;
+        }
+        match items.iter().find(|i| i.id == name) {
+            Some(item) => match &item.origin {
+                sources::Origin::Nix(program) => nix.push((*program).to_owned()),
+                _ if apps.get(item.id).is_some() => println!("{} ya está instalado.", item.title),
+                _ => install_official(item)?,
+            },
+            None => nix.push(name.clone()),
+        }
+    }
+    if nix.is_empty() { Ok(()) } else { install_nix(&nix) }
+}
+
+fn install_nix(names: &[String]) -> Result<(), String> {
     let profile = Profile::open()?;
     let catalog = Catalog::load(false)?;
     let mut programs = profile.programs()?;
@@ -193,6 +338,18 @@ fn has_window(program: &Program) -> bool {
     })
 }
 
+/// Entradas de escritorio de un programa de Nixpkgs.
+fn entries(program: &Program) -> Vec<String> {
+    program
+        .paths
+        .iter()
+        .filter_map(|p| fs::read_dir(Path::new(p).join("share/applications")).ok())
+        .flatten()
+        .flatten()
+        .filter_map(|e| Some(e.file_name().to_str()?.strip_suffix(".desktop")?.to_owned()))
+        .collect()
+}
+
 fn commands(program: &Program) -> Vec<String> {
     let mut list: Vec<String> = program
         .paths
@@ -208,6 +365,24 @@ fn commands(program: &Program) -> Vec<String> {
 }
 
 fn remove(names: &[String]) -> Result<(), String> {
+    let apps = Apps::open()?;
+    let data = names.iter().any(|n| n == "--data" || n == "--datos");
+    let mut nix = Vec::new();
+    for name in names.iter().filter(|n| !n.starts_with("--")) {
+        if apps.get(name).is_some() {
+            let app = apps.remove(name, data)?;
+            println!("✓ Quitado: {}{}", app.title, if data { " y sus datos" } else { ". Sus ajustes se conservan; para borrarlos: --datos" });
+        } else {
+            nix.push(match sources::items().iter().find(|i| i.id == name).map(|i| &i.origin) {
+                Some(sources::Origin::Nix(program)) => (*program).to_owned(),
+                _ => name.clone(),
+            });
+        }
+    }
+    if nix.is_empty() { Ok(()) } else { remove_nix(&nix) }
+}
+
+fn remove_nix(names: &[String]) -> Result<(), String> {
     let profile = Profile::open()?;
     let mut programs = profile.programs()?;
     for name in names {
@@ -222,7 +397,85 @@ fn remove(names: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// Estado completo para la tienda.
+fn describe() -> Result<(), String> {
+    let nix: Vec<_> = Profile::open()?.programs()?.iter().map(|p| serde_json::json!({"name": p.name, "version": p.version, "window": has_window(p), "entries": entries(p)})).collect();
+    let apps: Vec<_> = Apps::open()?.list().iter().map(apps::App::json).collect();
+    let items: Vec<_> = sources::items().iter().map(sources::Item::json).collect();
+    println!("{}", serde_json::json!({"items": items, "programs": nix, "apps": apps, "ready": base().is_ok()}));
+    Ok(())
+}
+
+/// Busca en Nixpkgs para la tienda.
+fn find(query: &str) -> Result<(), String> {
+    let catalog = Catalog::load(false)?;
+    let found: Vec<_> = catalog
+        .search(query)
+        .into_iter()
+        .filter(|e| e.blocked.is_empty())
+        .take(40)
+        .map(|e| serde_json::json!({"name": e.name, "version": e.version, "summary": e.description}))
+        .collect();
+    println!("{}", serde_json::Value::from(found));
+    Ok(())
+}
+
+fn inspect(file: &str) -> Result<(), String> {
+    let apps = Apps::open()?;
+    let work = apps.work()?;
+    let info = package::inspect(Path::new(file), &work);
+    let _ = fs::remove_dir_all(work);
+    let info = info?;
+    let mut json = info.json();
+    json["installed"] = apps.get(&info.name).map(|a| a.version).into();
+    println!("{json}");
+    Ok(())
+}
+
+fn run_app(args: &[String]) -> Result<(), String> {
+    let (name, rest) = args.split_first().ok_or("uso: cairn run APP")?;
+    let apps = Apps::open()?;
+    let app = apps.get(name).ok_or_else(|| format!("«{name}» no se instaló desde un archivo"))?;
+    let rest = rest.strip_prefix(&["--".to_owned()][..]).unwrap_or(rest);
+    let command = if rest.is_empty() { app.command.clone() } else { rest.to_vec() };
+    let code = sandbox::run(&base()?, &app, &apps.directory(name), &apps.data(name), &command)?;
+    std::process::exit(code)
+}
+
+/// Pone al día las apps de fabricante instaladas desde la tienda.
+fn update_official() -> Result<(), String> {
+    let apps = Apps::open()?;
+    let list = apps.list();
+    if !list.is_empty() {
+        ensure_base(true)?;
+    }
+    for app in list {
+        let Some(item) = sources::items().into_iter().find(|i| i.id == app.origin) else {
+            if app.origin.is_empty() {
+                println!("{}: se instaló desde un archivo; para actualizarla instala uno más nuevo.", app.title);
+            }
+            continue;
+        };
+        let known = sources::latest(&item.origin).map(|d| d.version);
+        match known {
+            Ok(v) if !v.is_empty() && v == app.version => {}
+            Ok(_) => {
+                if let Err(e) = install_official(&item) {
+                    eprintln!("{} se queda en {}: {e}", app.title, app.version);
+                }
+            }
+            Err(e) => eprintln!("{} se queda en {}: {e}", app.title, app.version),
+        }
+    }
+    Ok(())
+}
+
 fn update() -> Result<(), String> {
+    update_nix()?;
+    update_official()
+}
+
+fn update_nix() -> Result<(), String> {
     let profile = Profile::open()?;
     let old = profile.programs()?;
     let catalog = Catalog::load(true)?;
@@ -316,12 +569,22 @@ fn run() -> Result<(), String> {
         "info" => info(one()?),
         "list" | "lista" => {
             let programs = Profile::open()?.programs()?;
-            if programs.is_empty() {
+            let apps = Apps::open()?.list();
+            apps.iter().for_each(|a| println!("{} {} ({})", a.name, a.version, a.kind));
+            if programs.is_empty() && apps.is_empty() {
                 println!("Aún no has instalado programas. Prueba: cairn install git");
             }
             programs.iter().for_each(|p| println!("{} {}", p.name, p.version));
             Ok(())
         }
+        "run" | "abrir" => run_app(rest),
+        "inspect" => inspect(one()?),
+        "permit" | "permitir" => match rest {
+            [name, what, on] => Apps::open()?.permit(name, what, matches!(on.as_str(), "si" | "sí" | "on" | "yes")),
+            _ => Err("uso: cairn permit APP archivos|internet si|no".into()),
+        },
+        "__describe" => describe(),
+        "__find" => find(&rest.join(" ")),
         "rollback" | "deshacer" => {
             let profile = Profile::open()?;
             profile.rollback()?;

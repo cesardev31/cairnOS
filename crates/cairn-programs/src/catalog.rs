@@ -37,6 +37,21 @@ pub fn downloads() -> Result<PathBuf, String> {
     Ok(directory)
 }
 
+/// Para los instaladores de fabricantes: aparte, porque `descargas` se vacía al
+/// terminar de instalar programas de Nixpkgs.
+pub fn installers() -> Result<PathBuf, String> {
+    let cache = cache()?;
+    for entry in fs::read_dir(&cache).into_iter().flatten().flatten() {
+        let pid = entry.file_name().to_str().and_then(|n| n.strip_prefix("instaladores-")?.parse::<u32>().ok());
+        if pid.is_some_and(|p| !PathBuf::from(format!("/proc/{p}")).exists()) {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+    let directory = cache.join(format!("instaladores-{}", std::process::id()));
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    Ok(directory)
+}
+
 fn one_line(text: &str) -> String {
     text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect()
 }

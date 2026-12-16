@@ -1,0 +1,51 @@
+# Tienda de CairnOS: id, nombre, origen, categoría, id en Flathub (icono), color, glifo, destacada, descripción
+# Orígenes: nix:NOMBRE · url:DIRECCIÓN oficial · apt:REPOSITORIO LISTA PAQUETE · github:DUEÑO/PROYECTO FINAL-DEL-ARCHIVO
+firefox	Firefox	url:https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=es-ES	internet	org.mozilla.firefox	e8763a	Globe	1	Navegador web de Mozilla
+chrome	Google Chrome	url:https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb	internet	com.google.Chrome	1fa971	Globe	0	Navegador web de Google
+vivaldi	Vivaldi	url:https://downloads.vivaldi.com/stable/vivaldi-stable_amd64.deb	internet	com.vivaldi.Vivaldi	e5565f	Globe	0	Navegador muy personalizable
+discord	Discord	url:https://discord.com/api/download?platform=linux&format=deb	internet	com.discordapp.Discord	5865f2	MessageCircle	1	Voz, vídeo y chat en grupo
+telegram	Telegram	url:https://telegram.org/dl/desktop/linux	internet	org.telegram.desktop	3aa0e8	Send	1	Mensajería rápida
+signal	Signal	nix:signal-desktop	internet	org.signal.Signal	4a86f5	MessageCircle	0	Mensajería cifrada
+element	Element	nix:element-desktop	internet	im.riot.Riot	2fa59f	MessageCircle	0	Chat libre con Matrix
+zoom	Zoom	url:https://zoom.us/client/latest/zoom_amd64.deb	internet	us.zoom.Zoom	4a86f5	Video	0	Reuniones por vídeo
+thunderbird	Thunderbird	url:https://download.mozilla.org/?product=thunderbird-latest-ssl&os=linux64&lang=es-ES	internet	org.mozilla.Thunderbird	3aa0e8	Mail	0	Correo y calendario
+qbittorrent	qBittorrent	nix:qbittorrent	internet	org.qbittorrent.qBittorrent	4a9be8	Download	0	Descargas por torrent
+localsend	LocalSend	nix:localsend	internet	org.localsend.localsend_app	2fa59f	Share2	0	Envía archivos a equipos cercanos
+onlyoffice	ONLYOFFICE	nix:onlyoffice-desktopeditors	office	org.onlyoffice.desktopeditors	e8763a	FileText	1	Documentos, hojas y presentaciones
+obsidian	Obsidian	github:obsidianmd/obsidian-releases _amd64.deb	office	md.obsidian.Obsidian	7a6cf2	StickyNote	1	Notas enlazadas en Markdown
+rnote	Rnote	nix:rnote	office	com.github.flxzt.rnote	4a86f5	PenTool	0	Notas a mano
+evince	Documentos	nix:evince	office	org.gnome.Evince	e5565f	FileText	0	Lector de PDF
+foliate	Foliate	nix:foliate	office	com.github.johnfactotum.Foliate	1fa971	BookOpen	0	Lector de libros
+calibre	Calibre	nix:calibre	office	com.calibre_ebook.calibre	b4773a	BookOpen	0	Biblioteca de libros electrónicos
+anki	Anki	nix:anki	office	net.ankiweb.Anki	3aa0e8	StickyNote	0	Tarjetas para estudiar
+planify	Planify	nix:planify	office	io.github.alainm23.planify	4a86f5	Check	0	Tareas y proyectos
+gimp	GIMP	nix:gimp	create	org.gimp.GIMP	8a7a6a	Image	1	Retoque de imágenes
+krita	Krita	nix:krita	create	org.kde.krita	d65ab0	PenTool	1	Pintura digital
+inkscape	Inkscape	nix:inkscape	create	org.inkscape.Inkscape	5b6178	PenTool	0	Gráficos vectoriales
+blender	Blender	nix:blender	create	org.blender.Blender	e8763a	Box	1	Modelado y animación 3D
+darktable	darktable	nix:darktable	create	org.darktable.Darktable	5b6178	Aperture	0	Revelado fotográfico
+shotcut	Shotcut	nix:shotcut	create	org.shotcut.Shotcut	2fa59f	Film	0	Edición de vídeo
+freecad	FreeCAD	nix:freecad	create	org.freecad.FreeCAD	e5565f	Box	0	Diseño de piezas en 3D
+spotify	Spotify	apt:https://repository.spotify.com dists/stable/non-free/binary-amd64/Packages spotify-client	media	com.spotify.Client	1fa971	Music	1	Música y pódcast
+vlc	VLC	nix:vlc	media	org.videolan.VLC	e8763a	Play	1	Reproduce cualquier vídeo
+mpv	mpv	nix:mpv	media	io.mpv.Mpv	7a4a9a	Play	0	Reproductor de vídeo ligero
+obs	OBS Studio	nix:obs-studio	media	com.obsproject.Studio	5b6178	Video	1	Graba y transmite la pantalla
+audacity	Audacity	nix:audacity	media	org.audacityteam.Audacity	4a86f5	AudioLines	0	Edición de audio
+handbrake	HandBrake	nix:handbrake	media	fr.handbrake.ghb	1fa971	Film	0	Convierte vídeos
+musescore	MuseScore	nix:musescore	media	org.musescore.MuseScore	4a86f5	Music	0	Partituras
+ardour	Ardour	nix:ardour	media	org.ardour.Ardour	e5565f	AudioLines	0	Estudio de grabación
+vscode	Visual Studio Code	url:https://update.code.visualstudio.com/latest/linux-deb-x64/stable	dev	com.visualstudio.code	3aa0e8	Code	1	Editor de código de Microsoft
+vscodium	VSCodium	nix:vscodium	dev	com.vscodium.codium	4a86f5	Code	0	VS Code sin telemetría
+zed	Zed	nix:zed-editor	dev	dev.zed.Zed	4a86f5	Code	0	Editor de código muy rápido
+ghostty	Ghostty	nix:ghostty	dev	com.mitchellh.ghostty	4a5bd4	Terminal	0	Terminal acelerada por la gráfica
+dbeaver	DBeaver	nix:dbeaver-bin	dev	io.dbeaver.DBeaverCommunity	8a6a4a	Database	0	Bases de datos
+postman	Postman	url:https://dl.pstmn.io/download/latest/linux_64	dev	com.getpostman.Postman	e8763a	Send	0	Prueba de API
+godot	Godot	nix:godot	dev	org.godotengine.Godot	3a86c9	Gamepad2	0	Motor para crear juegos
+keepassxc	KeePassXC	nix:keepassxc	util	org.keepassxc.KeePassXC	1fa971	KeyRound	0	Contraseñas en tu equipo
+bitwarden	Bitwarden	nix:bitwarden-desktop	util	com.bitwarden.desktop	3a6ad9	KeyRound	0	Contraseñas sincronizadas
+calculator	Calculadora	nix:gnome-calculator	util	org.gnome.Calculator	5b6178	Calculator	0	Calculadora científica
+loupe	Visor de imágenes	nix:loupe	util	org.gnome.Loupe	3aa0e8	Image	0	Fotos e imágenes
+text-editor	Editor de texto	nix:gnome-text-editor	util	org.gnome.TextEditor	5b6178	FileText	0	Notas y archivos de texto
+peazip	PeaZip	nix:peazip	util	io.github.peazip.PeaZip	1fa971	Archive	0	Abre y crea archivos comprimidos
+baobab	Uso del disco	nix:baobab	util	org.gnome.baobab	4a9be8	HardDrive	0	Qué ocupa espacio
+prism	Prism Launcher	nix:prismlauncher	games	org.prismlauncher.PrismLauncher	1fa971	Gamepad2	0	Lanzador de Minecraft
