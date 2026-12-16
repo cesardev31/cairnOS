@@ -147,7 +147,7 @@ def packages():
             if name == 'ncurses':
                 flags += ['--with-shared', '--without-normal', '--without-debug', '--without-ada',
                           '--without-cxx', '--without-cxx-binding', '--enable-widec', '--without-tests',
-                          '--without-progs', '--disable-db-install']
+                          '--disable-db-install']
             elif name == 'zsh':
                 flags += ['--enable-etcdir=/etc/zsh', '--disable-dynamic', '--enable-multibyte',
                           '--disable-gdbm', '--disable-pcre']
@@ -160,6 +160,10 @@ def packages():
             run(['make', '-j4'], build, name, env)
             run(['make', f'DESTDIR={SYSROOT}', 'install'], build, name, env)
             if name == 'ncurses':
+                # Solo `clear`, `tput` y `reset`/`tset` para la terminal; el resto
+                # de programas (tic, infocmp…) no se usa en el sistema.
+                for program in ('tic', 'infocmp', 'toe', 'tabs', 'captoinfo', 'infotocap'):
+                    (SYSROOT / 'usr/bin' / program).unlink(missing_ok=True)
                 run(['tic', '-x', '-e', 'vt100,linux,xterm,xterm-256color', '-o', SYSROOT / 'usr/share/terminfo',
                      source / 'misc/terminfo.src'], ROOT, name, os.environ.copy())
         stamp.write_text(expected)

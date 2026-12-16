@@ -125,6 +125,9 @@ alias la='ls -lAh --color=auto'
 alias ..='cd ..'
 alias ...='cd ../..'
 alias abrir='xdg-open'
+# `cls` como en Windows; el espacio final de sudo deja expandir alias tras él.
+alias cls='clear'
+alias sudo='sudo '
 
 # Atajos de la Terminal.
 function atajos {
