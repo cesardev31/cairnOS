@@ -136,6 +136,9 @@ def build(image=IMAGE, installer_payload=None):
                                  'audio:x:63:cairn\n'
                                  # Administradores: pueden usar sudo con su contraseña.
                                  'wheel:x:10:cairn\n'
+                                 # Grupos estándar que usan las reglas de dispositivos: discos,
+                                 # impresoras, puertos serie (placas tipo Arduino), virtualización…
+                                 'disk:x:6:\nlp:x:7:cairn\nkmem:x:9:\ncdrom:x:11:\ndialout:x:18:cairn\ntape:x:33:\nkvm:x:78:\nsgx:x:79:\n'
                                  'cairn:x:1000:\nalpm:x:946:\ncairn-greeter:x:960:\n')
     (root / 'etc/shadow').write_text(shadow(HASH.read_text().strip() if HASH.exists() else '!'))
     (root / 'etc/shadow').chmod(0o600)
