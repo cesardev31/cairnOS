@@ -12,11 +12,11 @@ use smithay::backend::{
     egl::{EGLContext, EGLDisplay},
     libinput::{LibinputInputBackend, LibinputSessionInterface},
     renderer::{Bind, ImportDma, damage::OutputDamageTracker, glow::GlowRenderer},
-    session::{Event as SessionEvent, Session, libseat::LibSeatSession},
+    session::{Event as SessionEvent, Session, libseat::{LibSeatSession, LibSeatSessionNotifier}},
     udev::{UdevBackend, UdevEvent, primary_gpu},
 };
 use smithay::reexports::{
-    calloop::EventLoop,
+    calloop::{Dispatcher, EventLoop},
     drm::control::{Device as ControlDevice, ModeTypeFlags, connector},
     input::Libinput,
     rustix::fs::OFlags,
@@ -196,10 +196,37 @@ fn lost_master(error: &(dyn std::error::Error + 'static)) -> bool {
     false
 }
 
+/// Abre la sesión y espera a tener el asiento: al cambiar de consola, el
+/// compositor anterior tarda un momento en soltar la pantalla y hasta entonces
+/// no se puede abrir ningún dispositivo.
+fn open_session() -> Result<(LibSeatSession, LibSeatSessionNotifier), String> {
+    let (session, notifier) = LibSeatSession::new().map_err(|e| e.to_string())?;
+    if session.is_active() {
+        return Ok((session, notifier));
+    }
+    let mut waiting: EventLoop<()> = EventLoop::try_new().map_err(|e| e.to_string())?;
+    let dispatcher = Dispatcher::new(notifier, |_, _, _: &mut ()| {});
+    let token = waiting
+        .handle()
+        .register_dispatcher(dispatcher.clone())
+        .map_err(|e| e.to_string())?;
+    let limit = Instant::now() + Duration::from_secs(8);
+    while !session.is_active() {
+        let left = limit.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err("otra sesión no soltó la pantalla".into());
+        }
+        waiting.dispatch(Some(left), &mut ()).map_err(|e| e.to_string())?;
+    }
+    waiting.handle().remove(token);
+    drop(waiting);
+    Ok((session, Dispatcher::into_source_inner(dispatcher)))
+}
+
 pub fn run(config: Config) -> Result<(), String> {
     let mut event_loop: EventLoop<CairnState> = EventLoop::try_new().map_err(|e| e.to_string())?;
     let mut display = Display::new().map_err(|e| e.to_string())?;
-    let (mut session, notifier) = LibSeatSession::new().map_err(|e| e.to_string())?;
+    let (mut session, notifier) = open_session()?;
     let seat = session.seat();
     let node = primary_gpu(&seat)
         .map_err(|e| e.to_string())?

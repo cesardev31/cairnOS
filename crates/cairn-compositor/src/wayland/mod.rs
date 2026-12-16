@@ -347,7 +347,9 @@ impl CairnState {
             display_handle: dh,
             loop_signal,
             shutdown_requested: false,
-            allow_vt_switch: backend_label == "drm",
+            // Cambiar de sesión pasa por la pantalla de inicio (`cairn-login`): con
+            // Ctrl+Alt+Fn se llegaría a la sesión abierta de otra persona.
+            allow_vt_switch: backend_label == "drm" && std::env::var_os("CAIRN_VT_SWITCH").is_some(),
             requested_vt: None,
             clock: Clock::new(),
             socket_name,

@@ -13,12 +13,17 @@
 //! corre con la cuenta sin privilegios `cairn-greeter` y le pide verificar las
 //! credenciales por un socket. Si no está disponible, usa la petición de texto.
 //!
+//! Varias cuentas pueden tener su sesión abierta a la vez, cada una en una
+//! consola virtual (ver `seats`).
+//!
 //! `cairn-login -f USUARIO` abre la sesión sin contraseña; solo lo usa el medio
 //! de instalación para su cuenta sin privilegios.
 use std::ffi::CString;
 use std::io::Write;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::OpenOptionsExt;
+
+mod seats;
 
 const BEFORE_LOGIN: i32 = 2;
 
@@ -319,6 +324,7 @@ fn greet(greeter: &cairn_login::Account) -> Greeting {
 /// Abre la sesión de `account` en un proceso hijo y espera a que termine.
 fn run_session(account: &cairn_login::Account, tty: Option<&std::path::Path>) {
     own_tty(tty, account.uid, account.gid);
+    runtime_directory(account);
     let child = unsafe { libc::fork() };
     if child == 0 {
         session(account, tty);
@@ -341,6 +347,15 @@ fn run_session(account: &cairn_login::Account, tty: Option<&std::path::Path>) {
     own_tty(tty, 0, 0);
 }
 
+/// `/run/user/UID`, privado de la cuenta, donde la sesión deja sus sockets.
+fn runtime_directory(account: &cairn_login::Account) {
+    use std::os::unix::fs::DirBuilderExt;
+    let path = format!("/run/user/{}", account.uid);
+    if account.uid != 0 && std::fs::DirBuilder::new().mode(0o700).create(&path).is_ok() {
+        let _ = std::os::unix::fs::lchown(&path, Some(account.uid), Some(account.gid));
+    }
+}
+
 fn own_tty(tty: Option<&std::path::Path>, uid: u32, gid: u32) {
     if let Some(tty) = tty {
         let path = CString::new(tty.as_os_str().as_bytes()).unwrap();
@@ -357,16 +372,50 @@ fn main() {
         fail("necesita ejecutarse como root");
     }
     let tty = tty_path();
-    if args.len() == 1 {
+    let added = args.get(1).is_some_and(|a| a == seats::ADDED);
+    let console = seats::console(tty.as_deref());
+    if args.len() == 1 || added {
         // En la consola gráfica de un sistema instalado: pantalla de inicio.
         // Al cerrar la sesión se vuelve a ella; el apagado se pide desde ella.
         if let Some(greeter) = graphical_console(tty.as_deref()) {
             loop {
+                if let Some(number) = console {
+                    seats::occupy(number, None);
+                    seats::wait_visible(number);
+                }
                 match greet(&greeter) {
-                    Greeting::Login(account) => run_session(&account, tty.as_deref()),
-                    Greeting::PowerOff => std::process::exit(0),
+                    Greeting::Login(account) => {
+                        if let Some(open) = seats::find(Some(account.uid)) {
+                            mark(&format!("CAIRN_SESSION_RESUMED console={open}"));
+                            if added && let Some(number) = console {
+                                seats::leave(number);
+                            }
+                            seats::show(open);
+                            if added {
+                                std::process::exit(0);
+                            }
+                            continue;
+                        }
+                        if let Some(number) = console {
+                            seats::occupy(number, Some(account.uid));
+                            seats::serve(account.uid, number);
+                        }
+                        run_session(&account, tty.as_deref());
+                        seats::stop_serving(account.uid);
+                        mark("CAIRN_SESSION_ENDED");
+                    }
+                    Greeting::PowerOff => {
+                        if seats::power_off() {
+                            // El init ya está cerrando todo y termina este proceso.
+                            std::thread::sleep(std::time::Duration::from_secs(60));
+                        }
+                        std::process::exit(0)
+                    }
                     Greeting::Unavailable => {
                         mark("CAIRN_GREETER_UNAVAILABLE");
+                        if added {
+                            std::process::exit(BEFORE_LOGIN);
+                        }
                         break;
                     }
                 }
