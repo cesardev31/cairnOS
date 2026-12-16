@@ -107,10 +107,9 @@ pub fn run(config: Config) -> Result<(), String> {
             let (renderer, mut framebuffer) = backend
                 .bind()
                 .map_err(|err| format!("error enlazando framebuffer winit: {err}"))?;
-            draw(&state, renderer, &mut framebuffer, age, &mut damage_tracker)?
-                .0
-                .wait()
-                .map_err(|e| e.to_string())?;
+            let (sync, damaged) = draw(&state, renderer, &mut framebuffer, age, &mut damage_tracker)?;
+            state.capture.scene += u64::from(damaged);
+            sync.wait().map_err(|e| e.to_string())?;
         }
         let damage = [Rectangle::from_size(backend.window_size())];
         backend

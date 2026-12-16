@@ -341,19 +341,14 @@ pub fn log_renderer(renderer: &mut GlowRenderer) -> Result<(), String> {
     Ok(())
 }
 
-pub fn draw(
+/// Cursor actual con su punto activo en `location`.
+fn cursor_elements(
     state: &CairnState,
     renderer: &mut GlowRenderer,
-    framebuffer: &mut smithay::backend::renderer::gles::GlesTarget<'_>,
-    age: usize,
-    damage: &mut OutputDamageTracker,
-) -> Result<(SyncPoint, bool), String> {
+    location: (i32, i32),
+) -> Vec<CursorElement> {
     use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
-    let location = (
-        state.pointer_location.x as i32,
-        state.pointer_location.y as i32,
-    );
-    let cursors: Vec<CursorElement> = match &state.cursor_status {
+    match &state.cursor_status {
         CursorImageStatus::Hidden => Vec::new(),
         CursorImageStatus::Surface(surface) => {
             let hotspot = smithay::wayland::compositor::with_states(surface, |states| {
@@ -395,7 +390,21 @@ pub fn draw(
                 .into(),
             ],
         },
-    };
+    }
+}
+
+pub fn draw(
+    state: &CairnState,
+    renderer: &mut GlowRenderer,
+    framebuffer: &mut smithay::backend::renderer::gles::GlesTarget<'_>,
+    age: usize,
+    damage: &mut OutputDamageTracker,
+) -> Result<(SyncPoint, bool), String> {
+    let location = (
+        state.pointer_location.x as i32,
+        state.pointer_location.y as i32,
+    );
+    let cursors = cursor_elements(state, renderer, location);
     let elements = scene_elements(renderer, state, cursors)?;
     damage
         .render_output(renderer, framebuffer, age, &elements, BACKGROUND_RGBA)
@@ -493,23 +502,33 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
     }
 }
 
-/// Atiende las capturas de ventana pedidas por `ext-image-copy-capture-v1`:
-/// compone cada ventana (sin marco) en una textura propia y la copia al
-/// búfer `wl_shm` del cliente. Como `capture_if_due`, va después de presentar.
+/// Atiende las capturas pedidas por `ext-image-copy-capture-v1`: compone la
+/// ventana (sin marco) o la pantalla en una textura propia y la copia al búfer
+/// `wl_shm` del cliente. Como `capture_if_due`, va después de presentar.
+/// Una sesión que ya tiene el último cuadro con cambios sigue esperando.
 pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
+    use crate::wayland::capture::Target;
     use smithay::reexports::wayland_protocols::ext::image_copy_capture::v1::server::ext_image_copy_capture_frame_v1::FailureReason;
     use smithay::reexports::wayland_server::Resource;
     use smithay::reexports::wayland_server::protocol::wl_output;
+    use std::sync::atomic::Ordering;
+    let serial = state.capture.scene;
     let pending = std::mem::take(&mut state.capture.pending);
     for request in pending {
         if !request.frame.is_alive() {
             continue;
         }
-        match copy_window(renderer, &request.window, &request.buffer) {
+        if request.seen.load(Ordering::Relaxed) == serial {
+            state.capture.pending.push(request);
+            continue;
+        }
+        let (kind, copied) = match &request.target {
+            Target::Window(window) => ("window", copy_window(state, renderer, window, request.cursor, &request.buffer)),
+            Target::Output => ("output", copy_output(state, renderer, request.cursor, &request.buffer)),
+        };
+        match copied {
             Ok((w, h)) => {
-                let now = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap_or_default();
+                let now = std::time::Duration::from(smithay::utils::Clock::<smithay::utils::Monotonic>::new().now());
                 request.frame.transform(wl_output::Transform::Normal);
                 request.frame.damage(0, 0, w, h);
                 request.frame.presentation_time(
@@ -518,7 +537,9 @@ pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
                     now.subsec_nanos(),
                 );
                 request.frame.ready();
-                eprintln!("{{\"capture\":\"window\",\"w\":{w},\"h\":{h}}}");
+                if request.seen.swap(serial, Ordering::Relaxed) == 0 {
+                    eprintln!("{{\"capture\":\"{kind}\",\"w\":{w},\"h\":{h}}}");
+                }
             }
             Err(constraints) => {
                 request.frame.failed(if constraints {
@@ -531,47 +552,93 @@ pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
     }
 }
 
+type ClientBuffer = smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
+
 /// Copia `window` a `buffer`. `Err(true)` si el búfer no cumple las
 /// restricciones anunciadas (tamaño o formato).
 fn copy_window(
+    state: &CairnState,
     renderer: &mut GlowRenderer,
     window: &smithay::desktop::Window,
-    buffer: &smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+    cursor: bool,
+    buffer: &ClientBuffer,
+) -> Result<(i32, i32), bool> {
+    let geometry = window.geometry();
+    let origin: Point<i32, Physical> = (-geometry.loc.x, -geometry.loc.y).into();
+    let mut elements: Vec<CursorElement> = Vec::new();
+    if cursor && let Some(content) = state.content_rect(window) {
+        let pointer = state.pointer_location.to_i32_round::<i32>();
+        // Solo si está sobre esta ventana y nada la tapa ahí.
+        let over = state
+            .space
+            .element_under(state.pointer_location)
+            .is_some_and(|(top, _)| top == window);
+        if over && content.contains(pointer) {
+            elements = cursor_elements(state, renderer, (pointer.x - content.loc.x, pointer.y - content.loc.y));
+        }
+    }
+    elements.extend(
+        AsRenderElements::<GlowRenderer>::render_elements::<WaylandSurfaceRenderElement<GlowRenderer>>(
+            window,
+            renderer,
+            origin,
+            1.0.into(),
+            1.0,
+        )
+        .into_iter()
+        .map(CursorElement::from),
+    );
+    copy_elements(renderer, &elements, (geometry.size.w, geometry.size.h), [0.0; 4], buffer)
+}
+
+/// Copia la escena completa a `buffer`.
+fn copy_output(
+    state: &CairnState,
+    renderer: &mut GlowRenderer,
+    cursor: bool,
+    buffer: &ClientBuffer,
+) -> Result<(i32, i32), bool> {
+    let size = state.output.current_mode().ok_or(false)?.size;
+    let front = if cursor {
+        let location = (state.pointer_location.x as i32, state.pointer_location.y as i32);
+        cursor_elements(state, renderer, location)
+    } else {
+        Vec::new()
+    };
+    let elements = scene_elements(renderer, state, front).map_err(|_| false)?;
+    copy_elements(renderer, &elements, (size.w, size.h), BACKGROUND_RGBA, buffer)
+}
+
+/// Compone `elements` en una textura y la copia al búfer `wl_shm` del cliente.
+fn copy_elements(
+    renderer: &mut GlowRenderer,
+    elements: &[CursorElement],
+    (w, h): (i32, i32),
+    background: [f32; 4],
+    buffer: &ClientBuffer,
 ) -> Result<(i32, i32), bool> {
     use smithay::backend::allocator::Fourcc;
     use smithay::backend::renderer::gles::GlesTexture;
     use smithay::backend::renderer::{Bind, ExportMem, Offscreen, TextureMapping};
     use smithay::reexports::wayland_server::protocol::wl_shm::Format;
     use smithay::utils::Transform;
-    let size = window.geometry().size;
-    let (w, h) = (size.w, size.h);
     if w <= 0 || h <= 0 {
         return Err(true);
     }
-    let loc = window.geometry().loc;
-    let origin: Point<i32, Physical> = (-loc.x, -loc.y).into();
-    let elements: Vec<WaylandSurfaceRenderElement<GlowRenderer>> =
-        AsRenderElements::<GlowRenderer>::render_elements(
-            window,
-            renderer,
-            origin,
-            1.0.into(),
-            1.0,
-        );
     let mut texture: GlesTexture = renderer
         .create_buffer(Fourcc::Abgr8888, (w, h).into())
         .map_err(|_| false)?;
     let mut target = renderer.bind(&mut texture).map_err(|_| false)?;
     let mut tracker = OutputDamageTracker::new((w, h), 1.0, Transform::Normal);
     tracker
-        .render_output(renderer, &mut target, 0, &elements, [0.0, 0.0, 0.0, 0.0])
+        .render_output(renderer, &mut target, 0, elements, background)
         .map_err(|_| false)?;
     let region = Rectangle::from_size((w, h).into());
     let mapping = renderer
         .copy_framebuffer(&target, region, Fourcc::Abgr8888)
         .map_err(|_| false)?;
     let flipped = mapping.flipped();
-    let pixels = renderer.map_texture(&mapping).map_err(|_| false)?.to_vec();
+    let pixels = renderer.map_texture(&mapping).map_err(|_| false)?;
     // Como en `capture_if_due` con transformación normal: la lectura de GL
     // viene invertida salvo que el mapeo diga lo contrario.
     let reverse = !flipped;
@@ -598,10 +665,7 @@ fn copy_window(
                 .iter_mut()
                 .zip(source.as_chunks::<4>().0)
             {
-                d[0] = s[2];
-                d[1] = s[1];
-                d[2] = s[0];
-                d[3] = s[3];
+                *d = [s[2], s[1], s[0], s[3]];
             }
         }
         Ok((w, h))

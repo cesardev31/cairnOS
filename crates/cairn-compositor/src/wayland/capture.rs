@@ -1,16 +1,20 @@
-//! Vistas previas de ventanas con protocolos estándar:
+//! Captura de ventanas y de la pantalla con protocolos estándar:
 //!
 //! - `ext-foreign-toplevel-list-v1` publica cada ventana con un identificador;
 //! - `ext-foreign-toplevel-image-capture-source-v1` convierte ese identificador
 //!   en una fuente de captura;
-//! - `ext-image-copy-capture-v1` copia el contenido de la ventana a un búfer
-//!   `wl_shm` del cliente (el dock lo usa para sus miniaturas).
+//! - `ext-output-image-capture-source-v1` hace lo mismo con una salida;
+//! - `ext-image-copy-capture-v1` copia el contenido a un búfer `wl_shm` del
+//!   cliente: el dock lo usa para sus miniaturas y `cairn-screencast` para
+//!   compartir pantalla.
 //!
-//! Solo se ofrece `wl_shm` (ARGB8888/XRGB8888): las miniaturas se piden de
-//! vez en cuando y el cliente las reduce en CPU. El cursor no se captura: una
-//! sesión de cursor se detiene al crearse.
+//! Solo se ofrece `wl_shm` (ARGB8888/XRGB8888). El primer cuadro de una sesión
+//! se entrega enseguida; los siguientes esperan a que la pantalla cambie, así
+//! que compartir una pantalla quieta no cuesta nada. El cursor se pinta si la
+//! sesión lo pide (`paint_cursors`); una sesión de solo cursor se detiene al crearse.
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Arc;
 
 use smithay::desktop::Window;
 use smithay::reexports::wayland_protocols::ext::foreign_toplevel_list::v1::server::{
@@ -20,6 +24,9 @@ use smithay::reexports::wayland_protocols::ext::foreign_toplevel_list::v1::serve
 use smithay::reexports::wayland_protocols::ext::image_capture_source::v1::server::{
     ext_foreign_toplevel_image_capture_source_manager_v1::{
         self as source_manager, ExtForeignToplevelImageCaptureSourceManagerV1 as SourceManager,
+    },
+    ext_output_image_capture_source_manager_v1::{
+        self as output_manager, ExtOutputImageCaptureSourceManagerV1 as OutputManager,
     },
     ext_image_capture_source_v1::{self as source, ExtImageCaptureSourceV1 as Source},
 };
@@ -49,22 +56,36 @@ pub struct Capture {
     pub handles: Vec<(Window, ForeignToplevelHandle)>,
     /// Capturas pedidas; el backend las atiende tras componer el cuadro.
     pub pending: Vec<PendingFrame>,
+    /// Número del último cuadro con cambios; empieza en 1.
+    pub scene: u64,
+}
+
+/// Qué se captura.
+#[derive(Clone)]
+pub enum Target {
+    Window(Window),
+    Output,
 }
 
 pub struct PendingFrame {
     pub frame: Frame,
-    pub window: Window,
+    pub target: Target,
     pub buffer: WlBuffer,
+    pub cursor: bool,
+    /// Último cuadro de la escena que ya tiene el cliente (0: ninguno).
+    pub seen: Arc<AtomicU64>,
 }
 
 impl Capture {
     pub fn new(display: &DisplayHandle) -> Self {
         display.create_global::<CairnState, SourceManager, ()>(1, ());
+        display.create_global::<CairnState, OutputManager, ()>(1, ());
         display.create_global::<CairnState, Manager, ()>(1, ());
         Self {
             list: ForeignToplevelListState::new::<CairnState>(display),
             handles: Vec::new(),
             pending: Vec::new(),
+            scene: 1,
         }
     }
 
@@ -121,18 +142,40 @@ pub fn capture_size(window: &Window) -> Size<i32, Logical> {
     window.geometry().size
 }
 
-pub struct SourceData {
-    identifier: Option<String>,
+/// Fuente elegida por el cliente.
+#[derive(Clone)]
+pub enum SourceData {
+    Window(Option<String>),
+    Output,
+}
+
+impl CairnState {
+    /// Objetivo actual de una fuente y su tamaño; `None` si ya no existe.
+    fn capture_target(&self, source: &SourceData) -> Option<(Target, Size<i32, Logical>)> {
+        match source {
+            SourceData::Window(id) => {
+                let window = self.capture.window(id.as_deref())?;
+                let size = capture_size(&window);
+                Some((Target::Window(window), size))
+            }
+            SourceData::Output => Some((Target::Output, self.output.current_mode()?.size.to_logical(1))),
+        }
+        .filter(|(_, size)| size.w > 0 && size.h > 0)
+    }
 }
 
 pub struct SessionData {
-    identifier: Option<String>,
+    source: SourceData,
     size: Size<i32, Logical>,
+    cursor: bool,
+    seen: Arc<AtomicU64>,
 }
 
 pub struct FrameData {
-    identifier: Option<String>,
+    source: SourceData,
     size: Size<i32, Logical>,
+    cursor: bool,
+    seen: Arc<AtomicU64>,
     buffer: Mutex<Option<WlBuffer>>,
     captured: AtomicBool,
 }
@@ -180,7 +223,37 @@ impl Dispatch<SourceManager, ()> for CairnState {
             let identifier = ForeignToplevelHandle::from_resource(&toplevel_handle)
                 .filter(|handle| !handle.is_closed())
                 .map(|handle| handle.identifier());
-            init.init(source, SourceData { identifier });
+            init.init(source, SourceData::Window(identifier));
+        }
+    }
+}
+
+impl GlobalDispatch<OutputManager, ()> for CairnState {
+    fn bind(
+        _: &mut Self,
+        _: &DisplayHandle,
+        _: &Client,
+        resource: New<OutputManager>,
+        _: &(),
+        init: &mut DataInit<'_, Self>,
+    ) {
+        init.init(resource, ());
+    }
+}
+
+impl Dispatch<OutputManager, ()> for CairnState {
+    fn request(
+        _: &mut Self,
+        _: &Client,
+        _: &OutputManager,
+        request: output_manager::Request,
+        _: &(),
+        _: &DisplayHandle,
+        init: &mut DataInit<'_, Self>,
+    ) {
+        // Hay una sola salida activa: cualquier `wl_output` es ella.
+        if let output_manager::Request::CreateSource { source, .. } = request {
+            init.init(source, SourceData::Output);
         }
     }
 }
@@ -223,18 +296,28 @@ impl Dispatch<Manager, ()> for CairnState {
     ) {
         match request {
             manager::Request::CreateSession {
-                session, source, ..
+                session,
+                source,
+                options,
             } => {
-                let identifier = source
-                    .data::<SourceData>()
-                    .and_then(|d| d.identifier.clone());
-                let window = state.capture.window(identifier.as_deref());
-                let size = window.as_ref().map(capture_size).unwrap_or_default();
-                let session = init.init(session, SessionData { identifier, size });
-                if window.is_none() || size.w <= 0 || size.h <= 0 {
+                let source = source.data::<SourceData>().cloned().unwrap_or(SourceData::Window(None));
+                let size = state.capture_target(&source).map(|(_, size)| size);
+                let cursor = options
+                    .into_result()
+                    .is_ok_and(|o| o.contains(manager::Options::PaintCursors));
+                let session = init.init(
+                    session,
+                    SessionData {
+                        source,
+                        size: size.unwrap_or_default(),
+                        cursor,
+                        seen: Arc::default(),
+                    },
+                );
+                let Some(size) = size else {
                     session.stopped();
                     return;
-                }
+                };
                 session.buffer_size(size.w as u32, size.h as u32);
                 session.shm_format(wl_shm::Format::Argb8888);
                 session.shm_format(wl_shm::Format::Xrgb8888);
@@ -262,8 +345,10 @@ impl Dispatch<CursorSession, ()> for CairnState {
             let session = init.init(
                 session,
                 SessionData {
-                    identifier: None,
+                    source: SourceData::Window(None),
                     size: Size::default(),
+                    cursor: false,
+                    seen: Arc::default(),
                 },
             );
             session.stopped();
@@ -285,8 +370,10 @@ impl Dispatch<Session, SessionData> for CairnState {
             init.init(
                 frame,
                 FrameData {
-                    identifier: data.identifier.clone(),
+                    source: data.source.clone(),
                     size: data.size,
+                    cursor: data.cursor,
+                    seen: data.seen.clone(),
                     buffer: Mutex::new(None),
                     captured: AtomicBool::new(false),
                 },
@@ -328,16 +415,17 @@ impl Dispatch<Frame, FrameData> for CairnState {
                     resource.post_error(frame::Error::NoBuffer, "falta el búfer");
                     return;
                 };
-                let window = state.capture.window(data.identifier.as_deref());
-                match window {
-                    Some(window) if capture_size(&window) == data.size => {
+                match state.capture_target(&data.source) {
+                    Some((target, size)) if size == data.size => {
                         state.capture.pending.push(PendingFrame {
                             frame: resource.clone(),
-                            window,
+                            target,
                             buffer,
+                            cursor: data.cursor,
+                            seen: data.seen.clone(),
                         });
                     }
-                    // La ventana cambió de tamaño: el cliente debe crear otra sesión.
+                    // La fuente cambió de tamaño: el cliente debe crear otra sesión.
                     Some(_) => resource.failed(frame::FailureReason::BufferConstraints),
                     None => resource.failed(frame::FailureReason::Stopped),
                 }
