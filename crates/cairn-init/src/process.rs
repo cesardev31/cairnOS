@@ -96,7 +96,7 @@ pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<(u64
         call(77, [output as usize, 0, 0, 0, 0, 0]);
     }
     if matches!(io, Stdio::Terminal(_)) {
-        for (resource, maximum) in [(6, 256), (7, 1024), (4, 0)] {
+        for (resource, maximum) in [(6, 8192), (7, 1024), (4, 0)] {
             if !crate::security::limit(resource, maximum) {
                 child_exit();
             }

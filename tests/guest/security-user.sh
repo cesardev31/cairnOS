@@ -13,7 +13,7 @@ test "$(awk '/^NoNewPrivs:/ {print $2}' /proc/self/status)" -eq 0
 for setuid in $(find /usr -perm /6000); do
     case $setuid in /usr/bin/sudo|/usr/bin/fusermount3) ;; *) exit 1 ;; esac
 done
-test "$(ulimit -u)" -eq 256
+test "$(ulimit -u)" -eq 8192
 test -n "$('/usr/bin/zsh' -c 'print -r -- $ZSH_VERSION')"
 test "$(sh -c 'printf sh-ok')" = sh-ok
 /usr/bin/network-check

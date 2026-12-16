@@ -70,6 +70,26 @@ fn closure(programs: &[Program], directory: &Path) -> Result<Vec<NarInfo>, Strin
     Ok(infos)
 }
 
+/// ¿Alguno usa libglvnd, con la que los programas buscan el controlador de la GPU?
+fn draws(programs: &[Program], infos: &[NarInfo]) -> bool {
+    let fetched: HashMap<&str, &NarInfo> = infos.iter().map(|i| (i.name.as_str(), i)).collect();
+    let mut pending: Vec<String> =
+        programs.iter().flat_map(|p| &p.paths).filter_map(|p| store_name(p)).map(str::to_owned).collect();
+    let mut seen = HashSet::new();
+    while let Some(name) = pending.pop() {
+        if store::is_glvnd(&name) {
+            return true;
+        }
+        if seen.insert(name.clone()) {
+            pending.extend(match fetched.get(name.as_str()) {
+                Some(info) => info.references.clone(),
+                None => store::references(&name).unwrap_or_default(),
+            });
+        }
+    }
+    false
+}
+
 /// Ejecuta la parte que escribe en el almacén, con `sudo` si hace falta.
 fn privileged(args: &[&std::ffi::OsStr]) -> Result<(), String> {
     let root = unsafe { libc::geteuid() } == 0;
@@ -81,12 +101,25 @@ fn privileged(args: &[&std::ffi::OsStr]) -> Result<(), String> {
     if status.success() { Ok(()) } else { Err("no se completó; no cambió nada en tus programas".into()) }
 }
 
-fn download(programs: &[Program]) -> Result<(), String> {
+/// Deja en el almacén todo lo que necesitan `programs`. Si alguno dibuja con OpenGL
+/// añade también los controladores gráficos, que no forman parte de sus dependencias.
+fn download(programs: &[Program], catalog: &Catalog, renew: bool) -> Result<(), String> {
     let directory = catalog::downloads()?.join(std::process::id().to_string());
     fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
     let result = (|| {
-        let infos = closure(programs, &directory)?;
-        if infos.is_empty() {
+        let mut infos = closure(programs, &directory)?;
+        let mut graphics = None;
+        if (renew || !store::graphics_ready()) && draws(programs, &infos) {
+            let drivers = catalog::resolve(catalog.find("mesa")?)?;
+            let name = drivers.paths.iter().find_map(|p| store_name(p)).ok_or("faltan los controladores gráficos")?;
+            if !store::graphics_is(name) {
+                graphics = Some(name.to_owned());
+                let mut all = programs.to_vec();
+                all.push(drivers);
+                infos = closure(&all, &directory)?;
+            }
+        }
+        if infos.is_empty() && graphics.is_none() {
             return Ok(());
         }
         let (packed, unpacked) =
@@ -98,7 +131,9 @@ fn download(programs: &[Program]) -> Result<(), String> {
             .collect();
         net::fetch(&files, std::io::stderr().is_terminal())?;
         println!("Comprobando firmas e instalando…");
-        privileged(&["__store-add".as_ref(), directory.as_os_str()])
+        let mut args = vec!["__store-add".as_ref(), directory.as_os_str()];
+        args.extend(graphics.as_ref().map(std::ffi::OsStr::new));
+        privileged(&args)
     })();
     let _ = fs::remove_dir_all(&directory);
     result
@@ -123,7 +158,7 @@ fn install(names: &[String]) -> Result<(), String> {
     for p in &new {
         println!("Instalando {} {}", p.name, p.version);
     }
-    download(&new)?;
+    download(&new, &catalog, false)?;
     programs.extend(new.iter().cloned());
     profile.activate(&programs)?;
     for p in &new {
@@ -134,11 +169,22 @@ fn install(names: &[String]) -> Result<(), String> {
             list => println!("✓ {} {} · {} órdenes", p.name, p.version, list.len()),
         }
     }
+    if new.iter().any(has_window) {
+        println!("Ábrelo desde Aplicaciones, como los demás.");
+    }
     let bin = profile.bin();
     if !std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d == bin)) {
         println!("Abre una terminal nueva para usarlo.");
     }
     Ok(())
+}
+
+/// Trae una entrada de escritorio, así que aparece en Aplicaciones.
+fn has_window(program: &Program) -> bool {
+    program.paths.iter().any(|p| {
+        fs::read_dir(Path::new(p).join("share/applications"))
+            .is_ok_and(|d| d.flatten().any(|e| e.path().extension().is_some_and(|e| e == "desktop")))
+    })
 }
 
 fn commands(program: &Program) -> Vec<String> {
@@ -198,7 +244,7 @@ fn update() -> Result<(), String> {
             println!("{} {was} → {}", p.name, p.version);
         }
     }
-    download(&new)?;
+    download(&new, &catalog, true)?;
     profile.activate(&new)?;
     println!("✓ Actualizado. Si algo falla: cairn rollback");
     Ok(())
@@ -281,7 +327,11 @@ fn run() -> Result<(), String> {
             profile.forget()?;
             privileged(&["__store-clean".as_ref(), profile.generations_path().as_os_str()])
         }
-        "__store-add" => store::add(Path::new(one()?)),
+        "__store-add" => match rest {
+            [directory] => store::add(Path::new(directory), None),
+            [directory, graphics] => store::add(Path::new(directory), Some(graphics)),
+            _ => Err("uso interno".into()),
+        },
         "__store-clean" => store::clean(Path::new(one()?)),
         "help" | "--help" | "-h" | "ayuda" => {
             println!("{HELP}");

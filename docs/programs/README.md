@@ -21,6 +21,12 @@ pacman queda solo para los componentes del propio CairnOS (`docs/packages/README
 - **Paquetes:** salen de `cache.nixos.org`. Cada uno vive en `/nix/store/<hash>-<nombre>` con referencias exactas a sus bibliotecas, así que no usa ni modifica las de CairnOS.
 - **Perfil:** cada cuenta tiene sus programas en `~/.local/state/cairn/programs`. Cada cambio crea una versión nueva, con enlaces al almacén, y se activa con un solo `rename`. `/etc/profile` y `/etc/zsh/zshenv` ponen `current/bin` al comienzo de `PATH`.
 
+## Aplicaciones con ventana
+
+- Aparecen en Aplicaciones en cuanto se instalan, con su icono: `current/share` es uno de los directorios de datos de la sesión. Las de consola (htop, neovim) se abren en la Terminal.
+- Los programas de Nixpkgs traen su propia libc y no pueden cargar los controladores gráficos de CairnOS. Si alguno usa OpenGL, `cairn` instala también el Mesa de Nixpkgs, lo enlaza en `/nix/graphics` y lo anuncia en `/etc/glvnd`, que las aplicaciones del sistema no leen. `cairn clean` lo retira cuando ya nadie lo usa.
+- `make test-user-apps` prueba copiar y pegar en la Terminal e instala, busca, abre y quita Ghostty. Evidencia en `user-apps.json`.
+
 ## Seguridad
 
 - La descarga corre sin privilegios. Solo la escritura en `/nix/store`, que es de root, pasa por `sudo`.
@@ -34,7 +40,7 @@ pacman queda solo para los componentes del propio CairnOS (`docs/packages/README
 
 ## Pendiente
 
-- Aplicaciones de escritorio: irán por Flathub, después de terminar los portales.
+- Aplicaciones de escritorio propietarias (Spotify, Discord): irán por Flathub.
 - Índice propio y firmado de nombres, para no depender de Hydra.
 - El canal cambia dos veces al año y hay que subirlo en `CHANNEL`.
 - `neovim` se instala desde `neovim-unwrapped`; no hay binarios de `terraform`, `claude-code` ni `firefox`.
