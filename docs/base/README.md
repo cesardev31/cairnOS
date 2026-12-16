@@ -36,7 +36,7 @@ La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció
 
 ## Recorte de la raíz
 
-`scripts/root_image.py` copia el sysroot y, antes de crear el ext4, quita lo que solo sirve para compilar: documentación, bibliotecas estáticas y símbolos de depuración (`strip --strip-unneeded` en los ELF de `/usr`). También quita las traducciones de idiomas distintos de español e inglés, incluidas las de Brave. El sysroot no cambia. La raíz baja de 829 MiB a 660 MiB y los bancos de pruebas base y gráfico siguen pasando (`rootfs-trim.json`).
+`scripts/root_image.py` copia el sysroot y, antes de crear el ext4, quita lo que solo sirve para compilar: documentación, bibliotecas estáticas y símbolos de depuración (`strip --strip-unneeded` en los ELF de `/usr`). También quita las traducciones de idiomas distintos de los del escritorio (español, inglés, portugués, francés, alemán e italiano), incluidas las de Brave. El sysroot no cambia. La raíz baja de 829 MiB a 660 MiB y los bancos de pruebas base y gráfico siguen pasando (`rootfs-trim.json`).
 
 ## Inicio de sesión
 

@@ -2,10 +2,12 @@
 """Base persistente CairnOS; genera archivos de imagen, nunca particiones físicas."""
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import lzma
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -192,7 +194,11 @@ def zones(source):
 
 # Locales UTF-8 del sistema: neutro y el idioma por omisión del escritorio
 # (español de Colombia, como `DEFAULTS` del prototipo).
-LOCALES = (('C', 'C.UTF-8'), ('es_CO', 'es_CO.UTF-8'))
+def locale_names():
+    """C y las regiones que ofrece Ajustes (la lista está en el propio escritorio)."""
+    text = (ROOT / 'crates/cairn-shell/src/formats.rs').read_text()
+    table = text.split('pub const REGIONS', 1)[1].split('= [', 1)[1].split('];', 1)[0]
+    return ['C', *re.findall(r'"([a-z]{2}_[A-Z]{2})"', table)]
 
 
 def locales():
@@ -203,15 +209,37 @@ def locales():
     output = SYSROOT / 'usr/lib/locale'
     output.mkdir(parents=True, exist_ok=True)
     env = {**environment(), 'I18NPATH': str(glibc)}
-    for source, name in LOCALES:
+    names = locale_names()
+    for source in names:
+        shutil.rmtree(output / f'{source}.UTF-8', ignore_errors=True)
         run([SYSROOT / 'usr/lib/ld-linux-x86-64.so.2', '--library-path', SYSROOT / 'usr/lib',
              SYSROOT / 'usr/bin/localedef', '--no-archive', '-i', glibc / 'locales' / source,
-             '-f', glibc / 'charmaps/UTF-8', output / name], ROOT, 'locales', env)
+             '-f', glibc / 'charmaps/UTF-8', output / f'{source}.UTF-8'], ROOT, 'locales', env)
+    saved = share_locales(output, names)
     (DOCS / 'locales.json').write_text(json.dumps({
-        'locales': [name for _, name in LOCALES],
+        'locales': [f'{name}.UTF-8' for name in names],
         'path': '/usr/lib/locale',
         'source': 'glibc-2.42/localedata',
+        'bytes_saved_by_sharing': saved,
     }, indent=2) + '\n')
+
+
+def share_locales(output, names):
+    """Los archivos iguales entre regiones (orden alfabético, tipos de letra) se
+    guardan una vez; las demás los enlazan. Devuelve los bytes ahorrados."""
+    first, saved = {}, 0
+    for name in names:
+        for path in sorted((output / f'{name}.UTF-8').rglob('*')):
+            if path.is_symlink() or not path.is_file():
+                continue
+            key = hashlib.sha256(path.read_bytes()).hexdigest()
+            if key not in first:
+                first[key] = path
+                continue
+            saved += path.stat().st_size
+            path.unlink()
+            path.symlink_to(os.path.relpath(first[key], path.parent))
+    return saved
 
 
 def main():
