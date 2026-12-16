@@ -8,7 +8,7 @@
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
-use cairn_shell::decoration::{self, FrameStyle, Hit, MARGIN, TITLEBAR_H};
+use cairn_shell::decoration::{self, Fill, FrameStyle, Hit, MARGIN, TITLEBAR_H};
 use cairn_shell::desktop_render::{NoText, TextPainter};
 use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, ThemeMode, theme_vars};
 use smithay::backend::allocator::Fourcc;
@@ -58,6 +58,28 @@ fn data(window: &Window) -> &WindowDecoration {
         .user_data()
         .get::<WindowDecoration>()
         .expect("decoración insertada")
+}
+
+/// Relleno del marco según de quién es la ventana y si es emergente: con
+/// ventana madre o de tamaño fijo.
+fn frame_fill(toplevel: &ToplevelSurface) -> Fill {
+    use smithay::wayland::compositor::with_states;
+    use smithay::wayland::shell::xdg::{SurfaceCachedState, XdgToplevelSurfaceData};
+    let (ours, fixed) = with_states(toplevel.wl_surface(), |states| {
+        let ours = states.data_map.get::<XdgToplevelSurfaceData>().is_some_and(|data| {
+            data.lock().unwrap().app_id.as_deref().is_some_and(|id| id.starts_with("org.cairnos."))
+        });
+        let mut cached = states.cached_state.get::<SurfaceCachedState>();
+        let limits = cached.current();
+        (ours, limits.min_size.w > 0 && limits.min_size.h > 0 && limits.min_size == limits.max_size)
+    });
+    if ours {
+        Fill::Glass
+    } else if fixed || toplevel.parent().is_some() {
+        Fill::Solid
+    } else {
+        Fill::SolidBody
+    }
 }
 
 /// Arrastre de una ventana por su cabecera.
@@ -153,6 +175,7 @@ impl CairnState {
             active: focused,
             lights_hover: self.decorations.hover_lights.as_ref() == Some(window),
             maximized,
+            fill: toplevel.map_or(Fill::Glass, frame_fill),
         }
     }
 

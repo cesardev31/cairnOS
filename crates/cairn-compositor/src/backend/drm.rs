@@ -129,10 +129,11 @@ impl Scanout {
                     .current_mode()
                     .map_or(60_000, |m| m.refresh.max(1) as u64),
         );
-        if self
-            .idle_since
-            .is_some_and(|since| since.elapsed() < refresh)
-        {
+        // En reposo basta una comprobación de vez en cuando (preferencias y
+        // demás cambios que no avisan).
+        const RESTING_CHECK: Duration = Duration::from_millis(250);
+        let wait = if state.resting() { RESTING_CHECK } else { refresh };
+        if self.idle_since.is_some_and(|since| since.elapsed() < wait) {
             return Ok(());
         }
         state.metrics.begin_frame();
@@ -158,6 +159,7 @@ impl Scanout {
             return Ok(());
         }
         self.idle_since = None;
+        state.wake();
         state.capture.scene += 1;
         if let Err(error) = surface.queue_buffer(Some(sync), None, ()) {
             if lost_master(&error) {
@@ -322,6 +324,7 @@ pub fn run(config: Config) -> Result<(), String> {
                     output.pending = false;
                     output.rescan = true;
                     state.last_presented = None;
+                    state.wake();
                 }
             }
         })
@@ -333,9 +336,12 @@ pub fn run(config: Config) -> Result<(), String> {
         state.socket_name.to_string_lossy()
     );
     while !state.shutdown_requested {
-        display
+        let requests = display
             .dispatch_clients(&mut state)
             .map_err(|e| e.to_string())?;
+        if requests > 0 {
+            state.wake();
+        }
         state.space.refresh();
         state.sync_toplevels();
         state.popups.cleanup();
@@ -359,8 +365,11 @@ pub fn run(config: Config) -> Result<(), String> {
             output.render(&mut state)?;
         }
         display.flush_clients().map_err(|e| e.to_string())?;
+        // Los programas, la entrada y la pantalla despiertan el bucle; el plazo
+        // solo marca el ritmo mientras algo se mueve.
+        let timeout = Duration::from_millis(if state.resting() { 250 } else { 16 });
         event_loop
-            .dispatch(Some(Duration::from_millis(16)), &mut state)
+            .dispatch(Some(timeout), &mut state)
             .map_err(|e| e.to_string())?;
     }
     state.frame_intervals.flush().map_err(|e| e.to_string())?;

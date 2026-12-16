@@ -59,6 +59,61 @@ impl From<Rgb> for Color {
     }
 }
 
+/// A partir de aquí convertir un lienzo compensa lanzar hilos.
+const PARALLEL_PIXELS: usize = 600_000;
+
+fn paint_threads() -> usize {
+    static THREADS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *THREADS.get_or_init(|| std::thread::available_parallelism().map_or(1, |n| n.get().min(4)))
+}
+
+#[inline]
+fn blend_pixel(dst: &mut [f32; 4], color: Color, coverage: f32) {
+    let a = (color.a * coverage).clamp(0.0, 1.0);
+    if a <= 0.0 {
+        return;
+    }
+    let inv = 1.0 - a;
+    dst[0] = color.b * a + dst[0] * inv;
+    dst[1] = color.g * a + dst[1] * inv;
+    dst[2] = color.r * a + dst[2] * inv;
+    dst[3] = a + dst[3] * inv;
+}
+
+/// Zonas `[x, y, ancho, alto]` distintas entre dos imágenes ARGB8888 de ancho
+/// `width`. Busca en cada tercio de la pantalla por su cuenta: las islas
+/// están separadas y un cambio en una no debe arrastrar a las otras. Nunca
+/// queda vacío, para que el compositor siga marcando el ritmo.
+pub fn changed_rects(old: &[u8], new: &[u8], width: usize) -> Vec<[i32; 4]> {
+    const BANDS: usize = 3;
+    let mut found = [None::<[usize; 4]>; BANDS];
+    let edge = |band: usize| width * band / BANDS;
+    for (y, (a, b)) in old.chunks_exact(width * 4).zip(new.chunks_exact(width * 4)).enumerate() {
+        if a == b {
+            continue;
+        }
+        for (band, area) in found.iter_mut().enumerate() {
+            let (from, to) = (edge(band), edge(band + 1));
+            let (a, b) = (&a[from * 4..to * 4], &b[from * 4..to * 4]);
+            let differs = |(a, b): (&[u8], &[u8])| a != b;
+            let mut pixels = a.chunks_exact(4).zip(b.chunks_exact(4));
+            let Some(first) = pixels.position(differs) else { continue };
+            let last = first + 1 + pixels.rposition(differs).map_or(0, |i| i + 1);
+            let (x0, x1) = (from + first, from + last);
+            *area = Some(match *area {
+                Some([ax0, ay0, ax1, _]) => [ax0.min(x0), ay0, ax1.max(x1), y + 1],
+                None => [x0, y, x1, y + 1],
+            });
+        }
+    }
+    let rects: Vec<[i32; 4]> = found
+        .into_iter()
+        .flatten()
+        .map(|[x0, y0, x1, y1]| [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32])
+        .collect();
+    if rects.is_empty() { vec![[0, 0, 1, 1]] } else { rects }
+}
+
 /// Lienzo ARGB premultiplicado, almacenado como `[b, g, r, a]` por píxel
 /// (orden de bytes de `WL_SHM_FORMAT_ARGB8888` en little-endian).
 #[derive(Clone)]
@@ -77,19 +132,17 @@ impl Canvas {
         }
     }
 
+    /// Lienzo transparente que reutiliza la memoria de otro ya usado.
+    pub fn recycled(mut data: Vec<[f32; 4]>, width: usize, height: usize) -> Self {
+        data.clear();
+        data.resize(width * height, [0.0; 4]);
+        Self { width, height, data }
+    }
+
     /// Mezcla `color` con cobertura `coverage` (operador «over» premultiplicado).
     #[inline]
     pub fn blend(&mut self, x: usize, y: usize, color: Color, coverage: f32) {
-        let a = (color.a * coverage).clamp(0.0, 1.0);
-        if a <= 0.0 {
-            return;
-        }
-        let dst = &mut self.data[y * self.width + x];
-        let inv = 1.0 - a;
-        dst[0] = color.b * a + dst[0] * inv;
-        dst[1] = color.g * a + dst[1] * inv;
-        dst[2] = color.r * a + dst[2] * inv;
-        dst[3] = a + dst[3] * inv;
+        blend_pixel(&mut self.data[y * self.width + x], color, coverage);
     }
 
     /// Compone otro lienzo encima en `(ox, oy)`.
@@ -129,43 +182,44 @@ impl Canvas {
         if src.width == 0 || src.height == 0 {
             return;
         }
+        let (left, top) = (rect.x.round() as i32, rect.y.round() as i32);
+        // Muestras vecinas y peso de cada columna, iguales en todas las filas.
+        let samples = |size: usize, shown: usize, i: usize| {
+            let at = ((i as f32 + 0.5) * size as f32 / shown as f32 - 0.5).max(0.0);
+            let first = (at as usize).min(size - 1);
+            (first, (first + 1).min(size - 1), at - first as f32)
+        };
+        let columns: Vec<(usize, usize, usize, f32)> = (0..width)
+            .filter_map(|dx| {
+                let tx = usize::try_from(left + dx as i32).ok().filter(|tx| *tx < self.width)?;
+                let (x0, x1, fx) = samples(src.width, width, dx);
+                Some((tx, x0, x1, fx.min(1.0)))
+            })
+            .collect();
+        let same_size = (width, height) == (src.width, src.height);
         for dy in 0..height {
-            let y = (dy as f32 + 0.5) * src.height as f32 / height as f32 - 0.5;
-            let y0 = y.floor().max(0.0) as usize;
-            let y1 = (y0 + 1).min(src.height - 1);
-            let fy = (y - y.floor()).clamp(0.0, 1.0);
-            let ty = rect.y.round() as i32 + dy as i32;
-            if ty < 0 || ty as usize >= self.height {
+            let Some(ty) = usize::try_from(top + dy as i32).ok().filter(|ty| *ty < self.height) else {
                 continue;
-            }
-            for dx in 0..width {
-                let x = (dx as f32 + 0.5) * src.width as f32 / width as f32 - 0.5;
-                let x0 = x.floor().max(0.0) as usize;
-                let x1 = (x0 + 1).min(src.width - 1);
-                let fx = (x - x.floor()).clamp(0.0, 1.0);
-                let samples = [
-                    src.data[y0 * src.width + x0],
-                    src.data[y0 * src.width + x1],
-                    src.data[y1 * src.width + x0],
-                    src.data[y1 * src.width + x1],
-                ];
-                let tx = rect.x.round() as i32 + dx as i32;
-                if tx < 0 || tx as usize >= self.width {
-                    continue;
+            };
+            let (y0, y1, fy) = samples(src.height, height, dy);
+            let fy = fy.min(1.0);
+            let above = &src.data[y0 * src.width..][..src.width];
+            let below = &src.data[y1 * src.width..][..src.width];
+            let row = &mut self.data[ty * self.width..][..self.width];
+            for &(tx, x0, x1, fx) in &columns {
+                let mut color = above[x0];
+                if !same_size {
+                    let (b, c, d) = (above[x1], below[x0], below[x1]);
+                    for i in 0..4 {
+                        let top = color[i] + (b[i] - color[i]) * fx;
+                        let bottom = c[i] + (d[i] - c[i]) * fx;
+                        color[i] = top + (bottom - top) * fy;
+                    }
                 }
-                let dst = &mut self.data[ty as usize * self.width + tx as usize];
-                let mut color = [0.0; 4];
-                for channel in 0..4 {
-                    let top = samples[0][channel] * (1.0 - fx) + samples[1][channel] * fx;
-                    let bottom = samples[2][channel] * (1.0 - fx) + samples[3][channel] * fx;
-                    color[channel] = top * (1.0 - fy) + bottom * fy;
-                }
-                for c in color.iter_mut() {
-                    *c *= opacity;
-                }
-                let inverse = 1.0 - color[3];
-                for channel in 0..4 {
-                    dst[channel] = color[channel] + dst[channel] * inverse;
+                let inverse = 1.0 - color[3] * opacity;
+                let dst = &mut row[tx];
+                for i in 0..4 {
+                    dst[i] = color[i] * opacity + dst[i] * inverse;
                 }
             }
         }
@@ -173,11 +227,25 @@ impl Canvas {
 
     /// Bytes ARGB8888 premultiplicados listos para `wl_shm`.
     pub fn write_argb8888(&self, out: &mut [u8]) {
-        for (px, dst) in self.data.iter().zip(out.as_chunks_mut::<4>().0) {
-            for i in 0..4 {
-                dst[i] = (px[i].clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+        let convert = |src: &[[f32; 4]], dst: &mut [u8]| {
+            for (px, dst) in src.iter().zip(dst.as_chunks_mut::<4>().0) {
+                for i in 0..4 {
+                    // SAFETY: tras `clamp` el valor está entre 0.5 y 255.5 (NaN pasa a 0).
+                    dst[i] = unsafe { (px[i].max(0.0).min(1.0) * 255.0 + 0.5).to_int_unchecked::<i32>() } as u8;
+                }
             }
+        };
+        // Los lienzos de pantalla completa se reparten entre varios núcleos.
+        let threads = if self.data.len() < PARALLEL_PIXELS { 1 } else { paint_threads() };
+        if threads == 1 {
+            return convert(&self.data, out);
         }
+        let part = self.data.len().div_ceil(threads);
+        std::thread::scope(|scope| {
+            for (src, dst) in self.data.chunks(part).zip(out.chunks_mut(part * 4)) {
+                scope.spawn(move || convert(src, dst));
+            }
+        });
     }
 
     /// Imagen PPM (RGB) sobre fondo negro, para capturas de referencia.
@@ -203,17 +271,60 @@ impl Canvas {
         a..b.max(a)
     }
 
+    fn clip_inner(&self, (x0, x1): (f32, f32)) -> std::ops::Range<usize> {
+        let a = (x0.ceil().max(0.0) as usize).min(self.width);
+        let b = (x1.floor().max(0.0) as usize).min(self.width);
+        a..b.max(a)
+    }
+
     /// Rectángulo con degradado vertical de varias paradas.
     pub fn fill_rect_vgradient(&mut self, rect: Rect, stops: &[(f32, Color)]) {
-        for y in self.clip_rows(rect.y, rect.y + rect.h) {
+        let columns: Vec<(usize, f32)> = self
+            .clip_cols(rect.x, rect.x + rect.w)
+            .map(|x| (x, coverage_1d(x as f32, rect.x, rect.x + rect.w)))
+            .collect();
+        let rows = self.clip_rows(rect.y, rect.y + rect.h);
+        self.for_rows(rows, columns.len(), |y, row| {
             let t = ((y as f32 + 0.5 - rect.y) / rect.h).clamp(0.0, 1.0);
             let color = gradient_at(stops, t);
             let cov_y = coverage_1d(y as f32, rect.y, rect.y + rect.h);
-            for x in self.clip_cols(rect.x, rect.x + rect.w) {
-                let cov = cov_y * coverage_1d(x as f32, rect.x, rect.x + rect.w);
-                self.blend(x, y, color, cov);
+            for &(x, cov) in &columns {
+                blend_pixel(&mut row[x], color, cov_y * cov);
             }
+        });
+    }
+
+    /// Recorre filas enteras; las zonas grandes se reparten entre hilos.
+    fn for_rows(
+        &mut self,
+        rows: std::ops::Range<usize>,
+        columns: usize,
+        paint: impl Fn(usize, &mut [[f32; 4]]) + Sync,
+    ) {
+        let width = self.width;
+        if rows.is_empty() || columns == 0 {
+            return;
         }
+        let first = rows.start;
+        let data = &mut self.data[rows.start * width..rows.end * width];
+        let threads = if rows.len() * columns >= PARALLEL_PIXELS / 2 { paint_threads() } else { 1 };
+        if threads < 2 {
+            for (i, row) in data.chunks_exact_mut(width).enumerate() {
+                paint(first + i, row);
+            }
+            return;
+        }
+        let band = rows.len().div_ceil(threads);
+        let paint = &paint;
+        std::thread::scope(|scope| {
+            for (k, part) in data.chunks_mut(band * width).enumerate() {
+                scope.spawn(move || {
+                    for (i, row) in part.chunks_exact_mut(width).enumerate() {
+                        paint(first + k * band + i, row);
+                    }
+                });
+            }
+        });
     }
 
     /// Rectángulo redondeado relleno; `fill` recibe la posición normalizada vertical.
@@ -222,7 +333,11 @@ impl Canvas {
         for y in self.clip_rows(rect.y - 1.0, rect.y + rect.h + 1.0) {
             let t = ((y as f32 + 0.5 - rect.y) / rect.h).clamp(0.0, 1.0);
             let color = fill(t);
-            for x in self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0) {
+            let inner = self.clip_inner(inner_span(y, rect, radius, 0.5));
+            for x in inner.clone() {
+                self.blend(x, y, color, 1.0);
+            }
+            for x in outside(self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0), inner) {
                 let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, rect, radius);
                 let cov = (0.5 - d).clamp(0.0, 1.0);
                 if cov > 0.0 {
@@ -244,7 +359,9 @@ impl Canvas {
     pub fn stroke_rounded(&mut self, rect: Rect, radius: f32, width: f32, color: Color) {
         let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
         for y in self.clip_rows(rect.y - 1.0, rect.y + rect.h + 1.0) {
-            for x in self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0) {
+            // Más adentro que el trazo no hay nada que pintar.
+            let inner = self.clip_inner(inner_span(y, rect, radius, width + 0.5));
+            for x in outside(self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0), inner) {
                 let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, rect, radius);
                 let outer = (0.5 - d).clamp(0.0, 1.0);
                 let inner = (0.5 - (d + width)).clamp(0.0, 1.0);
@@ -262,7 +379,8 @@ impl Canvas {
         let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
         let opacity = opacity.clamp(0.0, 1.0);
         for y in 0..self.height {
-            for x in 0..self.width {
+            let inner = if opacity >= 1.0 { self.clip_inner(inner_span(y, rect, radius, 0.5)) } else { 0..0 };
+            for x in outside(0..self.width, inner) {
                 let px = &mut self.data[y * self.width + x];
                 if px[3] <= 0.0 {
                     continue;
@@ -300,7 +418,8 @@ impl Canvas {
         let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
         let shifted = Rect::new(rect.x, rect.y + 1.0, rect.w, rect.h);
         for y in self.clip_rows(rect.y, rect.y + radius.max(2.0)) {
-            for x in self.clip_cols(rect.x, rect.x + rect.w) {
+            let inner = self.clip_inner(inner_span(y, shifted, radius, 0.5));
+            for x in outside(self.clip_cols(rect.x, rect.x + rect.w), inner) {
                 let px = x as f32 + 0.5;
                 let py = y as f32 + 0.5;
                 let inside = (0.5 - rounded_rect_sdf(px, py, rect, radius)).clamp(0.0, 1.0);
@@ -328,27 +447,36 @@ impl Canvas {
         // El desenfoque CSS equivale a una gaussiana de sigma = blur / 2.
         let sigma = (shadow.blur * 0.5).max(0.5);
         let pad = sigma * 3.0;
-        for y in self.clip_rows(r.y - pad, r.y + r.h + pad) {
-            for x in self.clip_cols(r.x - pad, r.x + r.w + pad) {
-                let d = rounded_rect_sdf(
-                    x as f32 + 0.5,
-                    y as f32 + 0.5,
-                    r,
-                    radius.min(r.w * 0.5).min(r.h * 0.5),
-                );
-                let cov = 1.0 - smooth_erf(d / (sigma * std::f32::consts::SQRT_2));
+        let corner = radius.min(r.w * 0.5).min(r.h * 0.5);
+        // La cobertura solo depende de la distancia: una tabla de cuartos de
+        // píxel evita calcular la gaussiana en cada uno.
+        const STEPS: f32 = 4.0;
+        let table: Vec<f32> = (0..=(2.0 * pad * STEPS) as usize + 2)
+            .map(|i| 1.0 - smooth_erf((i as f32 / STEPS - pad) / (sigma * std::f32::consts::SQRT_2)))
+            .collect();
+        let rows = self.clip_rows(r.y - pad, r.y + r.h + pad);
+        let columns = self.clip_cols(r.x - pad, r.x + r.w + pad);
+        self.for_rows(rows, columns.len(), |y, row| {
+            for x in columns.clone() {
+                let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, r, corner);
+                if d >= pad {
+                    continue;
+                }
+                let at = (d + pad).max(0.0) * STEPS;
+                let i = at as usize;
+                let cov = table[i] + (table[i + 1] - table[i]) * (at - i as f32);
                 if cov > 0.002 {
-                    self.blend(x, y, shadow.color, cov);
+                    blend_pixel(&mut row[x], shadow.color, cov);
                 }
             }
-        }
+        });
     }
 
     /// Círculo relleno con borde suavizado.
     pub fn fill_circle(&mut self, cx: f32, cy: f32, r: f32, color: Color) {
         for y in self.clip_rows(cy - r - 1.0, cy + r + 1.0) {
             for x in self.clip_cols(cx - r - 1.0, cx + r + 1.0) {
-                let d = ((x as f32 + 0.5 - cx).hypot(y as f32 + 0.5 - cy)) - r;
+                let d = distance(x as f32 + 0.5 - cx, y as f32 + 0.5 - cy) - r;
                 let cov = (0.5 - d).clamp(0.0, 1.0);
                 if cov > 0.0 {
                     self.blend(x, y, color, cov);
@@ -361,7 +489,7 @@ impl Canvas {
     pub fn radial_glow(&mut self, cx: f32, cy: f32, r: f32, color: Color, stops: &[(f32, f32)]) {
         for y in self.clip_rows(cy - r, cy + r) {
             for x in self.clip_cols(cx - r, cx + r) {
-                let t = (x as f32 + 0.5 - cx).hypot(y as f32 + 0.5 - cy) / r;
+                let t = distance(x as f32 + 0.5 - cx, y as f32 + 0.5 - cy) / r;
                 if t >= 1.0 {
                     continue;
                 }
@@ -483,14 +611,40 @@ pub struct Shadow {
     pub color: Color,
 }
 
+/// Tramo horizontal de la fila `y` que está al menos `depth` píxeles dentro
+/// del rectángulo redondeado. Es conservador en las filas de las esquinas.
+fn inner_span(y: usize, rect: Rect, radius: f32, depth: f32) -> (f32, f32) {
+    let cy = y as f32 + 0.5;
+    let edge = (cy - rect.y).min(rect.y + rect.h - cy);
+    if edge < depth {
+        return (0.0, 0.0);
+    }
+    let margin = if edge >= radius { depth } else { radius.max(depth) };
+    (rect.x + margin, rect.x + rect.w - margin)
+}
+
+/// `all` sin los píxeles de `inner`.
+fn outside(all: std::ops::Range<usize>, inner: std::ops::Range<usize>) -> impl Iterator<Item = usize> {
+    if inner.is_empty() {
+        return (all.start..all.end).chain(0..0);
+    }
+    (all.start..inner.start.clamp(all.start, all.end)).chain(inner.end.clamp(all.start, all.end)..all.end)
+}
+
 /// Distancia con signo a un rectángulo redondeado (negativa dentro).
 fn rounded_rect_sdf(px: f32, py: f32, rect: Rect, radius: f32) -> f32 {
     let cx = rect.x + rect.w * 0.5;
     let cy = rect.y + rect.h * 0.5;
     let qx = (px - cx).abs() - (rect.w * 0.5 - radius);
     let qy = (py - cy).abs() - (rect.h * 0.5 - radius);
-    let outside = qx.max(0.0).hypot(qy.max(0.0));
+    let (ox, oy) = (qx.max(0.0), qy.max(0.0));
+    let outside = distance(ox, oy);
     outside + qx.max(qy).min(0.0) - radius
+}
+
+/// Como `hypot`, sin su protección contra desbordes: aquí son píxeles.
+fn distance(x: f32, y: f32) -> f32 {
+    (x * x + y * y).sqrt()
 }
 
 fn coverage_1d(pixel: f32, a: f32, b: f32) -> f32 {
@@ -567,9 +721,70 @@ pub fn rounded_bands(rect: Rect, radius: f32) -> Vec<(i32, i32, i32, i32)> {
     bands
 }
 
+/// Inversa de [`rounded_bands`]: reúne las franjas de una región en los
+/// rectángulos redondeados de los que salieron, con su radio. Lo que no tenga
+/// esa forma queda tal cual, con radio 0.
+pub fn shapes_from_bands(bands: &[(i32, i32, i32, i32)]) -> Vec<((i32, i32, i32, i32), f32)> {
+    let mut shapes = Vec::new();
+    let mut rest = bands;
+    while let Some(first) = rest.first() {
+        let follows = |a: &(i32, i32, i32, i32), b: &(i32, i32, i32, i32)| {
+            b.1 == a.1 + a.3 && 2 * b.0 + b.2 == 2 * a.0 + a.2
+        };
+        let count = 1 + rest.windows(2).take_while(|pair| follows(&pair[0], &pair[1])).count();
+        let (group, next) = rest.split_at(count);
+        rest = next;
+        let wide = group.iter().max_by_key(|b| b.2).expect("grupo con franjas");
+        let height = group.iter().map(|b| b.3).sum::<i32>();
+        let outline = (wide.0, first.1, wide.2, height);
+        let rect = Rect::new(wide.0 as f32, first.1 as f32, wide.2 as f32, height as f32);
+        // Margen de la primera fila de un arco de radio r: r - sqrt(r - 1/4).
+        let inset = (first.0 - wide.0) as f32;
+        let guess = inset + inset.sqrt() + 0.5;
+        let radius = (-12..=12)
+            .map(|step| guess + step as f32 * 0.25)
+            .filter(|r| *r >= 0.0)
+            .find(|r| rounded_bands(rect, *r) == group);
+        match radius {
+            Some(radius) => shapes.push((outline, radius)),
+            None => shapes.extend(group.iter().map(|band| (*band, 0.0))),
+        }
+    }
+    shapes
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bands_go_back_to_the_rounded_shapes_they_came_from() {
+        for radius in [0.0f32, 8.0, 12.0, 16.0, 17.0, 18.9, 22.0, 26.0] {
+            let shapes = [Rect::new(12.0, 7.0, 180.0, 34.0), Rect::new(900.0, 7.0, 106.0, 340.0)];
+            let bands: Vec<_> = shapes.iter().flat_map(|s| rounded_bands(*s, radius)).collect();
+            let found = shapes_from_bands(&bands);
+            assert_eq!(found.len(), 2, "radio {radius}: {found:?}");
+            for ((outline, r), shape) in found.iter().zip(&shapes) {
+                assert_eq!(*outline, (shape.x as i32, shape.y as i32, shape.w as i32, shape.h as i32));
+                assert!((r - radius.min(shape.h * 0.5)).abs() <= 1.5, "{r} en vez de {radius}");
+            }
+        }
+        // Una región cualquiera no se redondea.
+        let odd = [(0, 0, 10, 5), (0, 5, 30, 5)];
+        assert_eq!(shapes_from_bands(&odd), vec![(odd[0], 0.0), (odd[1], 0.0)]);
+    }
+
+    #[test]
+    fn only_the_changed_area_of_each_third_is_damaged() {
+        let (w, h) = (90usize, 10usize);
+        let old = vec![0u8; w * h * 4];
+        assert_eq!(changed_rects(&old, &old, w), vec![[0, 0, 1, 1]]);
+        let mut new = old.clone();
+        for (x, y) in [(5, 2), (9, 4), (80, 7)] {
+            new[(y * w + x) * 4] = 1;
+        }
+        assert_eq!(changed_rects(&old, &new, w), vec![[5, 2, 5, 3], [80, 7, 1, 1]]);
+    }
 
     #[test]
     fn rounded_bands_cover_the_shape_and_merge_straight_rows() {

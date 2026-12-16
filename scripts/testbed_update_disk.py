@@ -29,10 +29,11 @@ SYSROOT = ROOT / 'sysroot'
 KERNEL = ROOT / 'images/vmlinuz-7.3.8-cairn'
 FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
          ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
-          'cairn-installer')}
+          'cairn-terminal', 'cairn-installer')}
 FILES['usr/bin/cairn-session'] = ROOT / 'config/base/usr/bin/cairn-session'
-FILES['usr/share/applications/org.cairnos.Settings.desktop'] = (
-    ROOT / 'config/base/usr/share/applications/org.cairnos.Settings.desktop')
+for name in ('Settings', 'Terminal'):
+    path = f'usr/share/applications/org.cairnos.{name}.desktop'
+    FILES[path] = ROOT / 'config/base' / path
 # Terminal: sudo propio y `clear`/`tput`/`reset` de ncurses, con el zshrc base.
 for name in ('cairn', 'sudo', 'clear', 'tput', 'tset', 'reset'):
     FILES[f'usr/bin/{name}'] = SYSROOT / 'usr/bin' / name
@@ -41,7 +42,9 @@ for path in ('etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
 # Initramfs con el init: se instala en la raíz y `cairn-boot sync` lo pasa a la ESP.
 INITRAMFS = 'usr/lib/cairn/boot/initramfs.cpio.gz'
 FILES[INITRAMFS] = ROOT / 'images/initramfs.cpio.gz'
-MODES = {'usr/bin/sudo': '4755', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644'}
+MODES = {'usr/share/applications/org.cairnos.Settings.desktop': '644',
+         'usr/share/applications/org.cairnos.Terminal.desktop': '644',
+         'usr/bin/sudo': '4755', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644'}
 
 
 def esp_uuid(image):

@@ -1,6 +1,5 @@
 //! Renderizado compartido por salidas anidadas y DRM.
 use crate::{scene::BACKGROUND_RGBA, wayland::CairnState};
-use smithay::backend::renderer::gles::element::TextureShaderElement;
 use smithay::backend::renderer::{
     damage::OutputDamageTracker,
     element::{
@@ -14,20 +13,22 @@ use smithay::backend::renderer::{
     glow::GlowRenderer,
     sync::SyncPoint,
 };
-use smithay::desktop::layer_map_for_output;
+use smithay::desktop::{PopupManager, layer_map_for_output};
 use smithay::reexports::glow::{HasContext, RENDERER, VENDOR, VERSION};
 use smithay::utils::{Logical, Physical, Point, Rectangle, Scale};
 use smithay::wayland::shell::wlr_layer::Layer;
 use std::cell::{Cell, RefCell};
 use std::time::Instant;
 
-use super::blur::Blur;
+use super::clip::{self, ClippedSurface};
+use super::blur::{Blur, GlassElement, GlassShape};
 use crate::wayland::animation::frame_of;
 use crate::wayland::background_effect;
 
 render_elements! {
     /// Contenido de ventanas y capas inferiores, con los marcos de servidor.
     pub WindowElement<=GlowRenderer>;
+    Clipped=ClippedSurface,
     Surface=WaylandSurfaceRenderElement<GlowRenderer>,
     Decoration=MemoryRenderBufferRenderElement<GlowRenderer>,
 }
@@ -37,7 +38,7 @@ render_elements! {
     pub SceneWindowElement<=GlowRenderer>;
     Plain=WindowElement,
     Animated=RelocateRenderElement<RescaleRenderElement<WindowElement>>,
-    Glass=TextureShaderElement,
+    Glass=GlassElement,
 }
 
 render_elements! {
@@ -46,7 +47,7 @@ render_elements! {
     Surface=WaylandSurfaceRenderElement<GlowRenderer>,
     Fallback=SolidColorRenderElement,
     Named=MemoryRenderBufferRenderElement<GlowRenderer>,
-    Glass=TextureShaderElement,
+    Glass=GlassElement,
 }
 
 thread_local! {
@@ -89,25 +90,34 @@ fn layer_elements(
     out
 }
 
-/// Regiones de vidrio de las capas superiores, en coordenadas de la salida.
-fn glass_rects(state: &CairnState) -> Vec<Rectangle<i32, Logical>> {
+/// Formas de vidrio de las capas superiores, en coordenadas de la salida. Los
+/// clientes las mandan como franjas; se dibujan como un rectángulo redondeado.
+fn glass_shapes(state: &CairnState) -> Vec<GlassShape> {
     let map = layer_map_for_output(&state.output);
-    let mut rects = Vec::new();
+    let mut shapes = Vec::new();
     for layer in [Layer::Overlay, Layer::Top] {
         for surface in map.layers_on(layer) {
             let Some(geometry) = map.layer_geometry(surface) else {
                 continue;
             };
-            rects.extend(
-                background_effect::current(surface.wl_surface())
-                    .into_iter()
-                    .filter_map(|r| {
-                        Rectangle::new(r.loc + geometry.loc, r.size).intersection(geometry)
-                    }),
-            );
+            let bands: Vec<_> = background_effect::current(surface.wl_surface())
+                .into_iter()
+                .filter_map(|r| Rectangle::new(r.loc + geometry.loc, r.size).intersection(geometry))
+                .map(|r| (r.loc.x, r.loc.y, r.size.w, r.size.h))
+                .collect();
+            shapes.extend(cairn_shell::paint::shapes_from_bands(&bands));
         }
     }
-    rects
+    shapes
+}
+
+/// Contorno del marco de `window` con su contenido en `content`.
+fn window_shape(window: &smithay::desktop::Window, content: Rectangle<i32, Logical>) -> GlassShape {
+    use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State;
+    let maximized = window
+        .toplevel()
+        .is_some_and(|t| t.with_pending_state(|s| s.states.contains(State::Maximized)));
+    cairn_shell::decoration::glass_shape(content.loc.x, content.loc.y, content.size.w, content.size.h, maximized)
 }
 
 /// Contenido y marco de `window` con su contenido en `content`.
@@ -120,15 +130,50 @@ fn single_window(
     alpha: f32,
 ) -> Vec<WindowElement> {
     let origin = (content.loc - window.geometry().loc).to_physical_precise_round(scale);
-    let mut out: Vec<WindowElement> = AsRenderElements::<GlowRenderer>::render_elements::<
-        WaylandSurfaceRenderElement<GlowRenderer>,
-    >(window, renderer, origin, scale.into(), alpha)
-    .into_iter()
-    .map(WindowElement::from)
-    .collect();
-    if let Some(frame) = state.decoration_element_at(renderer, window, content, scale, alpha) {
-        out.push(WindowElement::from(frame));
+    let frame = state.decoration_element_at(renderer, window, content, scale, alpha);
+    let program = frame.is_some().then(|| clip::program(renderer)).flatten();
+    let (Some(frame), Some(program), Some(toplevel)) = (frame, program, window.toplevel()) else {
+        return AsRenderElements::<GlowRenderer>::render_elements::<WaylandSurfaceRenderElement<GlowRenderer>>(
+            window,
+            renderer,
+            origin,
+            scale.into(),
+            alpha,
+        )
+        .into_iter()
+        .map(WindowElement::from)
+        .collect();
+    };
+    let surface = toplevel.wl_surface();
+    let mut out: Vec<WindowElement> = Vec::new();
+    // Los menús de la app salen del marco: van delante y sin recortar.
+    for (popup, offset) in PopupManager::popups_for_surface(surface) {
+        let place: Point<i32, Physical> =
+            (window.geometry().loc + offset - popup.geometry().loc).to_physical_precise_round(scale);
+        out.extend(render_elements_from_surface_tree::<_, WaylandSurfaceRenderElement<GlowRenderer>>(
+            renderer,
+            popup.wl_surface(),
+            origin + place,
+            scale,
+            alpha,
+            Kind::Unspecified,
+        ).into_iter().map(WindowElement::from));
     }
+    let ((x, y, w, h), radius) = window_shape(window, content);
+    let shape = Rectangle::<i32, Logical>::new((x, y).into(), (w, h).into()).to_physical_precise_round(scale);
+    out.extend(
+        render_elements_from_surface_tree::<_, WaylandSurfaceRenderElement<GlowRenderer>>(
+            renderer,
+            surface,
+            origin,
+            scale,
+            alpha,
+            Kind::Unspecified,
+        )
+        .into_iter()
+        .map(|e| WindowElement::from(ClippedSurface::new(e, program.clone(), shape, radius * scale as f32, scale))),
+    );
+    out.push(WindowElement::from(frame));
     out
 }
 
@@ -215,22 +260,8 @@ fn window_elements(
                 let framed = elements.iter().any(|e| matches!(e, WindowElement::Decoration(_)));
                 out.extend(elements.into_iter().map(SceneWindowElement::Plain));
                 if framed && let Some(blur) = glass.as_deref_mut() {
-                    let maximized = window.toplevel().is_some_and(|t| {
-                        t.with_pending_state(|s| {
-                            s.states.contains(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized)
-                        })
-                    });
-                    let rects: Vec<Rectangle<i32, Logical>> = cairn_shell::decoration::glass_bands(
-                        content.loc.x,
-                        content.loc.y,
-                        content.size.w,
-                        content.size.h,
-                        maximized,
-                    )
-                    .into_iter()
-                    .map(|(x, y, w, h)| Rectangle::new((x, y).into(), (w, h).into()))
-                    .collect();
-                    out.extend(blur.elements(renderer, &rects).into_iter().map(SceneWindowElement::Glass));
+                    let shape = window_shape(window, content);
+                    out.extend(blur.elements(renderer, &[shape]).into_iter().map(SceneWindowElement::Glass));
                 }
             }
         }
@@ -290,8 +321,8 @@ fn scene_elements(
         .into_iter()
         .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
     );
-    let rects = glass_rects(state);
-    if !SOFTWARE.with(Cell::get) && !rects.is_empty() && output_size.w > 1 && output_size.h > 1 {
+    let shapes = glass_shapes(state);
+    if !SOFTWARE.with(Cell::get) && !shapes.is_empty() && output_size.w > 1 && output_size.h > 1 {
         // El vidrio parte de la escena a media resolución: el desenfoque borra
         // ese detalle y el coste de componerla baja a la cuarta parte.
         let mut half = window_elements(renderer, state, 0.5, None);
@@ -306,14 +337,14 @@ fn scene_elements(
             .into_iter()
             .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
         );
-        let glass = BLUR.with(|cell| -> Result<Vec<TextureShaderElement>, String> {
+        let glass = BLUR.with(|cell| -> Result<Vec<GlassElement>, String> {
             let mut slot = cell.borrow_mut();
             if slot.is_none() {
                 *slot = Some(Blur::new(renderer)?);
             }
             let blur = slot.as_mut().expect("vidrio inicializado");
             blur.update(renderer, &half, output_size)?;
-            Ok(blur.elements(renderer, &rects))
+            Ok(blur.elements(renderer, &shapes))
         })?;
         elements.extend(glass.into_iter().map(CursorElement::Glass));
     }

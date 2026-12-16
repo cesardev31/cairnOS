@@ -16,6 +16,7 @@ const BTN_LEFT: u32 = 0x110;
 impl CairnState {
     /// Procesa un evento de entrada genérico (winit o libinput).
     pub fn handle_input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
+        self.wake();
         match event {
             InputEvent::Keyboard { event } => self.on_keyboard_key::<B>(event),
             InputEvent::PointerMotion { event } => self.on_pointer_motion::<B>(event),

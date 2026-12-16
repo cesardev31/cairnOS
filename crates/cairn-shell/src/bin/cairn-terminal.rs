@@ -1,0 +1,16 @@
+//! Abre la terminal de CairnOS: foot con la transparencia elegida en Ajustes.
+
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+fn main() -> std::process::ExitCode {
+    use std::os::unix::process::CommandExt;
+    let transparency = cairn_shell::preferences::load().unwrap_or_default().transparency;
+    let error = std::process::Command::new("foot")
+        .args(cairn_shell::terminal::arguments(transparency))
+        .args(std::env::args_os().skip(1))
+        .exec();
+    eprintln!("cairn-terminal: foot: {error}");
+    std::process::ExitCode::FAILURE
+}
+
+#[cfg(not(all(target_os = "linux", feature = "wayland-layer-shell")))]
+fn main() {}

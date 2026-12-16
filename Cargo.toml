@@ -24,3 +24,7 @@ panic = "abort"
 panic = "abort"
 opt-level = "s"
 codegen-units = 1
+
+# Pinta en CPU píxel a píxel: aquí importa la velocidad y no el tamaño.
+[profile.release.package.cairn-shell]
+opt-level = 3

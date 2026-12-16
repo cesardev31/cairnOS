@@ -134,11 +134,38 @@ impl SpringIntegrator {
             true
         }
     }
+
+    /// Como [`Self::step`] para magnitudes en píxeles: termina al quedar a una
+    /// fracción que no se ve, sin repintar durante toda la cola del muelle.
+    pub fn step_px(&mut self, dt_secs: f32, reduced_motion: bool) -> bool {
+        let moving = self.step(dt_secs, reduced_motion);
+        if moving && (self.value - self.target).abs() < 0.2 && self.velocity.abs() < 4.0 {
+            self.value = self.target;
+            self.velocity = 0.0;
+            return false;
+        }
+        moving
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pixel_springs_stop_when_the_rest_is_invisible() {
+        let frames = |px: bool| {
+            let mut spring = SpringIntegrator::new(200.0, MotionSpec::DYNAMIC_ISLAND);
+            spring.set_target(420.0, false);
+            let moving = |s: &mut SpringIntegrator| {
+                if px { s.step_px(1.0 / 60.0, false) } else { s.step(1.0 / 60.0, false) }
+            };
+            let n = (0..600).take_while(|_| moving(&mut spring)).count();
+            assert_eq!(spring.value, 420.0);
+            n
+        };
+        assert!(frames(true) < frames(false));
+    }
 
     #[test]
     fn spring_converges_and_respects_reduced_motion() {

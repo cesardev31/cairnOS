@@ -141,6 +141,9 @@ pub struct CairnState {
     pub presented_frames: u64,
     /// Cuadros sin daño en los que no se hizo page flip.
     pub idle_frames: u64,
+    /// Última vez que un programa, la entrada o un cuadro distinto dieron
+    /// motivo para volver a componer.
+    pub last_activity: std::time::Instant,
     pub frame_limit: Option<u64>,
     pub screenshot: std::cell::RefCell<Vec<(std::path::PathBuf, u64)>>,
 }
@@ -271,6 +274,7 @@ impl CairnState {
                                                 workspace::ControlPump::Pending => Ok(PostAction::Continue),
                                                 workspace::ControlPump::Closed => Ok(PostAction::Remove),
                                                 workspace::ControlPump::Line(command) => {
+                                                    state.wake();
                                                     let response = state.workspace_control(&command);
                                                     workspace::reply_control(stream, response.as_bytes());
                                                     Ok(PostAction::Remove)
@@ -388,6 +392,7 @@ impl CairnState {
             last_presented: None,
             presented_frames: 0,
             idle_frames: 0,
+            last_activity: std::time::Instant::now(),
             frame_limit: config.frame_limit,
             screenshot: std::cell::RefCell::new(config.screenshot.clone()),
         })
@@ -409,6 +414,20 @@ impl CairnState {
             self.shutdown_requested = true;
         }
         Ok(())
+    }
+
+    /// Hay o pudo haber algo que cambiar en la pantalla.
+    pub fn wake(&mut self) {
+        self.last_activity = std::time::Instant::now();
+    }
+
+    /// Nada ha cambiado en varios cuadros seguidos: recomponer la escena daría
+    /// lo mismo. Las pruebas que cuentan cuadros no descansan.
+    pub fn resting(&self) -> bool {
+        const HOLD: std::time::Duration = std::time::Duration::from_millis(100);
+        self.frame_limit.is_none()
+            && self.screenshot.borrow().is_empty()
+            && self.last_activity.elapsed() > HOLD
     }
 
     /// Cuadro sin cambios en pantalla: no hubo page flip, pero cuenta para

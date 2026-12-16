@@ -14,15 +14,15 @@ use std::borrow::BorrowMut;
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::damage::OutputDamageTracker;
 use smithay::backend::renderer::element::texture::TextureRenderElement;
-use smithay::backend::renderer::element::{Id, Kind, RenderElement};
+use smithay::backend::renderer::element::{Element, Id, Kind, RenderElement};
 use smithay::backend::renderer::utils::CommitCounter;
 use smithay::backend::renderer::gles::element::TextureShaderElement;
 use smithay::backend::renderer::gles::{
-    GlesRenderer, GlesTexProgram, GlesTexture, Uniform, UniformName, UniformType,
+    GlesError, GlesRenderer, GlesTexProgram, GlesTexture, Uniform, UniformName, UniformType,
 };
-use smithay::backend::renderer::glow::GlowRenderer;
+use smithay::backend::renderer::glow::{GlowFrame, GlowRenderer};
 use smithay::backend::renderer::{Bind, Frame, Offscreen, Renderer, Texture};
-use smithay::utils::{Logical, Physical, Rectangle, Scale, Size, Transform};
+use smithay::utils::{Buffer, Logical, Physical, Rectangle, Scale, Size, Transform};
 
 use crate::scene::BACKGROUND_RGBA;
 
@@ -38,7 +38,11 @@ const HEADER: &str = "#version 100
 #if defined(EXTERNAL)
 #extension GL_OES_EGL_image_external : require
 #endif
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 #if defined(EXTERNAL)
 uniform samplerExternalOES tex;
 #else
@@ -74,13 +78,24 @@ void main() {
     gl_FragColor = sum / 12.0 * alpha;
 }";
 
+// El recorte llega como un rectángulo: las esquinas se redondean aquí, con
+// `area` (origen y tamaño en la textura), `size` y `radius` en píxeles.
 const GLASS: &str = "uniform float saturation;
+uniform vec4 area;
+uniform vec2 size;
+uniform float radius;
 void main() {
+    vec2 half_size = size * 0.5;
+    vec2 q = abs((v_coords - area.xy) / area.zw * size - half_size) - half_size + radius;
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
     vec3 color = texture2D(tex, v_coords).rgb;
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = clamp(mix(vec3(luma), color, saturation), 0.0, 1.0);
-    gl_FragColor = vec4(color, 1.0) * alpha;
+    gl_FragColor = vec4(color, 1.0) * alpha * clamp(0.5 - d, 0.0, 1.0);
 }";
+
+/// Contorno (x, y, ancho, alto) en la salida y radio de sus esquinas.
+pub type GlassShape = ((i32, i32, i32, i32), f32);
 
 pub struct Blur {
     down: GlesTexProgram,
@@ -110,7 +125,12 @@ impl Blur {
         Ok(Self {
             down: compile(gles, DOWN, &halfpixel)?,
             up: compile(gles, UP, &halfpixel)?,
-            glass: compile(gles, GLASS, &[UniformName::new("saturation", UniformType::_1f)])?,
+            glass: compile(gles, GLASS, &[
+                UniformName::new("saturation", UniformType::_1f),
+                UniformName::new("area", UniformType::_4f),
+                UniformName::new("size", UniformType::_2f),
+                UniformName::new("radius", UniformType::_1f),
+            ])?,
             size: Size::from((0, 0)),
             scene: None,
             levels: Vec::new(),
@@ -179,19 +199,20 @@ impl Blur {
         Ok(())
     }
 
-    /// Elementos de vidrio para las regiones dadas (coordenadas de la salida).
-    pub fn elements(&mut self, renderer: &GlowRenderer, rects: &[Rectangle<i32, Logical>]) -> Vec<TextureShaderElement> {
+    /// Elementos de vidrio para las formas dadas (coordenadas de la salida).
+    pub fn elements(&mut self, renderer: &GlowRenderer, shapes: &[GlassShape]) -> Vec<GlassElement> {
         let texture = &self.levels[0];
         let tex_size = texture.size();
         let scale_x = tex_size.w as f64 / self.size.w.max(1) as f64;
         let scale_y = tex_size.h as f64 / self.size.h.max(1) as f64;
         let first = self.next;
-        let rects: Vec<_> = rects.iter().filter(|r| r.size.w > 0 && r.size.h > 0).collect();
-        self.next += rects.len();
-        rects
+        let shapes: Vec<_> = shapes.iter().filter(|(r, _)| r.2 > 0 && r.3 > 0).collect();
+        self.next += shapes.len();
+        shapes
             .into_iter()
             .enumerate()
-            .map(|(index, rect)| {
+            .map(|(index, &((x, y, w, h), radius))| {
+                let rect: Rectangle<i32, Logical> = Rectangle::new((x, y).into(), (w, h).into());
                 let index = first + index;
                 if self.ids.len() <= index {
                     self.ids.push(Id::new());
@@ -213,9 +234,75 @@ impl Blur {
                     None,
                     Kind::Unspecified,
                 );
-                TextureShaderElement::new(inner, self.glass.clone(), vec![Uniform::new("saturation", GLASS_SATURATE)])
+                let area = (
+                    (src.loc.x / tex_size.w as f64) as f32,
+                    (src.loc.y / tex_size.h as f64) as f32,
+                    (src.size.w / tex_size.w as f64) as f32,
+                    (src.size.h / tex_size.h as f64) as f32,
+                );
+                let uniforms = vec![
+                    Uniform::new("saturation", GLASS_SATURATE),
+                    Uniform::new("area", area),
+                    Uniform::new("size", (w as f32, h as f32)),
+                    Uniform::new("radius", radius),
+                ];
+                GlassElement {
+                    id: self.ids[index].clone(),
+                    inner: TextureShaderElement::new(inner, self.glass.clone(), uniforms),
+                }
             })
             .collect()
+    }
+}
+
+/// Recorte de vidrio. `TextureShaderElement` estrena identidad cada vez que se
+/// crea y eso marcaría el vidrio como cambiado en todos los cuadros; este
+/// conserva la suya mientras el desenfoque sea el mismo.
+pub struct GlassElement {
+    id: Id,
+    inner: TextureShaderElement,
+}
+
+impl Element for GlassElement {
+    fn id(&self) -> &Id {
+        &self.id
+    }
+
+    fn current_commit(&self) -> CommitCounter {
+        self.inner.current_commit()
+    }
+
+    fn src(&self) -> Rectangle<f64, Buffer> {
+        self.inner.src()
+    }
+
+    fn geometry(&self, scale: Scale<f64>) -> Rectangle<i32, Physical> {
+        self.inner.geometry(scale)
+    }
+
+    fn transform(&self) -> Transform {
+        self.inner.transform()
+    }
+
+    fn alpha(&self) -> f32 {
+        self.inner.alpha()
+    }
+
+    fn kind(&self) -> Kind {
+        self.inner.kind()
+    }
+}
+
+impl RenderElement<GlowRenderer> for GlassElement {
+    fn draw(
+        &self,
+        frame: &mut GlowFrame<'_, '_>,
+        src: Rectangle<f64, Buffer>,
+        dst: Rectangle<i32, Physical>,
+        damage: &[Rectangle<i32, Physical>],
+        opaque_regions: &[Rectangle<i32, Physical>],
+    ) -> Result<(), GlesError> {
+        RenderElement::<GlowRenderer>::draw(&self.inner, frame, src, dst, damage, opaque_regions)
     }
 }
 
