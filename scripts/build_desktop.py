@@ -1,120 +1,70 @@
 #!/usr/bin/env python3
-"""Recetas de fuentes verificadas para servicios de escritorio de CairnOS
-(D-Bus, PipeWire, WirePlumber, BlueZ, xdg-desktop-portal y dependencias).
+"""Servicios de escritorio de CairnOS desde fuentes verificadas.
+
+PipeWire y WirePlumber (sonido y captura de pantalla), `xdg-desktop-portal` y lo
+que necesita: FUSE para compartir un solo archivo y bubblewrap para aislar.
+Usa la misma compilación cruzada que `build_graphics.py`.
+
+- `sources`: descarga y comprueba los SHA-256/SHA-512 fijados.
+- `packages`: compila e instala en `sysroot/`.
 """
 import argparse
-import concurrent.futures
-import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
-import tarfile
 
-from bootstrap import digest, download
+import build_apps as apps
+import build_graphics as graphics
+from bootstrap import TARGET
 
 ROOT = Path(__file__).resolve().parent.parent
-WORK = ROOT / 'build/desktop'
 DOCS = ROOT / 'docs/desktop'
-DOWNLOADS = ROOT / 'downloads'
 PACKAGES = json.loads((ROOT / 'config/desktop-sources.json').read_text())
 
 
-def sha512_digest(path: Path) -> str:
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha512').hexdigest()
+def build_lua(p, source, build, env):
+    """Lua no trae biblioteca compartida ni pkg-config: se enlaza estática en WirePlumber."""
+    shutil.copytree(source, build, dirs_exist_ok=True, symlinks=True)
+    graphics.run(['make', '-C', 'src', '-j4', 'liblua.a', 'CC=' + env['CC'],
+                  f'AR={TARGET}-ar rcu', f'RANLIB={TARGET}-ranlib',
+                  'MYCFLAGS=-O2 -g0 -fPIC -DLUA_USE_POSIX -DLUA_USE_DLOPEN'], build, p['name'], env)
+    usr = graphics.SYSROOT / 'usr'
+    for header in ('lua.h', 'luaconf.h', 'lualib.h', 'lauxlib.h', 'lua.hpp'):
+        shutil.copy2(build / 'src' / header, usr / 'include' / header)
+    shutil.copy2(build / 'src/liblua.a', usr / 'lib/liblua.a')
+    (usr / 'lib/pkgconfig/lua-5.4.pc').write_text(
+        f'Name: Lua\nDescription: Lua\nVersion: {p["version"]}\n'
+        'Libs: -L/usr/lib -llua -lm -ldl\nCflags: -I/usr/include\n')
 
 
-def extract_licenses(archive: Path, license_dir: Path) -> list[str]:
-    license_dir.mkdir(parents=True, exist_ok=True)
-    extracted = []
-    with tarfile.open(archive) as tar:
-        for member in tar.getmembers():
-            if not member.isfile():
-                continue
-            parts = Path(member.name).parts
-            if len(parts) != 2:
-                continue
-            base = parts[-1]
-            if (
-                base.startswith('COPYING')
-                or base.startswith('LICENCE')
-                or base.startswith('LICENSE')
-                or base == 'README'
-            ):
-                if base == 'README' and any(x.startswith(('COPYING', 'LICENSE')) for x in extracted):
-                    continue
-                src = tar.extractfile(member)
-                if src is not None:
-                    (license_dir / base).write_bytes(src.read())
-                    extracted.append(base)
-    return sorted(set(extracted))
-
-
-def sources():
-    old = (
-        json.loads((DOCS / 'sources.lock.json').read_text())
-        if (DOCS / 'sources.lock.json').exists()
-        else {}
-    )
-    records = dict(old)
-
-    def fetch(p):
-        archive = DOWNLOADS / p['archive']
-        download(p['url'], archive)
-        sig = None
-        if p.get('signature_url'):
-            sig = DOWNLOADS / (p['archive'] + p.get('signature', '.sig'))
-            download(p['signature_url'], sig)
-        return p, archive, sig
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        fetched = list(pool.map(fetch, PACKAGES))
-
-    for p, archive, sig in fetched:
-        name = p['name']
-        sha256 = digest(archive)
-        sha512 = sha512_digest(archive)
-        if name in old and old[name].get('sha256') != sha256:
-            raise RuntimeError('Fuente alterada respecto al lock: ' + name)
-        if sha256 != p['sha256'] or sha512 != p['sha512']:
-            raise RuntimeError(f'No coincide la doble verificación SHA-256/SHA-512 de {name}')
-
-        extracted = extract_licenses(archive, DOCS / 'licenses' / name)
-        record = {
-            **p,
-            'size_bytes': archive.stat().st_size,
-            'verified': True,
-            'license_files': extracted,
-        }
-        if sig is not None:
-            record['signature_sha256'] = digest(sig)
-        records[name] = record
-        print(
-            f'Fuente verificada: {name} {p["version"]} '
-            f'(sha256={sha256[:16]}…, {archive.stat().st_size} bytes)',
-            flush=True,
-        )
-
-    (DOCS / 'sources.lock.json').write_text(
-        json.dumps(records, indent=2, ensure_ascii=False) + '\n'
-    )
+def build_libcap(p, source, build, env):
+    """libcap tiene su propio Makefile; `_makenames` corre en el equipo de compilación."""
+    shutil.copytree(source, build, dirs_exist_ok=True, symlinks=True)
+    options = ['CC=' + env['CC'], f'AR={TARGET}-ar', f'RANLIB={TARGET}-ranlib',
+               f'OBJCOPY={TARGET}-objcopy', 'BUILD_CC=gcc', 'GOLANG=no', 'PAM_CAP=no', 'SHARED=yes',
+               'lib=lib', 'prefix=/usr', 'RAISE_SETFCAP=no', f'DESTDIR={graphics.SYSROOT}']
+    graphics.run(['make', '-C', 'libcap', '-j4', *options], build, p['name'], env)
+    graphics.run(['make', '-C', 'libcap', 'install', *options], build, p['name'], env)
+    for archive in (graphics.SYSROOT / 'usr/lib').glob('lib[cp][as][px]*.a'):
+        if archive.name in ('libcap.a', 'libpsx.a'):
+            archive.unlink()
 
 
 def main():
-    global PACKAGES
-    names = [p['name'] for p in PACKAGES]
-    parser = argparse.ArgumentParser(
-        description='Fuentes verificadas de servicios cotidianos de escritorio CairnOS'
-    )
-    parser.add_argument('action', choices=['sources'])
-    parser.add_argument('--only', nargs='+', choices=names)
+    parser = argparse.ArgumentParser(description='Servicios de escritorio de CairnOS')
+    parser.add_argument('action', choices=['sources', 'packages'])
     args = parser.parse_args()
-    if args.only:
-        PACKAGES = [p for p in PACKAGES if p['name'] in args.only]
-    for directory in (WORK, DOWNLOADS, DOCS):
+    for directory in (graphics.WORK / 'logs', graphics.WORK / 'home', DOCS, graphics.DOWNLOADS):
         directory.mkdir(parents=True, exist_ok=True)
-    sources()
+    graphics.PACKAGES = apps.PACKAGES = PACKAGES
+    graphics.DOCS = DOCS
+    graphics.CUSTOM_BUILDS.update({'make': build_lua, 'libcap': build_libcap})
+    if args.action == 'sources':
+        graphics.sources(verify_gpg=False)
+    else:
+        apps.apply_patches()
+        graphics.packages()
 
 
 if __name__ == '__main__':

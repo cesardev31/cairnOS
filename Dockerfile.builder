@@ -10,6 +10,9 @@ RUN mkdir -p "$RUSTUP_HOME" "$CARGO_HOME" && chmod 755 /opt "$RUSTUP_HOME" "$CAR
     && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1
 ENV PATH=/opt/cargo/bin:$PATH
 WORKDIR /work
+# gettext traduce los metadatos y bubblewrap lo comprueba el portal al configurarse.
+RUN apt-get update && apt-get install -y --no-install-recommends gettext bubblewrap \
+    && rm -rf /var/lib/apt/lists/*
 # Herramientas del builder para recetas gráficas; no se instalan en el sysroot.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-venv libexpat1-dev llvm-19-dev clang-19 libclang-19-dev libclang-cpp19-dev \
