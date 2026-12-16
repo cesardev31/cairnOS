@@ -442,7 +442,7 @@ impl Dispatch<wl_pointer::WlPointer, ()> for App {
                     }
                     None => {
                         // Clic en vacío: cierra el menú y suelta el foco.
-                        a.ui.keyboard_menu = false;
+                        a.ui.close_menus();
                         a.ui.focus = None;
                         a.dirty = true;
                     }
@@ -529,7 +529,12 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
                         a.ui.scroll_by(300.);
                         a.dirty = true;
                     }
-                    28 | 15 => {
+                    28 => {
+                        a.ui.enter();
+                        a.dirty = true;
+                    }
+                    15 => {
+                        a.ui.close_menus();
                         a.ui.focus = None;
                         a.dirty = true;
                     }

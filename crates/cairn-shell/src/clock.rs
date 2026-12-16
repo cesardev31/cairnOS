@@ -35,8 +35,12 @@ pub fn at(unix: i64) -> LocalTime {
     }
     unsafe extern "C" {
         fn localtime_r(t: *const i64, tm: *mut Tm) -> *mut Tm;
+        fn tzset();
     }
     unsafe {
+        // `localtime_r` solo lee la zona la primera vez: así se nota al momento
+        // que Ajustes cambió `/etc/localtime`.
+        tzset();
         let mut tm: Tm = std::mem::zeroed();
         localtime_r(&unix, &mut tm);
         LocalTime {

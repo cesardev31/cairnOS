@@ -385,6 +385,12 @@ fn draw_dock_icons(
         } else {
             slot
         };
+        if dock.mode == DockMode::FullBar && (item.pressed || dock.hover == Some(index)) {
+            // Barra de tareas: se ilumina la casilla, el icono no crece.
+            let cell = Rect::new(slot.x - 4.0, rect.y + 4.0, size + 8.0, rect.h - 8.0);
+            let ink = Color::from(theme.text);
+            canvas.fill_rounded(cell, 8.0, ink.with_alpha(if item.pressed { 0.07 } else { 0.12 }));
+        }
         draw_app_icon(canvas, icon, &item.id, &item.label, text);
         if item.running {
             // Punto de 4 px a 7 px del icono; hueco (anillo) si está minimizada.
@@ -400,7 +406,7 @@ fn draw_dock_icons(
                 canvas.fill_rounded(base, if vertical { 1.5 } else { 2.0 }, dot);
             }
         }
-        if dock.hover == Some(index) {
+        if dock.hover == Some(index) && !dock.hide_tip {
             tip = Some((slot, item.label.as_str()));
         }
     }

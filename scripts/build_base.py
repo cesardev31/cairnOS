@@ -97,7 +97,8 @@ def sources():
         source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
         if not source.exists():
             with tarfile.open(archive) as tar:
-                tar.extractall(WORK / 'sources', filter='data')
+                # tzdata no trae carpeta propia dentro del archivo.
+                tar.extractall(source if p.get('flat_archive') else WORK / 'sources', filter='data')
         license_dir = DOCS / 'licenses' / p['name']
         license_dir.mkdir(parents=True, exist_ok=True)
         for pattern in ('COPYING*', 'LICENCE*', 'LICENSE*'):
@@ -132,7 +133,9 @@ def packages():
         env['CFLAGS'] = '-O2 -g0 -fstack-protector-strong'
         env['CPPFLAGS'] = '-D_FORTIFY_SOURCE=2'
         env['LDFLAGS'] = '-Wl,-z,relro,-z,now'
-        if name == 'iproute2':
+        if name == 'tzdata':
+            zones(source)
+        elif name == 'iproute2':
             # Configure propio (no autoconf) y compilación en el árbol de fuentes.
             # Solo los programas de diagnóstico: `ip` (direcciones, rutas, enlaces) y `ss` (sockets).
             env['HOSTCC'] = 'gcc'
@@ -167,6 +170,24 @@ def packages():
                 run(['tic', '-x', '-e', 'vt100,linux,xterm,xterm-256color', '-o', SYSROOT / 'usr/share/terminfo',
                      source / 'misc/terminfo.src'], ROOT, name, os.environ.copy())
         stamp.write_text(expected)
+
+
+# Archivos de la base IANA con las zonas geográficas, `Etc/*` y los nombres antiguos.
+REGIONS = ('africa', 'antarctica', 'asia', 'australasia', 'europe', 'northamerica', 'southamerica',
+           'etcetera', 'backward')
+
+
+def zones(source):
+    """Compila la base horaria con el `zic` del sysroot. Formato `fat`: lleva las
+    transiciones escritas y lo entienden también los lectores antiguos."""
+    output = SYSROOT / 'usr/share/zoneinfo'
+    shutil.rmtree(output, ignore_errors=True)
+    output.mkdir(parents=True)
+    run([SYSROOT / 'usr/lib/ld-linux-x86-64.so.2', '--library-path', SYSROOT / 'usr/lib',
+         SYSROOT / 'usr/sbin/zic', '-b', 'fat', '-d', output, *(source / region for region in REGIONS)],
+        ROOT, 'tzdata', os.environ.copy())
+    for table in ('zone.tab', 'zone1970.tab', 'iso3166.tab'):
+        shutil.copy2(source / table, output / table)
 
 
 # Locales UTF-8 del sistema: neutro y el idioma por omisión del escritorio

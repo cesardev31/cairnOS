@@ -5,7 +5,7 @@
 //! Cada control actúa de verdad: las preferencias se guardan al momento en
 //! `~/.config/cairn/desktop.conf` (ver [`crate::preferences`]) y el shell y el
 //! compositor las aplican solos. Lo que el sistema aún no sabe cambiar
-//! (contraseña, idioma, zona horaria, Wi-Fi) se muestra como estado real, sin
+//! (contraseña, idioma, Wi-Fi) se muestra como estado real, sin
 //! interruptores de adorno.
 use crate::desktop_render::{TextPainter, TextStyle};
 use crate::paint::{Canvas, Color, Rect};
@@ -56,7 +56,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 2] = [
             info(Section::Account, "Tu cuenta", "User", 0x5b5fe0, "Nombre, usuario y avatar", "usuario nombre contraseña avatar perfil"),
             info(Section::Network, "Red y Wi-Fi", "Wifi", 0x3a8ae8, "Conexiones de este equipo", "internet conexion wifi cable ip"),
             info(Section::Appearance, "Apariencia", "Palette", 0xd65ab0, "Tema, acento, fondo y dock", "tema oscuro claro color fondo pantalla transparencia dock movimiento"),
-            info(Section::Language, "Idioma y región", "Languages", 0x1fa971, "Idioma, teclado y hora", "idioma region teclado hora formato"),
+            info(Section::Language, "Idioma y región", "Languages", 0x1fa971, "Idioma, teclado y hora", "idioma region teclado hora formato zona horaria pais ciudad fecha"),
         ],
     ),
     (
@@ -377,6 +377,9 @@ pub enum Action {
     KeyboardMenu,
     Keyboard(&'static str),
     Clock(bool),
+    ZoneMenu,
+    /// Nombre IANA de la zona elegida.
+    Zone(String),
     EmptyTrash,
 }
 
@@ -385,6 +388,7 @@ pub enum Field {
     Search,
     Name,
     Packages,
+    Zone,
 }
 
 /// Efecto de una acción para quien aloja la ventana.
@@ -413,7 +417,20 @@ pub struct Settings {
     thumbs: Vec<(String, u32, u32, Canvas)>,
     /// Campo del teclado: el menú se despliega debajo.
     menu_anchor: Option<Rect>,
+    /// Menú de zonas horarias: abierto, texto buscado y desplazamiento en px.
+    pub zone_menu: bool,
+    pub zone_query: String,
+    zone_scroll: f32,
+    zone_anchor: Option<Rect>,
+    zones: Vec<crate::timezones::Zone>,
+    /// Cambia la zona del sistema (sustituible en las pruebas).
+    pub set_zone: fn(&str) -> Result<(), String>,
+    pub zoneinfo: PathBuf,
 }
+
+/// Alto de una fila del menú de zonas.
+const ZONE_ROW: f32 = 44.;
+
 
 impl Settings {
     pub fn new(prefs: Desktop, sys: System, home: PathBuf) -> Self {
@@ -434,6 +451,49 @@ impl Settings {
             message: None,
             thumbs: Vec::new(),
             menu_anchor: None,
+            zone_menu: false,
+            zone_query: String::new(),
+            zone_scroll: 0.,
+            zone_anchor: None,
+            zones: Vec::new(),
+            set_zone: crate::timezones::set_system,
+            zoneinfo: PathBuf::from(crate::timezones::ZONEINFO),
+        }
+    }
+
+    fn zone_matches(&self) -> Vec<&crate::timezones::Zone> {
+        self.zones.iter().filter(|z| crate::timezones::matches(z, &self.zone_query)).collect()
+    }
+
+    /// Abre el menú de zonas con la actual a la vista.
+    pub fn open_zones(&mut self) {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+        self.zones = crate::timezones::load(&self.zoneinfo, now);
+        self.zone_query.clear();
+        let at = self.zones.iter().position(|z| z.id == self.sys.timezone).unwrap_or(0);
+        self.zone_scroll = (at as f32 - 2.).max(0.) * ZONE_ROW;
+        self.zone_menu = true;
+        self.keyboard_menu = false;
+        self.focus = Some(Field::Zone);
+    }
+
+    pub fn close_menus(&mut self) {
+        self.keyboard_menu = false;
+        self.zone_menu = false;
+        if self.focus == Some(Field::Zone) {
+            self.focus = None;
+        }
+    }
+
+    /// Intro: en el menú de zonas elige la primera coincidencia.
+    pub fn enter(&mut self) {
+        if self.zone_menu && !self.zone_query.trim().is_empty() {
+            if let Some(id) = self.zone_matches().first().map(|z| z.id.clone()) {
+                self.activate(Action::Zone(id), 0.);
+            }
+        } else {
+            self.close_menus();
+            self.focus = None;
         }
     }
 
@@ -459,6 +519,11 @@ impl Settings {
     }
 
     pub fn scroll_by(&mut self, dy: f32) {
+        if self.zone_menu {
+            // El límite lo pone `paint_zone_menu`, que sabe cuántas filas caben.
+            self.zone_scroll = (self.zone_scroll + dy).max(0.);
+            return;
+        }
         let max = (self.content_h - self.view_h).max(0.);
         self.scroll = (self.scroll + dy).clamp(0., max);
     }
@@ -470,7 +535,30 @@ impl Settings {
         if close_menu {
             self.keyboard_menu = false;
         }
+        if !matches!(a, Action::ZoneMenu | Action::Zone(_) | Action::Focus(Field::Zone)) {
+            self.zone_menu = false;
+        }
         let effect = match a {
+            Action::ZoneMenu => {
+                if self.zone_menu {
+                    self.close_menus();
+                } else {
+                    self.open_zones();
+                }
+                return Effect::None;
+            }
+            Action::Zone(id) => {
+                self.message = match (self.set_zone)(&id) {
+                    Ok(()) => {
+                        eprintln!("{{\"settings\":\"timezone\",\"zone\":{id:?}}}");
+                        self.sys.timezone = id;
+                        None
+                    }
+                    Err(e) => Some(format!("No se pudo cambiar la zona horaria: {e}.")),
+                };
+                self.close_menus();
+                return Effect::None;
+            }
             Action::Section(s) => {
                 if self.section != s {
                     self.section = s;
@@ -556,6 +644,11 @@ impl Settings {
                 self.follow_search();
                 Effect::None
             }
+            Field::Zone => {
+                self.zone_query.push_str(&text);
+                self.zone_scroll = 0.;
+                Effect::None
+            }
             Field::Packages => {
                 self.package_query.push_str(&text);
                 self.scroll = 0.;
@@ -577,6 +670,11 @@ impl Settings {
                 self.follow_search();
                 Effect::None
             }
+            Field::Zone => {
+                self.zone_query.pop();
+                self.zone_scroll = 0.;
+                Effect::None
+            }
             Field::Packages => {
                 self.package_query.pop();
                 Effect::None
@@ -590,8 +688,8 @@ impl Settings {
 
     /// Esc: cierra el menú, borra la búsqueda o suelta el foco. `true` si no había nada que hacer.
     pub fn escape(&mut self) -> bool {
-        if self.keyboard_menu {
-            self.keyboard_menu = false;
+        if self.keyboard_menu || self.zone_menu {
+            self.close_menus();
         } else if self.focus == Some(Field::Search) && !self.search.is_empty() {
             self.search.clear();
         } else if self.focus.is_some() {
@@ -644,6 +742,7 @@ impl Settings {
         let x0 = body_x + ((wf - body_x - col_w) / 2.).max(24.);
         let mut body = Canvas::new(w as usize, h as usize);
         self.menu_anchor = None;
+        self.zone_anchor = None;
         let before = self.widgets.len();
         let end = {
             let mut p = P { c: &mut body, t: text, k: &k };
@@ -703,13 +802,16 @@ impl Settings {
         if self.keyboard_menu {
             self.paint_keyboard_menu(&mut p);
         }
+        if self.zone_menu {
+            self.paint_zone_menu(&mut p, wf, hf);
+        }
         c
     }
 
     fn hover_highlight(&self, k: &Kit, side_w: f32) -> Option<(Rect, f32)> {
         let (r, a) = self.widgets.get(self.hover?)?;
         match a {
-            Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::Keyboard(_) => None,
+            Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::Keyboard(_) | Action::Zone(_) => None,
             Action::Accent(_) | Action::Avatar(_) => None,
             _ if r.x < side_w => None,
             _ => {
@@ -1011,7 +1113,7 @@ impl Settings {
         }
         y += 104.;
         let (_, _, hint) = prefs::DOCKS.iter().find(|d| d.0 == self.prefs.dock).unwrap_or(&prefs::DOCKS[0]);
-        p.wrap(x0, y + 4., cw, &format!("{hint}. Este cambio se aplica al volver a iniciar sesión."), 12., k.muted, 16.);
+        p.wrap(x0, y + 4., cw, &format!("{hint}. Se aplica al momento."), 12., k.muted, 16.);
         y += 30.;
 
         // Movimiento (no está en el prototipo de Ajustes, sí en la instalación).
@@ -1093,13 +1195,21 @@ impl Settings {
         let cell = |i: usize| -> (f32, f32) {
             if two { (x0 + (i % 2) as f32 * (colw + 20.), y0 + (i / 2) as f32 * 82.) } else { (x0, y0 + i as f32 * 82.) }
         };
-        // Idioma y región: fijos por ahora, se muestran tal cual.
+        // El idioma es fijo por ahora: se muestra tal cual.
         let (x, y) = cell(0);
         p.label(x, y + 12., "Idioma del sistema");
         readonly(p, Rect::new(x, y + 22., colw, 44.), "Languages", "Español");
         let (x, y) = cell(1);
         p.label(x, y + 12., "Zona horaria");
-        readonly(p, Rect::new(x, y + 22., colw, 44.), "MapPin", &self.sys.timezone.replace('_', " "));
+        let r = Rect::new(x, y + 22., colw, 44.);
+        p.c.fill_rounded(r, 12., k.card);
+        p.c.stroke_rounded(r, 12., 1., if self.zone_menu { k.accent } else { k.line_strong });
+        crate::icon::draw(p.c, "MapPin", Rect::new(r.x + 14., r.y + 13., 18., 18.), 2., k.accent_text);
+        let name = ellipsis(p.t, &crate::timezones::city(&self.sys.timezone), r.w - 78., 14.5, 500.);
+        p.text(r.x + 42., r.y + 28., &name, 14.5, 500., k.fg);
+        crate::icon::draw(p.c, "ChevronDown", Rect::new(r.x + r.w - 30., r.y + 14., 16., 16.), 2., k.muted);
+        self.widgets.push((r, Action::ZoneMenu));
+        self.zone_anchor = Some(r);
         let (x, y) = cell(2);
         p.label(x, y + 12., "Distribución de teclado");
         let r = Rect::new(x, y + 22., colw, 44.);
@@ -1134,8 +1244,69 @@ impl Settings {
         let sample = ellipsis(p.t, &format!("{date} · {time}"), cw - 92., 18., 600.);
         p.text(card.x + 76., card.y + 55., &sample, 18., 600., k.fg);
         y += 92.;
-        p.wrap(x0, y + 4., cw, "El teclado se aplica al volver a iniciar sesión. Por ahora Cairn solo está en español; la zona horaria se fija al instalar.", 12.5, k.muted, 17.);
+        let note = match &self.message {
+            Some(error) => error.as_str(),
+            None => "La zona y el formato de hora cambian al momento; el teclado, al volver a iniciar sesión. Por ahora Cairn solo está en español.",
+        };
+        p.wrap(x0, y + 4., cw, note, 12.5, k.muted, 17.);
         y + 40.
+    }
+
+    /// Zonas horarias con buscador: ciudad, país, hora actual y desfase.
+    fn paint_zone_menu(&mut self, p: &mut P, w: f32, h: f32) {
+        let k = p.k;
+        let Some(anchor) = self.zone_anchor else { return };
+        let width = anchor.w.max(380.).min(w - 24.);
+        let x = (anchor.x + anchor.w - width).max(12.);
+        let top = anchor.y + anchor.h + 6.;
+        let head = 54.;
+        let rows = (((h - 14. - top - head - 6.) / ZONE_ROW).floor() as usize).clamp(1, 8);
+        let r = Rect::new(x, top, width, head + rows as f32 * ZONE_ROW + 6.);
+        p.c.drop_shadow(r, 14., crate::paint::Shadow { offset_x: 0., offset_y: 18., blur: 36., spread: -12., color: Color::hex(0x000000).with_alpha(0.45) });
+        p.c.fill_rounded(r, 14., k.menu);
+        p.c.stroke_rounded(r, 14., 1., k.line_strong);
+        // Todo el menú recibe el clic: nada pasa a los controles de debajo.
+        self.widgets.push((r, Action::Focus(Field::Zone)));
+        field(p, Rect::new(r.x + 8., r.y + 8., r.w - 16., 38.), "Search", &self.zone_query, "Buscar ciudad o país", true);
+
+        let found: Vec<crate::timezones::Zone> = self.zone_matches().into_iter().cloned().collect();
+        let max = found.len().saturating_sub(rows);
+        self.zone_scroll = self.zone_scroll.min(max as f32 * ZONE_ROW);
+        let first = (self.zone_scroll / ZONE_ROW).round() as usize;
+        if found.is_empty() {
+            p.text_c(r.x + r.w / 2., r.y + head + 27., "No hay ninguna ciudad ni país con ese nombre.", 13., 500., k.muted);
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+        for (i, zone) in found.iter().skip(first).take(rows).enumerate() {
+            let it = Rect::new(r.x + 6., r.y + head + i as f32 * ZONE_ROW, r.w - 18., ZONE_ROW - 2.);
+            let on = zone.id == self.sys.timezone;
+            let hovered = self.hover.and_then(|h| self.widgets.get(h)).is_some_and(|(_, a)| matches!(a, Action::Zone(id) if *id == zone.id));
+            if on {
+                p.c.fill_rounded(it, 9., k.accent_soft);
+            } else if hovered {
+                p.c.fill_rounded(it, 9., k.card_hover);
+            }
+            let minutes = (now + zone.offset as i64).rem_euclid(86_400) / 60;
+            let local = crate::clock::LocalTime { hour: (minutes / 60) as u32, minute: (minutes % 60) as u32, day: 1, month: 1, ..Default::default() };
+            let time = crate::clock::strings(local, self.prefs.clock_24h).0;
+            let offset = crate::timezones::offset_label(zone.offset);
+            let right = it.x + it.w - 12.;
+            let side = p.t.measure(&time, style(13.5, 600., k.fg)).max(p.t.measure(&offset, style(11.5, 400., k.muted)));
+            p.text_r(right, it.y + 18., &time, 13.5, 600., k.fg);
+            p.text_r(right, it.y + 34., &offset, 11.5, 400., k.muted);
+            let room = it.w - side - 40.;
+            let city = ellipsis(p.t, &zone.city, room, 13.5, 600.);
+            p.text(it.x + 12., it.y + 18., &city, 13.5, 600., if on { k.accent_text } else { k.fg });
+            let country = ellipsis(p.t, &zone.country, room, 11.5, 400.);
+            p.text(it.x + 12., it.y + 34., &country, 11.5, 400., k.muted);
+            self.widgets.push((it, Action::Zone(zone.id.clone())));
+        }
+        if max > 0 {
+            let track = rows as f32 * ZONE_ROW - 4.;
+            let bar = (track * rows as f32 / found.len() as f32).max(28.);
+            let y = r.y + head + (track - bar) * first as f32 / max as f32;
+            p.c.fill_rounded(Rect::new(r.x + r.w - 9., y, 4., bar), 2., k.line_strong);
+        }
     }
 
     fn paint_keyboard_menu(&mut self, p: &mut P) {
@@ -1760,6 +1931,61 @@ mod tests {
         assert_eq!(click(&mut s, &Action::Keyboard("br")), Effect::Save);
         assert_eq!(s.prefs.keyboard, "br");
         assert!(!s.keyboard_menu);
+    }
+
+    #[test]
+    fn timezone_menu_searches_applies_and_reports_errors() {
+        let base = std::env::temp_dir().join(format!("cairn-ajustes-zonas-{}", std::process::id()));
+        let mut zone = b"TZif2".to_vec();
+        zone.extend([0; 15]);
+        for n in [0u32, 0, 0, 0, 1, 1] {
+            zone.extend(n.to_be_bytes());
+        }
+        let block = [zone.clone(), vec![0; 7]].concat();
+        let file = [block.clone(), block].concat();
+        let mut table = String::new();
+        for i in 0..40 {
+            table += &format!("CO\t+0\tAmerica/Ciudad_{i:02}\n");
+            std::fs::create_dir_all(base.join("America")).unwrap();
+            std::fs::write(base.join(format!("America/Ciudad_{i:02}")), &file).unwrap();
+        }
+        std::fs::write(base.join("zone.tab"), table).unwrap();
+        let mut s = ui();
+        s.zoneinfo = base.clone();
+        s.set_zone = |_| Ok(());
+        s.section = Section::Language;
+        s.paint(980, 660, &mut NoText);
+        click(&mut s, &Action::ZoneMenu);
+        s.paint(980, 660, &mut NoText);
+        let shown = |s: &Settings| -> Vec<String> {
+            s.widgets.iter().filter_map(|(_, a)| if let Action::Zone(id) = a { Some(id.clone()) } else { None }).collect()
+        };
+        assert_eq!(shown(&s)[0], "America/Ciudad_00");
+        // La rueda mueve la lista, no la página, y se para al final.
+        s.scroll_by(100_000.);
+        s.paint(980, 660, &mut NoText);
+        assert_eq!(shown(&s).last().unwrap(), "America/Ciudad_39");
+        assert_eq!(s.scroll, 0.);
+        for (r, _) in &s.widgets {
+            assert!(r.y + r.h <= 660. && r.x + r.w <= 980.);
+        }
+        // Buscar y elegir con el ratón; luego con Intro.
+        s.input("ciudad 07");
+        s.paint(980, 660, &mut NoText);
+        assert_eq!(shown(&s), ["America/Ciudad_07"]);
+        assert_eq!(click(&mut s, &Action::Zone("America/Ciudad_07".into())), Effect::None);
+        assert_eq!(s.sys.timezone, "America/Ciudad_07");
+        assert!(!s.zone_menu && s.focus.is_none());
+        s.open_zones();
+        s.input("12");
+        s.set_zone = |_| Err("sin permiso".into());
+        s.enter();
+        assert_eq!(s.sys.timezone, "America/Ciudad_07");
+        assert!(s.message.as_ref().unwrap().contains("sin permiso"));
+        // Esc cierra el menú antes que la ventana.
+        s.open_zones();
+        assert!(!s.escape() && !s.zone_menu);
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

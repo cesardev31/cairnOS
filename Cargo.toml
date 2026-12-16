@@ -6,6 +6,7 @@ members = [
     "crates/cairn-programs",
     "crates/cairn-logd",
     "crates/cairn-timesync",
+    "crates/cairn-timezone",
     "crates/cairn-installer",
     "crates/cairn-compositor",
     "crates/cairn-wayland-check",

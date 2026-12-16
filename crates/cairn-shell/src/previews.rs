@@ -22,6 +22,13 @@ const SHADOW_SPACE: f32 = 28.0;
 pub fn surface_margin(reach: f32) -> i32 {
     (reach.ceil() - SHADOW_SPACE).max(0.0) as i32
 }
+
+/// Margen inferior con el dock lateral: el panel queda a la altura del icono
+/// (`center_y`), sin salirse de una salida de `output_h` px.
+pub fn side_margin(output_h: f32, center_y: f32) -> i32 {
+    let margin = output_h - center_y - panel_height() * 0.5 - SHADOW_SPACE;
+    margin.clamp(0.0, (output_h - SURFACE_H as f32).max(0.0)) as i32
+}
 /// Espera sobre el icono antes de mostrar las vistas previas.
 pub const SHOW_DELAY_SECS: f32 = 0.45;
 /// Margen para pasar del icono al panel sin que se cierre.
@@ -44,6 +51,10 @@ pub struct PreviewPanel {
     pub label: String,
     /// Centro del icono en el eje horizontal de la salida.
     pub anchor_x: f32,
+    /// Borde izquierdo del panel junto al dock lateral; `None` sobre el icono.
+    pub side_x: Option<f32>,
+    /// Margen inferior de la superficie.
+    pub margin: i32,
     pub items: Vec<WindowPreview>,
     pub hover: Option<usize>,
 }
@@ -64,7 +75,7 @@ pub fn layout(panel: &PreviewPanel, size: (f32, f32)) -> (Rect, Vec<Rect>) {
     let count = panel.items.len().min(capacity(size.0)).max(1);
     let w = count as f32 * THUMB_W + (count - 1) as f32 * GAP + 2.0 * PAD;
     let h = panel_height();
-    let x = (panel.anchor_x - w * 0.5).clamp(12.0, (size.0 - w - 12.0).max(12.0));
+    let x = panel.side_x.unwrap_or(panel.anchor_x - w * 0.5).clamp(12.0, (size.0 - w - 12.0).max(12.0));
     let y = size.1 - h - SHADOW_SPACE;
     let tiles = (0..count.min(panel.items.len()))
         .map(|i| Rect::new(x + PAD + i as f32 * (THUMB_W + GAP), y + PAD, THUMB_W, THUMB_H + TITLE_H))
@@ -174,6 +185,8 @@ mod tests {
             app: "terminal".into(),
             label: "Terminal".into(),
             anchor_x,
+            side_x: None,
+            margin: 0,
             items: (0..n)
                 .map(|i| WindowPreview { window: i as u64, title: format!("v{i}"), minimized: false, image: None })
                 .collect(),
@@ -194,6 +207,19 @@ mod tests {
         let (rect, tiles) = layout(&panel(40, 640.0), (1280.0, 200.0));
         assert_eq!(tiles.len(), capacity(1280.0));
         assert!(rect.x >= 12.0 && rect.x + rect.w <= 1268.0);
+    }
+
+    #[test]
+    fn panel_junto_al_dock_lateral() {
+        let mut p = panel(1, 44.0);
+        p.side_x = Some(113.0);
+        let (rect, _) = layout(&p, (1280.0, SURFACE_H as f32));
+        assert_eq!(rect.x, 113.0);
+        // Centrado en la altura del icono y siempre dentro de la salida.
+        let top = 800.0 - side_margin(800.0, 400.0) as f32 - SURFACE_H as f32;
+        assert!((top + rect.y + rect.h * 0.5 - 400.0).abs() < 1.5);
+        assert_eq!(side_margin(800.0, 790.0), 0);
+        assert_eq!(side_margin(800.0, 10.0), 800 - SURFACE_H as i32);
     }
 
     #[test]
@@ -238,6 +264,8 @@ mod screen_tests {
                 app: "terminal".into(),
                 label: "Terminal".into(),
                 anchor_x: anchor,
+                side_x: None,
+                margin: 0,
                 items: vec![WindowPreview { window: 1, title: String::new(), minimized: false, image: None }],
                 hover: None,
             };

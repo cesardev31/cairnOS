@@ -130,5 +130,17 @@
       "ip",
       "ss"
     ]
+  },
+  {
+    "name": "tzdata",
+    "version": "2026f",
+    "url": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+    "signature": ".asc",
+    "flat_archive": true,
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/7E3792A9D8ACF7D633BC1588ED97E90E62AA7E34",
+      "fingerprint": "7E3792A9D8ACF7D633BC1588ED97E90E62AA7E34"
+    },
+    "license": "Public-Domain"
   }
 ]

@@ -31,6 +31,10 @@ FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
          ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
           'cairn-terminal', 'cairn-installer')}
 FILES['usr/bin/cairn-session'] = ROOT / 'config/base/usr/bin/cairn-session'
+FILES['usr/bin/cairn-timezone'] = SYSROOT / 'usr/bin/cairn-timezone'
+for source in sorted((SYSROOT / 'usr/share/zoneinfo').rglob('*')):
+    if source.is_file():
+        FILES[str(source.relative_to(SYSROOT))] = source
 for name in ('Settings', 'Terminal'):
     path = f'usr/share/applications/org.cairnos.{name}.desktop'
     FILES[path] = ROOT / 'config/base' / path
@@ -43,6 +47,7 @@ for path in ('etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
 INITRAMFS = 'usr/lib/cairn/boot/initramfs.cpio.gz'
 FILES[INITRAMFS] = ROOT / 'images/initramfs.cpio.gz'
 MODES = {'usr/share/applications/org.cairnos.Settings.desktop': '644',
+         'usr/bin/cairn-timezone': '4755',
          'usr/share/applications/org.cairnos.Terminal.desktop': '644',
          'usr/bin/sudo': '4755', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644'}
 
@@ -68,9 +73,18 @@ def update_script(esp):
     """
     lines = ['set -e']
     for path in FILES:
-        lines += [f'cp /mnt/u/{path} /{path}.new', f'chown 0:0 /{path}.new',
-                  f'chmod {MODES.get(path, "755")} /{path}.new', f'mv /{path}.new /{path}',
+        if path.startswith('usr/share/zoneinfo/'):
+            continue
+        mode = '644' if path.startswith('usr/share/zoneinfo/') else MODES.get(path, '755')
+        lines += [f'mkdir -p /{Path(path).parent}', f'cp /mnt/u/{path} /{path}.new', f'chown 0:0 /{path}.new',
+                  f'chmod {mode} /{path}.new', f'mv /{path}.new /{path}',
                   f'echo "actualizado /{path}"']
+    lines += ['mkdir -p /usr/share/zoneinfo',
+              'cp -R /mnt/u/usr/share/zoneinfo/. /usr/share/zoneinfo/',
+              'chown -R 0:0 /usr/share/zoneinfo',
+              'find /usr/share/zoneinfo -type d -exec chmod 755 {} +',
+              'find /usr/share/zoneinfo -type f -exec chmod 644 {} +',
+              'echo "actualizado /usr/share/zoneinfo"']
     # Discos instalados antes de sudo: grupo wheel con la cuenta del usuario.
     lines += ["if ! grep -q '^wheel:' /etc/group; then",
               "  u=$(awk -F: '$3==1000{print $1}' /etc/passwd)",

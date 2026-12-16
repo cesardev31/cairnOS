@@ -13,8 +13,9 @@ from build_base import ROOT, SYSROOT, WORK, run
 from platform_tools import run_linux
 
 IMAGE = ROOT / 'images/cairn-root.ext4'
-# Únicos programas setuid: sudo y el montaje FUSE sin privilegios (portal de documentos).
-SETUID = ('usr/bin/sudo', 'usr/bin/fusermount3')
+# Únicos programas setuid: sudo, el cambio de zona horaria y el montaje FUSE sin
+# privilegios (portal de documentos).
+SETUID = ('usr/bin/sudo', 'usr/bin/cairn-timezone', 'usr/bin/fusermount3')
 
 
 def offline(image):
@@ -105,7 +106,7 @@ def build(image=IMAGE, installer_payload=None):
         return
     if (SYSROOT / 'usr/bin/busybox').exists():
         raise RuntimeError('BusyBox ya no forma parte de la base; ejecutar make base-packages.')
-    for name in ('zsh', 'cairn-login', 'sudo', 'cairn', 'cairn-logd', 'cairn-timesync', 'logger', 'dhcpcd', 'ip', 'ss'):
+    for name in ('zsh', 'cairn-login', 'sudo', 'cairn', 'cairn-logd', 'cairn-timesync', 'cairn-timezone', 'logger', 'dhcpcd', 'ip', 'ss'):
         if not (SYSROOT / 'usr/bin' / name).is_file():
             raise RuntimeError('Falta ' + name + '; primero ejecutar make base-packages.')
     for name in ('logs', 'home'): (WORK / name).mkdir(parents=True, exist_ok=True)
@@ -140,6 +141,11 @@ def build(image=IMAGE, installer_payload=None):
     (root / 'etc/shells').write_text('/bin/sh\n/usr/bin/bash\n/usr/bin/zsh\n')
     (root / 'etc/hostname').write_text('cairn\n')
     (root / 'etc/hosts').write_text('127.0.0.1 localhost cairn\n')
+    # Región por omisión, como el locale (es_CO); se cambia en Ajustes → Idioma y región.
+    if not (root / 'usr/share/zoneinfo/America/Bogota').is_file():
+        raise RuntimeError('Falta la base horaria; primero ejecutar make base-packages.')
+    (root / 'etc/localtime').unlink(missing_ok=True)
+    (root / 'etc/localtime').symlink_to('/usr/share/zoneinfo/America/Bogota')
     (root / 'etc/nsswitch.conf').write_text('passwd: files\ngroup: files\nshadow: files\nhosts: files dns\n')
     # pacman comprueba el espacio libre con los puntos de montaje de /etc/mtab.
     (root / 'etc/mtab').unlink(missing_ok=True)

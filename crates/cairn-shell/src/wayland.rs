@@ -83,7 +83,7 @@ use xkbcommon::xkb;
 /// Franja del dock: contenedor, iconos magnificados, rebote y etiqueta.
 const DOCK_SURFACE_H: u32 = 160;
 /// Ancho de la superficie del dock lateral: el dock y la etiqueta a su derecha.
-const LATERAL_SURFACE_W: u32 = 240;
+const LATERAL_SURFACE_W: u32 = 300;
 
 /// Anclaje, tamaño y zona exclusiva de la superficie del dock en cada estilo.
 fn dock_surface(mode: DockMode) -> (Anchor, (u32, u32), i32) {
@@ -95,6 +95,17 @@ fn dock_surface(mode: DockMode) -> (Anchor, (u32, u32), i32) {
             crate::dock::BAR_H as i32,
         ),
         DockMode::Lateral => (Anchor::Left | Anchor::Top | Anchor::Bottom, (LATERAL_SURFACE_W, 0), 92),
+    }
+}
+
+/// ¿El tamaño configurado es el de la superficie del dock en `mode`?
+///
+/// Al cambiar de estilo llegan `configure` de los estilos intermedios: pintar
+/// con uno de ellos dejaría el dock dibujado en otro borde.
+fn dock_size_matches(mode: DockMode, size: (u32, u32)) -> bool {
+    match mode {
+        DockMode::Lateral => size.0 == LATERAL_SURFACE_W,
+        _ => size.1 == DOCK_SURFACE_H && size.0 != LATERAL_SURFACE_W,
     }
 }
 
@@ -184,11 +195,15 @@ const KINDS: [Kind; 6] = [
 
 /// Orden de creación de las capas: en una misma capa, la creada después
 /// queda encima. El lanzador se crea antes que el dock y la barra superior.
+///
+/// Las zonas exclusivas se reparten en el mismo orden: la barra superior va
+/// antes que el dock para conservar todo el ancho (y sus islas centradas)
+/// cuando el dock lateral reserva el borde izquierdo.
 const CREATION_ORDER: [Kind; 6] = [
     Kind::Wallpaper,
     Kind::Launcher,
-    Kind::Dock,
     Kind::Island,
+    Kind::Dock,
     Kind::Menu,
     Kind::Previews,
 ];
@@ -440,7 +455,10 @@ impl App {
         let (_ow, oh) = self.output();
         match kind {
             Kind::Wallpaper | Kind::Launcher | Kind::Menu => (0.0, 0.0),
-            Kind::Dock if self.shell.dock.mode == DockMode::Lateral => (0.0, 0.0),
+            // Empieza bajo la franja de las islas y llega al borde inferior.
+            Kind::Dock if self.shell.dock.mode == DockMode::Lateral => {
+                (0.0, oh - self.surfaces[Kind::Dock as usize].height as f32)
+            }
             Kind::Dock => (0.0, oh - DOCK_SURFACE_H as f32),
             Kind::Island => (0.0, 0.0),
             Kind::Previews => {
@@ -550,12 +568,17 @@ impl App {
                     self.bar_hits.clear();
                     cairn_theme::surfaces::RADII.popover_px
                 };
+                let input = if dock.mode == DockMode::Lateral {
+                    Rect::new(r.x, r.y, r.w + grow, r.h)
+                } else {
+                    Rect::new(r.x, r.y - grow, r.w, r.h + grow)
+                };
                 if self.hide[0] > 0.0 {
                     fade(canvas, 1.0 - self.hide[0]);
-                    return (Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow)), None);
+                    return (Some(input), None);
                 }
                 (
-                    Some(Rect::new(r.x, r.y - grow, r.w, r.h + grow)),
+                    Some(input),
                     Some((r, radius)),
                 )
             }
@@ -720,6 +743,9 @@ impl App {
                 continue;
             }
             let (w, h) = (s.width, s.height);
+            if kind == Kind::Dock && !dock_size_matches(self.shell.dock.mode, (w, h)) {
+                continue; // Falta el `configure` del estilo actual.
+            }
             // Sin búfer libre no se pinta: se reintenta cuando el compositor lo suelte.
             let Some(slot) = self.acquire_buffer(index, w, h, qh) else {
                 continue;
@@ -767,9 +793,10 @@ impl App {
             };
             let s = &mut self.surfaces[index];
             if kind == Kind::Previews {
-                // Por encima de los iconos magnificados y de su etiqueta.
-                let margin = crate::previews::surface_margin(self.shell.dock.reach());
-                if s.margin != margin {
+                // Junto al icono, fuera de lo que ocupan los iconos magnificados.
+                if let Some(margin) = self.previews.as_ref().map(|p| p.margin)
+                    && s.margin != margin
+                {
                     s._layer.set_margin(0, 0, margin, 0);
                     s.margin = margin;
                 }
@@ -818,6 +845,7 @@ impl App {
                 s.surface.set_input_region(Some(&region));
                 region.destroy();
                 s.input = Some(rect);
+                s.input_rects.clear();
             }
             if !input_rects.is_empty() && s.input_rects != input_rects {
                 let region = self.compositor.create_region(qh, ());
@@ -827,6 +855,7 @@ impl App {
                 s.surface.set_input_region(Some(&region));
                 region.destroy();
                 s.input_rects = input_rects;
+                s.input = None;
             }
             if let (Some(effect), Some(glass)) = (&s.effect, &glass)
                 && s.glass.as_ref() != Some(glass)
@@ -891,7 +920,9 @@ impl App {
         {
             return Some(i);
         }
-        if s.buffers.len() >= 3 {
+        // Los de otro tamaño que aún retiene el compositor no cuentan: se
+        // destruyen en cuanto los suelta.
+        if s.buffers.iter().filter(|b| b.width == w && b.height == h).count() >= 3 {
             return None;
         }
         let stride = w * 4;
@@ -909,7 +940,7 @@ impl App {
             stride as i32,
             wl_shm::Format::Argb8888,
             qh,
-            (index, slot),
+            index,
         );
         pool.destroy();
         s.buffers.push(Buffer {
@@ -1087,9 +1118,6 @@ impl App {
     }
 
     fn open_previews(&mut self, id: &str) {
-        if self.shell.dock.mode == DockMode::Lateral {
-            return;
-        }
         let Some(index) = self.shell.dock.index_of(id) else {
             return;
         };
@@ -1116,7 +1144,19 @@ impl App {
             "{{\"shell\":\"previews\",\"app\":{id:?},\"windows\":{}}}",
             items.len()
         );
+        let dock = &mut self.shell.dock;
+        let (side_x, margin) = if dock.mode == DockMode::Lateral {
+            // A la derecha del icono, donde estaría su etiqueta.
+            dock.hide_tip = true;
+            self.surfaces[Kind::Dock as usize].dirty = true;
+            let margin = crate::previews::side_margin(output.1, icon.y + icon.h * 0.5);
+            (Some(dock.side_reach()), margin)
+        } else {
+            (None, crate::previews::surface_margin(dock.reach()))
+        };
         self.previews = Some(crate::previews::PreviewPanel {
+            side_x,
+            margin,
             app: id.to_string(),
             label: self.shell.dock.items[index].label.clone(),
             anchor_x: icon.x + icon.w * 0.5,
@@ -1134,6 +1174,9 @@ impl App {
         self.preview_hide_at = None;
         if self.previews.take().is_some() {
             self.surfaces[Kind::Previews as usize].dirty = true;
+            if std::mem::take(&mut self.shell.dock.hide_tip) {
+                self.surfaces[Kind::Dock as usize].dirty = true;
+            }
         }
         for key in self
             .captures
@@ -2098,18 +2141,16 @@ impl App {
         let base = DockState::base_for_output(self.shell.output_width, 9);
         self.shell.dock.set_mode(mode, base);
         self.close_previews();
+        self.dock_press = None;
+        self.bar_hits.clear();
+        // Al cambiar de borde, la imagen anterior se vería en el sitio nuevo
+        // hasta el siguiente cuadro: se sustituye por un píxel transparente.
+        self.blank(Kind::Dock);
         let (anchor, size, zone) = dock_surface(mode);
-        let (ow, oh) = self.output();
         let dock = &mut self.surfaces[Kind::Dock as usize];
         dock._layer.set_anchor(anchor);
         dock._layer.set_size(size.0, size.1);
         dock._layer.set_exclusive_zone(zone);
-        // Si cambia el tamaño, el compositor manda un `configure` nuevo y hasta
-        // entonces no se pinta; si no cambia (flotante ↔ barra) no lo manda.
-        let expected = (if size.0 == 0 { ow as u32 } else { size.0 }, if size.1 == 0 { oh as u32 } else { size.1 });
-        if expected != (dock.width, dock.height) {
-            dock.configured = false;
-        }
         dock.surface.commit();
         let top = &mut self.surfaces[Kind::Island as usize];
         top._layer.set_exclusive_zone(topbar_zone(mode));
@@ -2118,6 +2159,30 @@ impl App {
             s.dirty = true;
         }
         eprintln!("{{\"shell\":\"dock-mode\",\"mode\":\"{mode:?}\"}}");
+    }
+
+    /// Prepara la superficie sin contenido, sin vidrio y sin puntero; falta el
+    /// `commit`. El siguiente cuadro vuelve a anunciar todas sus regiones.
+    fn blank(&mut self, kind: Kind) {
+        let index = kind as usize;
+        let qh = self.qh.clone();
+        let slot = self.acquire_buffer(index, 1, 1, &qh);
+        let region = self.compositor.create_region(&qh, ());
+        let s = &mut self.surfaces[index];
+        if let Some(slot) = slot {
+            s.buffers[slot].busy = true;
+            s.surface.attach(Some(&s.buffers[slot].buffer), 0, 0);
+            s.surface.damage_buffer(0, 0, 1, 1);
+        }
+        s.surface.set_input_region(Some(&region));
+        if let Some(effect) = &s.effect {
+            effect.set_blur_region(Some(&region));
+        }
+        region.destroy();
+        s.shown = None;
+        s.input = None;
+        s.input_rects.clear();
+        s.glass = None;
     }
 
     fn advance_timers(&mut self) {
@@ -2557,17 +2622,18 @@ impl Dispatch<WlCallback, Kind> for App {
     }
 }
 
-impl Dispatch<WlBuffer, (usize, usize)> for App {
+impl Dispatch<WlBuffer, usize> for App {
     fn event(
         app: &mut Self,
-        _: &WlBuffer,
+        released: &WlBuffer,
         event: wl_buffer::Event,
-        data: &(usize, usize),
+        surface: &usize,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
         if let wl_buffer::Event::Release = event
-            && let Some(buffer) = app.surfaces[data.0].buffers.get_mut(data.1)
+            // Por identidad: las posiciones cambian al descartar búferes.
+            && let Some(buffer) = app.surfaces[*surface].buffers.iter_mut().find(|b| b.buffer == *released)
         {
             buffer.busy = false;
         }
