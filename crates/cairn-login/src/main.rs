@@ -118,6 +118,16 @@ fn fail(message: &str) -> ! {
     std::process::exit(BEFORE_LOGIN)
 }
 
+/// El sonido necesita prioridad de tiempo real para no entrecortarse. Se permite
+/// pedirla (como `@audio` en otros sistemas); el kernel reserva siempre una
+/// parte del procesador para lo demás.
+fn allow_realtime() {
+    for (resource, value) in [(libc::RLIMIT_RTPRIO, 95), (libc::RLIMIT_NICE, 31)] {
+        let limit = libc::rlimit { rlim_cur: value, rlim_max: value };
+        unsafe { libc::setrlimit(resource, &limit) };
+    }
+}
+
 /// Proceso hijo: deja root, prepara el entorno y ejecuta el shell de la cuenta.
 fn session(account: &cairn_login::Account, tty: Option<&std::path::Path>) -> ! {
     let group = std::fs::read_to_string("/etc/group").unwrap_or_default();
@@ -137,6 +147,7 @@ fn session(account: &cairn_login::Account, tty: Option<&std::path::Path>) -> ! {
         format!("TERM={}", if console { "linux" } else { "vt100" }),
     ];
     let env: Vec<CString> = env.into_iter().map(|e| CString::new(e).unwrap()).collect();
+    allow_realtime();
     unsafe {
         if libc::setgroups(gids.len(), gids.as_ptr()) != 0
             || libc::setresgid(account.gid, account.gid, account.gid) != 0

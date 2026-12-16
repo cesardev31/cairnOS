@@ -63,6 +63,22 @@ if test -z "${DBUS_SESSION_BUS_ADDRESS:-}" && test -x /usr/bin/dbus-daemon; then
         --address="$DBUS_SESSION_BUS_ADDRESS" 2>>"$HOME/.local/state/cairn/dbus.log" &
     bus=$!
 fi
+# Sonido y vídeo compartido: PipeWire, quien decide las conexiones (WirePlumber)
+# y el servicio compatible con PulseAudio que usan muchas apps.
+media=
+start_media() {
+    /usr/bin/"$1" 2>>"$HOME/.local/state/cairn/$1.log" >&2 &
+    media="$media $!"
+}
+if test -x /usr/bin/pipewire && ! test -S "$XDG_RUNTIME_DIR/pipewire-0"; then
+    start_media pipewire
+    n=0
+    while ! test -S "$XDG_RUNTIME_DIR/pipewire-0" && test "$n" -lt 50; do
+        sleep 0.1; n=$((n + 1))
+    done
+    start_media wireplumber
+    start_media pipewire-pulse
+fi
 keyboard=es
 if test -r "$HOME/.config/cairn/desktop.conf"; then
     while IFS='=' read -r key value; do
@@ -110,5 +126,6 @@ if test "$installer" -eq 1 && test -f "$XDG_RUNTIME_DIR/cairn-installed"; then
     rm -f "$XDG_RUNTIME_DIR/cairn-installed"
     status=0
 fi
+for pid in $media; do kill "$pid" 2>/dev/null || true; done
 if test -n "$bus"; then kill "$bus" 2>/dev/null || true; fi
 exit "$status"

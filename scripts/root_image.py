@@ -144,6 +144,12 @@ def build(image=IMAGE, installer_payload=None):
     # pacman comprueba el espacio libre con los puntos de montaje de /etc/mtab.
     (root / 'etc/mtab').unlink(missing_ok=True)
     (root / 'etc/mtab').symlink_to('../proc/self/mounts')
+    # Las apps que hablan con ALSA directamente salen por PipeWire.
+    plugins = root / 'usr/share/alsa/alsa.conf.d'
+    if plugins.is_dir():
+        (root / 'etc/alsa/conf.d').mkdir(parents=True, exist_ok=True)
+        for path in plugins.glob('*.conf'):
+            (root / 'etc/alsa/conf.d' / path.name).symlink_to('/usr/share/alsa/alsa.conf.d/' + path.name)
     (root / 'etc/resolv.conf').write_text('')
     (root / 'etc/resolv.conf').chmod(0o644)
     (root / 'etc/os-release').write_text('NAME=CairnOS\nID=cairnos\nPRETTY_NAME="CairnOS base"\nBUILD_ID=base\n')
