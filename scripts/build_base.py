@@ -147,6 +147,14 @@ def packages():
                 if program in p['programs']:
                     shutil.copy2(source / path, SYSROOT / 'usr/bin' / program)
                     (SYSROOT / 'usr/bin' / program).chmod(0o755)
+        elif name == 'bzip2':
+            # Sin `configure`; basta el programa, que reconoce los otros dos nombres.
+            run(['make', '-j4', 'bzip2', f'CC={env["CC"]}', f'CFLAGS={env["CFLAGS"]} {env["CPPFLAGS"]} -D_FILE_OFFSET_BITS=64',
+                 f'LDFLAGS={env["LDFLAGS"]}'], source, name, env)
+            shutil.copy2(source / 'bzip2', SYSROOT / 'usr/bin/bzip2')
+            for link in ('bunzip2', 'bzcat'):
+                (SYSROOT / 'usr/bin' / link).unlink(missing_ok=True)
+                (SYSROOT / 'usr/bin' / link).symlink_to('bzip2')
         else:
             flags = [source / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=x86_64-pc-linux-gnu']
             if name == 'ncurses':
@@ -162,8 +170,32 @@ def packages():
             else:
                 flags += p.get('configure_options', [])
             run(flags, build, name, env)
-            run(['make', '-j4'], build, name, env)
-            run(['make', f'DESTDIR={SYSROOT}', 'install'], build, name, env)
+            if name == 'util-linux':
+                # Con `--disable-all-programs`, estos programas no tienen opción propia para
+                # volver a activarse: se encienden en sus condiciones de compilación.
+                status = build / 'config.status'
+                text = status.read_text()
+                for program in p['programs']:
+                    key = f'S["BUILD_{program.upper()}'
+                    assert f'{key}_TRUE"]="#"' in text, f'util-linux no conoce {program}'
+                    text = text.replace(f'{key}_TRUE"]="#"', f'{key}_TRUE"]=""')
+                    text = text.replace(f'{key}_FALSE"]=""', f'{key}_FALSE"]="#"')
+                status.write_text(text)
+                run(['sh', 'config.status'], build, name, env)
+            extra = []
+            if name == 'file':
+                # La base de tipos la compila el propio programa, con la libc del sysroot.
+                extra = [f'FILE_COMPILE={SYSROOT}/usr/lib/ld-linux-x86-64.so.2 --library-path '
+                         f'{build}/src/.libs:{SYSROOT}/usr/lib {build}/src/.libs/file', 'FILE_COMPILE_DEP=']
+            if name == 'psmisc':
+                # Solo busca las variantes sin caracteres anchos; la del sistema es `ncursesw`.
+                extra = ['src_pstree_LDADD=-lncursesw']
+            run(['make', '-j4', *extra], build, name, env)
+            run(['make', f'DESTDIR={SYSROOT}', *extra, 'install'], build, name, env)
+            if name == 'less':
+                # Llamado `more`, less se comporta como tal.
+                (SYSROOT / 'usr/bin/more').unlink(missing_ok=True)
+                (SYSROOT / 'usr/bin/more').symlink_to('less')
             if name == 'ncurses':
                 # Solo `clear`, `tput` y `reset`/`tset` para la terminal; el resto
                 # de programas (tic, infocmp…) no se usa en el sistema.

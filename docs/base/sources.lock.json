@@ -94,6 +94,15 @@
       "--enable-mount",
       "--enable-kill",
       "--enable-logger",
+      "--enable-hexdump",
+      "--enable-uuidgen",
+      "--enable-lsblk",
+      "--enable-mountpoint",
+      "--enable-lscpu",
+      "--enable-whereis",
+      "--enable-fallocate",
+      "--enable-libuuid",
+      "--enable-libsmartcols",
       "--disable-makeinstall-chown",
       "--disable-makeinstall-setuid",
       "--disable-bash-completion",
@@ -110,6 +119,17 @@
       "--without-libmagic",
       "--without-btrfs",
       "--runstatedir=/run"
+    ],
+    "programs": [
+      "flock",
+      "getopt",
+      "setsid",
+      "script",
+      "column",
+      "rev",
+      "findmnt",
+      "taskset",
+      "renice"
     ],
     "sha256": "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec",
     "signature_sha256": "d3b4e930a38c3b4512761708d0d226a55a1420995e3996c1efca0910d7effd3e",
@@ -177,6 +197,224 @@
     "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d",
     "signature_sha256": "21d673c017910cf47e392e2e8e23a855ed22456da16a9a26ae714bd1e723255d",
     "signer_fingerprint": "7E3792A9D8ACF7D633BC1588ED97E90E62AA7E34",
+    "verified": true
+  },
+  "bash": {
+    "name": "bash",
+    "version": "5.3",
+    "url": "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--without-bash-malloc",
+      "--disable-nls",
+      "--enable-readline",
+      "--enable-progcomp",
+      "--without-installed-readline",
+      "--with-curses",
+      "bash_cv_strtold_broken=no",
+      "bash_cv_termcap_lib=libncursesw"
+    ],
+    "sha256": "0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba",
+    "signature_sha256": "bd32023612c9554182393b10d9db909fc5e35e2f07b38e327ff65e500288a9ad",
+    "signer_fingerprint": "7C0135FB088AAF6C66C650B9BB5869F064EA74AB",
+    "verified": true
+  },
+  "sed": {
+    "name": "sed",
+    "version": "4.10",
+    "url": "https://ftp.gnu.org/gnu/sed/sed-4.10.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-acl"
+    ],
+    "sha256": "b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7",
+    "signature_sha256": "b43d0dae9cba8cc2adb268cc37e974d5811475ffd569d66c8963cfd5ae2e224e",
+    "signer_fingerprint": "155D3FC500C834486D1EEA677FD9FCCB000BEEEE",
+    "verified": true
+  },
+  "tar": {
+    "name": "tar",
+    "version": "1.35",
+    "url": "https://ftp.gnu.org/gnu/tar/tar-1.35.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--without-posix-acls",
+      "--without-selinux"
+    ],
+    "sha256": "4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16",
+    "signature_sha256": "c4932271b3c79e303cc0fa92b8345c04e236f35499a45b1c4e6793713c497298",
+    "signer_fingerprint": "325F650C4C2B6AD58807327A3602B07F55D0C732",
+    "verified": true
+  },
+  "gzip": {
+    "name": "gzip",
+    "version": "1.15",
+    "url": "https://ftp.gnu.org/gnu/gzip/gzip-1.15.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [],
+    "sha256": "9aa0cc780dec156b8282844833b342ab7cb08c25d2cd9a1869cdd0df31deff48",
+    "signature_sha256": "50ead97fe85a1101b1da9053bfceb159f701730ab5225b720633d7995dd1b0a3",
+    "signer_fingerprint": "155D3FC500C834486D1EEA677FD9FCCB000BEEEE",
+    "verified": true
+  },
+  "diffutils": {
+    "name": "diffutils",
+    "version": "3.12",
+    "url": "https://ftp.gnu.org/gnu/diffutils/diffutils-3.12.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "gl_cv_func_strcasecmp_works=yes"
+    ],
+    "sha256": "7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd",
+    "signature_sha256": "ad05b321b2f23441275af68072123a5907b05ad989335a9f1f6e3781cb0846a6",
+    "signer_fingerprint": "155D3FC500C834486D1EEA677FD9FCCB000BEEEE",
+    "verified": true
+  },
+  "patch": {
+    "name": "patch",
+    "version": "2.8",
+    "url": "https://ftp.gnu.org/gnu/patch/patch-2.8.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls"
+    ],
+    "sha256": "f87cee69eec2b4fcbf60a396b030ad6aa3415f192aa5f7ee84cad5e11f7f5ae3",
+    "signature_sha256": "127652869a83b9fd0e32d54adac26c2bbb19fabcc553dfc72547fd509080b622",
+    "signer_fingerprint": "259B3792B3D6D319212CC4DCD5BF9FEB0313653A",
+    "verified": true
+  },
+  "less": {
+    "name": "less",
+    "version": "710",
+    "url": "https://ftp.gnu.org/gnu/less/less-710.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later OR BSD-2-Clause",
+    "configure_options": [
+      "--with-editor=nano"
+    ],
+    "sha256": "d1008fb78dcae1323ddab664bcb352a61f022b1b131bd8018548e021d975ec7a",
+    "signature_sha256": "9f2da54f6e9e3b5cbd00cf61ae0ce5328868196e8a40d608b0580c036b2389d0",
+    "signer_fingerprint": "AE27252BD6846E7D6EAE1DD6F153A7C833235259",
+    "verified": true
+  },
+  "which": {
+    "name": "which",
+    "version": "2.26",
+    "url": "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [],
+    "sha256": "758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2",
+    "signature_sha256": "4b78c57115217de0edfcbaad0427e6769bd871f1338d04314449ce81394f9182",
+    "signer_fingerprint": "8020B2666305EE2FD53E6827C155A4EEE4E527A2",
+    "verified": true
+  },
+  "inetutils": {
+    "name": "inetutils",
+    "version": "2.8",
+    "url": "https://ftp.gnu.org/gnu/inetutils/inetutils-2.8.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-servers",
+      "--disable-clients",
+      "--enable-hostname"
+    ],
+    "sha256": "57b3cf4f77555992881e5ba2a09a63b05aa2c56342a60ed4305b5f45938390b5",
+    "signature_sha256": "c8baea8fb98a6940cc754067b4fbbfeaa2fc7595cf7904ebc7dc26b6431a8dc2",
+    "signer_fingerprint": "A3CC9C870B9D310ABAD4CF2F51722B08FE4745A2",
+    "verified": true
+  },
+  "procps-ng": {
+    "name": "procps-ng",
+    "version": "4.0.8",
+    "url": "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-4.0.8.tar.xz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x5D2FB320B825D93904D205193938F96BDF50FEA5",
+      "fingerprint": "5D2FB320B825D93904D205193938F96BDF50FEA5"
+    },
+    "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-kill",
+      "--disable-static",
+      "--without-systemd",
+      "NCURSES_CFLAGS=-DNCURSES_WIDECHAR=1",
+      "NCURSES_LIBS=-lncursesw"
+    ],
+    "sha256": "a809a371a568a35d7d827ab585061e0cea344b2967c3af864cfd3d3ba3c2d0b3",
+    "signature_sha256": "3d7541c3462e5c2c2dff7113b395a5c6c2641318abbf4013962abec453e4ed52",
+    "signer_fingerprint": "5D2FB320B825D93904D205193938F96BDF50FEA5",
+    "verified": true
+  },
+  "file": {
+    "name": "file",
+    "version": "5.48",
+    "url": "https://astron.com/pub/file/file-5.48.tar.gz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xBE04995BA8F90ED0C0C176C471112AB16CB33B3A",
+      "fingerprint": "BE04995BA8F90ED0C0C176C471112AB16CB33B3A"
+    },
+    "license": "BSD-2-Clause",
+    "configure_options": [
+      "--disable-static",
+      "--disable-libseccomp",
+      "--disable-bzlib"
+    ],
+    "sha256": "ed14656883b23a364b4057c05595d93252da9bc473d30106519519d0da141283",
+    "signature_sha256": "6c33f4d62f06ba79dad8edb9a36ea5079f43e1715f38f5e3e0d849d085a30585",
+    "signer_fingerprint": "BE04995BA8F90ED0C0C176C471112AB16CB33B3A",
+    "verified": true
+  },
+  "bzip2": {
+    "name": "bzip2",
+    "version": "1.0.8",
+    "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz",
+    "signature": ".sig",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xEC3CFE88F6CA0788774F5C1D1AA44BE649DE760A",
+      "fingerprint": "EC3CFE88F6CA0788774F5C1D1AA44BE649DE760A"
+    },
+    "license": "bzip2-1.0.6",
+    "configure_options": [],
+    "in_tree": true,
+    "programs": [
+      "bzip2"
+    ],
+    "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269",
+    "signature_sha256": "c667e2db9a3cd17bde492584263cb7c30d8050538678ece3078ae58230e6e5e1",
+    "signer_fingerprint": "12768A96795990107A0D2FDFFC57E3CCACD99A78",
+    "verified": true
+  },
+  "psmisc": {
+    "name": "psmisc",
+    "version": "23.7",
+    "url": "https://downloads.sourceforge.net/project/psmisc/psmisc/psmisc-23.7.tar.xz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x5D2FB320B825D93904D205193938F96BDF50FEA5",
+      "fingerprint": "5D2FB320B825D93904D205193938F96BDF50FEA5"
+    },
+    "license": "GPL-2.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "ac_cv_lib_tinfo_tgetent=yes"
+    ],
+    "sha256": "58c55d9c1402474065adae669511c191de374b0871eec781239ab400b907c327",
+    "signature_sha256": "6062a0c114cb8fbfa0c7f6fa6063d5b229a1b00e3c6b033bc184cd14239bd207",
+    "signer_fingerprint": "5D3DF0F538B327C0AA7A77A2022166C0FF3C84E3",
     "verified": true
   }
 }

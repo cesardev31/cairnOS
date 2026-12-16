@@ -74,6 +74,15 @@
       "--enable-mount",
       "--enable-kill",
       "--enable-logger",
+      "--enable-hexdump",
+      "--enable-uuidgen",
+      "--enable-lsblk",
+      "--enable-mountpoint",
+      "--enable-lscpu",
+      "--enable-whereis",
+      "--enable-fallocate",
+      "--enable-libuuid",
+      "--enable-libsmartcols",
       "--disable-makeinstall-chown",
       "--disable-makeinstall-setuid",
       "--disable-bash-completion",
@@ -90,6 +99,17 @@
       "--without-libmagic",
       "--without-btrfs",
       "--runstatedir=/run"
+    ],
+    "programs": [
+      "flock",
+      "getopt",
+      "setsid",
+      "script",
+      "column",
+      "rev",
+      "findmnt",
+      "taskset",
+      "renice"
     ]
   },
   {
@@ -142,5 +162,171 @@
       "fingerprint": "7E3792A9D8ACF7D633BC1588ED97E90E62AA7E34"
     },
     "license": "Public-Domain"
+  },
+  {
+    "name": "bash",
+    "version": "5.3",
+    "url": "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--without-bash-malloc",
+      "--disable-nls",
+      "--enable-readline",
+      "--enable-progcomp",
+      "--without-installed-readline",
+      "--with-curses",
+      "bash_cv_strtold_broken=no",
+      "bash_cv_termcap_lib=libncursesw"
+    ]
+  },
+  {
+    "name": "sed",
+    "version": "4.10",
+    "url": "https://ftp.gnu.org/gnu/sed/sed-4.10.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-acl"
+    ]
+  },
+  {
+    "name": "tar",
+    "version": "1.35",
+    "url": "https://ftp.gnu.org/gnu/tar/tar-1.35.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--without-posix-acls",
+      "--without-selinux"
+    ]
+  },
+  {
+    "name": "gzip",
+    "version": "1.15",
+    "url": "https://ftp.gnu.org/gnu/gzip/gzip-1.15.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": []
+  },
+  {
+    "name": "diffutils",
+    "version": "3.12",
+    "url": "https://ftp.gnu.org/gnu/diffutils/diffutils-3.12.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "gl_cv_func_strcasecmp_works=yes"
+    ]
+  },
+  {
+    "name": "patch",
+    "version": "2.8",
+    "url": "https://ftp.gnu.org/gnu/patch/patch-2.8.tar.xz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls"
+    ]
+  },
+  {
+    "name": "less",
+    "version": "710",
+    "url": "https://ftp.gnu.org/gnu/less/less-710.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later OR BSD-2-Clause",
+    "configure_options": [
+      "--with-editor=nano"
+    ]
+  },
+  {
+    "name": "which",
+    "version": "2.26",
+    "url": "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": []
+  },
+  {
+    "name": "inetutils",
+    "version": "2.8",
+    "url": "https://ftp.gnu.org/gnu/inetutils/inetutils-2.8.tar.gz",
+    "signature": ".sig",
+    "license": "GPL-3.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-servers",
+      "--disable-clients",
+      "--enable-hostname"
+    ]
+  },
+  {
+    "name": "procps-ng",
+    "version": "4.0.8",
+    "url": "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-4.0.8.tar.xz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x5D2FB320B825D93904D205193938F96BDF50FEA5",
+      "fingerprint": "5D2FB320B825D93904D205193938F96BDF50FEA5"
+    },
+    "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "--disable-kill",
+      "--disable-static",
+      "--without-systemd",
+      "NCURSES_CFLAGS=-DNCURSES_WIDECHAR=1",
+      "NCURSES_LIBS=-lncursesw"
+    ]
+  },
+  {
+    "name": "file",
+    "version": "5.48",
+    "url": "https://astron.com/pub/file/file-5.48.tar.gz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xBE04995BA8F90ED0C0C176C471112AB16CB33B3A",
+      "fingerprint": "BE04995BA8F90ED0C0C176C471112AB16CB33B3A"
+    },
+    "license": "BSD-2-Clause",
+    "configure_options": [
+      "--disable-static",
+      "--disable-libseccomp",
+      "--disable-bzlib"
+    ]
+  },
+  {
+    "name": "bzip2",
+    "version": "1.0.8",
+    "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz",
+    "signature": ".sig",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xEC3CFE88F6CA0788774F5C1D1AA44BE649DE760A",
+      "fingerprint": "EC3CFE88F6CA0788774F5C1D1AA44BE649DE760A"
+    },
+    "license": "bzip2-1.0.6",
+    "configure_options": [],
+    "in_tree": true,
+    "programs": [
+      "bzip2"
+    ]
+  },
+  {
+    "name": "psmisc",
+    "version": "23.7",
+    "url": "https://downloads.sourceforge.net/project/psmisc/psmisc/psmisc-23.7.tar.xz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x5D2FB320B825D93904D205193938F96BDF50FEA5",
+      "fingerprint": "5D2FB320B825D93904D205193938F96BDF50FEA5"
+    },
+    "license": "GPL-2.0-or-later",
+    "configure_options": [
+      "--disable-nls",
+      "ac_cv_lib_tinfo_tgetent=yes"
+    ]
   }
 ]
