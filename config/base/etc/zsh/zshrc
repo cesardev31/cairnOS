@@ -133,7 +133,7 @@ alias sudo='sudo '
 function atajos {
     print -P '%F{5}Atajos de la Terminal%f'
     print -P '  %F{2}Ctrl+C / Ctrl+V%f        copiar lo seleccionado / pegar (sin selección, Ctrl+C interrumpe)'
-    print -P '  %F{2}Ratón%f                  seleccionar ya copia; clic derecho pega'
+    print -P '  %F{2}Ratón%f                  clic derecho: menú con Copiar y Pegar; seleccionar ya copia'
     print -P '  %F{2}Ctrl+Mayús+N%f          nueva ventana en esta carpeta'
     print -P '  %F{2}Ctrl+Mayús+F%f          buscar en el historial (Ctrl+R/S: anterior/siguiente)'
     print -P '  %F{2}Ctrl+Mayús+Z / X%f      saltar a la orden anterior / siguiente'
