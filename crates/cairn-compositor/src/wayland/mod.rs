@@ -481,6 +481,32 @@ impl CairnState {
         layer_map_for_output(&self.output).non_exclusive_zone()
     }
 
+    /// Los diálogos del sistema salen centrados la primera vez que muestran
+    /// contenido, no en la cascada de las apps.
+    fn center_dialog(&mut self, window: &Window) {
+        struct Centered;
+        let size = window.geometry().size;
+        if size.w <= 1 || size.h <= 1 || window.user_data().get::<Centered>().is_some() {
+            return;
+        }
+        let Some(toplevel) = window.toplevel() else { return };
+        let dialog = with_states(toplevel.wl_surface(), |states| {
+            states
+                .data_map
+                .get::<XdgToplevelSurfaceData>()
+                .is_some_and(|d| d.lock().unwrap().app_id.as_deref() == Some(cairn_shell::DIALOG_APP_ID))
+        });
+        window.user_data().insert_if_missing(|| Centered);
+        if !dialog {
+            return;
+        }
+        let area = self.work_area();
+        let x = area.loc.x + (area.size.w - size.w) / 2;
+        let y = area.loc.y + (area.size.h - size.h + decoration_h()) / 2;
+        let place = (x.max(area.loc.x), y.max(area.loc.y + decoration_h()));
+        self.space.map_element(window.clone(), place, false);
+    }
+
     /// Eleva una ventana y le asigna el foco del teclado.
     pub fn focus_window(&mut self, window: &Window, serial: Serial) {
         self.space.raise_element(window, true);
@@ -561,14 +587,15 @@ impl CompositorHandler for CairnState {
             while let Some(parent) = get_parent(&root) {
                 root = parent;
             }
-            if let Some(window) = self
+            let window = self
                 .space
                 .elements()
                 .chain(self.toplevels.minimized.iter().map(|(w, _)| w))
                 .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &root))
-                .cloned()
-            {
+                .cloned();
+            if let Some(window) = window {
                 window.on_commit();
+                self.center_dialog(&window);
                 let initial_configure_sent = with_states(surface, |states| {
                     states
                         .data_map
