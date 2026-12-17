@@ -1,0 +1,6 @@
+{
+  "cargo test -p cairn-shell --lib": {"passed":117,"failed":0},
+  "cargo run -p cairn-shell --bin cairn-shell -- --render-ppm /tmp/look.ppm": {"crop":[620,980,680,100],"preview":"dock-brand.png"},
+  "python3 scripts/build_compositor.py": 0,
+  "python3 scripts/testbed_hot_update.py cairn-shell": "OK files=1 shell_restarted=1 compositor_next_session=false"
+}
