@@ -1,7 +1,7 @@
 {
   "passed": true,
   "boot": "UEFI desde usb-storage, sin -kernel",
-  "image_sha256": "595c023d265b00c7fec978e7e9ccacacf025805cc6396ff74877d7c9266ef512",
+  "image_sha256": "c08fac86c9a5325dd9322bf11c2cfe0d0bdf30449b224c548daa6588d40c911f",
   "checks": {
     "system_matches_its_sum": true,
     "grub_from_usb": true,

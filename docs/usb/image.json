@@ -1,10 +1,10 @@
 {
   "image": "cairnos-usb.img",
   "bytes": 1708130304,
-  "sha256": "595c023d265b00c7fec978e7e9ccacacf025805cc6396ff74877d7c9266ef512",
+  "sha256": "c08fac86c9a5325dd9322bf11c2cfe0d0bdf30449b224c548daa6588d40c911f",
   "compressed": "cairnos-usb.img.xz",
-  "compressed_bytes": 281832996,
-  "compressed_sha256": "cd328e64172a109b06c8f34157325db97455ddac3bfe82edc06b51695ca0d747",
+  "compressed_bytes": 281829908,
+  "compressed_sha256": "58f49c7309a177caf9b806d8a8dc9b1cda768d3fdde6c9e860ec96c0554b84d4",
   "esp_mib": 128,
   "root_mib": 1499,
   "root_uuid": "64183087-7912-45cd-9c90-fbd85f64f313",
