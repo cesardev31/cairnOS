@@ -132,6 +132,8 @@ pub fn data_dirs() -> Vec<PathBuf> {
         dirs.push(Path::new(&home).join(".local/share"));
         // Programas instalados con `cairn`.
         dirs.push(Path::new(&home).join(".local/state/cairn/programs/current/share"));
+        // Las de Flathub: `cairn` las instala para la cuenta con Flatpak.
+        dirs.push(Path::new(&home).join(".local/share/flatpak/exports/share"));
     }
     let data = std::env::var("XDG_DATA_DIRS")
         .ok()

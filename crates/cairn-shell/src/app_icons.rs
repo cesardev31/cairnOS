@@ -86,9 +86,17 @@ pub fn resolve(icon: &str, data_dirs: &[PathBuf]) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// Icono que publica Flathub en su índice: muchas apps solo llevan dentro un SVG.
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+fn published(icon: &str) -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    let path = Path::new(&home).join(".local/share/flatpak/appstream/flathub/x86_64/active/icons/128x128").join(format!("{icon}.png"));
+    (!icon.contains('/') && path.is_file()).then_some(path)
+}
+
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 fn load(icon: &str) -> Option<Canvas> {
-    let path = resolve(icon, &crate::apps::data_dirs())?;
+    let path = resolve(icon, &crate::apps::data_dirs()).or_else(|| published(icon))?;
     decode_png(&std::fs::read(path).ok()?)
 }
 
