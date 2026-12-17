@@ -101,6 +101,8 @@ struct Window<U: AppUi + 'static> {
     /// Pulsaciones por segundo y espera antes de repetir.
     repeat: (u32, Duration),
     held: Option<(u32, Instant)>,
+    /// Tecla por la que se pregunta al compositor antes de repetirla.
+    asking: Option<u32>,
 }
 
 impl<U: AppUi + 'static> Window<U> {
@@ -199,15 +201,32 @@ impl<U: AppUi + 'static> Window<U> {
         self.ui.key(key);
     }
 
-    fn repeat_key(&mut self) {
+    /// Al cumplirse el plazo no se repite aún: primero responde el compositor. Si va
+    /// con retraso, antes llega que la tecla ya se soltó y no salen letras de más.
+    fn repeat_key(&mut self, conn: &Connection, qh: &QueueHandle<Self>) {
         if let Some((key, at)) = self.held
             && self.repeat.0 > 0
+            && self.asking.is_none()
             && Instant::now() >= at
         {
-            self.held = Some((key, Instant::now() + Duration::from_millis(1000 / u64::from(self.repeat.0))));
+            self.asking = Some(key);
+            conn.display().sync(qh, Repeat { last: false });
+        }
+    }
+
+    fn repeated(&mut self) {
+        let asked = self.asking.take();
+        if let Some((key, _)) = self.held.filter(|(key, _)| Some(*key) == asked) {
+            self.held = Some((key, Instant::now() + Duration::from_millis(1000 / u64::from(self.repeat.0.max(1)))));
             self.send_key(key);
         }
     }
+}
+
+/// Pregunta al compositor que precede a cada repetición. Son dos: puede contestar a la
+/// primera antes de leer el teclado, pero no a la segunda.
+struct Repeat {
+    last: bool,
 }
 
 /// Abre la ventana y la atiende hasta que la app termine; devuelve su estado final.
@@ -240,6 +259,7 @@ pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
         keyboard: None,
         repeat: (25, Duration::from_millis(500)),
         held: None,
+        asking: None,
     };
     queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
     let surface = app.compositor.as_ref().ok_or("Falta wl_compositor")?.create_surface(&qh, ());
@@ -256,7 +276,7 @@ pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
         app.paint(&qh)?;
         crate::wayland::retry_later(queue.flush())?;
         if let Some(guard) = queue.prepare_read() {
-            let wait = app.held.filter(|_| app.repeat.0 > 0).map_or(Duration::from_millis(100), |(_, at)| {
+            let wait = app.held.filter(|_| app.repeat.0 > 0 && app.asking.is_none()).map_or(Duration::from_millis(100), |(_, at)| {
                 at.saturating_duration_since(Instant::now()).min(Duration::from_millis(100))
             });
             let fd = guard.connection_fd();
@@ -268,7 +288,7 @@ pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
         }
         // Primero lo recibido: si la tecla ya se soltó mientras se pintaba, no se repite.
         if queue.dispatch_pending(&mut app).map_err(|e| e.to_string())? == 0 {
-            app.repeat_key();
+            app.repeat_key(&conn, &qh);
         }
     }
     top.destroy();
@@ -424,6 +444,15 @@ impl<U: AppUi + 'static> Dispatch<wl_keyboard::WlKeyboard, ()> for Window<U> {
                 }
             }
             _ => {}
+        }
+    }
+}
+impl<U: AppUi + 'static> Dispatch<wayland_client::protocol::wl_callback::WlCallback, Repeat> for Window<U> {
+    fn event(a: &mut Self, _: &wayland_client::protocol::wl_callback::WlCallback, _: wayland_client::protocol::wl_callback::Event, ask: &Repeat, conn: &Connection, qh: &QueueHandle<Self>) {
+        if ask.last {
+            a.repeated();
+        } else {
+            conn.display().sync(qh, Repeat { last: true });
         }
     }
 }
