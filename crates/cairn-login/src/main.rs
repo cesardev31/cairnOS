@@ -24,6 +24,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::OpenOptionsExt;
 
 mod seats;
+mod portrait;
 
 const BEFORE_LOGIN: i32 = 2;
 
@@ -233,6 +234,7 @@ fn greet(greeter: &cairn_login::Account) -> Greeting {
         "PATH=/usr/bin:/bin".to_owned(),
         "TERM=linux".to_owned(),
         "CAIRN_GREETER_FD=3".to_owned(),
+        "CAIRN_GREETER_PORTRAITS=1".to_owned(),
     ]
     .into_iter()
     .map(|e| CString::new(e).unwrap())
@@ -283,6 +285,13 @@ fn greet(greeter: &cairn_login::Account) -> Greeting {
         }
         let mut fields = request.trim_end_matches('\n').split('\t');
         match (fields.next(), fields.next(), fields.next()) {
+            (Some("portrait"), Some(name), None) => {
+                let data = portrait::for_user(name).unwrap_or_default();
+                let size = (data.len() as u32).to_be_bytes();
+                if let Some(w) = writer.as_mut() {
+                    let _ = w.write_all(&size).and_then(|_| w.write_all(&data));
+                }
+            }
             (Some("ready"), None, None) => mark("CAIRN_GREETER_READY"),
             (Some("poweroff"), None, None) => {
                 mark("CAIRN_GREETER_POWEROFF");

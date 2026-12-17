@@ -38,7 +38,7 @@ class Session:
     """Una VM con el escritorio abierto. `files`: {ruta en el sistema: archivo local} ejecutables."""
 
     def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None, file_modes=None, forward_port=None, file_gids=None,
-                 screen_console=False, display=True, kernel=None, append=''):
+                 screen_console=False, display=True, kernel=None, append='', prepare_image=None):
         if not IMAGE.exists():
             raise RuntimeError('Construye primero graphics-system')
         WORK.mkdir(parents=True, exist_ok=True)
@@ -57,6 +57,8 @@ class Session:
         commands.write_text('\n'.join(lines) + '\n')
         run_linux(['debugfs', '-w', '-f', str(commands), str(self.image)], check=True,
                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if prepare_image is not None:
+            prepare_image(self.image)
         args = command(self.image)
         args[args.index('-display') + 1] = 'none'
         if ram:

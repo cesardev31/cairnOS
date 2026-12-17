@@ -95,6 +95,7 @@ pub fn layout(w: f32, h: f32, user_count: usize) -> Layout {
 
 pub struct Greeter {
     pub users: Vec<User>,
+    pub(crate) portraits: std::collections::HashMap<String, Canvas>,
     pub selected: usize,
     pub password: String,
     /// Momento en que apareció cada punto de la contraseña.
@@ -127,6 +128,7 @@ impl Greeter {
     pub fn new(users: Vec<User>, host: String, keyboard: String) -> Self {
         Self {
             users,
+            portraits: Default::default(),
             selected: 0,
             password: String::new(),
             dots: Vec::new(),
@@ -330,7 +332,7 @@ impl Greeter {
                     Color::WHITE.with_alpha(p * 0.95 * card_in));
             }
         }
-        draw_avatar(canvas, text, ax, ay, ar, &user, card_in);
+        draw_avatar(canvas, text, ax, ay, ar, &user, self.portraits.get(&user.name), card_in);
         let name = TextStyle { size_px: 24.0 * scale, weight: 560.0, display: true, color: Color::WHITE.with_alpha(0.96 * card_in) };
         let nw = text.measure(&user.display, name);
         text.draw(canvas, w * 0.5 - nw * 0.5, l.name_baseline + lift, &user.display, name);
@@ -410,7 +412,7 @@ impl Greeter {
             if chosen {
                 canvas.fill_circle(ux, uy, r + 3.0 * scale, Color::WHITE.with_alpha(0.6 * appear));
             }
-            draw_avatar(canvas, text, ux, uy + (1.0 - appear) * 10.0 * scale, r, &self.users[i], appear * if chosen || hot { 1.0 } else { 0.7 });
+            draw_avatar(canvas, text, ux, uy + (1.0 - appear) * 10.0 * scale, r, &self.users[i], self.portraits.get(&self.users[i].name), appear * if chosen || hot { 1.0 } else { 0.7 });
         }
 
         // Pie: equipo y teclado a la izquierda, apagado a la derecha.
@@ -438,12 +440,17 @@ impl Greeter {
     }
 }
 
-fn draw_avatar(canvas: &mut Canvas, text: &mut dyn TextPainter, cx: f32, cy: f32, r: f32, user: &User, alpha: f32) {
+fn draw_avatar(canvas: &mut Canvas, text: &mut dyn TextPainter, cx: f32, cy: f32, r: f32, user: &User, portrait: Option<&Canvas>, alpha: f32) {
     let hue = desktop_render::app_hue(&user.name);
     let top = Color::hex(0xd9dbff).mix(hue, 0.35);
     let bottom = Color::hex(0x4b4fc9).mix(hue, 0.45);
     let disc = Rect::new(cx - r, cy - r, r * 2.0, r * 2.0);
     canvas.fill_rounded_with(disc, r, |t| top.mix(bottom, 1.0 - t * t).with_alpha(alpha));
+    if let Some(photo) = portrait {
+        canvas.draw_canvas_scaled(photo, disc, alpha);
+        canvas.stroke_rounded(disc, r, (r * 0.025).max(1.), Color::WHITE.with_alpha(0.38 * alpha));
+        return;
+    }
     // Brillo especular arriba y aro de vidrio.
     canvas.radial_glow(cx - r * 0.3, cy - r * 0.55, r * 0.8, Color::WHITE, &[(0.0, 0.28 * alpha), (1.0, 0.0)]);
     canvas.stroke_rounded(disc, r, (r * 0.04).max(1.0), Color::WHITE.with_alpha(0.38 * alpha));

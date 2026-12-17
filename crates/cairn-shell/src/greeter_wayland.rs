@@ -3,6 +3,7 @@
 //! Corre con la cuenta sin privilegios `cairn-greeter`. Las credenciales viajan
 //! por el descriptor heredado `CAIRN_GREETER_FD` (un socket Unix) hasta
 //! `cairn-login`, que es quien las verifica. Protocolo, una línea por mensaje:
+//! - `portrait\t<usuario>` → longitud u32 en big endian y PNG, cero si falta.
 //! - `auth\t<usuario>\t<contraseña en hexadecimal>` → `ok` o `fail`
 //! - `poweroff` → sin respuesta; `cairn-login` termina y el equipo se apaga.
 //! - `ready` (sin respuesta) cuando se muestra el primer cuadro.
@@ -12,7 +13,7 @@ use crate::{
     paint::Canvas,
 };
 use std::{
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, Read, Write},
     os::fd::{AsFd, FromRawFd},
     os::unix::net::UnixStream,
     sync::mpsc,
@@ -192,6 +193,24 @@ fn keyboard_label() -> String {
         .unwrap_or_else(|| "es".into())
 }
 
+// Antes de aceptar entradas, para no mezclar los datos con las respuestas de autenticación.
+fn load_portraits(ui: &mut Greeter, mut link: &UnixStream) -> std::io::Result<()> {
+    for user in ui.users.iter().take(32) {
+        writeln!(link, "portrait\t{}", user.name)?;
+        let mut size = [0; 4];
+        link.read_exact(&mut size)?;
+        let n = u32::from_be_bytes(size) as usize;
+        if n == 0 { continue; }
+        if n > 320 * 1024 { return Err(std::io::ErrorKind::InvalidData.into()); }
+        let mut bytes = vec![0; n];
+        link.read_exact(&mut bytes)?;
+        if let Some(photo) = crate::settings::portrait::decode_png(&bytes) {
+            ui.portraits.insert(user.name.clone(), photo);
+        }
+    }
+    Ok(())
+}
+
 pub fn run() -> Result<(), String> {
     let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
     let shells = std::fs::read_to_string("/etc/shells").unwrap_or_default();
@@ -201,13 +220,17 @@ pub fn run() -> Result<(), String> {
         .and_then(|v| v.parse::<i32>().ok())
         .filter(|fd| *fd > 2)
         .map(|fd| unsafe { UnixStream::from_raw_fd(fd) });
+    let mut ui = Greeter::new(crate::greeter::users(&passwd, &shells), host, keyboard_label());
+    if let Some(socket) = &link && std::env::var_os("CAIRN_GREETER_PORTRAITS").is_some() {
+        load_portraits(&mut ui, socket).map_err(|e| e.to_string())?;
+    }
     let conn = Connection::connect_to_env().map_err(|e| e.to_string())?;
     let mut queue = conn.new_event_queue();
     let qh = queue.handle();
     conn.display().get_registry(&qh, ());
     let (verdicts, results) = mpsc::channel();
     let mut app = App {
-        ui: Greeter::new(crate::greeter::users(&passwd, &shells), host, keyboard_label()),
+        ui,
         started: Instant::now(),
         text: Box::new(crate::text::FontText::new()?),
         canvas: Canvas::new(1, 1),
@@ -428,3 +451,33 @@ delegate_noop!(App:ignore wl_shm_pool::WlShmPool);
 delegate_noop!(App:ignore wl_surface::WlSurface);
 delegate_noop!(App:ignore wp_cursor_shape_manager_v1::WpCursorShapeManagerV1);
 delegate_noop!(App:ignore wp_cursor_shape_device_v1::WpCursorShapeDeviceV1);
+
+#[test]
+fn portraits_keep_account_order_and_auth_channel() {
+    let (client, mut server) = UnixStream::pair().unwrap();
+    let worker = std::thread::spawn(move || {
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(256, 256, image::Rgba([255, 0, 0, 255]))
+            .write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let mut input = BufReader::new(server.try_clone().unwrap());
+        for (user, data) in [("ana", &[][..]), ("luis", png.get_ref().as_slice()), ("bea", &b"bad"[..])] {
+            let mut line = String::new();
+            input.read_line(&mut line).unwrap();
+            assert_eq!(line, format!("portrait\t{user}\n"));
+            server.write_all(&(data.len() as u32).to_be_bytes()).unwrap();
+            server.write_all(data).unwrap();
+        }
+        server.write_all(b"ok\n").unwrap();
+    });
+    let users = ["ana", "luis", "bea"].map(|name| crate::greeter::User { name: name.into(), display: name.into() });
+    let mut ui = Greeter::new(users.into(), String::new(), String::new());
+    load_portraits(&mut ui, &client).unwrap();
+    assert_eq!(ui.portraits.len(), 1);
+    let photo = &ui.portraits["luis"];
+    assert_eq!(photo.data[0][3], 0.);
+    assert_eq!(photo.data[128 * 256 + 128], [0., 0., 1., 1.]);
+    let mut line = String::new();
+    BufReader::new(client).read_line(&mut line).unwrap();
+    assert_eq!(line, "ok\n");
+    worker.join().unwrap();
+}
