@@ -287,6 +287,22 @@ pub(crate) fn activate(uuid: &str) {
     // montaje (services::writable_sysfs) sin abrirla al resto del sistema.
     mount(None, c"/sys", Some(c"sysfs"), 32 | 2 | 4 | 8, None);
     mount(None, c"/sys", None, 32 | 4096 | 1 | 2 | 4 | 8, None); // MS_REMOUNT|MS_BIND|MS_RDONLY
+    // Grupos de control v2 (contenedores): escribibles solo por root, aunque /sys no
+    // lo sea. Sin ellos el sistema arranca igual; solo los contenedores no funcionan.
+    if call(
+        165,
+        [
+            c"cgroup2".as_ptr() as usize,
+            c"/sys/fs/cgroup".as_ptr() as usize,
+            c"cgroup2".as_ptr() as usize,
+            2 | 4 | 8,
+            c"nsdelegate".as_ptr() as usize,
+            0,
+        ],
+    ) < 0
+    {
+        write(b"CAIRN_CGROUP_MOUNT_FAILED\n");
+    }
     mount(None, c"/dev", Some(c"devtmpfs"), 32 | 2 | 8, None);
     mount(
         None,

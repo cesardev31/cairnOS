@@ -17,6 +17,8 @@ pub(crate) struct Unit {
     pub restart_delay_ms: i64,
     /// Espacio de montaje propio con /sys escribible (udev escribe en uevent).
     pub writable_sysfs: bool,
+    /// Root sin confinar (`capabilities` y `file_limit` no cuentan).
+    pub full: bool,
 }
 
 const CAP_CHOWN: u64 = 1 << 0;
@@ -46,6 +48,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 3,
         restart_delay_ms: 1000,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -60,6 +63,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 0,
         restart_delay_ms: 0,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -73,6 +77,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 2,
         restart_delay_ms: 500,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -86,6 +91,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -99,6 +105,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -114,6 +121,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -128,6 +136,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 5,
         restart_delay_ms: 500,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -141,6 +150,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
+        full: false,
     },
     Unit {
         group: 0,
@@ -160,6 +170,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 3,
         restart_delay_ms: 500,
         writable_sysfs: true,
+        full: false,
     },
     Unit {
         group: 0,
@@ -174,6 +185,7 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: true,
+        full: false,
     },
     Unit {
         group: 0,
@@ -191,6 +203,24 @@ pub(crate) const UNITS: &[Unit] = &[
         restart_limit: 3,
         restart_delay_ms: 500,
         writable_sysfs: false,
+        full: false,
+    },
+    // Servicios opcionales que traen los programas instalados (Docker). Los arranca,
+    // vigila y confina `cairn-services`; necesita root completo para dárselo a quien
+    // lo requiere, como los contenedores.
+    Unit {
+        group: 0,
+        name: b"services",
+        pid_file: c"/run/cairn/services.pid",
+        program: c"/usr/bin/cairn-services",
+        condition: Some(c"/usr/bin/cairn-services"),
+        args: &[c"cairn-services"],
+        capabilities: 0,
+        file_limit: 0,
+        restart_limit: 5,
+        restart_delay_ms: 500,
+        writable_sysfs: false,
+        full: true,
     },
 ];
 pub(crate) const COUNT: usize = UNITS.len();
@@ -251,7 +281,11 @@ pub(crate) fn start(index: usize) -> isize {
             unit.program,
             &args,
             process::Stdio::Log,
-            Some((unit.capabilities, unit.file_limit)),
+            if unit.full {
+                process::Privileges::Full
+            } else {
+                process::Privileges::Confined(unit.capabilities, unit.file_limit)
+            },
         );
     }
     if pid < 0 {
