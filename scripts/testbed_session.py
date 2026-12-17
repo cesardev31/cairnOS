@@ -38,7 +38,7 @@ class Session:
     """Una VM con el escritorio abierto. `files`: {ruta en el sistema: archivo local} ejecutables."""
 
     def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None, file_modes=None, forward_port=None, file_gids=None,
-                 screen_console=False, display=True):
+                 screen_console=False, display=True, kernel=None, append=''):
         if not IMAGE.exists():
             raise RuntimeError('Construye primero graphics-system')
         WORK.mkdir(parents=True, exist_ok=True)
@@ -63,6 +63,11 @@ class Session:
             args[args.index('-m') + 1] = ram
         if cpus:
             args[args.index('-smp') + 1] = cpus
+        if kernel:
+            # Kernel alternativo del banco de pruebas (por ejemplo, con radios simuladas).
+            args[args.index('-kernel') + 1] = str(kernel)
+        if append:
+            args[args.index('-append') + 1] += ' ' + append
         if screen_console:
             # También hay sesión en la pantalla, como en un equipo instalado.
             at = args.index('-append') + 1
