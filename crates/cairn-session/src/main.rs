@@ -8,8 +8,9 @@
 //!   único cliente.
 //!
 //! Atiende en `$XDG_RUNTIME_DIR/cairn-session.sock`, solo a su cuenta, la orden
-//! `reload-shell`: cierra el shell para que se abra el programa nuevo tras una
-//! actualización, sin tocar el compositor ni las ventanas.
+//! `reload-shell` (también `cairn-session --reload-shell`): cierra el shell para
+//! que se abra el programa nuevo tras una actualización, sin tocar el compositor
+//! ni las ventanas.
 mod prefs;
 
 use prefs::Prefs;
@@ -24,6 +25,23 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const INSTALLER: &str = "/usr/share/cairnos/installer/manifest.json";
+
+/// Orden para un proceso hijo. Este proceso bloquea las señales de fin para
+/// atenderlas en un hilo (`on_termination`), y los hijos heredarían el bloqueo:
+/// el shell no se cerraría al recargarlo. Cada hijo empieza sin señales bloqueadas.
+fn command(program: &str) -> Command {
+    use std::os::unix::process::CommandExt;
+    let mut command = Command::new(program);
+    unsafe {
+        command.pre_exec(|| {
+            let mut empty: libc::sigset_t = std::mem::zeroed();
+            libc::sigemptyset(&mut empty);
+            libc::pthread_sigmask(libc::SIG_SETMASK, &empty, std::ptr::null_mut());
+            Ok(())
+        });
+    }
+    command
+}
 
 fn uid() -> u32 {
     unsafe { libc::getuid() }
@@ -87,7 +105,11 @@ fn main() -> ExitCode {
         eprintln!("La sesión gráfica requiere un usuario sin root.");
         return ExitCode::from(1);
     }
-    let result = if args.first().is_some_and(|a| a == "--greeter") { greeter() } else { session(&args) };
+    let result = match args.first().map(String::as_str) {
+        Some("--greeter") => greeter(),
+        Some("--reload-shell") => ask("reload-shell"),
+        _ => session(&args),
+    };
     match result {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
@@ -99,6 +121,21 @@ fn main() -> ExitCode {
 
 fn runtime_dir() -> PathBuf {
     PathBuf::from(format!("/run/user/{}", uid()))
+}
+
+/// Envía una orden a la sesión abierta de esta cuenta.
+fn ask(order: &str) -> Result<u8, String> {
+    use std::io::Read;
+    let path = runtime_dir().join("cairn-session.sock");
+    let mut stream = UnixStream::connect(&path).map_err(|e| format!("no hay una sesión abierta ({e})"))?;
+    stream.set_read_timeout(Some(Duration::from_secs(5))).map_err(|e| e.to_string())?;
+    stream.write_all(format!("{order}\n").as_bytes()).map_err(|e| e.to_string())?;
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).map_err(|e| e.to_string())?;
+    match reply.trim() {
+        "ok" => Ok(0),
+        other => Err(other.trim_start_matches("error ").to_owned()),
+    }
 }
 
 // ── Pantalla de inicio ───────────────────────────────────────────────────────
@@ -124,7 +161,7 @@ fn greeter() -> Result<u8, String> {
     // El de la vez anterior haría creer que el compositor ya está listo.
     let _ = fs::remove_file(&socket);
     let _ = fs::remove_file(runtime.join(format!("{name}.lock")));
-    let mut compositor = Command::new("/usr/bin/cairn-compositor")
+    let mut compositor = command("/usr/bin/cairn-compositor")
         .args(["--backend", "drm", "--socket", name, "--xkb-layout", keyboard])
         .stdout(log(&log_path))
         .stderr(log(&log_path))
@@ -135,7 +172,7 @@ fn greeter() -> Result<u8, String> {
     let mut status = 1;
     if wait_socket(&socket, pid) {
         status = status_code(
-            Command::new("/usr/bin/cairn-greeter")
+            command("/usr/bin/cairn-greeter")
                 .env("WAYLAND_DISPLAY", name)
                 .stdout(log(&log_path))
                 .stderr(log(&log_path))
@@ -222,7 +259,7 @@ struct Helpers(Vec<Child>);
 impl Helpers {
     fn start(&mut self, program: &str, args: &[&str], state: &Path, display: Option<&str>) -> Option<u32> {
         let name = Path::new(program).file_name()?.to_str()?;
-        let mut command = Command::new(program);
+        let mut command = command(program);
         command.args(args).stdout(log(&state.join(format!("{name}.log")))).stderr(log(&state.join(format!("{name}.log"))));
         if let Some(display) = display {
             command.env("WAYLAND_DISPLAY", display);
@@ -258,7 +295,7 @@ impl Shell {
         std::thread::spawn(move || {
             while shell.running.load(Ordering::Relaxed) && alive(compositor) {
                 let log_path = state.join("shell.log");
-                match Command::new("/usr/bin/cairn-shell").env("WAYLAND_DISPLAY", &socket).stderr(log(&log_path)).spawn() {
+                match command("/usr/bin/cairn-shell").env("WAYLAND_DISPLAY", &socket).stderr(log(&log_path)).spawn() {
                     Ok(mut child) => {
                         shell.pid.store(child.id() as i32, Ordering::Relaxed);
                         let _ = child.wait();
@@ -362,7 +399,7 @@ fn session(args: &[String]) -> Result<u8, String> {
         helpers.start("/usr/bin/wireplumber", &[], &state, None);
         helpers.start("/usr/bin/pipewire-pulse", &[], &state, None);
     }
-    let mut compositor = Command::new("/usr/bin/cairn-compositor")
+    let mut compositor = command("/usr/bin/cairn-compositor")
         .args(["--backend", "drm", "--socket", &socket, "--xkb-layout", &keyboard, "--frame-log"])
         .arg(state.join("frames.jsonl"))
         .args(args)
@@ -399,7 +436,7 @@ fn session(args: &[String]) -> Result<u8, String> {
             // equipo se apaga; si no, el inicio de sesión vuelve a abrir el asistente.
             // «Probar sin instalar» deja la marca cairn-try: se abre el escritorio y el
             // asistente vuelve desde el menú del fondo («Instalar CairnOS»).
-            let finished = Command::new("/usr/bin/cairn-onboarding")
+            let finished = command("/usr/bin/cairn-onboarding")
                 .env("WAYLAND_DISPLAY", &socket)
                 .stderr(log(&state.join("onboarding.log")))
                 .status()
