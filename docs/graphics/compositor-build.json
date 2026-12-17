@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "258e7b9b21f7dc6fbaeab5d8a30117138b41110a4aac4da41112ab547cc792e7",
+      "sha256": "852b4884f045206eb958d9fc91121ef3f9f8a0b08db856c84dff20ed608a5baf",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -21,7 +21,7 @@
     },
     {
       "file": "usr/bin/cairn-wayland-check",
-      "sha256": "8d0a8af3ee0bbbb209ac120e664cf7a1ec1a79d829a4119f35e4eb62b10de54f",
+      "sha256": "401f1d8036cd468edb7c38f24a4433e20b2f8d5864d79ee3cafe68fcc1d8c38c",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "16a5c33b83225fbc7a9baa6d9491622f4e154665fe398ddf0f4d323f630f1051",
+      "sha256": "f9d945f69f07df9651829b394aea6d3383024ca661dbd7b953d076e1b7cb97c8",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "244dc6f9cb61e70b16eda13af8d608c443c3c5ef564f3046fb0ac370215f9737",
+      "sha256": "7f51bf640420510cdb14d16f7c78ba051d55760570baffd9107cae849d1483e6",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "41f146f29185f7894994e0d4a95dc0bc83d3cadfd7cea71283028f358f6b15b9",
+      "sha256": "1293c2230f1c6003050deb181973efd3d8374f51368dd8998a099446b98b85d3",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -72,7 +72,7 @@
     },
     {
       "file": "usr/bin/cairn-settings",
-      "sha256": "c58e0a92c55812784d40a2bed303775d8ee44084f044425fcdd52b3664bf4f42",
+      "sha256": "2588a99132d5c01ebba2208982e690a48a2f4af294dc734ef038d1f809d4f908",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -85,7 +85,7 @@
     },
     {
       "file": "usr/bin/cairn-monitor",
-      "sha256": "c6c8ef9cf9ffa7e5de88551c6b145b674f61af531bfa156a321b5dc724831ef7",
+      "sha256": "c0c56e3b578648d37b1bfa7a701f9c02afe240f8e36dc6a8387a6c05bc8ed9f3",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -98,7 +98,7 @@
     },
     {
       "file": "usr/bin/cairn-store",
-      "sha256": "6bbcf09b9401ea91d8bcc3acd7656b0cc5d7ced3ba140255cda7781c4260ad65",
+      "sha256": "aabe723d44ab1cfed1023ad8fc53bb6b553b8a1b35e56d9503af136f27c895fc",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -111,7 +111,7 @@
     },
     {
       "file": "usr/bin/cairn-dialog",
-      "sha256": "7a03a8b0331119451038967cffb765431f420bfc22c4c45d2511bdd90f11f115",
+      "sha256": "2f3c9e8f1e74682dea5fbea5de73d413169d6adf42eb1095c84ce8fc3a889d12",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -124,7 +124,7 @@
     },
     {
       "file": "usr/bin/cairn-terminal",
-      "sha256": "8fc76774102387c0668eaabd8229682cc79ff123581888b8b24319ba5fba019f",
+      "sha256": "06fd6bbcd40521dd88114acef79193eb1c2e9a4e3444c975fc5b560a15333d2b",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -133,7 +133,7 @@
     },
     {
       "file": "usr/bin/cairn-screencast",
-      "sha256": "9ceb7c6ece94d333baee23acc55a07830faaf9e961dbf5e0f9d87488c8332baa",
+      "sha256": "10f32289594ca533b71defa33b71bfa99f03c5ffa50ceb2e7252b82c58a10bbf",
       "needed": [
         "libpipewire-0.3.so.0",
         "libgcc_s.so.1",
@@ -143,7 +143,7 @@
     },
     {
       "file": "usr/bin/cairn-installer",
-      "sha256": "121c02281149e403183839e7a8d326583485091a3232308a480aa9079df759ef",
+      "sha256": "7813a83fabfbd433809d320af04e5f20c833eff85ebdf7238016c19fc4b0689d",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -152,7 +152,7 @@
     },
     {
       "file": "usr/libexec/xdg-desktop-portal-cairn",
-      "sha256": "f9231ba596b334f8dc74d087043003de035ba36ccd6d18390d48fb73a16b80e8",
+      "sha256": "d28dd4dfe8c248369968bf634ef7e8601cc1e822acb7d108dc6a2081391740b7",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
