@@ -8,6 +8,8 @@ use std::{
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Press {
+    Photo,
+    RemovePhoto,
     Password,
     Automatic,
     Disable,
@@ -93,13 +95,14 @@ impl Settings {
             .is_some_and(|(_, name)| name == self.sys.user)
     }
     pub fn poll_account(&mut self) -> bool {
+        let changed = self.portrait.poll();
         if !self
             .account
             .pending
             .as_ref()
             .is_some_and(|h| h.is_finished())
         {
-            return false;
+            return changed;
         }
         let result = self.account.pending.take().unwrap().join();
         self.account.status = match result {
@@ -112,6 +115,17 @@ impl Settings {
     pub(super) fn account_press(&mut self, press: Press) {
         if self.account.pending.is_some() {
             return;
+        }
+        match press {
+            Press::Photo => {
+                self.portrait.choose();
+                return;
+            }
+            Press::RemovePhoto => {
+                self.portrait.remove();
+                return;
+            }
+            _ => {}
         }
         if press == Press::Save {
             let Some(form) = self.account.form else {
@@ -241,18 +255,55 @@ impl Settings {
             self.widgets.push((ok, Action::Account(Press::Save)));
             y += 52.;
         } else {
-            let wide = w >= 390.;
-            let h = if wide { 152. } else { 194. };
-            p.c.fill_rounded(Rect::new(x, y, w, h), RADIUS, k.card);
-            p.c.fill_circle(x + 54., y + 52., 39., k.accent_soft);
-            avatar(p, &self.prefs, x + 54., y + 52., 34.);
-            let name = if self.prefs.name.trim().is_empty() {
-                &self.sys.user
+            let cx = x + w / 2.;
+            let cy = y + 57.;
+            let busy = self.account.pending.is_some() || self.portrait.busy();
+            let has_photo = self.portrait.present();
+            let photo = Rect::new(cx - 56., cy - 56., 112., 112.);
+            let hot = self
+                .hover
+                .and_then(|i| self.widgets.get(i))
+                .is_some_and(|(_, a)| *a == Action::Account(Press::Photo));
+            p.c.radial_glow(cx, cy, 110., k.accent, &[(0., 0.23), (1., 0.)]);
+            p.c.stroke_rounded(
+                photo,
+                56.,
+                if hot { 2. } else { 1. },
+                if hot { k.accent } else { k.line },
+            );
+            avatar(p, &self.prefs, &self.portrait, cx, cy, 52.);
+            p.c.fill_circle(cx + 39., cy + 37., 16., k.card_solid);
+            crate::icon::draw(
+                p.c,
+                "Image",
+                Rect::new(cx + 30., cy + 28., 18., 18.),
+                2.,
+                k.fg,
+            );
+            if !busy {
+                self.widgets.push((photo, Action::Account(Press::Photo)))
+            }
+            let name_r = Rect::new(cx - 140., y + 118., 280., 36.);
+            if self.focus == Some(Field::Name) {
+                field(p, name_r, "User", &self.prefs.name, tr("Tu nombre"), true);
             } else {
-                self.prefs.name.trim()
-            };
-            let title = ellipsis(p.t, name, w - 122., 20., 700.);
-            p.text(x + 108., y + 42., &title, 20., 700., k.fg);
+                let name = if self.prefs.name.trim().is_empty() {
+                    &self.sys.user
+                } else {
+                    self.prefs.name.trim()
+                };
+                let title = ellipsis(p.t, name, 242., 21., 700.);
+                let tw = p.t.measure(&title, style(21., 700., k.fg));
+                p.text_c(cx, y + 143., &title, 21., 700., k.fg);
+                crate::icon::draw(
+                    p.c,
+                    "Pencil",
+                    Rect::new(cx + tw / 2. + 9., y + 130., 14., 14.),
+                    2.,
+                    k.muted,
+                );
+            }
+            self.widgets.push((name_r, Action::Focus(Field::Name)));
             let role = if self.sys.admin {
                 tr("Administrador")
             } else {
@@ -261,85 +312,102 @@ impl Settings {
             let detail = ellipsis(
                 p.t,
                 &format!("@{} · {role}", self.sys.user),
-                w - 122.,
+                w - 18.,
                 13.,
                 500.,
             );
-            p.text(x + 108., y + 67., &detail, 13., 500., k.muted);
-            let r = Rect::new(x + 16., y + 96., if wide { w - 228. } else { w - 32. }, 40.);
-            field(
-                p,
-                r,
-                "User",
-                &self.prefs.name,
-                tr("Tu nombre"),
-                self.focus == Some(Field::Name),
-            );
-            self.widgets.push((r, Action::Focus(Field::Name)));
-            for (i, a) in Accent::ALL.iter().enumerate() {
-                let sx = if wide { right - 190. } else { x + w / 2. - 80. } + i as f32 * 32.;
-                let sy = y + h - 36.;
-                let color: Color = a.rgb().into();
-                p.c.fill_circle(sx, sy, 11., color);
-                if self.prefs.avatar == a.id() {
-                    crate::icon::draw(
-                        p.c,
-                        "Check",
-                        Rect::new(sx - 7., sy - 7., 14., 14.),
-                        3.,
-                        Color::hex(0xffffff),
-                    );
-                }
+            p.text_c(cx, y + 166., &detail, 13., 500., k.muted);
+            let label = if self.portrait.busy() {
+                tr("Guardando…")
+            } else if has_photo {
+                tr("Cambiar foto")
+            } else {
+                tr("Elegir foto")
+            };
+            let dx = if has_photo { 74. } else { 0. };
+            p.text_c(cx - dx, y + 193., label, 13., 600., k.accent_text);
+            if !busy {
                 self.widgets.push((
-                    Rect::new(sx - 14., sy - 14., 28., 28.),
-                    Action::Avatar(a.id()),
-                ));
+                    Rect::new(cx - dx - 70., y + 174., 140., 28.),
+                    Action::Account(Press::Photo),
+                ))
             }
-            y += h + 28.;
-            p.label(x, y, tr("Inicio de sesión"));
-            y += 12.;
+            if has_photo {
+                p.c.fill_rect(Rect::new(cx, y + 181., 1., 14.), k.line);
+                p.text_c(cx + dx, y + 193., tr("Quitar foto"), 13., 500., k.muted);
+                if !busy {
+                    self.widgets.push((
+                        Rect::new(cx + dx - 70., y + 174., 140., 28.),
+                        Action::Account(Press::RemovePhoto),
+                    ))
+                }
+            }
+            y += 206.;
+            if !has_photo {
+                for (i, a) in Accent::ALL.iter().enumerate() {
+                    let sx = cx - 70. + i as f32 * 28.;
+                    let color: Color = a.rgb().into();
+                    p.c.fill_circle(sx, y + 12., 8., color);
+                    if self.prefs.avatar == a.id() {
+                        p.c.stroke_rounded(Rect::new(sx - 11., y + 1., 22., 22.), 11., 1.5, color);
+                    }
+                    self.widgets
+                        .push((Rect::new(sx - 13., y, 26., 26.), Action::Avatar(a.id())));
+                }
+                y += 26.;
+            }
+            if self.portrait.error {
+                y = p.wrap(
+                    x,
+                    y + 15.,
+                    w,
+                    tr("No se pudo cargar la imagen"),
+                    13.,
+                    k.muted,
+                    18.,
+                );
+            }
+            let w = w.min(520.);
+            let x = cx - w / 2.;
+            let right = x + w;
+            y += 24.;
+            p.c.fill_rounded(Rect::new(x, y, w, 108.), RADIUS, k.card);
+            p.c.fill_rect(Rect::new(x + 48., y + 54., w - 64., 1.), k.line);
             let on = self.automatic();
-            let busy = self.account.pending.is_some();
             for (index, (icon, title, press)) in [
                 ("KeyRound", "Contraseña", Press::Password),
                 ("User", "Inicio automático", Press::Automatic),
             ]
-            .iter()
+            .into_iter()
             .enumerate()
             {
-                let r = Rect::new(x, y, w, 64.);
-                p.c.fill_rounded(r, RADIUS, k.card);
-                p.c.fill_circle(x + 32., y + 32., 18., k.accent_soft);
+                let r = Rect::new(x, y, w, 54.);
                 crate::icon::draw(
                     p.c,
                     icon,
-                    Rect::new(x + 23., y + 23., 18., 18.),
-                    2.,
-                    k.accent,
+                    Rect::new(x + 16., y + 18., 18., 18.),
+                    1.9,
+                    k.muted,
                 );
-                let label = ellipsis(
-                    p.t,
-                    tr(title),
-                    w - if index == 0 { 158. } else { 124. },
-                    14.,
-                    600.,
-                );
-                p.text(x + 60., y + 37., &label, 14., 600., k.fg);
+                p.text(x + 48., y + 32., tr(title), 14., 500., k.fg);
                 if index == 0 {
-                    button(
-                        p,
-                        Rect::new(right - 96., y + 15., 82., 34.),
-                        tr("Cambiar"),
-                        !busy,
-                    )
+                    p.text(right - 102., y + 32., tr("Cambiar"), 13., 500., k.muted);
+                    crate::icon::draw(
+                        p.c,
+                        "ChevronRight",
+                        Rect::new(right - 32., y + 19., 16., 16.),
+                        2.,
+                        k.muted,
+                    );
                 } else {
-                    toggle(p.c, Rect::new(right - 56., y + 21., 40., 22.), on, k)
+                    toggle(p.c, Rect::new(right - 56., y + 16., 40., 22.), on, k)
                 }
                 if !busy {
-                    self.widgets.push((r, Action::Account(*press)))
+                    self.widgets.push((r, Action::Account(press)))
                 }
-                y += 70.;
+                y += 54.;
             }
+            y += 8.;
             y=p.wrap(x+6.,y+13.,w-12.,tr(if on{"Al encender, cualquiera podrá entrar a tu cuenta. Cerrar sesión vuelve a pedir la contraseña."}else{"El equipo te pedirá la contraseña al encender."}),12.,k.muted,17.)+8.;
         }
         let msg = if self.account.pending.is_some() {
