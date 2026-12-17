@@ -40,7 +40,7 @@ pub fn register(id: &str, icon: &str) {
         return;
     }
     REGISTRY.with(|r| {
-        r.borrow_mut().names.insert(id.to_string(), icon.to_string());
+        r.borrow_mut().names.entry(id.to_string()).or_insert_with(|| icon.to_string());
     });
 }
 

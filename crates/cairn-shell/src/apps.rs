@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 /// Entradas que no se listan: la Terminal y Archivos ya tienen las suyas
 /// (`org.cairnos.*`) y «Acerca de Xfce» llega con Thunar sin ser una app.
-const HIDDEN: [&str; 5] = ["foot", "footclient", "foot-server", "thunar", "xfce4-about"];
+const HIDDEN: [&str; 7] = ["foot", "footclient", "foot-server", "thunar", "xfce4-about", "thunar-bulk-rename", "thunar-settings"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppEntry {
@@ -203,6 +203,9 @@ pub fn dock_id_for(app_id: &str, catalog: &[AppEntry]) -> String {
         .find(|a| {
             a.desktop_id.to_lowercase() == lower
                 || a.wm_class.as_deref().is_some_and(|c| c.to_lowercase() == lower)
+                || a.name.to_lowercase() == lower
+                || a.exec.first().and_then(|e| Path::new(e).file_name())
+                    .is_some_and(|e| e.to_string_lossy().to_lowercase() == lower)
         })
         .map(|a| a.id.clone())
         .unwrap_or_else(|| app_id.to_string())
