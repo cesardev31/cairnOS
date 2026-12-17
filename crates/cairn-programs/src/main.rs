@@ -10,6 +10,7 @@
 mod apps;
 mod catalog;
 mod elf;
+mod flatpak;
 mod nar;
 mod narinfo;
 mod net;
@@ -34,6 +35,7 @@ const HELP: &str = "\
 cairn: programas para CairnOS
 
   cairn install PROGRAMA…   instala (también: instalar)
+  cairn install org.mozilla.firefox   instala desde Flathub para tu cuenta
   cairn install ARCHIVO     instala un .deb, .rpm, AppImage o .tar descargado
   cairn remove PROGRAMA…    quita (quitar)
   cairn search TEXTO        busca en el catálogo (buscar)
@@ -221,6 +223,43 @@ fn base() -> Result<sandbox::Base, String> {
     Ok(sandbox::Base { rootfs: fhs_root(&path(BASE[0])?)?, proxy: path(BASE[1])?, satellite: path(BASE[2])?, lib32, gl32 })
 }
 
+/// Puente entre X11 y Wayland, si ya está en el equipo.
+fn satellite() -> Option<std::path::PathBuf> {
+    let text = fs::read_to_string(Profile::open().ok()?.generations_path().join("base/manifest")).ok()?;
+    let line = text.lines().find(|l| l.split(' ').next() == Some(BASE[2]))?;
+    line.split(' ').nth(2).map(std::path::PathBuf::from).filter(|p| p.exists())
+}
+
+/// Lo instala para las apps de Flathub que no hablan Wayland. Es lo único que
+/// necesitan de las piezas comunes: lo demás lo trae Flatpak.
+fn ensure_satellite() -> Result<(), String> {
+    if satellite().is_some() {
+        return Ok(());
+    }
+    progress::step("bibliotecas", "Preparando la compatibilidad con X11 que pide esta app (solo la primera vez)…");
+    let catalog = Catalog::load(false)?;
+    let program = catalog::resolve(catalog.find(BASE[2])?)?;
+    download(std::slice::from_ref(&program), &catalog, false)?;
+    let directory = Profile::open()?.generations_path().join("base");
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    let old = fs::read_to_string(directory.join("manifest")).unwrap_or_default();
+    let mut text: String = old.lines().filter(|l| l.split(' ').next() != Some(BASE[2])).map(|l| format!("{l}\n")).collect();
+    text += &format!("{} {} {}\n", program.name, program.version, program.paths.join(" "));
+    fs::write(directory.join("nuevo"), text).and_then(|_| fs::rename(directory.join("nuevo"), directory.join("manifest"))).map_err(|e| e.to_string())
+}
+
+fn install_flatpak(id: &str) -> Result<(), String> {
+    progress::step("preparar", &format!("Consultando {id} en Flathub…"));
+    if flatpak::prepare(id)? {
+        ensure_satellite()?;
+    }
+    flatpak::install(id)?;
+    if !progress::wanted() {
+        println!("✓ {id} instalado. Ábrelo desde Aplicaciones o con: cairn run {id}");
+    }
+    Ok(())
+}
+
 /// Descarga las bibliotecas de 32 bits y las anota junto a las demás.
 fn ensure_lib32() -> Result<std::path::PathBuf, String> {
     progress::step("bibliotecas", "Preparando las bibliotecas de 32 bits que pide esta app (solo la primera vez)…");
@@ -323,13 +362,24 @@ fn install_official(item: &sources::Item) -> Result<(), String> {
 fn install(names: &[String]) -> Result<(), String> {
     let items = sources::items();
     let apps = Apps::open()?;
+    let installed = Profile::open()?.programs()?;
     let mut nix = Vec::new();
     for name in names {
         if package::is_file(name) {
             install_file(Path::new(name), "", "")?;
             continue;
         }
-        match items.iter().find(|i| i.id == name) {
+        let item = items.iter().find(|i| i.id == name);
+        // Lo que ya se instaló de otra fuente se queda en ella: nunca dos copias.
+        let elsewhere = item.is_some_and(|i| match &i.origin {
+            sources::Origin::Nix(program) => installed.iter().any(|p| p.name == *program),
+            _ => apps.get(i.id).is_some(),
+        });
+        if !elsewhere && flatpak::available() && let Some(id) = flatpak::id(name) {
+            install_flatpak(id)?;
+            continue;
+        }
+        match item {
             Some(item) => match &item.origin {
                 sources::Origin::Nix(program) => nix.push((*program).to_owned()),
                 _ if apps.get(item.id).is_some() => println!("{} ya está instalado.", item.title),
@@ -426,7 +476,9 @@ fn remove(names: &[String]) -> Result<(), String> {
     let data = names.iter().any(|n| n == "--data" || n == "--datos");
     let mut nix = Vec::new();
     for name in names.iter().filter(|n| !n.starts_with("--")) {
-        if apps.get(name).is_some() {
+        if let Some(id) = flatpak::id(name) && flatpak::has(id) {
+            flatpak::remove(id, data)?;
+        } else if apps.get(name).is_some() {
             let app = apps.remove(name, data)?;
             println!("✓ Quitado: {}{}", app.title, if data { " y sus datos" } else { ". Sus ajustes se conservan; para borrarlos: --datos" });
         } else {
@@ -458,8 +510,13 @@ fn remove_nix(names: &[String]) -> Result<(), String> {
 fn describe() -> Result<(), String> {
     let nix: Vec<_> = Profile::open()?.programs()?.iter().map(|p| serde_json::json!({"name": p.name, "version": p.version, "window": has_window(p), "entries": entries(p)})).collect();
     let apps: Vec<_> = Apps::open()?.list().iter().map(apps::App::json).collect();
-    let items: Vec<_> = sources::items().iter().map(sources::Item::json).collect();
-    println!("{}", serde_json::json!({"items": items, "programs": nix, "apps": apps, "ready": base().is_ok()}));
+    let flathub = flatpak::available();
+    let items: Vec<_> = sources::items().iter().map(|i| {
+        let mut row = i.json();
+        row["flatpak"] = (flathub && flatpak::id(i.id).is_some()).into();
+        row
+    }).collect();
+    println!("{}", serde_json::json!({"items": items, "flatpaks": flatpak::installed()?, "programs": nix, "apps": apps, "ready": base().is_ok()}));
     Ok(())
 }
 
@@ -490,8 +547,17 @@ fn inspect(file: &str) -> Result<(), String> {
 }
 
 fn run_app(args: &[String]) -> Result<(), String> {
+    // Así llegan los accesos directos que exporta Flatpak: opciones y después la app.
+    if args.first().is_some_and(|a| a.starts_with("--")) {
+        std::process::exit(flatpak::run(args, satellite())?);
+    }
     let (name, rest) = args.split_first().ok_or("uso: cairn run APP")?;
     let apps = Apps::open()?;
+    if let Some(id) = flatpak::id(name) && flatpak::has(id) {
+        let mut args = vec![id.to_owned()];
+        args.extend(rest.iter().skip(usize::from(rest.first().is_some_and(|s| s == "--"))).cloned());
+        std::process::exit(flatpak::run(&args, satellite())?);
+    }
     let app = apps.get(name).ok_or_else(|| format!("«{name}» no se instaló desde un archivo"))?;
     let rest = rest.strip_prefix(&["--".to_owned()][..]).unwrap_or(rest);
     let command = if rest.is_empty() { app.command.clone() } else { rest.to_vec() };
@@ -528,7 +594,10 @@ fn update_official() -> Result<(), String> {
 }
 
 fn update() -> Result<(), String> {
-    update_nix()?;
+    if !flatpak::installed()?.is_empty() {
+        flatpak::update()?;
+    }
+    if !Profile::open()?.programs()?.is_empty() { update_nix()?; }
     update_official()
 }
 
@@ -568,8 +637,31 @@ fn update_nix() -> Result<(), String> {
 }
 
 fn search(query: &str) -> Result<(), String> {
+    // Primero las apps de Flathub; después los programas de terminal.
+    let mut shown = 0;
+    if flatpak::available() {
+        match flatpak::catalog() {
+            Ok(all) => {
+                let q = query.to_lowercase();
+                let has = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap_or("").to_lowercase().contains(&q);
+                let mut rows: Vec<_> = all["apps"].as_array().into_iter().flatten().filter(|r| ["title", "id", "summary"].iter().any(|k| has(r, k))).collect();
+                rows.sort_by_key(|r| (!has(r, "title") && !has(r, "id"), r["title"].as_str().unwrap_or("").len()));
+                let mut out = std::io::stdout().lock();
+                for r in rows.iter().take(10) {
+                    let field = |k: &str| r[k].as_str().unwrap_or("");
+                    if writeln!(out, "{} · {} (Flathub)\n    {}", field("id"), field("title"), field("summary")).is_err() { return Ok(()); }
+                }
+                if rows.len() > 10 { let _ = writeln!(out, "… y {} más en Flathub.", rows.len() - 10); }
+                shown = rows.len();
+            }
+            Err(e) => eprintln!("Flathub no está disponible: {e}"),
+        }
+    }
     let catalog = Catalog::load(false)?;
     let found = catalog.search(query);
+    if found.is_empty() && shown > 0 {
+        return Ok(());
+    }
     if found.is_empty() {
         return Err(format!("no hay programas que coincidan con «{query}»"));
     }
@@ -588,6 +680,9 @@ fn search(query: &str) -> Result<(), String> {
 }
 
 fn info(name: &str) -> Result<(), String> {
+    if flatpak::available() && let Some(id) = flatpak::id(name) {
+        return flatpak::info(id);
+    }
     let catalog = Catalog::load(false)?;
     let e = catalog.find(name)?;
     println!("{} {}\n{}", e.name, e.version, e.description);
@@ -628,7 +723,11 @@ fn run() -> Result<(), String> {
             let programs = Profile::open()?.programs()?;
             let apps = Apps::open()?.list();
             apps.iter().for_each(|a| println!("{} {} ({})", a.name, a.version, a.kind));
-            if programs.is_empty() && apps.is_empty() {
+            let flatpaks = flatpak::installed()?;
+            for row in &flatpaks {
+                println!("{} {} (Flathub)", row["id"].as_str().unwrap_or(""), row["version"].as_str().unwrap_or(""));
+            }
+            if programs.is_empty() && apps.is_empty() && flatpaks.is_empty() {
                 println!("Aún no has instalado programas. Prueba: cairn install git");
             }
             programs.iter().for_each(|p| println!("{} {}", p.name, p.version));
@@ -640,6 +739,10 @@ fn run() -> Result<(), String> {
             [name, what, on] => Apps::open()?.permit(name, what, matches!(on.as_str(), "si" | "sí" | "on" | "yes")),
             _ => Err("uso: cairn permit APP archivos|internet si|no".into()),
         },
+        "__flathub" => {
+            let _ = writeln!(std::io::stdout(), "{}", flatpak::catalog()?);
+            Ok(())
+        }
         "__describe" => describe(),
         "__find" => find(&rest.join(" ")),
         "rollback" | "deshacer" => {
@@ -652,6 +755,7 @@ fn run() -> Result<(), String> {
         "clean" | "limpiar" => {
             let profile = Profile::open()?;
             profile.forget()?;
+            if flatpak::available() { flatpak::clean()?; }
             privileged(&["__store-clean".as_ref(), profile.generations_path().as_os_str()])
         }
         "__store-add" => match rest {

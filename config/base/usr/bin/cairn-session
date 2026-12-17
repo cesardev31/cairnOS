@@ -37,7 +37,9 @@ done
 # La zona horaria es la de /etc/localtime: con TZ, cambiarla en Ajustes no tendría efecto.
 unset TZ LC_ALL
 # Las apps instaladas con `cairn` también cuentan para abrir archivos y buscar iconos.
-export XDG_DATA_DIRS="$HOME/.local/state/cairn/programs/current/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_DATA_DIRS="$HOME/.local/state/cairn/programs/current/share:$HOME/.local/share/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+# Los accesos directos que cree Flatpak abren la app con `cairn run`.
+export FLATPAK_BINARY=/usr/bin/cairn
 # Tema de cursores Cairn para las apps que lo cargan por su cuenta (GTK, Xcursor).
 export XCURSOR_THEME="${XCURSOR_THEME:-Cairn}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"

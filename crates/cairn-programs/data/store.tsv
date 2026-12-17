@@ -8,7 +8,7 @@ telegram	Telegram	url:https://telegram.org/dl/desktop/linux	internet	org.telegra
 signal	Signal	nix:signal-desktop	internet	org.signal.Signal	4a86f5	MessageCircle	0	Mensajería cifrada
 element	Element	nix:element-desktop	internet	im.riot.Riot	2fa59f	MessageCircle	0	Chat libre con Matrix
 zoom	Zoom	url:https://zoom.us/client/latest/zoom_amd64.deb	internet	us.zoom.Zoom	4a86f5	Video	0	Reuniones por vídeo
-thunderbird	Thunderbird	url:https://download.mozilla.org/?product=thunderbird-latest-ssl&os=linux64&lang=es-ES	internet	org.mozilla.Thunderbird	3aa0e8	Mail	0	Correo y calendario
+thunderbird	Thunderbird	url:https://download.mozilla.org/?product=thunderbird-latest-ssl&os=linux64&lang=es-ES	internet	org.mozilla.thunderbird	3aa0e8	Mail	0	Correo y calendario
 qbittorrent	qBittorrent	nix:qbittorrent	internet	org.qbittorrent.qBittorrent	4a9be8	Download	0	Descargas por torrent
 localsend	LocalSend	nix:localsend	internet	org.localsend.localsend_app	2fa59f	Share2	0	Envía archivos a equipos cercanos
 onlyoffice	ONLYOFFICE	nix:onlyoffice-desktopeditors	office	org.onlyoffice.desktopeditors	e8763a	FileText	1	Documentos, hojas y presentaciones

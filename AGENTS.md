@@ -32,7 +32,7 @@ CairnOS es una distribución Linux propia que se construye desde fuentes upstrea
 ## Paquetes
 
 - Los componentes de CairnOS (kernel, cargador, base) se distribuyen con **pacman** y el repositorio propio firmado `[cairn]`.
-- Los programas que instala el usuario van por **`cairn`** (`crates/cairn-programs`, ver `docs/programs/README.md`): binarios firmados de Nixpkgs, fuera de la base. No se empaquetan uno a uno, no se compilan en el equipo del usuario y no modifican CairnOS.
+- Los programas que instala el usuario van por **`cairn`** (`crates/cairn-programs`, ver `docs/programs/README.md` y `docs/flatpak/README.md`), fuera de la base: las apps con ventana salen de Flathub mediante Flatpak, por cuenta; los programas de terminal, de los binarios firmados de Nixpkgs. No se empaquetan uno a uno, no se compilan en el equipo del usuario y no modifican CairnOS.
 
 ## Git
 
