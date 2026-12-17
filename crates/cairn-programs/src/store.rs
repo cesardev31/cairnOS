@@ -114,7 +114,7 @@ fn extract(info: &NarInfo, archive: &Path, target: &Path) -> Result<(), String> 
 
 /// Controladores gráficos (Mesa de Nixpkgs) que usan los programas instalados. No
 /// pueden usar los de CairnOS porque cada paquete trae su propia libc.
-const GRAPHICS: &str = "/nix/graphics";
+pub(crate) const GRAPHICS: &str = "/nix/graphics";
 /// Donde libglvnd busca qué controlador EGL cargar. El Mesa de CairnOS no usa
 /// libglvnd, así que esto no cambia las aplicaciones del sistema.
 const VENDOR: &str = "/etc/glvnd/egl_vendor.d/50_nixpkgs_mesa.json";

@@ -151,6 +151,18 @@ fn root(c: &mut Command, base: &Base, tree: &Path, cache: &Path) -> Result<(), S
         c.arg("--ro-bind").arg(cache).arg(etc.join("ld.so.cache"));
         c.arg("--ro-bind").arg(cache).arg("/etc/ld.so.cache");
     }
+    // Los cargadores de 32 bits son de otra libc de Nixpkgs (i686, y la doble de `ldd`)
+    // y cada uno lee el índice de su propia carpeta: sin él no ven `/usr/lib32` y los
+    // programas de 32 bits creen que les faltan bibliotecas que sí están.
+    for other in loader_roots(tree).into_iter().filter(|r| *r != glibc) {
+        let etc = other.join("etc");
+        if etc.is_dir() {
+            c.arg("--tmpfs").arg(&etc);
+            if cache.exists() {
+                c.arg("--ro-bind").arg(cache).arg(etc.join("ld.so.cache"));
+            }
+        }
+    }
     // `/etc`: lo del programa, lo común y unos pocos datos del equipo.
     let mut placed = std::collections::HashSet::<OsString>::from(["ld.so.cache".into(), "ld.so.conf".into()]);
     for name in ["passwd", "group", "hosts", "resolv.conf", "nsswitch.conf", "localtime", "machine-id", "os-release", "fonts", "ssl", "ca-certificates", "glvnd"] {
@@ -168,6 +180,29 @@ fn root(c: &mut Command, base: &Base, tree: &Path, cache: &Path) -> Result<(), S
     c.args(["--symlink", "/nix/graphics", "/run/opengl-driver"]);
     c.args(["--clearenv", "--setenv", "PATH", "/usr/bin:/usr/sbin", "--setenv", "LOCALE_ARCHIVE", "/usr/lib/locale/locale-archive"]);
     Ok(())
+}
+
+/// Carpetas del almacén de las libc cuyos cargadores puede usar el programa: los
+/// de `/usr/lib32` y `/usr/lib64` y los que nombra `ldd`.
+fn loader_roots(tree: &Path) -> Vec<PathBuf> {
+    let usr = tree.join("usr");
+    let mut paths: Vec<PathBuf> = ["lib32/ld-linux.so.2", "lib64/ld-linux.so.2", "lib64/ld-linux-x86-64.so.2"]
+        .iter()
+        .filter_map(|l| fs::canonicalize(usr.join(l)).ok())
+        .collect();
+    if let Ok(script) = fs::read_to_string(usr.join("bin/ldd")) {
+        if let Some(list) = script.lines().find_map(|l| l.strip_prefix("RTLDLIST=")) {
+            paths.extend(list.trim_matches('"').split_whitespace().map(PathBuf::from));
+        }
+    }
+    let mut roots: Vec<PathBuf> = paths
+        .iter()
+        .filter(|p| p.starts_with("/nix/store"))
+        .filter_map(|p| Some(Path::new("/nix/store").join(p.components().nth(3)?)))
+        .collect();
+    roots.sort();
+    roots.dedup();
+    roots
 }
 
 /// Ejecuta una orden de preparación sin red; `out` es lo único que puede escribir.
@@ -291,7 +326,19 @@ pub fn x11(satellite: &Path, run: &Path) -> Result<(Helper, String), String> {
             continue;
         }
         let log = fs::File::create(run.join("x11.log")).map_err(|e| e.to_string())?;
-        let mut child = Command::new(satellite.join("bin/xwayland-satellite"))
+        let mut command = Command::new(satellite.join("bin/xwayland-satellite"));
+        // Su Xwayland corre fuera del encierro, donde no existe /run/opengl-driver:
+        // sin estas rutas arranca sin OpenGL (sin GLX) y las apps que dibujan con
+        // él, como Steam, no pueden abrir su ventana.
+        let graphics = Path::new(crate::store::GRAPHICS);
+        if graphics.join("lib").is_dir() {
+            command
+                .env("LD_LIBRARY_PATH", graphics.join("lib"))
+                .env("LIBGL_DRIVERS_PATH", graphics.join("lib/dri"))
+                .env("GBM_BACKENDS_PATH", graphics.join("lib/gbm"))
+                .env("__EGL_VENDOR_LIBRARY_DIRS", "/etc/glvnd/egl_vendor.d");
+        }
+        let mut child = command
             .arg(format!(":{number}"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
