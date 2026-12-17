@@ -48,4 +48,5 @@ loupe	Visor de imágenes	nix:loupe	util	org.gnome.Loupe	3aa0e8	Image	0	Fotos e i
 text-editor	Editor de texto	nix:gnome-text-editor	util	org.gnome.TextEditor	5b6178	FileText	0	Notas y archivos de texto
 peazip	PeaZip	nix:peazip	util	io.github.peazip.PeaZip	1fa971	Archive	0	Abre y crea archivos comprimidos
 baobab	Uso del disco	nix:baobab	util	org.gnome.baobab	4a9be8	HardDrive	0	Qué ocupa espacio
+steam	Steam	url:https://cdn.fastly.steamstatic.com/client/installer/steam.deb	games	com.valvesoftware.Steam	1b2838	Gamepad2	1	Tienda y biblioteca de juegos de Valve
 prism	Prism Launcher	nix:prismlauncher	games	org.prismlauncher.PrismLauncher	1fa971	Gamepad2	0	Lanzador de Minecraft

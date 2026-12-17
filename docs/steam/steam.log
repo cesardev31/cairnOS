@@ -1,0 +1,396 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED wifi
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; test -f /run/network.ready; echo CAIRN_STEP_1_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_1_IN
+CAIRN_STEP_1_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; test -f /run/network.ready; echo CAIRN_STEP_2_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+CAIRN_STEP_2_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; test -f /run/network.ready; echo CAIRN_STEP_3_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+CAIRN_STEP_3_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; test -f /run/network.ready; echo CAIRN_STEP_4_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_4_IN
+CAIRN_STEP_4_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; test -f /run/network.ready; echo CAIRN_STEP_5_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_5_IN
+CAIRN_STEP_5_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; test -f /run/network.ready; echo CAIRN_STEP_6_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_6_IN
+CAIRN_STEP_6_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; test -f /run/network.ready; echo CAIRN_STEP_7_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_7_IN
+CAIRN_STEP_7_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; test -f /run/network.ready; echo CAIRN_STEP_8_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_8_IN
+CAIRN_STEP_8_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; test -f /run/network.ready; echo CAIRN_STEP_9_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_9_IN
+CAIRN_STEP_9_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; test -f /run/network.ready; echo CAIRN_STEP_10_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_IN
+CAIRN_STEP_10_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; test -f /run/network.ready; echo CAIRN_STEP_11_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_IN
+CAIRN_STEP_11_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; test -f /run/network.ready; echo CAIRN_STEP_12_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+CAIRN_STEP_12_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; test -f /run/network.ready; echo CAIRN_STEP_13_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                sudo -v; echo AUTH_"DONE"
+[0m[m[m[Jcairn$ [K[?1h=[?2004hssudo -v; echo AUTH_"DONE"[?1l>[?2004l
+[sudo] contraseña de cairn: 
+AUTH_DONE
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_14_"IN"; cp /usr/libexec/cairn-tests/steam.deb /tmp/ && cairn install /tmp/steam.deb > /tmp/deb.log 2>&1; echo CAIRN_STEP_14_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; cp /usr/libexec/cairn-tests/steam.deb /tmp/ && c [Kaairn install /tmp/steam.deb > /tmp/deb.log 2>&1; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+CAIRN_STEP_14_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_15_"IN"; head -n 3 /tmp/deb.log; tail -n 1 /tmp/deb.log; echo CAIRN_STEP_15_"OUT"=$?
+[0m[m[m[Jcairn$ [K[65C[38m242.0 s[39m[72D[?1h=[?2004heecho CAIRN_STEP_15_"IN"; head -n 3 /tmp/deb.log; tail -n 1 /tmp/d[Keb.log;  [Keecho CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+Steam se instala desde Flathub: su paquete .deb no funciona fuera de Ubuntu.
+Consultando com.valvesoftware.Steam en Flathub…
+Preparando la compatibilidad con X11 que pide esta app (solo la primera vez)…
+✓ com.valvesoftware.Steam instalado. Ábrelo desde Aplicaciones o con: cairn run com.valvesoftware.Steam
+CAIRN_STEP_15_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_16_"IN"; grep -q '^Steam se instala desde Flathub' /tmp/deb.log; echo CAIRN_STEP_16_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -q '^Steam se instala desde Flathub' /tmp/d [Keeb.log; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+CAIRN_STEP_16_OUT=0
+echo CAIRN_STEP_17_"IN"; flatpak list --app[1m[7m%[m[1m[0m                                                                                 --columns=application | grep -qx com.valvesoftware.Steam; echo CAIRN_STEP_17_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; flatpak list --app --columns=application | grep  [K--qx com.valvesoftware.Steam; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+CAIRN_STEP_17_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_18_"IN"; ! cairn list | grep -q steam-launcher; echo CAIRN_STEP_18_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; ! cairn list | grep -q steam-launcher; echo CAIR [KNN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+CAIRN_STEP_18_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_19_"IN"; cairn install steam 2>&1 | tail -2; flatpak list --app | grep -c com.valvesoftware.Steam | grep -qx 1; echo CAIRN_STEP_19_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; cairn install steam 2>&1 | tail -2; flatpak list [K  --app | grep -c com.valvesoftware.Steam | grep -qx 1; echo CAIRN_STEP_19_"OUT"= [K$$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+Buscando coincidencias…
+✓ com.valvesoftware.Steam instalado. Ábrelo desde Aplicaciones o con: cairn run com.valvesoftware.Steam
+CAIRN_STEP_19_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_20_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo CAIRN_STEP_20_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DI [KSSPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BU [KSS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; ech [Koo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_21_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_21_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRE [KSSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+CAIRN_STEP_21_OUT=0
+echo CAIRN_STEP_22_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_22_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_22_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+CAIRN_STEP_23_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; echo aW1wb3J0IGN0eXBlcywgb3MKeCA9IGN0eXBlcy5DREx [KMMKCJsaWJYMTEuc28uNiIpOyB4LlhPcGVuRGlzcGxheS5yZXN0eXBlID0gY3R5cGVzLmNfdm9pZF9wCmQ [KggPSB4LlhPcGVuRGlzcGxheShvcy5lbnZpcm9uWyJESVNQTEFZIl0uZW5jb2RlKCkpOyBuID0gY3R5cGV [KzzLmNfaW50KCkKcHJpbnQoIkdMWCIsIHguWFF1ZXJ5RXh0ZW5zaW9uKGN0eXBlcy5jX3ZvaWRfcChkKSw [KggYiJHTFgiLCBjdHlwZXMuYnlyZWYobiksIGN0eXBlcy5ieXJlZihuKSwgY3R5cGVzLmJ5cmVmKG4pKSk [KKK | base64 -d > /tmp/glx.py; echo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_24_IN
+CAIRN_STEP_24_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; cairn run --filesystem=/tmp --command=python3 co [Kmm.valvesoftware.Steam /tmp/glx.py 2>&1 | tail -1; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_25_IN
+GLX 1
+CAIRN_STEP_25_OUT=0
+echo CAIRN_STEP_26_"IN"; cairn run com.valvesoftware.Steam > /tmp/steam.log 2>&1 &; echo CAIRN_STEP_26_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; cairn run com.valvesoftware.Steam > /tmp/steam.l [Koog 2>&1 &; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+CAIRN_STEP_26_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+CAIRN_STEP_30_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+CAIRN_STEP_31_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_32_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_32_IN
+CAIRN_STEP_32_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_33_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_33_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_33_IN
+CAIRN_STEP_33_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_34_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_34_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_34_IN
+CAIRN_STEP_34_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_35_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_35_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_35_IN
+CAIRN_STEP_35_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_36_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_36_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_36_IN
+CAIRN_STEP_36_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_37_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_37_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_37_IN
+CAIRN_STEP_37_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_38_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_38_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_38_IN
+CAIRN_STEP_38_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_39_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_39_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_39_IN
+CAIRN_STEP_39_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_40_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_40_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_40_IN
+CAIRN_STEP_40_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_41_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_41_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_41_IN
+CAIRN_STEP_41_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_42_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_42_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_42_IN
+CAIRN_STEP_42_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_43_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_43_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_43_IN
+CAIRN_STEP_43_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_44_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_44_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_44_IN
+CAIRN_STEP_44_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_45_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_45_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_45_IN
+CAIRN_STEP_45_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_46_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_46_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_46_IN
+CAIRN_STEP_46_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_47_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_47_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_47_IN
+CAIRN_STEP_47_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_48_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_48_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_48_IN
+CAIRN_STEP_48_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_49_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_49_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_49_IN
+CAIRN_STEP_49_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_50_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_50_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_50_IN
+CAIRN_STEP_50_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_51_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_51_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_51_IN
+CAIRN_STEP_51_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_52_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_52_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_52_IN
+CAIRN_STEP_52_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_53_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_53_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_53_IN
+CAIRN_STEP_53_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_54_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_54_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_54_IN
+CAIRN_STEP_54_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_55_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_55_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_55_IN
+CAIRN_STEP_55_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_56_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_56_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_56_IN
+CAIRN_STEP_56_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_57_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_57_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_57_IN
+CAIRN_STEP_57_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_58_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_58_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_58_IN
+CAIRN_STEP_58_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_59_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_59_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_59_IN
+CAIRN_STEP_59_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_60_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_60_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_60_IN
+CAIRN_STEP_60_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_61_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_61_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_61_IN
+CAIRN_STEP_61_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_62_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_62_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_62_IN
+CAIRN_STEP_62_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_63_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_63_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_63_IN
+CAIRN_STEP_63_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_64_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_64_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_64_IN
+CAIRN_STEP_64_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_65_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_65_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_65_IN
+CAIRN_STEP_65_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_66_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_66_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_66_IN
+CAIRN_STEP_66_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_67_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_67_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_67_IN
+CAIRN_STEP_67_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_68_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_68_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_68_IN
+CAIRN_STEP_68_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_69_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_69_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_69_IN
+CAIRN_STEP_69_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_70_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_70_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_70_IN
+CAIRN_STEP_70_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_71_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_71_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_71_IN
+CAIRN_STEP_71_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_72_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_72_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_72_IN
+CAIRN_STEP_72_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_73_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_73_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_73_IN
+CAIRN_STEP_73_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_74_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_74_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_74_IN
+CAIRN_STEP_74_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_75_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_75_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_75_IN
+CAIRN_STEP_75_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_76_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_76_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_76_IN
+CAIRN_STEP_76_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_77_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_77_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_77_IN
+CAIRN_STEP_77_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_78_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_78_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_78_IN
+CAIRN_STEP_78_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_79_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_79_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_79_IN
+CAIRN_STEP_79_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_80_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_80_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_80_IN
+CAIRN_STEP_80_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_81_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_81_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_81_IN
+CAIRN_STEP_81_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_82_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_82_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_82_IN
+CAIRN_STEP_82_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_83_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_83_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_83_IN
+CAIRN_STEP_83_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_84_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_84_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_84_IN
+CAIRN_STEP_84_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_85_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_85_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_85_IN
+CAIRN_STEP_85_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_86_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_86_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_86_IN
+CAIRN_STEP_86_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_87_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_87_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_87_IN
+CAIRN_STEP_87_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_88_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_88_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_88_IN
+CAIRN_STEP_88_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_89_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_89_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_89_IN
+CAIRN_STEP_89_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_90_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_90_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_90_IN
+CAIRN_STEP_90_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_91_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_91_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_91_IN
+CAIRN_STEP_91_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_92_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_92_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_92_IN
+CAIRN_STEP_92_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_93_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_93_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_93_IN
+CAIRN_STEP_93_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_94_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_94_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_94_IN
+CAIRN_STEP_94_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_95_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_95_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_95_IN
+CAIRN_STEP_95_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_96_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_96_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_96_IN
+CAIRN_STEP_96_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_97_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_97_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_97_IN
+CAIRN_STEP_97_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_98_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_98_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_98_IN
+CAIRN_STEP_98_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_99_"IN"; grep -q -E "GLX is not present|Fatal assert|stea [Kmmwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_S [KTTEP_99_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_99_IN
+CAIRN_STEP_99_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_100_"IN"; grep -q -E "GLX is not present|Fatal assert|ste [Kaamwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_ [KSSTEP_100_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_100_IN
+CAIRN_STEP_100_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_101_"IN"; grep -q -E "GLX is not present|Fatal assert|ste [Kaamwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_ [KSSTEP_101_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_101_IN
+CAIRN_STEP_101_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_102_"IN"; grep -q -E "GLX is not present|Fatal assert|ste [Kaamwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_ [KSSTEP_102_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_102_IN
+CAIRN_STEP_102_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_103_"IN"; grep -q -E "GLX is not present|Fatal assert|ste [Kaamwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_ [KSSTEP_103_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_103_IN
+CAIRN_STEP_103_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_104_"IN"; grep -q -E "GLX is not present|Fatal assert|ste [Kaamwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_ [KSSTEP_104_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_104_IN
+CAIRN_STEP_104_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_105_"IN"; grep -q -E "GLX is not present|Fatal assert|ste [Kaamwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_ [KSSTEP_105_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_105_IN
+CAIRN_STEP_105_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_106_"IN"; grep -q -E "GLX is not present|Fatal assert|ste [Kaamwebhelper.*started|BuildCompleteAppOverviewChange" /tmp/steam.log; echo CAIRN_ [KSSTEP_106_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_106_IN
+CAIRN_STEP_106_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_107_"IN"; tail -n 40 /tmp/steam.log; echo CAIRN_STEP_107_ [K""OUT"=$?[?1l>[?2004l
+CAIRN_STEP_107_IN
+INFO:root:https://github.com/flathub/com.valvesoftware.Steam/wiki
+ERROR:root:~/.steam/root isn't a symlink to an existing directory, cannot determine current prefix
+INFO:root:Will set XDG dirs prefix to /home/cairn/.var/app/com.valvesoftware.Steam
+INFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/config to /home/cairn/.var/app/com.valvesoftware.Steam/.config, ignoring {'MangoHud'}
+INFO:migration:Renaming /home/cairn/.var/app/com.valvesoftware.Steam/config to /home/cairn/.var/app/com.valvesoftware.Steam/config.old
+INFO:migration:Symlinking /home/cairn/.var/app/com.valvesoftware.Steam/config to .config
+INFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/.local/share to /home/cairn/.var/app/com.valvesoftware.Steam/.local/share.bak, ignoring {'Steam'}
+INFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/data to /home/cairn/.var/app/com.valvesoftware.Steam/.local/share, ignoring {'Steam'}
+INFO:migration:Renaming /home/cairn/.var/app/com.valvesoftware.Steam/data to /home/cairn/.var/app/com.valvesoftware.Steam/data.old
+INFO:migration:Symlinking /home/cairn/.var/app/com.valvesoftware.Steam/data to .local/share
+INFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/cache to /home/cairn/.var/app/com.valvesoftware.Steam/.cache, ignoring set()
+INFO:migration:Renaming /home/cairn/.var/app/com.valvesoftware.Steam/cache to /home/cairn/.var/app/com.valvesoftware.Steam/cache.old
+INFO:migration:Symlinking /home/cairn/.var/app/com.valvesoftware.Steam/cache to .cache
+INFO:root:Restarting app due to finalize sandbox tuning
+INFO:root:https://github.com/flathub/com.valvesoftware.Steam/wiki
+ERROR:root:~/.steam/root isn't a symlink to an existing directory, cannot determine current prefix
+INFO:root:Will set XDG dirs prefix to /home/cairn/.var/app/com.valvesoftware.Steam
+INFO:migration:Deleting /home/cairn/.var/app/com.valvesoftware.Steam/config.old
+INFO:migration:Deleting /home/cairn/.var/app/com.valvesoftware.Steam/data.old
+INFO:migration:Deleting /home/cairn/.var/app/com.valvesoftware.Steam/cache.old
+DEBUG:root:Checking input devices permissions
+INFO:root:Overriding TZ to America/Bogota
+bin_steam.sh[2]: Setting up Steam content in /home/cairn/.var/app/com.valvesoftware.Steam/.local/share/Steam
+
+** (process:987): WARNING **: 15:13:11.467: Failed to connect to bus: Could not connect: No existe el fichero o el directorio
+CAIRN_STEP_107_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_108_"IN"; ! grep -q "GLX is not present" /tmp/steam.log; echo CAIRN_STEP_108_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_108_"IN"; ! grep -q "GLX is not present" /tmp/steam.log;  [Keecho CAIRN_STEP_108_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_108_IN
+CAIRN_STEP_108_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_109_"IN"; ! grep -q "Fatal assert" /tmp/steam.log; echo CAIRN_STEP_109_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_109_"IN"; ! grep -q "Fatal assert" /tmp/steam.log; echo C [KAAIRN_STEP_109_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_109_IN
+CAIRN_STEP_109_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_110_"IN"; test -f ~/.var/app/com.valvesoftware.Steam/.local/share/Steam/ubuntu12_32/steamui.so; echo CAIRN_STEP_110_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_110_"IN"; test -f ~/.var/app/com.valvesoftware.Steam/.loc [Kaal/share/Steam/ubuntu12_32/steamui.so; echo CAIRN_STEP_110_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_110_IN
+CAIRN_STEP_110_OUT=0

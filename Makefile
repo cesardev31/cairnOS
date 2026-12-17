@@ -79,7 +79,7 @@ desktop-packages:
 	python3 scripts/build_desktop.py packages
 
 
-.PHONY: flatpak test-flathub
+.PHONY: flatpak test-flathub test-steam
 ifeq ($(IN_BUILDER),1)
 # Flatpak y OSTree, con los que `cairn` instala las apps de Flathub.
 flatpak: desktop-packages
@@ -91,6 +91,10 @@ endif
 
 test-flathub:
 	python3 scripts/testbed_flathub.py
+
+# Steam de Flathub, también desde su .deb oficial; necesita internet.
+test-steam:
+	python3 scripts/testbed_steam.py
 
 root-config:
 	python3 scripts/root_image.py --sync-config

@@ -26,7 +26,7 @@ Lo que ya estaba instalado de otra fuente se queda en ella y se actualiza desde 
 - **Catálogo:** es el índice AppStream de Flathub (unos 15 MB, se renueva a diario). Trae nombre, resumen en el idioma del sistema si existe, categoría e icono. La tienda lo lee con `cairn __flathub`; por la red solo pide la ficha y las capturas de la app que se abre y el orden de popularidad.
 - **Avance:** `cairn` lee el de Flatpak y lo pasa a la tienda (`@avance`, en milésimas del total de operaciones).
 - **Accesos directos:** Flatpak los crea con `FLATPAK_BINARY=/usr/bin/cairn`, así que abrir una app desde el dock, Archivos o un enlace pasa siempre por `cairn run`.
-- **X11:** CairnOS solo habla Wayland. Si una app pide `x11`, `cairn run` le da un `xwayland-satellite` propio, que termina con ella. La primera vez lo instala desde Nixpkgs, y eso sí pide la contraseña porque `/nix/store` es de root. El compositor anuncia `wp_viewporter`, sin el que el puente no arranca.
+- **X11:** CairnOS solo habla Wayland. Si una app pide `x11`, `cairn run` le da un `xwayland-satellite` propio, que termina con ella. La primera vez lo instala desde Nixpkgs, y eso sí pide la contraseña porque `/nix/store` es de root. El compositor anuncia `wp_viewporter`, sin el que el puente no arranca. Su Xwayland recibe las rutas del Mesa de `/nix/graphics` para ofrecer OpenGL (GLX); Steam lo necesita (ver `docs/steam/`).
 - **Iconos:** el escritorio solo dibuja PNG. Para las apps que traen solo un SVG usa el PNG del índice.
 
 ## Construcción

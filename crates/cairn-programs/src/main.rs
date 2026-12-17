@@ -311,12 +311,25 @@ fn ensure_base(renew: bool) -> Result<sandbox::Base, String> {
 }
 
 /// Instala un archivo descargado.
+/// Nombres del paquete .deb oficial de Steam y su versión en Flathub.
+const STEAM_PACKAGES: &[&str] = &["steam", "steam-launcher", "steam-installer"];
+const STEAM_FLATHUB: &str = "com.valvesoftware.Steam";
+
 fn install_file(file: &Path, origin: &str, version: &str) -> Result<(), String> {
     let apps = Apps::open()?;
     let file = fs::canonicalize(file).map_err(|_| format!("no existe el archivo {}", file.display()))?;
     let work = apps.work()?;
     let result = (|| {
         let mut info = package::inspect(&file, &work)?;
+        // El instalador de Steam monta su propio contenedor de bibliotecas, que no
+        // encuentra las de Nixpkgs; la versión de Flathub sí funciona.
+        if origin.is_empty() && STEAM_PACKAGES.contains(&info.name.as_str()) && flatpak::available() {
+            println!("Steam se instala desde Flathub: su paquete .deb no funciona fuera de Ubuntu.");
+            if apps.get(&info.name).is_some() {
+                println!("Puedes quitar la copia anterior con: cairn remove {}", info.name);
+            }
+            return Ok(None);
+        }
         // En la tienda el nombre es el suyo, se llame como se llame el paquete.
         if !origin.is_empty() {
             info.name = origin.into();
@@ -329,10 +342,10 @@ fn install_file(file: &Path, origin: &str, version: &str) -> Result<(), String> 
         }
         let mut base = ensure_base(false)?;
         progress::step("organizar", &format!("Instalando {} {}…", info.title, info.version));
-        apps.install(&file, &info, &mut base, &work, origin, ensure_lib32)
+        apps.install(&file, &info, &mut base, &work, origin, ensure_lib32).map(Some)
     })();
     let _ = fs::remove_dir_all(&work);
-    let app = result?;
+    let Some(app) = result? else { return install_flatpak(STEAM_FLATHUB) };
     if progress::wanted() {
         println!("@listo {}", app.name);
         return Ok(());

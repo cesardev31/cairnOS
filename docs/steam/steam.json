@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "checks": {
+    "deb_goes_to_flathub": true,
+    "installed": true,
+    "no_deb_copy": true,
+    "name_goes_to_flathub": true,
+    "x11_has_glx": true,
+    "no_glx_error": true,
+    "no_fatal_assert": true,
+    "client_downloaded": true
+  },
+  "facts": {
+    "deb_install": "Steam se instala desde Flathub: su paquete .deb no funciona fuera de Ubuntu.\nConsultando com.valvesoftware.Steam en Flathub…\nPreparando la compatibilidad con X11 que pide esta app (solo la primera vez)…\n✓ com.valvesoftware.Steam instalado. Ábrelo desde Aplicaciones o con: cairn run com.valvesoftware.Steam",
+    "glx_probe": "GLX 1",
+    "log_tail": "INFO:root:https://github.com/flathub/com.valvesoftware.Steam/wiki\nERROR:root:~/.steam/root isn't a symlink to an existing directory, cannot determine current prefix\nINFO:root:Will set XDG dirs prefix to /home/cairn/.var/app/com.valvesoftware.Steam\nINFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/config to /home/cairn/.var/app/com.valvesoftware.Steam/.config, ignoring {'MangoHud'}\nINFO:migration:Renaming /home/cairn/.var/app/com.valvesoftware.Steam/config to /home/cairn/.var/app/com.valvesoftware.Steam/config.old\nINFO:migration:Symlinking /home/cairn/.var/app/com.valvesoftware.Steam/config to .config\nINFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/.local/share to /home/cairn/.var/app/com.valvesoftware.Steam/.local/share.bak, ignoring {'Steam'}\nINFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/data to /home/cairn/.var/app/com.valvesoftware.Steam/.local/share, ignoring {'Steam'}\nINFO:migration:Renaming /home/cairn/.var/app/com.valvesoftware.Steam/data to /home/cairn/.var/app/com.valvesoftware.Steam/data.old\nINFO:migration:Symlinking /home/cairn/.var/app/com.valvesoftware.Steam/data to .local/share\nINFO:migration:Copying /home/cairn/.var/app/com.valvesoftware.Steam/cache to /home/cairn/.var/app/com.valvesoftware.Steam/.cache, ignoring set()\nINFO:migration:Renaming /home/cairn/.var/app/com.valvesoftware.Steam/cache to /home/cairn/.var/app/com.valvesoftware.Steam/cache.old\nINFO:migration:Symlinking /home/cairn/.var/app/com.valvesoftware.Steam/cache to .cache\nINFO:root:Restarting app due to finalize sandbox tuning\nINFO:root:https://github.com/flathub/com.valvesoftware.Steam/wiki\nERROR:root:~/.steam/root isn't a symlink to an existing directory, cannot determine current prefix\nINFO:root:Will set XDG dirs prefix to /home/cairn/.var/app/com.valvesoftware.Steam\nINFO:migration:Deleting /home/cairn/.var/app/com.valvesoftware.Steam/config.old\nINFO:migration:Deleting /home/cairn/.var/app/com.valvesoftware.Steam/data.old\nINFO:migration:Deleting /home/cairn/.var/app/com.valvesoftware.Steam/cache.old\nDEBUG:root:Checking input devices permissions\nINFO:root:Overriding TZ to America/Bogota\nbin_steam.sh[2]: Setting up Steam content in /home/cairn/.var/app/com.valvesoftware.Steam/.local/share/Steam\n\n** (process:987): WARNING **: 15:13:11.467: Failed to connect to bus: Could not connect: No existe el fichero o el directorio\n"
+  }
+}
