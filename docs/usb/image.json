@@ -1,0 +1,11 @@
+{
+  "image": "cairnos-usb.img",
+  "bytes": 5299503104,
+  "sha256": "a560e29928850ee579133e4c7ba0a5179d7be44c7b85592cdb71fd130402d2db",
+  "esp_mib": 256,
+  "root_mib": 4796,
+  "root_uuid": "64183087-7912-45cd-9c90-fbd85f64f313",
+  "esp_uuid": "BF7F-C743",
+  "kernel": "7.3.8-cairn",
+  "loader": "grub-2.14"
+}
