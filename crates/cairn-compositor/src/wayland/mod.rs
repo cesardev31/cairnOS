@@ -164,6 +164,9 @@ impl CairnState {
         let dh = display.handle();
 
         let compositor_state = CompositorState::new::<Self>(&dh);
+        // Recorte y escalado de superficies: lo exige el puente de las apps X11. El
+        // objeto global vive en el `Display`; no hace falta guardar su estado.
+        smithay::wayland::viewporter::ViewporterState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
         let cursor_shape_state =
             smithay::wayland::cursor_shape::CursorShapeManagerState::new::<Self>(&dh);
@@ -1217,6 +1220,7 @@ impl smithay::wayland::dmabuf::DmabufHandler for CairnState {
     }
 }
 smithay::delegate_dmabuf!(CairnState);
+smithay::delegate_viewporter!(CairnState);
 
 impl GlobalDispatch<WorkspaceManager, ()> for CairnState {
     fn bind(
