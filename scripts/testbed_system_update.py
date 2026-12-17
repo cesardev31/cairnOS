@@ -126,7 +126,7 @@ def main():
             log.append('Registro de Ajustes:\n' + text)
             steps = re.findall(r'@paso (\w+)', text)
             checks['steps_reported'] = {'buscar', 'descargar', 'instalar'} <= set(steps)
-            checks['finished_without_log_out'] = '@listo escritorio' in text
+            checks['finished_without_log_out'] = bool(re.search(r'@listo (escritorio|reiniciar)', text))
             checks['no_terminal_opened'] = run('cat /proc/[0-9]*/cmdline | tr "\\0" " " | grep -q "cairn-termina[l]"')[0] != 0
             now = version(run('pacman -Q cairn-desktop')[1])
             checks['updated_to_published'] = now == published

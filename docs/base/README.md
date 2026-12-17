@@ -73,6 +73,7 @@ La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció
 
 - **Red: dhcpcd 10.5.3.** Firma de Roy Marples con la huella fijada `A785ED2755955D9E93EA59F6597F97EA9AD45549`. Se compila sin privsep, porque el init ya lo encierra, sin udev y sin OpenSSL.
   - La unidad `dhcp` ejecuta `dhcpcd -B -f /etc/dhcpcd.conf` con `CAP_NET_ADMIN`, `CAP_NET_RAW` y `CAP_NET_BIND_SERVICE`, y gestiona todas las interfaces (cable o wifi) sin nombres fijos.
+  - Antes de los servicios, `cairn-init` levanta la interfaz local `lo` (ioctl `SIOCSIFFLAGS`, sin script) y el kernel le pone 127.0.0.1. Sin ella no funcionaba nada que se hable por `localhost`, como el servidor local de OpenCode. `tests/network-connect.c` lo comprueba como usuario: escucha en 127.0.0.1, se conecta y acepta (`CAIRN_LOOPBACK_OK` en `make test-base`, 17 de diciembre de 2026, arranque directo y UEFI). El kernel aún no tiene IPv6, así que no hay `::1`; `localhost` resuelve a 127.0.0.1 por `/etc/hosts`.
   - dhcpcd pone direcciones y rutas. El gancho `/etc/cairn/dhcpcd.hook` solo escribe `/etc/resolv.conf` y `/run/network.ready` (con el nombre de la interfaz), y lo anota en el registro.
   - Los ajustes de red de `hardening.sh` se aplican a todas las interfaces presentes, no a `eth0`.
 - **Diagnóstico: iproute2 7.3.0.** Firma de Stephen Hemminger sobre el tar sin comprimir, con la huella primaria fijada `9F6FC345B05BE7E766B83C8F80A77F6095CDE47E`. Solo se instalan `ip` (direcciones, rutas, enlaces, vecinos) y `ss` (sockets).
