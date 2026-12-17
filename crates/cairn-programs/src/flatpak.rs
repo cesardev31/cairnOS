@@ -1,0 +1,313 @@
+//! Flathub por cuenta. Flatpak valida las firmas y administra sus propios runtimes.
+use serde_json::{json, Value};
+use std::{io::{BufReader, Read}, path::{Path, PathBuf}, process::{Command, Stdio}};
+
+const BIN: &str = "/usr/bin/flatpak";
+const REPO: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
+
+pub fn available() -> bool { Path::new(BIN).is_file() }
+
+/// Idioma de la sesión; sin él, el del sistema, que es español.
+fn locale() -> String {
+    let value = ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()));
+    value.filter(|v| !matches!(v.split('.').next(), Some("C" | "POSIX"))).unwrap_or_else(|| "es_CO.UTF-8".into())
+}
+
+fn command(args: &[&str]) -> Command {
+    let mut cmd = Command::new(BIN);
+    // Los accesos directos que exporta Flatpak abren la app con `cairn run`.
+    // Con el idioma, Flatpak elige también qué traducciones descarga.
+    cmd.env("LANG", locale());
+    cmd.env("FLATPAK_BINARY", "/usr/bin/cairn").arg("--user").args(args);
+    cmd
+}
+
+/// Motivo de un fallo: la última línea `error:` que escribió Flatpak.
+fn reason(stderr: &[u8]) -> String {
+    let text = String::from_utf8_lossy(stderr);
+    let line = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("Flatpak no completó la operación").trim();
+    line.strip_prefix("error: ").unwrap_or(line).to_owned()
+}
+
+fn output(args: &[&str]) -> Result<String, String> {
+    let out = command(args).stdin(Stdio::null()).output().map_err(|e| format!("Flatpak: {e}"))?;
+    if !out.status.success() {
+        return Err(reason(&out.stderr));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Avance de «Installing 2/9… ███ 45%», en milésimas del total.
+fn fraction(line: &str) -> Option<u64> {
+    let words = || line.split(|c: char| c.is_whitespace() || c == '…');
+    let (step, steps) = words().find_map(|w| {
+        let (a, b) = w.split_once('/')?;
+        Some((a.parse::<u64>().ok()?, b.trim_end_matches('.').parse::<u64>().ok()?))
+    })?;
+    let percent = words().find_map(|w| w.strip_suffix('%')?.parse::<u64>().ok()).unwrap_or(0);
+    (step > 0 && step <= steps && percent <= 100).then(|| ((step - 1) * 100 + percent) * 10 / steps)
+}
+
+/// Operación que cambia lo instalado. A la tienda se le cuenta el avance; en la
+/// terminal se ve el de Flatpak.
+fn transaction(args: &[&str]) -> Result<(), String> {
+    let mut cmd = command(args);
+    cmd.stdin(Stdio::null());
+    if !crate::progress::wanted() {
+        let status = cmd.status().map_err(|e| format!("Flatpak: {e}"))?;
+        return if status.success() { Ok(()) } else { Err("Flatpak no completó la operación".into()) };
+    }
+    let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("Flatpak: {e}"))?;
+    let (out, err) = (child.stdout.take(), child.stderr.take());
+    let errors = std::thread::spawn(move || {
+        let mut text = Vec::new();
+        err.and_then(|mut e| e.read_to_end(&mut text).ok());
+        text
+    });
+    let (mut line, mut last) = (Vec::new(), None);
+    for byte in out.into_iter().flat_map(|o| BufReader::new(o).bytes()).map_while(Result::ok) {
+        if !matches!(byte, b'\r' | b'\n') {
+            line.push(byte);
+            continue;
+        }
+        let now = fraction(&String::from_utf8_lossy(&line));
+        line.clear();
+        if now.is_some() && now != last {
+            last = now;
+            crate::progress::advance(now.unwrap_or(0));
+        }
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    if status.success() { Ok(()) } else { Err(reason(&errors.join().unwrap_or_default())) }
+}
+
+fn setup() -> Result<(), String> {
+    output(&["remote-add", "--if-not-exists", "flathub", REPO])?;
+    let remotes = output(&["remotes", "--columns=name,url,options"])?;
+    if !remotes.lines().any(|line| {
+        let mut fields = line.split('\t');
+        fields.next()==Some("flathub") && matches!(fields.next(),Some("https://dl.flathub.org/repo/" | "https://flathub.org/repo/"))
+            && !line.contains("no-gpg-verify")
+    }) {
+        return Err("Comprueba la dirección y firma del repositorio Flathub".into());
+    }
+    Ok(())
+}
+
+pub fn id(name: &str) -> Option<&str> {
+    let raw = name.strip_prefix("flathub:").unwrap_or(name);
+    if raw.split('.').count() >= 3 && raw.split('.').all(|part| !part.is_empty()
+        && !part.starts_with('-') && part.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))) {
+        return Some(raw);
+    }
+    crate::sources::items().into_iter().find(|i| i.id==name && i.id!="ghostty" && !i.flathub.is_empty()).map(|i|i.flathub)
+}
+
+/// Permisos de pantalla de una app, leídos de sus metadatos.
+fn sockets(metadata: &str) -> Vec<&str> {
+    metadata.lines().find_map(|l| l.strip_prefix("sockets=")).map(|l| l.split(';').collect()).unwrap_or_default()
+}
+
+/// ¿Necesita un servidor X11? `fallback-x11` no cuenta: esas apps hablan Wayland.
+fn wants_x11(metadata: &str) -> bool {
+    sockets(metadata).contains(&"x11")
+}
+
+/// Comprueba que la app existe y dice si necesita X11.
+pub fn prepare(id: &str) -> Result<bool, String> {
+    setup()?;
+    output(&["remote-info", "--show-metadata", "flathub", id])
+        .map(|m| wants_x11(&m))
+        .map_err(|e| format!("no se pudo consultar {id} en Flathub: {e}"))
+}
+
+pub fn install(id: &str) -> Result<(), String> {
+    crate::progress::step("descargar", "Descargando desde Flathub…");
+    transaction(&["install", "--app", "-y", "--or-update", "flathub", id])
+}
+
+pub fn remove(id: &str, data: bool) -> Result<(), String> {
+    let mut args = vec!["uninstall", "--app", "-y"];
+    if data { args.push("--delete-data"); }
+    args.push(id);
+    transaction(&args)
+}
+
+pub fn update() -> Result<(), String> {
+    crate::progress::step("descargar", "Actualizando lo instalado desde Flathub…");
+    transaction(&["update", "-y"])
+}
+
+/// Quita las bibliotecas compartidas que ya no usa ninguna app.
+pub fn clean() -> Result<(), String> {
+    if !root().is_some_and(|p| p.join("runtime").is_dir()) { return Ok(()); }
+    transaction(&["uninstall", "--unused", "-y"])
+}
+
+/// Abre una app. `args` es lo que iría tras `flatpak run`: opciones, el
+/// identificador y lo que reciba la app. Las de X11 llevan su propio servidor.
+pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
+    use std::os::unix::process::CommandExt;
+    let id = args.iter().find(|a| !a.starts_with('-')).ok_or("uso: cairn run APP")?;
+    let base = id.split('/').next().unwrap_or(id);
+    let metadata = root().map(|p| p.join("app").join(base).join("current/active/metadata")).and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+    let mut words = vec!["run"];
+    words.extend(args.iter().map(String::as_str));
+    let mut cmd = command(&words);
+    if std::env::var_os("ELECTRON_OZONE_PLATFORM_HINT").is_none() {
+        cmd.env("ELECTRON_OZONE_PLATFORM_HINT", "auto");
+    }
+    if !wants_x11(&metadata) || std::env::var_os("DISPLAY").is_some() {
+        return Err(format!("Flatpak: {}", cmd.exec()));
+    }
+    let wayland = sockets(&metadata).contains(&"wayland");
+    let Some(satellite) = satellite else {
+        if wayland { return Err(format!("Flatpak: {}", cmd.exec())); }
+        return Err(format!("falta la compatibilidad con X11; repárala con: cairn install {base}"));
+    };
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).ok_or("falta XDG_RUNTIME_DIR")?;
+    let directory = runtime.join(format!("cairn-x11-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    let result = crate::sandbox::x11(&satellite, &directory).and_then(|(helper, number)| {
+        let status = cmd.env("DISPLAY", format!(":{number}")).status().map_err(|e| format!("Flatpak: {e}"));
+        drop(helper);
+        Ok(status?.code().unwrap_or(128))
+    });
+    let _ = std::fs::remove_dir_all(directory);
+    result
+}
+
+fn root() -> Option<PathBuf> {
+    std::env::var_os("FLATPAK_USER_DIR").map(PathBuf::from).or_else(||
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+            .map(|p| p.join("flatpak")))
+}
+
+pub fn installed() -> Result<Vec<Value>,String> {
+    if !available() || !root().is_some_and(|p|p.join("app").is_dir()) { return Ok(vec![]); }
+    let lines = output(&["list","--app","--columns=application,name,description,version,origin"])?;
+    Ok(lines.lines().filter_map(|line| {
+        let mut f = line.split('\t');
+        let id=f.next()?;
+        let title=f.next()?;
+        let summary=f.next().unwrap_or_default();
+        let version=f.next().unwrap_or_default();
+        (f.next()==Some("flathub")).then(||json!({"id":id,"title":title,"summary":summary,"version":version,"entries":entries(id)}))
+    }).collect())
+}
+
+/// Entradas de escritorio que publica una app instalada.
+fn entries(id: &str) -> Vec<String> {
+    let directory = root().map(|p| p.join("app").join(id).join("current/active/export/share/applications"));
+    let mut list: Vec<String> = directory.and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten()
+        .filter_map(|e| Some(e.file_name().to_str()?.strip_suffix(".desktop")?.to_owned()))
+        .collect();
+    // Primero la principal, que se llama como la app.
+    list.sort_by_key(|e| (e != id, e.clone()));
+    list
+}
+
+pub fn has(id: &str) -> bool {
+    root().is_some_and(|p|p.join("app").join(id).join("current").exists())
+}
+
+fn category(component: &str) -> &'static str {
+    for (tag, key) in [("Game","games"),("Development","dev"),("Office","office"),("Graphics","create"),
+        ("AudioVideo","media"),("Audio","media"),("Video","media"),("Network","internet"),
+        ("Education","education"),("Science","education"),("Utility","util"),("System","util"),("Settings","util")] {
+        if component.contains(&format!("<category>{tag}</category>")) { return key; }
+    }
+    "other"
+}
+
+fn unescape(text: &str) -> String {
+    text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'").replace("&amp;", "&")
+}
+
+/// Texto de `<tag>`, en el idioma pedido si lo hay.
+fn localized(head: &str, tag: &str, languages: &[&str]) -> Option<String> {
+    let find = |open: &str| Some(unescape(head.split_once(open)?.1.split_once('<')?.0.trim())).filter(|t| !t.is_empty());
+    languages.iter().find_map(|l| find(&format!("<{tag} xml:lang=\"{l}\">"))).or_else(|| find(&format!("<{tag}>")))
+}
+
+/// Apps de un índice AppStream de Flathub. Los complementos y las bibliotecas no
+/// llevan un paquete `app/…`, así que quedan fuera.
+fn parse(xml: &str, languages: &[&str]) -> Vec<Value> {
+    let mut seen = std::collections::HashSet::new();
+    xml.split("<component ").skip(1).filter_map(|component| {
+        let bundle = component.split_once("<bundle ")?.1.split_once('>')?.1;
+        let id = bundle.strip_prefix("app/")?.split('/').next()?;
+        let opening = component.split_once('>')?.0;
+        if opening.contains("type=\"addon\"") || opening.contains("date_eol=") || self::id(id) != Some(id) || !seen.insert(id) { return None; }
+        // El nombre y el resumen van antes que los del desarrollador y la descripción.
+        let head = component.split("<developer").next()?.split("<description").next()?;
+        let release = component.split_once("<release ").and_then(|r| r.1.split_once('>')).map_or("", |r| r.0);
+        let version = release.split_once("version=\"").and_then(|v| v.1.split_once('"')).map_or("", |v| v.0);
+        Some(json!({"id": id, "title": localized(head, "name", languages)?, "summary": localized(head, "summary", languages).unwrap_or_default(),
+            "version": version, "category": category(component)}))
+    }).collect()
+}
+
+/// Catálogo completo. El índice se renueva cada día; si ya hay uno, se entrega
+/// enseguida y el nuevo llega por detrás.
+pub fn catalog() -> Result<Value, String> {
+    let directory = root().ok_or("falta HOME")?.join("appstream/flathub/x86_64");
+    let active = directory.join("active");
+    let xml = active.join("appstream.xml");
+    if !xml.is_file() {
+        setup()?;
+        output(&["update", "--appstream", "flathub"])?;
+    } else if !directory.join(".timestamp").metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|age| age.as_secs() < 86400) {
+        let _ = command(&["update", "--appstream", "flathub"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+    }
+    let data = std::fs::read_to_string(xml).map_err(|e| format!("índice de Flathub: {e}"))?;
+    let locale = locale();
+    let full = locale.split('.').next().unwrap_or_default();
+    let apps = parse(&data, &[full, full.split('_').next().unwrap_or_default()]);
+    if apps.is_empty() { return Err("Flathub no devolvió aplicaciones".into()); }
+    Ok(json!({"icons": active.join("icons/128x128"), "apps": apps}))
+}
+
+#[test]
+fn identifiers() {
+    assert_eq!(id("firefox"),Some("org.mozilla.firefox"));
+    assert_eq!(id("flathub:org.gnome.Calculator"),Some("org.gnome.Calculator"));
+    for name in ["git","../etc/passwd","--app.test.demo","foo..bar","org.test.Bad/branch"] {
+        assert!(id(name).is_none());
+    }
+}
+
+pub fn info(id: &str) -> Result<(), String> {
+    setup()?;
+    println!("{}", output(&["remote-info", "flathub", id])?.trim());
+    Ok(())
+}
+
+#[test]
+fn progress_of_every_operation_adds_up() {
+    assert_eq!(fraction("Installing 1/4… ██ 50%  1.2 MB/s"), Some(125));
+    assert_eq!(fraction("Instalando 4/4…  100%"), Some(1000));
+    for line in ["Installing 5/4… 10%", "Installation complete.", "org.gnome.Platform/x86_64/51"] {
+        assert_eq!(fraction(line), None);
+    }
+}
+
+#[test]
+fn only_apps_enter_the_catalog() {
+    let xml = r#"<components><component type="desktop-application"><id>org.test.One.desktop</id><name>One &amp; Two</name><name xml:lang="es">Uno</name>
+        <summary>First</summary><developer id="x"><name>Dev</name></developer><categories><category>Game</category></categories>
+        <releases><release type="stable" version="1.2"/></releases><bundle type="flatpak" runtime="r">app/org.test.One/x86_64/stable</bundle></component>
+        <component type="addon"><id>org.test.One.Plugin</id><name>P</name><bundle type="flatpak">runtime/org.test.One.Plugin/x86_64/stable</bundle></component></components>"#;
+    let spanish = parse(xml, &["es_CO", "es"]);
+    assert_eq!(spanish.len(), 1);
+    assert_eq!((spanish[0]["title"].as_str(), spanish[0]["summary"].as_str()), (Some("Uno"), Some("First")));
+    assert_eq!((spanish[0]["version"].as_str(), spanish[0]["category"].as_str()), (Some("1.2"), Some("games")));
+    assert_eq!(parse(xml, &["en"])[0]["title"], "One & Two");
+}
+
+#[test]
+fn x11_is_only_for_apps_that_need_it() {
+    assert!(wants_x11("[Context]\nsockets=x11;wayland;pulseaudio;\n"));
+    assert!(!wants_x11("[Context]\nsockets=fallback-x11;wayland;\n"));
+}

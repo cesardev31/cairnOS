@@ -29,6 +29,11 @@ pub fn download(done: u64, total: u64) {
     say(&format!("@descarga {done} {total}"));
 }
 
+/// Avance sin cifras de descarga, en milésimas.
+pub fn advance(thousandths: u64) {
+    say(&format!("@avance {thousandths}"));
+}
+
 /// Ejecuta `sudo` en una terminal propia y le pasa la contraseña que escribe la
 /// persona en la tienda. `sudo` es quien la comprueba; aquí no se guarda.
 pub fn sudo(args: &[&OsStr]) -> Result<bool, String> {

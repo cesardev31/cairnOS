@@ -1,6 +1,6 @@
 # Programas: `cairn`
 
-`cairn` instala programas de terminal ya compilados de **Nixpkgs estable**. Es propio (`crates/cairn-programs`), no incluye Nix y nunca compila: si un programa no existe ya compilado, lo dice.
+Las apps con ventana salen de **Flathub** (`docs/flatpak/README.md`). Esta página trata de los programas de terminal: `cairn` los instala ya compilados desde **Nixpkgs estable**. Es propio (`crates/cairn-programs`), no incluye Nix y nunca compila: si un programa no existe ya compilado, lo dice.
 
 | Orden | Alias | Qué hace |
 | --- | --- | --- |
@@ -40,7 +40,6 @@ pacman queda solo para los componentes del propio CairnOS (`docs/packages/README
 
 ## Pendiente
 
-- Aplicaciones de escritorio propietarias (Spotify, Discord): irán por Flathub.
 - Índice propio y firmado de nombres, para no depender de Hydra.
 - El canal cambia dos veces al año y hay que subirlo en `CHANNEL`.
 - `neovim` se instala desde `neovim-unwrapped`; no hay binarios de `terraform`, `claude-code` ni `firefox`.
