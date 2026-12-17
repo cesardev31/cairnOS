@@ -1,0 +1,12 @@
+{
+  "command": "cargo test -p cairn-shell --lib",
+  "passed": 116,
+  "failed": 0,
+  "changes": [
+    "Código permite icono registrado por catálogo",
+    "Glifos del sistema sin mosaico de fondo"
+  ],
+  "limits": [
+    "Pendiente validación visual en sesión Wayland y reconstrucción del sistema"
+  ]
+}

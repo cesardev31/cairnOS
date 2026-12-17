@@ -262,36 +262,15 @@ pub fn draw_app_icon(
         return;
     }
     let hue = app_hue(id);
-    let radius = rect.w * 0.23;
-    canvas.drop_shadow(
-        rect,
-        radius,
-        Shadow {
-            offset_x: 0.0,
-            offset_y: 6.0,
-            blur: 14.0,
-            spread: -6.0,
-            color: hue.mix(Color::BLACK, 0.7),
-        },
-    );
-    let top = hue.mix(Color::WHITE, 0.62);
-    let bottom = hue.mix(Color::BLACK, 0.78);
-    canvas.fill_rounded_with(rect, radius, |t| {
-        crate::paint::gradient_at(&[(0.0, top), (0.55, hue), (1.0, bottom)], t)
-    });
-    canvas.fill_rounded_with(rect, radius, |t| {
-        Color::WHITE.with_alpha(0.35 * (1.0 - (t / 0.48)).clamp(0.0, 1.0))
-    });
-    canvas.inset_highlight(rect, radius, Color::WHITE.with_alpha(0.55));
-    // `.app-glyph`: lucide a 52 % con trazo 2 y `drop-shadow(0 1px 1px rgba(0,0,0,.25))`.
-    let side = rect.w * 0.52;
+    // Glifos de sistema sobre transparencia, compartidos por dock y lanzador.
+    let side = rect.w * 0.78;
     let glyph = Rect::new(rect.x + (rect.w - side) * 0.5, rect.y + (rect.h - side) * 0.5, side, side);
     // Las apps sin glifo propio llevan su inicial.
     let known = crate::launch::desktop_id(id).is_some() || id == crate::dock::LAUNCHER_ID;
     let name = if known { crate::icon::app_icon_name(id) } else { "" };
     let shadow = Rect::new(glyph.x, glyph.y + 1.0, glyph.w, glyph.h);
     crate::icon::draw(canvas, name, shadow, 2.0, Color::BLACK.with_alpha(0.25));
-    if !crate::icon::draw(canvas, name, glyph, 2.0, Color::WHITE) {
+    if !crate::icon::draw(canvas, name, glyph, 2.0, hue.mix(Color::WHITE, 0.35)) {
         let initial: String = label.chars().take(1).collect();
         let style = TextStyle {
             size_px: rect.w * 0.46,
