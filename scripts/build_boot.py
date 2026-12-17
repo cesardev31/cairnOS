@@ -303,6 +303,17 @@ def login():
         dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
         program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
         assert 'NEEDED' not in dynamic and 'INTERP' not in program
+        if binary_name == 'cairn-session':
+            # Va en /usr/lib/cairn; /usr/bin/cairn-session es un enlace fuera del
+            # paquete (ver packages/cairn-desktop/cairn-desktop.install).
+            target = ROOT / 'sysroot/usr/lib/cairn/cairn-session'
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(binary, target)
+            target.chmod(0o755)
+            link = ROOT / 'sysroot/usr/bin/cairn-session'
+            link.unlink(missing_ok=True)
+            link.symlink_to('/usr/lib/cairn/cairn-session')
+            continue
         shutil.copy2(binary, ROOT / 'sysroot/usr/bin' / binary_name)
         (ROOT / 'sysroot/usr/bin' / binary_name).chmod(0o755)
 

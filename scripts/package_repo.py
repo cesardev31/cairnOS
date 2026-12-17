@@ -39,10 +39,12 @@ BOOT = tomllib.loads((ROOT / 'config/resources.toml').read_text())['boot']
 # Paquetes que la imagen trae instalados y registrados en la base local de pacman.
 BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-desktop')
 # Programas propios que se actualizan con `cairn-desktop` (los compila build_compositor.py
-# y build_base.py en el sysroot).
+# y build_base.py en el sysroot). La sesión va en /usr/lib/cairn: /usr/bin/cairn-session
+# es un enlace fuera del paquete, porque los equipos ya instalados tienen ahí un script
+# sin dueño y su `cairn` no sabe pedirle a pacman que lo reemplace (ver cairn-desktop.install).
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
            'cairn-settings', 'cairn-monitor', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
-           'cairn-installer', 'cairn-wifi', 'cairn-session', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn')
+           'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-session', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn')
 # Fecha fija de los paquetes para que dos construcciones den el mismo archivo.
 SOURCE_DATE_EPOCH = '1767225600'
 

@@ -10,9 +10,10 @@ license=(GPL-3.0-or-later)
 depends=()
 source=(binaries.tar)
 sha256sums=(SKIP)
+install=cairn-desktop.install
 
 package() {
-  for program in usr/bin/* usr/libexec/*; do
+  for program in usr/bin/* usr/libexec/* usr/lib/cairn/*; do
     install -Dm755 "$program" "$pkgdir/$program"
   done
 }

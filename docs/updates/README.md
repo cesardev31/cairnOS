@@ -130,3 +130,24 @@ arranca la misma imagen como sesión live (`cairn.live=1`) y comprueba que ni
 - No hay instantáneas de la raíz: si un paquete de usuario rompe el sistema, se revierte con `pacman -U` desde la caché (ver `docs/packages/`), no desde el cargador.
 - Probado con discos virtuales y OVMF; falta repetirlo en el equipo físico.
 - El resto de la base (bibliotecas, Mesa, utilidades) aún va dentro de la imagen y no como paquetes: se actualiza con una imagen nueva, no con pacman.
+
+## Paquetes nuevos con el cliente viejo
+
+Quien actualiza es el `cairn` que ya está en el equipo, no el que trae el paquete
+nuevo. Un paquete no puede contar con opciones que el cliente instalado no pasa a
+pacman, como `--overwrite` para un archivo que antes no era de ningún paquete:
+pacman aborta con `conflicting files`.
+
+Así pasó con `/usr/bin/cairn-session`. En los equipos instalados era un script sin
+dueño. Ahora:
+
+- la sesión va en `/usr/lib/cairn/cairn-session`, dentro de `cairn-desktop`;
+- el script de instalación del paquete (`cairn-desktop.install`) cambia
+  `/usr/bin/cairn-session` por un enlace a ella, de golpe;
+- en las imágenes nuevas el enlace ya viene hecho.
+
+`python3 scripts/testbed_system_update.py --cliente-de-la-imagen` actualiza con el
+`cairn` de la imagen, sin inyectar uno nuevo. Resultado en
+`image-client-update.json`. Con `CAIRN_TEST_MIRROR=http://10.0.2.2:PUERTO` usa un
+repositorio local servido desde el anfitrión, para probar antes de publicar; la
+firma se comprueba igual.
