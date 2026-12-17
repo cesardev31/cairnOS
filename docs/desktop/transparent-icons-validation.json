@@ -7,6 +7,14 @@
     "Glifos del sistema sin mosaico de fondo"
   ],
   "limits": [
-    "Pendiente validación visual en sesión Wayland y reconstrucción del sistema"
-  ]
+    "Pendiente comprobación visual del usuario"
+  ],
+  "deployment": {
+    "image": "images/cairn-manual.img",
+    "build_command": "python3 scripts/build_compositor.py",
+    "build_exit": 0,
+    "update_command": "python3 scripts/testbed_hot_update.py cairn-shell",
+    "result": "OK files=1 shell_restarted=1 compositor_next_session=false",
+    "sha256": "2d83e704741d04fa13c534299cd236338ce9523ac43840504453d59f235838ce"
+  }
 }
