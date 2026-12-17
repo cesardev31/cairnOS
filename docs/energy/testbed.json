@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": {
+    "screen_off_when_idle": true,
+    "not_before_two_minutes": true,
+    "key_turns_it_on": true,
+    "power_key_seen": true,
+    "power_menu_opens": true,
+    "still_running": true,
+    "settings_open": true
+  },
+  "facts": {
+    "can_suspend": "profiles= profile=balanced suspend=0 ok",
+    "screen_off_after_secs": 118,
+    "power_log": "{\"power\":\"screen-off\",\"idle_secs\":120}\n{\"power\":\"screen\",\"on\":false}\n{\"power\":\"screen\",\"on\":true}\n{\"power\":\"key\",\"action\":\"ask\"}\n{\"power\":\"ask\",\"sent\":true}\n"
+  }
+}
