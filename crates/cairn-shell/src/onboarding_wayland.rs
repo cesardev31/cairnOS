@@ -202,7 +202,22 @@ pub fn run() -> Result<bool, String> {
     surface.commit();
     app.ui.refresh();
     let mut looked = std::time::Instant::now();
+    // Wi-Fi: el mismo servicio que usa Ajustes, en otro hilo.
+    let wifi = crate::wifi::Client::spawn();
+    let mut watching = false;
     while !app.ui.close {
+        let want = app.ui.step == 5 && !app.ui.installing;
+        if want != watching {
+            wifi.send(crate::wifi::Command::Watch(want));
+            watching = want;
+        }
+        for command in app.ui.wifi_out.drain(..) {
+            wifi.send(command);
+        }
+        while let Ok(update) = wifi.updates.try_recv() {
+            app.ui.wifi.receive(update);
+            app.dirty = true;
+        }
         // El paso de la red enseña su estado: cambia sin que nadie toque el asistente.
         if app.ui.step == 5 && looked.elapsed().as_secs() >= 2 {
             looked = std::time::Instant::now();
@@ -494,7 +509,9 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
                     1 => a.ui.close = true,
                     28 => {
                         if let Some(i) = a.ui.focus {
-                            if a.ui.widgets.get(i).is_some_and(|w| w.field) {
+                            if a.ui.widgets.get(i).is_some_and(|w| matches!(w.action, Action::Field(5))) {
+                                a.action(Action::WifiJoin)
+                            } else if a.ui.widgets.get(i).is_some_and(|w| w.field) {
                                 a.action(Action::Next)
                             } else if let Some(w) = a.ui.widgets.get(i) {
                                 a.action(w.action.clone());
