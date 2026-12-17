@@ -283,8 +283,8 @@ pub fn run() -> Result<(), String> {
             app.ui.sys.interfaces = crate::settings::interfaces();
             app.dirty = true;
         }
-        // Al abrir Privacidad se mira una vez si hay versión nueva.
-        if app.ui.section == crate::settings::Section::Privacy && app.ui.update.state == crate::settings::update::State::Unknown {
+        // Al abrir Actualizaciones se mira una vez si hay versión nueva.
+        if app.ui.section == crate::settings::Section::Updates && app.ui.update.state == crate::settings::update::State::Unknown {
             app.action(Action::Update(crate::settings::update::Press::Check));
         }
         while let Ok(event) = app.updater.events.try_recv() {
@@ -303,7 +303,7 @@ pub fn run() -> Result<(), String> {
             app.dirty = true;
         }
         // La barra sin cifras se mueve mientras pacman trabaja.
-        if app.ui.section == crate::settings::Section::Privacy
+        if app.ui.section == crate::settings::Section::Updates
             && matches!(app.ui.update.state, crate::settings::update::State::Working { .. })
             && app.ui.update.fraction().is_none()
             && app.ui.update.password.is_none()

@@ -48,7 +48,7 @@ def live(files, checks, log):
         code, out = run('cairn system')
         checks['live_update_refuses_without_password'] = code != 0 and 'sesión live' in out and 'ontraseña' not in out
         s.desktop()
-        run('printf privacidad > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &')
+        run('printf actualizaciones > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &')
         time.sleep(10)
         s.shot(DOCS / 'ajustes-sesion-live.png')
         checks['live_settings_says_so'] = '"@en-vivo"' in run('cat /tmp/settings.log')[1]
@@ -143,7 +143,7 @@ def main():
             code, out = run('cairn system --check')
             checks['check_without_password_finds_new_version'] = code == 0 and published in out
             s.desktop()
-            run('printf privacidad > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &')
+            run('printf actualizaciones > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &')
             time.sleep(10)
             s.shot(DOCS / 'ajustes-version-nueva.png')
             settings = lambda: run('cat /tmp/settings.log')[1]

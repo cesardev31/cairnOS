@@ -1,6 +1,6 @@
 //! Ajustes de CairnOS: escritorio, cuenta, idioma y sistema.
 //!
-//! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|privacidad|atajos|acerca]
+//! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|actualizaciones|seguridad|atajos|acerca]
 //!  [--light] [--size AxB] [--pick zona|idioma|region|teclado [--query TEXTO]]
 //!  [--language es|en|pt|fr|de|it] [--region es_CO] [--keyboard latam,us-intl] [--search TEXTO] [--scroll PX]
 //!  [--wifi-password] [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
