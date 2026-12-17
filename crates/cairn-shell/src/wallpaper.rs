@@ -78,16 +78,27 @@ pub fn choose() -> Option<bool> {
         .split(|b| *b == 0)
         .nth(1)
         .filter(|v| !v.is_empty())?;
-    let import = || {
-        let bytes = read(PathBuf::from(std::ffi::OsStr::from_bytes(name)))?;
-        decode(&bytes)?;
-        let dest = path()?;
-        fs::create_dir_all(dest.parent()?).ok()?;
-        let tmp = dest.with_extension(format!("{}.tmp", std::process::id()));
-        fs::write(&tmp, bytes).ok()?;
-        fs::rename(tmp, dest).ok()
-    };
-    Some(import().is_some())
+    Some(import(PathBuf::from(std::ffi::OsStr::from_bytes(name))).is_some())
+}
+
+fn import(source: PathBuf) -> Option<()> {
+    let bytes = read(source)?;
+    decode(&bytes)?;
+    let dest = path()?;
+    fs::create_dir_all(dest.parent()?).ok()?;
+    let tmp = dest.with_extension(format!("{}.tmp", std::process::id()));
+    fs::write(&tmp, bytes).ok()?;
+    fs::rename(tmp, dest).ok()
+}
+
+/// Acción de Archivos. Conserva el encuadre elegido y no activa el movimiento.
+pub fn set_from_file(source: PathBuf) -> std::io::Result<()> {
+    import(source).ok_or_else(|| std::io::Error::other(tr("No se pudo cargar la imagen")))?;
+    let mut prefs = preferences::load().unwrap_or_default();
+    if prefs.wallpaper != "custom-fit" {
+        prefs.wallpaper = "custom-cover".into();
+    }
+    preferences::save(&prefs)
 }
 
 fn paint(c: &mut Canvas, image: RgbaImage, fit: bool) {

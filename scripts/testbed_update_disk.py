@@ -46,7 +46,7 @@ for name in ('Settings', 'Terminal', 'Monitor', 'Browser', 'Files'):
 # Terminal: sudo propio y `clear`/`tput`/`reset` de ncurses, con el zshrc base.
 for name in ('foot', 'cairn', 'sudo', 'cairn-login', 'cairn-power', 'clear', 'tput', 'tset', 'reset'):
     FILES[f'usr/bin/{name}'] = SYSROOT / 'usr/bin' / name
-for path in ('etc/os-release', 'etc/xdg/foot/foot.ini', 'etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
+for path in ('etc/os-release', 'etc/xdg/Thunar/uca.xml', 'etc/xdg/foot/foot.ini', 'etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
     FILES[path] = ROOT / 'config/base' / path
 # Initramfs con el init: se instala en la raíz y `cairn-boot sync` lo pasa a la ESP.
 INITRAMFS = 'usr/lib/cairn/boot/initramfs.cpio.gz'
@@ -56,7 +56,7 @@ KERNEL_PATH = 'usr/lib/cairn/boot/vmlinuz'
 FILES[KERNEL_PATH] = KERNEL
 MODES = {**{path: '644' for path in FILES if path.endswith('.desktop')},
          'usr/bin/cairn-timezone': '4755', 'usr/bin/cairn-monitor': '2755',
-         'usr/bin/sudo': '4755', 'etc/os-release': '644', 'etc/xdg/foot/foot.ini': '644', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644', KERNEL_PATH: '644'}
+         'usr/bin/sudo': '4755', 'etc/os-release': '644', 'etc/xdg/Thunar/uca.xml': '644', 'etc/xdg/foot/foot.ini': '644', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644', KERNEL_PATH: '644'}
 
 
 def esp_uuid(image):

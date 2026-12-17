@@ -7,6 +7,19 @@
 //! dibuja una sección en CPU para capturas de referencia.
 fn main() {
     cairn_shell::clock::follow_system_zone();
+    #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--set-wallpaper")) {
+        let mut args = std::env::args_os().skip(2);
+        let (Some(path), None) = (args.next(), args.next()) else {
+            eprintln!("cairn-settings --set-wallpaper RUTA");
+            std::process::exit(2);
+        };
+        if let Err(e) = cairn_shell::wallpaper::set_from_file(path.into()) {
+            eprintln!("cairn-settings: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let args: Vec<String> = std::env::args().collect();
     let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
     if let Some(path) = value("--render-ppm") {
