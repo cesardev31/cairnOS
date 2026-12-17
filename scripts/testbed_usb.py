@@ -28,12 +28,29 @@ IMAGE = ROOT / 'images/cairnos-usb.img'
 TRY = (863, 541)
 
 
-def digest(path):
+def digest(path, start=0, length=None):
     h = hashlib.sha256()
     with open(path, 'rb') as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b''):
+        stream.seek(start)
+        left = length
+        while left is None or left > 0:
+            chunk = stream.read(8 * 1024 * 1024 if left is None else min(left, 8 * 1024 * 1024))
+            if not chunk:
+                break
             h.update(chunk)
+            if left is not None:
+                left -= len(chunk)
     return h.hexdigest()
+
+
+def system_partition(image):
+    """Inicio de la partición del sistema (la segunda de la GPT) y tamaño del sistema."""
+    import struct
+    with open(image, 'rb') as stream:
+        stream.seek(2 * 512 + 128)
+        first = struct.unpack('<Q', stream.read(40)[32:40])[0]
+    record = json.loads((ROOT / 'docs/install/payload.json').read_text())
+    return first * 512, record['root_bytes'], record['root_sha256']
 
 
 def main():
@@ -49,6 +66,8 @@ def main():
     with internal.open('r+b') as stream:
         stream.write(b'DISCO-INTERNO-INTACTO' * 1000)
     before = digest(internal)
+    start, length, expected = system_partition(usb)
+    matches = digest(usb, start, length) == expected
     accelerator, cpu, code, variables = qemu_host()
     vars_copy = WORK / 'OVMF_VARS.fd'
     shutil.copy2(variables, vars_copy)
@@ -67,7 +86,7 @@ def main():
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
     data = bytearray()
-    checks = {}
+    checks = {'system_matches_its_sum': matches}
 
     def wait(marker, timeout):
         end = time.monotonic() + timeout
@@ -132,6 +151,8 @@ def main():
         process.wait()
         data.extend(process.stdout.read() or b'')
     checks['internal_disk_untouched'] = digest(internal) == before
+    # La sesión vive en memoria: la partición del sistema sigue idéntica.
+    checks['usb_system_unchanged'] = digest(usb, start, length) == expected
     transcript = data.decode(errors='replace')
     (DOCS / 'testbed.log').write_text(transcript[-20000:])
     passed = all(v for k, v in checks.items() if k != 'seconds_to_onboarding')

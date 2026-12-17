@@ -143,7 +143,7 @@
     },
     {
       "file": "usr/bin/cairn-installer",
-      "sha256": "5e83dfbb70348d5ecec0dbaa3ba09f76d70c13de6c08827c2d211f092b3d4d3c",
+      "sha256": "121c02281149e403183839e7a8d326583485091a3232308a480aa9079df759ef",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",

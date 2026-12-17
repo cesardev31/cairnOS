@@ -1,4 +1,5 @@
 CairnOS: PID 1 en Rust
+CAIRN_LIVE_ROOT_READY
 CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
 CAIRN_SERVICE_STARTED bootstatus
@@ -6,19 +7,12 @@ CAIRN_SERVICE_STARTED installer
 CAIRN_SERVICE_STARTED logd
 CAIRN_SERVICE_STARTED kernel-log
 CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED wifi
 CAIRN_SERVICE_STARTED timesync
 CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
-udevd[98]: specified group 'dialout' unknown
-udevd[98]: specified group 'kmem' unknown
-udevd[98]: specified group 'sgx' unknown
-udevd[98]: specified group 'audio' unknown
-udevd[98]: specified group 'lp' unknown
-udevd[98]: specified group 'disk' unknown
-udevd[98]: specified group 'cdrom' unknown
-udevd[98]: specified group 'tape' unknown
-udevd[98]: specified group 'kvm' unknown
 {"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
 cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
@@ -26,54 +20,50 @@ cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
 {"window":"map","title":"Instalar CairnOS","app_id":"org.cairnos.Onboarding"}
 CAIRN_ONBOARDING_READY
 {"cursor":"pointer"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 93ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-68ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-43ms), your system is too slow
 CAIRN_ONBOARDING_STEP=1
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-88ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-101ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event1: scheduled expiry is in the past (-81ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event1: scheduled expiry is in the past (-94ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-72ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-87ms), your system is too slow
+{"cursor":"default"}
+{"cursor":"pointer"}
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-41ms), your system is too slow
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 98ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-75ms), your system is too slow
 libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 98ms, your system is too slow
+{"cursor":"default"}
+{"cursor":"pointer"}
 CAIRN_ONBOARDING_STEP=2
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 81ms, your system is too slow
 CAIRN_ONBOARDING_STEP=3
 {"cursor":"default"}
 {"cursor":"pointer"}
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 50ms, your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
 CAIRN_ONBOARDING_STEP=4
 {"cursor":"text"}
-libinput error: event1  - QEMU Virtio Tablet: client bug: event processing lagging behind by 121ms, your system is too slow
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 32ms, your system is too slow
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 84ms, your system is too slow
-libinput error: event0  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 96ms, your system is too slow
+libinput error: event1  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 147ms, your system is too slow
+libinput error: event1  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 106ms, your system is too slow
+libinput error: event1  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 97ms, your system is too slow
+libinput error: event1  - QEMU Virtio Keyboard: client bug: event processing lagging behind by 131ms, your system is too slow
 {"cursor":"pointer"}
 CAIRN_ONBOARDING_STEP=5
 CAIRN_ONBOARDING_STEP=6
 CAIRN_ONBOARDING_STEP=7
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 73ms, your system is too slow
 CAIRN_ONBOARDING_STEP=8
 {"cursor":"default"}
 {"cursor":"pointer"}
 CAIRN_ONBOARDING_CONFIRM=true
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 107ms, your system is too slow
 CAIRN_INSTALL_PROGRESS=2 Verificando el sistema de instalación
 {"cursor":"default"}
 CAIRN_INSTALL_PROGRESS=8 Creando la tabla de particiones GPT
 CAIRN_INSTALL_PROGRESS=15 Preparando las particiones
 CAIRN_INSTALL_PROGRESS=25 Copiando CairnOS
-udevd[98]: specified group 'dialout' unknown
-udevd[98]: specified group 'kmem' unknown
-udevd[98]: specified group 'sgx' unknown
-udevd[98]: specified group 'audio' unknown
-udevd[98]: specified group 'lp' unknown
-udevd[98]: specified group 'disk' unknown
-udevd[98]: specified group 'cdrom' unknown
-udevd[98]: specified group 'tape' unknown
-udevd[98]: specified group 'kvm' unknown
 CAIRN_INSTALL_PROGRESS=70 Preparando el sistema de archivos
 CAIRN_INSTALL_PROGRESS=85 Creando tu cuenta y guardando tus preferencias
 CAIRN_INSTALL_PROGRESS=100 CairnOS está instalado. Puedes apagar y retirar el medio de instalación.
-CAIRN_INSTALLATION_COMPLETE root_uuid=7695e59c-93c6-4117-b16c-b17c8162a54e
+CAIRN_INSTALLATION_COMPLETE root_uuid=27c581e4-8b79-48b9-9a10-ce25adc3c461
 {"cursor":"pointer"}
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING

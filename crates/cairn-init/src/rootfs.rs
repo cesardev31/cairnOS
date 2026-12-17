@@ -213,13 +213,39 @@ fn release_early_root() {
     close(root);
 }
 
+/// Medio live: la raíz del USB se monta en solo lectura y los cambios de la
+/// sesión van a una capa en memoria (overlayfs). El instalador copia esa misma
+/// partición, que no cambia mientras la sesión está abierta.
+fn live_root(device: &CStr) {
+    call(83, [c"/live".as_ptr() as usize, 0o700, 0, 0, 0, 0]);
+    mount(Some(c"tmpfs"), c"/live", Some(c"tmpfs"), 4, Some(c"mode=0700"));
+    for directory in [c"/live/lower", c"/live/upper", c"/live/work"] {
+        call(83, [directory.as_ptr() as usize, 0o755, 0, 0, 0, 0]);
+    }
+    // MS_RDONLY|MS_NODEV; `noload` no repasa el diario: el disco no se escribe.
+    mount(Some(device), c"/live/lower", Some(c"ext4"), 1 | 4, Some(c"noload"));
+    mount(
+        Some(c"overlay"),
+        c"/newroot",
+        Some(c"overlay"),
+        4,
+        Some(c"lowerdir=/live/lower,upperdir=/live/upper,workdir=/live/work"),
+    );
+    write(b"CAIRN_LIVE_ROOT_READY\n");
+}
+
 pub(crate) fn activate(uuid: &str) {
     let Some(device) = find_root(uuid.as_bytes()) else {
         fail(b"CAIRN_ROOT_UUID_NOT_FOUND\n");
     };
     call(83, [c"/newroot".as_ptr() as usize, 0o755, 0, 0, 0, 0]);
-    // nodev; sin nosuid porque `sudo` es setuid (el único: lo comprueba security-root.sh).
-    mount(Some(device), c"/newroot", Some(c"ext4"), 4, None);
+    let live = crate::kernel_arg(b"cairn.live=1");
+    if live {
+        live_root(device);
+    } else {
+        // nodev; sin nosuid porque `sudo` es setuid (el único: lo comprueba security-root.sh).
+        mount(Some(device), c"/newroot", Some(c"ext4"), 4, None);
+    }
     for (source, target) in [
         (c"/dev", c"/newroot/dev"),
         (c"/proc", c"/newroot/proc"),
@@ -227,6 +253,13 @@ pub(crate) fn activate(uuid: &str) {
         (c"/run", c"/newroot/run"),
     ] {
         mount(Some(source), target, None, 8192, None); // MS_MOVE
+    }
+    if live {
+        // La raíz de solo lectura y la capa en memoria pasan a /mnt/live: el
+        // instalador las ve en mountinfo (y no ofrece el USB como destino) y
+        // release_early_root no recorre la capa de cambios.
+        call(83, [c"/newroot/mnt/live".as_ptr() as usize, 0o700, 0, 0, 0, 0]);
+        mount(Some(c"/live"), c"/newroot/mnt/live", None, 8192, None); // MS_MOVE
     }
     release_early_root();
     if call(80, [c"/newroot".as_ptr() as usize, 0, 0, 0, 0, 0]) < 0 {
