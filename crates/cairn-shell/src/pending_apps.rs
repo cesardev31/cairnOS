@@ -1,7 +1,8 @@
-//! Apps elegidas al instalar CairnOS que aún no se han descargado:
-//! `~/.config/cairn/pending-apps`, una por línea (`browser=ID` o `app=ID`, con
-//! el id de Flathub). El instalador escribe la lista y la Tienda la vacía a
-//! medida que instala cada una; lo que falle se reintenta en la próxima sesión.
+//! Apps elegidas al instalar CairnOS que la Tienda termina en la primera sesión:
+//! `~/.config/cairn/pending-apps`, una por línea con el id de Flathub.
+//! `browser=ID` y `app=ID` no se pudieron descargar al instalar; `x11=ID` ya
+//! está, pero necesita la compatibilidad con X11 del sistema, que pide la
+//! contraseña. La Tienda vacía la lista y lo que falle se reintenta luego.
 
 use std::path::PathBuf;
 
@@ -10,6 +11,8 @@ pub struct Pending {
     pub id: String,
     /// Es el navegador elegido: al instalarse queda como predeterminado.
     pub browser: bool,
+    /// Ya instalada: falta la compatibilidad con X11.
+    pub x11: bool,
 }
 
 pub fn path() -> Option<PathBuf> {
@@ -20,10 +23,10 @@ pub fn parse(text: &str) -> Vec<Pending> {
     let mut out: Vec<Pending> = Vec::new();
     for line in text.lines() {
         let Some((kind, id)) = line.trim().split_once('=') else { continue };
-        if !matches!(kind, "browser" | "app") || !crate::preferences::app_id(id) || out.iter().any(|p| p.id == id) {
+        if !matches!(kind, "browser" | "app" | "x11") || !crate::preferences::app_id(id) || out.iter().any(|p| p.id == id) {
             continue;
         }
-        out.push(Pending { id: id.into(), browser: kind == "browser" });
+        out.push(Pending { id: id.into(), browser: kind == "browser", x11: kind == "x11" });
     }
     // El navegador primero: es lo que más falta hace.
     out.sort_by_key(|p| !p.browser);
@@ -31,7 +34,7 @@ pub fn parse(text: &str) -> Vec<Pending> {
 }
 
 pub fn render(list: &[Pending]) -> String {
-    list.iter().map(|p| format!("{}={}\n", if p.browser { "browser" } else { "app" }, p.id)).collect()
+    list.iter().map(|p| format!("{}={}\n", if p.browser { "browser" } else if p.x11 { "x11" } else { "app" }, p.id)).collect()
 }
 
 pub fn load() -> Vec<Pending> {
@@ -63,12 +66,13 @@ mod tests {
 
     #[test]
     fn browser_goes_first_and_bad_lines_are_ignored() {
-        let list = parse("app=org.gimp.GIMP\nbrowser=org.mozilla.firefox\napp=$(rm -rf ~)\nnada\napp=org.gimp.GIMP\notra=org.x.Y\n");
+        let list = parse("app=org.gimp.GIMP\nbrowser=org.mozilla.firefox\napp=$(rm -rf ~)\nnada\napp=org.gimp.GIMP\notra=org.x.Y\nx11=com.valvesoftware.Steam\n");
         assert_eq!(
             list,
             [
-                Pending { id: "org.mozilla.firefox".into(), browser: true },
-                Pending { id: "org.gimp.GIMP".into(), browser: false },
+                Pending { id: "org.mozilla.firefox".into(), browser: true, x11: false },
+                Pending { id: "org.gimp.GIMP".into(), browser: false, x11: false },
+                Pending { id: "com.valvesoftware.Steam".into(), browser: false, x11: true },
             ]
         );
         assert_eq!(parse(&render(&list)), list);
