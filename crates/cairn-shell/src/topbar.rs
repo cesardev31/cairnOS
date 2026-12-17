@@ -54,6 +54,7 @@ pub enum TopbarHit {
     Spaces,
     Control,
     Power,
+    Indicator(usize),
     /// Micrófono, cámara o pantalla en uso; solo existe mientras dura.
     Privacy,
     /// Resto de la isla izquierda.
@@ -67,6 +68,7 @@ pub struct TopbarLayout {
     pub switcher: Rect,
     pub right: Rect,
     pub slots: Vec<Rect>,
+    pub indicators: Vec<Rect>,
 }
 
 impl TopbarLayout {
@@ -77,6 +79,9 @@ impl TopbarLayout {
         }
         if let Some(i) = self.slots.iter().position(inside) {
             return Some([TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy][i]);
+        }
+        if let Some(i) = self.indicators.iter().position(inside) {
+            return Some(TopbarHit::Indicator(i));
         }
         if inside(&self.left) {
             return Some(TopbarHit::Left);
@@ -123,7 +128,7 @@ pub fn layout(output_w: f32, left_w: f32, space_count: usize, privacy_w: f32) ->
     if privacy_w > 1.0 {
         slots.push(Rect::new(right.x + TRAY_PAD, right.y + 4.0, privacy_w, BAR_H - 8.0));
     }
-    TopbarLayout { left, switcher, right, slots }
+    TopbarLayout { left, switcher, right, slots, indicators: Vec::new() }
 }
 
 /// Lo que muestra la barra en este cuadro.
@@ -239,7 +244,7 @@ impl TopbarState {
         if slot == self.tray_hover {
             return;
         }
-        if let Some(Rect { x, w, .. }) = slot.and_then(|i| layout.slots.get(i)).copied() {
+        if let Some(Rect { x, w, .. }) = slot.and_then(|i| if i > PRIVACY_SLOT { layout.indicators.get(i-PRIVACY_SLOT-1) } else { layout.slots.get(i) }).copied() {
             if self.tray_alpha.value < 0.05 {
                 // Aparece en su sitio; después se desliza de un icono a otro.
                 self.tray_x.value = x;
@@ -367,7 +372,21 @@ pub fn draw(
     accent: Color,
     text: &mut dyn TextPainter,
 ) -> TopbarLayout {
-    let layout = layout(output_w, state.left_w.value, model.space_count, state.privacy_w.value.max(0.0));
+    draw_with_indicators(canvas, state, model, output_w, accent, text, 0)
+}
+
+pub fn draw_with_indicators(
+    canvas: &mut Canvas, state: &TopbarState, model: &TopbarModel, output_w: f32,
+    accent: Color, text: &mut dyn TextPainter, count: usize,
+) -> TopbarLayout {
+    let mut layout = layout(output_w, state.left_w.value, model.space_count, state.privacy_w.value.max(0.0));
+    let extra = SLOT_W * count as f32;
+    layout.right.x -= extra;
+    layout.right.w += extra;
+    for i in 0..count {
+        layout.indicators.push(Rect::new(layout.right.x + TRAY_PAD + i as f32 * SLOT_W,
+            BAR_Y + 4., SLOT_W, BAR_H - 8.));
+    }
     let [li, ri] = [state.intro[0].value.clamp(0.0, 1.2), state.intro[1].value.clamp(0.0, 1.2)];
     let drop = |v: f32| (1.0 - v.min(1.0)) * -14.0;
 
@@ -480,7 +499,7 @@ pub fn draw(
             Color::WHITE.with_alpha(0.14 * shown * ra),
         );
     }
-    TopbarLayout { left, switcher, right, slots: layout.slots }
+    TopbarLayout { left, switcher, right, slots: layout.slots, indicators: layout.indicators }
 }
 
 /// Iconos de color de los sensores en uso, uno junto a otro desde `x`.
@@ -549,6 +568,16 @@ mod tests {
         assert_eq!(l.hit(l.left.x + l.left.w + 30.0, 20.0), None);
         // El selector siempre queda dentro de la isla izquierda.
         assert!(s.x > l.left.x && s.x + s.w <= l.left.x + l.left.w);
+    }
+
+    #[test]
+    fn indicators_keep_power_in_place() {
+        let mut c = Canvas::new(1280, 60);
+        let l = draw_with_indicators(&mut c, &TopbarState::new(), &model("",1,0), 1280., Color::WHITE, &mut NoText, 3);
+        assert_eq!(l.slots[1].x, layout(1280., 220., 1, 0.).slots[1].x);
+        for (i, r) in l.indicators.iter().enumerate() {
+            assert_eq!(l.hit(r.x + 8., r.y + 10.), Some(TopbarHit::Indicator(i)));
+        }
     }
 
     #[test]

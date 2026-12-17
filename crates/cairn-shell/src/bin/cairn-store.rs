@@ -32,7 +32,7 @@ fn main() {
     if let Some(path) = file {
         store.open_file(path);
     }
-    let result = cairn_shell::app_window::run(store);
+    let result = store.run();
     if let Some(socket) = &socket {
         let _ = std::fs::remove_file(socket);
     }

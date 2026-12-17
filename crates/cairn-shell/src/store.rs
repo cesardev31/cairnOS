@@ -23,6 +23,47 @@ use crate::paint::{Canvas, Color, Rect, Shadow};
 use crate::preferences::Desktop;
 use crate::settings::{Kit, P, ellipsis, field, fmt_bytes, style, toggle};
 
+struct DownloadBus {
+    progress: Arc<std::sync::atomic::AtomicI32>,
+    tx: Sender<Event>,
+}
+
+#[zbus::interface(name = "org.cairnos.Downloads")]
+impl DownloadBus {
+    #[zbus(property)]
+    fn progress(&self) -> i32 { self.progress.load(std::sync::atomic::Ordering::Relaxed) }
+    fn activate(&self) { let _ = self.tx.send(Event::Present(None)); }
+}
+
+impl Store {
+    /// Cerrar destruye las superficies Wayland, pero se conserva el dueño de la cola.
+    pub fn run(mut self) -> Result<(), String> {
+        let progress = Arc::new(std::sync::atomic::AtomicI32::new(-3));
+        self.progress_bus = Some(progress.clone());
+        let service = DownloadBus { progress, tx: self.tx.clone() };
+        let _bus = zbus::block_on(async {
+            zbus::connection::Builder::session().name("org.cairnos.Downloads")
+                .serve_at("/org/cairnos/Downloads", service).build().await
+        }).ok();
+        loop {
+            self = crate::app_window::run(self)?;
+            while self.finished && self.job.is_some() {
+                match self.rx.recv_timeout(Duration::from_millis(120)) {
+                    Ok(event) => self.event(event),
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
+                    Err(_) => {}
+                }
+                self.tick();
+                if self.password.is_some() || matches!(self.modal, Some(Modal::Error { .. })) {
+                    self.finished = false;
+                }
+            }
+            if self.finished { return Ok(()) }
+            self.dirty = true;
+        }
+    }
+}
+
 /// Categorías de `data/store.tsv`, con su nombre visible.
 pub const CATEGORIES: [(&str, &str); 9] = [
     ("all", "Todas"),
@@ -252,6 +293,7 @@ enum Event {
     Line(String),
     Done(Result<(), String>),
     Inspected(PathBuf, Result<Value, String>),
+    Present(Option<PathBuf>),
     Picked(Option<PathBuf>),
     Extracted(Result<PathBuf, String>),
 }
@@ -419,6 +461,7 @@ pub struct Store {
     rx: Receiver<Event>,
     dirty: bool,
     finished: bool,
+    progress_bus: Option<Arc<std::sync::atomic::AtomicI32>>,
     started: Instant,
 }
 
@@ -462,7 +505,7 @@ impl Store {
             searching: false, typed: Instant::now(), loaded: false, online: true, checked: Instant::now(), catalog: Vec::new(),
             icons: HashMap::new(), scaled: HashMap::new(), search: String::new(), category: "all", by_name: false,
             installed_only: false, scroll: 0., max_scroll: 0., listings: HashMap::new(), described: Value::Null, flathub: Vec::new(), index: PathBuf::new(), popular: HashMap::new(), fetching: false, asked: HashSet::new(), requests: None, photos: HashMap::new(), picture: 0, detail_scroll: 0., detail_max: 0., widgets: Vec::new(), hover: None, modal: None, password: None,
-            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false, started: Instant::now(),
+            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false, progress_bus: None, started: Instant::now(),
         }
     }
 
@@ -567,7 +610,7 @@ impl Store {
                 let mut text = String::new();
                 let _ = std::io::Read::read_to_string(&mut std::io::Read::take(stream, 8192), &mut text);
                 let path = Some(PathBuf::from(text.trim_end_matches('\n'))).filter(|p| p.is_absolute());
-                if tx.send(Event::Picked(path)).is_err() {
+                if tx.send(Event::Present(path)).is_err() {
                     break;
                 }
             }
@@ -800,6 +843,15 @@ impl Store {
                         let extract = is_tar(&path).then_some(path);
                         self.fail(tr("No es un programa que se pueda instalar"), &e, extract);
                     }
+                }
+            }
+            Event::Present(path) => {
+                self.finished = false;
+                if let Some(path) = path {
+                    self.open_file(path);
+                } else if self.job.is_some() {
+                    self.modal = None;
+                    self.act(Action::Category("downloads"));
                 }
             }
             Event::Picked(path) => {
@@ -1924,6 +1976,14 @@ impl AppUi for Store {
         while let Ok(event) = self.rx.try_recv() {
             self.event(event);
         }
+        if let Some(bus) = &self.progress_bus {
+            let value = match &self.job {
+                None => -3,
+                Some(j) if j.paused => -2,
+                Some(j) => j.fraction().map_or(-1, |f| (f * 100.) as i32),
+            };
+            bus.store(value, std::sync::atomic::Ordering::Relaxed);
+        }
         let query = self.search.trim();
         if query.chars().count() > 1 && query != self.found_for && self.online && self.typed.elapsed() > Duration::from_millis(350) {
             self.found_for = query.to_owned();
@@ -1982,8 +2042,7 @@ impl AppUi for Store {
         if self.password.is_some() {
             self.answer(false);
         }
-        // No dejar una descarga suspendida sin una ventana para reanudarla.
-        if let Some(job) = &mut self.job { job.set_paused(false); }
+        self.modal = None;
         self.finished = true;
     }
 }
@@ -2183,6 +2242,51 @@ mod tests {
         let described = s.described.clone();
         s.load(&described);
         assert_eq!(s.rows.len(), 4);
+    }
+
+    #[test]
+    #[ignore = "requiere dbus-run-session"]
+    fn downloads_indicator_opens_store() {
+        let mut s = store("/nonexistent");
+        let progress = Arc::new(std::sync::atomic::AtomicI32::new(47));
+        let service = DownloadBus { progress: progress.clone(), tx: s.tx.clone() };
+        let _bus = zbus::block_on(zbus::connection::Builder::session().name("org.cairnos.Downloads")
+            .serve_at("/org/cairnos/Downloads", service).build()).unwrap();
+        let mut monitor = crate::indicators::Monitor::spawn();
+        let until = Instant::now() + Duration::from_secs(8);
+        while !monitor.poll() {
+            assert!(Instant::now() < until);
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        assert_eq!(monitor.items.len(), 1);
+        s.close();
+        monitor.activate(0, 20., 20.);
+        settle(&mut s, |s| !s.finished());
+        progress.store(-3, std::sync::atomic::Ordering::Relaxed);
+        while !monitor.poll() {
+            assert!(Instant::now() < until);
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        assert!(monitor.items.is_empty());
+    }
+
+    #[test]
+    fn background_queue_survives_window_close() {
+        let cairn = fake("echo '@paso descargar'; echo '@avance 450'; sleep 0.5");
+        let mut s = store(cairn.to_str().unwrap());
+        s.progress_bus = Some(Arc::new(std::sync::atomic::AtomicI32::new(-3)));
+        click(&mut s, Action::Install("discord".into()));
+        s.submit(Task::Update, "Update".into());
+        s.close();
+        assert!(s.finished());
+        settle(&mut s, |s| s.job.as_ref().is_some_and(|j| j.task == Task::Update && j.fraction().is_some()));
+        assert_eq!(s.progress_bus.as_ref().unwrap().load(std::sync::atomic::Ordering::Relaxed), 45);
+        s.event(Event::Present(None));
+        assert!(!s.finished());
+        assert_eq!(s.category, "downloads");
+        settle(&mut s, |s| s.job.is_none());
+        assert!(s.queue.is_empty());
+        std::fs::remove_file(cairn).unwrap();
     }
 
     #[test]
