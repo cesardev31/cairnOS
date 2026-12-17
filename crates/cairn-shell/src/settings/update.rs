@@ -14,8 +14,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 pub enum Finish {
     /// No había nada nuevo.
     Nothing,
-    /// Cambió el escritorio: se ve al volver a entrar.
-    Session,
+    /// Cambió el escritorio: `cairn` ya lo recargó, sin cerrar sesión.
+    Desktop,
     /// Cambió el núcleo o el arranque: se usa al reiniciar.
     Reboot,
 }
@@ -181,7 +181,7 @@ impl Panel {
             "@listo" => {
                 self.finish = match words.next() {
                     Some("reiniciar") => Finish::Reboot,
-                    Some("sesion") => Finish::Session,
+                    Some("escritorio") => Finish::Desktop,
                     _ => Finish::Nothing,
                 }
             }
@@ -326,9 +326,9 @@ mod tests {
         assert_eq!(p.fraction(), Some(0.25));
         lines(&mut p, &["@paso instalar", "@avance 500"]);
         assert_eq!(p.fraction(), Some(0.5));
-        lines(&mut p, &["@paso terminar", "@listo sesion"]);
+        lines(&mut p, &["@paso terminar", "@listo escritorio"]);
         p.receive(Event::Done(Ok(())));
-        assert_eq!(p.state, State::Done(Finish::Session));
+        assert_eq!(p.state, State::Done(Finish::Desktop));
 
         p.press(Press::Start);
         lines(&mut p, &["@listo reiniciar"]);
@@ -358,7 +358,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cairn-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let fake = dir.join("cairn");
-        std::fs::write(&fake, "#!/bin/sh\nif [ \"$2\" = --check ]; then echo '@nueva cairn-desktop 1 2'; exit 0; fi\necho @clave; read a; [ \"$a\" = buena ] || { echo 'cairn: no se confirmó' >&2; exit 1; }\necho '@listo sesion'\n").unwrap();
+        std::fs::write(&fake, "#!/bin/sh\nif [ \"$2\" = --check ]; then echo '@nueva cairn-desktop 1 2'; exit 0; fi\necho @clave; read a; [ \"$a\" = buena ] || { echo 'cairn: no se confirmó' >&2; exit 1; }\necho '@listo escritorio'\n").unwrap();
         std::fs::set_permissions(&fake, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
         let mut runner = Runner::new(&fake);
         let mut p = Panel::default();
@@ -378,7 +378,7 @@ mod tests {
         p.password.as_mut().unwrap().push_str("buena");
         runner.send(p.press(Press::Answer).unwrap());
         wait(&runner, &mut p);
-        assert_eq!(p.state, State::Done(Finish::Session));
+        assert_eq!(p.state, State::Done(Finish::Desktop));
 
         runner.send(p.press(Press::Start).unwrap());
         wait(&runner, &mut p);

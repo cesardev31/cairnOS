@@ -447,7 +447,7 @@ pub enum Action {
     Wifi(Press),
     /// Actualizar CairnOS: buscar, empezar, dar o negar la contraseña.
     Update(update::Press),
-    /// Cerrar sesión o reiniciar tras actualizar.
+    /// Reiniciar tras actualizar el núcleo.
     Power(crate::controls::Power),
 }
 
@@ -1749,8 +1749,8 @@ impl Settings {
                 },
                 false,
             ),
-            State::Done(Finish::Session) => (tr("Actualizado. Cierra sesión y vuelve a entrar para estrenarlo.").into(), false),
-            State::Done(Finish::Reboot) => (tr("Actualizado. Reinicia para usar el nuevo núcleo; si no arranca, vuelve solo al anterior.").into(), false),
+            State::Done(Finish::Desktop) => (tr("Actualizado. El escritorio ya usa la versión nueva; las apps abiertas, al volver a abrirlas.").into(), false),
+            State::Done(Finish::Reboot) => (tr("Actualizado. El núcleo nuevo se usará la próxima vez que reinicies; si no arranca, vuelve solo al anterior.").into(), false),
             State::Failed(e) => (trf("No se pudo actualizar: {}", &[e]), true),
         };
         if u.password.is_some() {
@@ -1766,7 +1766,7 @@ impl Settings {
             State::Unreachable(_) => Some((tr("Reintentar"), Action::Update(U::Check), false)),
             State::Available => Some((tr("Actualizar"), Action::Update(U::Start), true)),
             State::Failed(_) => Some((tr("Reintentar"), Action::Update(U::Start), true)),
-            State::Done(Finish::Session) => Some((tr("Cerrar sesión"), Action::Power(Power::LogOut), true)),
+            State::Done(Finish::Desktop) => Some((tr("Volver a buscar"), Action::Update(U::Check), false)),
             State::Done(Finish::Reboot) => Some((tr("Reiniciar ahora"), Action::Power(Power::Restart), true)),
             _ => None,
         };
