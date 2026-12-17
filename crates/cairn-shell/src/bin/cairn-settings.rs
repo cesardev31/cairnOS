@@ -1,6 +1,6 @@
-//! Ajustes de CairnOS: tema, color de acento, movimiento y teclado.
+//! Ajustes de CairnOS: escritorio, cuenta, idioma y sistema.
 //!
-//! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|idioma|apps|almacenamiento|privacidad|atajos|acerca]
+//! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|privacidad|atajos|acerca]
 //!  [--light] [--size AxB] [--pick zona|idioma|region|teclado [--query TEXTO]]
 //!  [--language es|en|pt|fr|de|it] [--region es_CO] [--keyboard latam,us-intl] [--search TEXTO] [--scroll PX]
 //!  [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
@@ -57,6 +57,10 @@ fn main() {
             };
             let mut ui = Settings::new(prefs, sys, home);
             ui.section = match value("--section").as_deref() {
+                Some("dock") => Section::Dock,
+                Some("caja") => Section::Launcher,
+                Some("isla") => Section::Island,
+                Some("animaciones") => Section::Motion,
                 Some("cuenta") => Section::Account,
                 Some("red") => Section::Network,
                 Some("idioma") => Section::Language,

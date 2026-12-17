@@ -55,6 +55,8 @@ SYSTEM_ICONS = ['ArrowUp', 'ChevronUp', 'File', 'FileArchive', 'FileAudio', 'Fil
                 'ShoppingBag', 'MessageCircle', 'Send', 'Share2', 'BookOpen', 'Music', 'Gamepad2', 'Database',
                 'PenTool', 'Film', 'Box', 'Package', 'KeyRound', 'Archive', 'Mail', 'Info', 'Play', 'AudioLines',
                 'BatteryCharging', 'Cable', 'Headphones', 'Speaker', 'Monitor',
+                # Ajustes: dock, isla y animaciones.
+                'PanelBottom', 'RectangleEllipsis', 'Wind',
                 'Pointer', 'Hand', 'Grab', 'CircleHelp', 'Ban', 'LoaderCircle']
 
 

@@ -37,6 +37,25 @@ pub const DOCKS: [(&str, &str, &str); 3] = [
     ("lateral", "Dock lateral", "Panel arriba, dock a la izquierda"),
 ];
 
+/// Cómo se abre la caja de apps.
+pub const LAUNCHERS: [(&str, &str, &str); 3] = [
+    ("completa", "Pantalla completa", "Todas las apps en grande, sobre el escritorio desenfocado."),
+    ("compacta", "Compacta", "Un panel pequeño junto al dock. Lo demás sigue a la vista."),
+    ("buscador", "Solo buscador", "Una barra en el centro: escribes y pulsas Intro."),
+];
+
+/// Tamaño de los iconos de la caja de apps, en píxeles.
+pub const LAUNCHER_ICONS: [(u8, &str); 3] = [(48, "Pequeños"), (64, "Medianos"), (80, "Grandes")];
+
+/// Velocidad de las animaciones: multiplica el tiempo.
+pub const SPEEDS: [(&str, &str, f32); 3] = [("calmada", "Calmada", 0.7), ("normal", "Normal", 1.0), ("rapida", "Rápida", 1.5)];
+
+/// Segundos que una notificación queda en la isla.
+pub const NOTICE_SECS: [u8; 4] = [3, 5, 8, 12];
+
+/// Tamaño de los iconos del dock: mínimo, máximo y paso.
+pub const DOCK_SIZE: (u8, u8, u8) = (36, 64, 4);
+
 pub const ACCENT_LABELS: [(&str, &str); 6] = [
     ("indigo", "Índigo"),
     ("violeta", "Violeta"),
@@ -66,6 +85,22 @@ pub struct Desktop {
     /// Región de los formatos (`es_CO`).
     pub region: String,
     pub clock_24h: bool,
+    /// Caja de apps (un id de [`LAUNCHERS`]) y tamaño de sus iconos.
+    pub launcher: String,
+    pub launcher_icons: u8,
+    pub dock_size: u8,
+    pub dock_magnify: bool,
+    /// El dock se esconde siempre, no solo con ventanas maximizadas.
+    pub dock_hide: bool,
+    /// El icono salta mientras la app se abre.
+    pub dock_bounce: bool,
+    /// La isla se abre al pasar el puntero; si no, con un clic.
+    pub island_hover: bool,
+    pub island_date: bool,
+    pub island_media: bool,
+    pub notice_secs: u8,
+    /// Un id de [`SPEEDS`].
+    pub speed: String,
 }
 
 impl Default for Desktop {
@@ -83,11 +118,27 @@ impl Default for Desktop {
             language: "es".into(),
             region: "es_CO".into(),
             clock_24h: true,
+            launcher: "completa".into(),
+            launcher_icons: 64,
+            dock_size: 48,
+            dock_magnify: true,
+            dock_hide: false,
+            dock_bounce: true,
+            island_hover: true,
+            island_date: true,
+            island_media: true,
+            notice_secs: 5,
+            speed: "normal".into(),
         }
     }
 }
 
 impl Desktop {
+    /// Por cuánto se multiplica el tiempo de las animaciones.
+    pub fn pace(&self) -> f32 {
+        SPEEDS.iter().find(|s| s.0 == self.speed).map_or(1.0, |s| s.2)
+    }
+
     /// ¿Oscuro ahora? En automático depende de la hora local.
     pub fn dark(&self) -> bool {
         match self.mode {
@@ -148,7 +199,9 @@ pub fn load() -> Option<Desktop> {
 /// anteriores; si hay `mode`, manda `mode`.
 pub fn render(d: &Desktop) -> String {
     format!(
-        "name={}\navatar={}\nmode={}\ndark={}\naccent={}\nwallpaper={}\ntransparency={}\ndock={}\nreduced_motion={}\nkeyboard={}\nlanguage={}\nregion={}\nclock={}\n",
+        "name={}\navatar={}\nmode={}\ndark={}\naccent={}\nwallpaper={}\ntransparency={}\ndock={}\nreduced_motion={}\nkeyboard={}\nlanguage={}\nregion={}\nclock={}\n\
+         launcher={}\nlauncher_icons={}\ndock_size={}\ndock_magnify={}\ndock_hide={}\ndock_bounce={}\n\
+         island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -162,6 +215,17 @@ pub fn render(d: &Desktop) -> String {
         d.language,
         d.region,
         if d.clock_24h { "24h" } else { "12h" },
+        d.launcher,
+        d.launcher_icons,
+        d.dock_size,
+        d.dock_magnify,
+        d.dock_hide,
+        d.dock_bounce,
+        d.island_hover,
+        d.island_date,
+        d.island_media,
+        d.notice_secs,
+        d.speed,
     )
 }
 
@@ -174,6 +238,13 @@ pub fn save(d: &Desktop) -> std::io::Result<()> {
     let tmp = dir.join(".desktop.conf.tmp");
     std::fs::write(&tmp, render(d))?;
     std::fs::rename(tmp, path)
+}
+
+/// Cambia `into` solo si `v` es uno de los valores permitidos.
+fn choose<const N: usize>(v: &str, allowed: [u8; N], into: &mut u8) {
+    if let Some(value) = v.parse().ok().filter(|n| allowed.contains(n)) {
+        *into = value;
+    }
 }
 
 pub fn parse(text: &str) -> Desktop {
@@ -202,6 +273,22 @@ pub fn parse(text: &str) -> Desktop {
             "language" if crate::i18n::index(v).is_some() => d.language = v.into(),
             "region" if crate::formats::REGIONS.contains(&v) => d.region = v.into(),
             "clock" => d.clock_24h = v != "12h",
+            "launcher" if LAUNCHERS.iter().any(|x| x.0 == v) => d.launcher = v.into(),
+            "launcher_icons" => choose(v, LAUNCHER_ICONS.map(|i| i.0), &mut d.launcher_icons),
+            "dock_size" => {
+                if let Ok(size) = v.parse::<u8>() {
+                    let (min, max, step) = DOCK_SIZE;
+                    d.dock_size = size.clamp(min, max) / step * step;
+                }
+            }
+            "dock_magnify" => d.dock_magnify = v != "false",
+            "dock_hide" => d.dock_hide = v == "true",
+            "dock_bounce" => d.dock_bounce = v != "false",
+            "island_hover" => d.island_hover = v != "false",
+            "island_date" => d.island_date = v != "false",
+            "island_media" => d.island_media = v != "false",
+            "notice_secs" => choose(v, NOTICE_SECS, &mut d.notice_secs),
+            "speed" if SPEEDS.iter().any(|x| x.0 == v) => d.speed = v.into(),
             _ => {}
         }
     }
@@ -239,6 +326,17 @@ mod tests {
             language: "en".into(),
             region: "pt_BR".into(),
             clock_24h: false,
+            launcher: "buscador".into(),
+            launcher_icons: 80,
+            dock_size: 60,
+            dock_magnify: false,
+            dock_hide: true,
+            dock_bounce: false,
+            island_hover: false,
+            island_date: false,
+            island_media: false,
+            notice_secs: 8,
+            speed: "rapida".into(),
         };
         assert_eq!(parse(&render(&d)), d);
     }
@@ -251,5 +349,7 @@ mod tests {
         let d = parse("accent=verde\nkeyboard=$(fr)\nlanguage=xx\nregion=../etc\ntransparency=999\nmode=sepia\n");
         assert_eq!((d.accent.as_str(), d.keyboard.as_str(), d.transparency, d.mode), ("indigo", "latam", 100, Mode::Dark));
         assert_eq!((d.language.as_str(), d.region.as_str()), ("es", "es_CO"));
+        let d = parse("launcher=otra\nlauncher_icons=500\ndock_size=250\nnotice_secs=0\nspeed=luz\n");
+        assert_eq!((d.launcher.as_str(), d.launcher_icons, d.dock_size, d.notice_secs, d.speed.as_str()), ("completa", 64, 64, 5, "normal"));
     }
 }

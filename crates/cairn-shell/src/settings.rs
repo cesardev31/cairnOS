@@ -1,6 +1,6 @@
-//! Ajustes de CairnOS, con la estructura de `SettingsApp` del prototipo
-//! (`App.jsx`): barra lateral con buscador, tarjeta de la cuenta y secciones
-//! agrupadas; cabecera con icono, título y descripción; cuerpo de 660 px.
+//! Ajustes de CairnOS: barra lateral con buscador y secciones, y a la derecha
+//! grupos de filas sobrias (título, explicación y control). El color se reserva
+//! para lo elegido; lo que cambia el aspecto se enseña dibujado en pequeño.
 //!
 //! Cada control actúa de verdad: las preferencias se guardan al momento en
 //! `~/.config/cairn/desktop.conf` (ver [`crate::preferences`]) y el shell y el
@@ -17,6 +17,10 @@ use std::path::{Path, PathBuf};
 pub mod region;
 use region::{Pick, Region};
 
+/// Radio de las tarjetas y alto de la cabecera.
+const RADIUS: f32 = 10.;
+const HEAD_H: f32 = 52.;
+
 // ── Secciones ────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +28,10 @@ pub enum Section {
     Account,
     Network,
     Appearance,
+    Dock,
+    Launcher,
+    Island,
+    Motion,
     Language,
     Apps,
     Storage,
@@ -36,7 +44,6 @@ pub struct SectionInfo {
     pub id: Section,
     pub label: &'static str,
     pub icon: &'static str,
-    pub color: u32,
     pub desc: &'static str,
     pub keywords: &'static str,
 }
@@ -45,32 +52,39 @@ const fn info(
     id: Section,
     label: &'static str,
     icon: &'static str,
-    color: u32,
     desc: &'static str,
     keywords: &'static str,
 ) -> SectionInfo {
-    SectionInfo { id, label, icon, color, desc, keywords }
+    SectionInfo { id, label, icon, desc, keywords }
 }
 
-/// `SET_GROUPS` del prototipo.
-pub const GROUPS: [(&str, &[SectionInfo]); 2] = [
+pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
+    (
+        "Escritorio",
+        &[
+            info(Section::Appearance, "Apariencia", "Palette", "Modo, color, fondo y transparencia", "tema oscuro claro color acento fondo pantalla transparencia"),
+            info(Section::Dock, "Dock", "PanelBottom", "Estilo, tamaño y comportamiento", "barra panel iconos lateral flotante ocultar aumento rebote tamaño"),
+            info(Section::Launcher, "Caja de apps", "LayoutGrid", "Cómo se abren las aplicaciones", "lanzador aplicaciones buscador menu inicio completa compacta iconos"),
+            info(Section::Island, "Isla dinámica", "RectangleEllipsis", "Qué muestra y cuándo se abre", "isla notificaciones avisos musica fecha hora"),
+            info(Section::Motion, "Animaciones", "Wind", "Velocidad del movimiento", "movimiento animacion velocidad rapida reducir"),
+        ],
+    ),
     (
         "Personal",
         &[
-            info(Section::Account, "Tu cuenta", "User", 0x5b5fe0, "Nombre, usuario y avatar", "usuario nombre contraseña avatar perfil"),
-            info(Section::Network, "Red y Wi-Fi", "Wifi", 0x3a8ae8, "Conexiones de este equipo", "internet conexion wifi cable ip"),
-            info(Section::Appearance, "Apariencia", "Palette", 0xd65ab0, "Tema, acento, fondo y dock", "tema oscuro claro color fondo pantalla transparencia dock movimiento"),
-            info(Section::Language, "Idioma y región", "Languages", 0x1fa971, "Idioma, hora, formatos y teclado", "idioma language langue sprache lingua moneda region teclado hora formato zona horaria pais ciudad fecha"),
+            info(Section::Account, "Tu cuenta", "User", "Nombre, usuario y avatar", "usuario nombre contraseña avatar perfil"),
+            info(Section::Language, "Idioma y región", "Languages", "Idioma, hora, formatos y teclado", "idioma language langue sprache lingua moneda region teclado hora formato zona horaria pais ciudad fecha"),
+            info(Section::Shortcuts, "Atajos de teclado", "Keyboard", "Combinaciones útiles", "teclas combinaciones ctrl super"),
         ],
     ),
     (
         "Sistema",
         &[
-            info(Section::Apps, "Aplicaciones", "LayoutGrid", 0xe8763a, "Paquetes instalados", "programas paquetes pacman software"),
-            info(Section::Storage, "Almacenamiento", "HardDrive", 0x7d83a8, "Uso del disco", "disco espacio papelera archivos"),
-            info(Section::Privacy, "Privacidad y seguridad", "ShieldCheck", 0x2fa59f, "Actualizaciones, cifrado y datos", "actualizaciones cifrado telemetria firmas seguridad"),
-            info(Section::Shortcuts, "Atajos de teclado", "Keyboard", 0xc9803a, "Combinaciones útiles", "teclas combinaciones ctrl super"),
-            info(Section::About, "Acerca de Cairn", "Info", 0x6a6fe0, "Versión y equipo", "version nucleo equipo memoria procesador"),
+            info(Section::Network, "Red y Wi-Fi", "Wifi", "Conexiones de este equipo", "internet conexion wifi cable ip"),
+            info(Section::Apps, "Aplicaciones", "Box", "Paquetes instalados", "programas paquetes pacman software"),
+            info(Section::Storage, "Almacenamiento", "HardDrive", "Uso del disco", "disco espacio papelera archivos"),
+            info(Section::Privacy, "Privacidad y seguridad", "ShieldCheck", "Actualizaciones, cifrado y datos", "actualizaciones cifrado telemetria firmas seguridad"),
+            info(Section::About, "Acerca de Cairn", "Info", "Versión y equipo", "version nucleo equipo memoria procesador"),
         ],
     ),
 ];
@@ -367,7 +381,13 @@ pub enum Action {
     /// Pulsación en la barra de transparencia: su rectángulo útil.
     Transparency(Rect),
     Dock(&'static str),
-    ReducedMotion,
+    /// Pulsación en el deslizador del tamaño del dock.
+    DockSize(Rect),
+    Launcher(&'static str),
+    LauncherIcons(u8),
+    NoticeSecs(u8),
+    Speed(&'static str),
+    Toggle(Switch),
     Clock(bool),
     /// Abre el selector.
     Open(Pick),
@@ -379,6 +399,72 @@ pub enum Action {
     FirstKeyboard(usize),
     RemoveKeyboard(usize),
     EmptyTrash,
+}
+
+/// Preferencias de sí o no.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Switch {
+    DockMagnify,
+    DockHide,
+    DockBounce,
+    IslandHover,
+    IslandDate,
+    IslandMedia,
+    /// «Animaciones»: lo contrario de reducir el movimiento.
+    Motion,
+}
+
+impl Switch {
+    fn read(self, p: &Desktop) -> bool {
+        match self {
+            Self::DockMagnify => p.dock_magnify,
+            Self::DockHide => p.dock_hide,
+            Self::DockBounce => p.dock_bounce,
+            Self::IslandHover => p.island_hover,
+            Self::IslandDate => p.island_date,
+            Self::IslandMedia => p.island_media,
+            Self::Motion => !p.reduced_motion,
+        }
+    }
+
+    fn flip(self, p: &mut Desktop) {
+        let field = match self {
+            Self::DockMagnify => &mut p.dock_magnify,
+            Self::DockHide => &mut p.dock_hide,
+            Self::DockBounce => &mut p.dock_bounce,
+            Self::IslandHover => &mut p.island_hover,
+            Self::IslandDate => &mut p.island_date,
+            Self::IslandMedia => &mut p.island_media,
+            Self::Motion => &mut p.reduced_motion,
+        };
+        *field = !*field;
+    }
+}
+
+impl Action {
+    /// Deslizadores: siguen al puntero mientras está pulsado.
+    pub fn drags(&self) -> bool {
+        matches!(self, Self::Transparency(_) | Self::DockSize(_))
+    }
+}
+
+/// Control al final de una fila.
+enum Control {
+    Switch(Switch),
+    Choice(Vec<(Action, String, bool)>),
+    /// Parte llena (0–1), valor escrito y la acción a partir de la barra.
+    Slider(f32, String, fn(Rect) -> Action),
+    Accents,
+}
+
+struct Row<'a> {
+    title: &'a str,
+    desc: &'a str,
+    control: Control,
+}
+
+fn switch<'a>(title: &'a str, desc: &'a str, which: Switch) -> Row<'a> {
+    Row { title, desc, control: Control::Switch(which) }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -414,7 +500,8 @@ pub struct Settings {
     content_h: f32,
     view_h: f32,
     pub message: Option<String>,
-    thumbs: Vec<(String, u32, u32, Canvas)>,
+    /// Dibujos pequeños ya hechos: hueco, contenido y lienzo.
+    thumbs: Vec<(String, String, Canvas)>,
     pub region: Region,
     /// Cambia la zona del sistema (sustituible en las pruebas).
     pub set_zone: fn(&str) -> Result<(), String>,
@@ -566,8 +653,34 @@ impl Settings {
                 p.dock = id.into();
                 Effect::Save
             }
-            Action::ReducedMotion => {
-                p.reduced_motion = !p.reduced_motion;
+            Action::DockSize(track) => {
+                let (min, max, step) = prefs::DOCK_SIZE;
+                let k = ((x - track.x) / track.w).clamp(0., 1.);
+                let v = min + (k * ((max - min) / step) as f32).round() as u8 * step;
+                if v == p.dock_size {
+                    return Effect::None;
+                }
+                p.dock_size = v;
+                Effect::Save
+            }
+            Action::Launcher(id) => {
+                p.launcher = id.into();
+                Effect::Save
+            }
+            Action::LauncherIcons(size) => {
+                p.launcher_icons = size;
+                Effect::Save
+            }
+            Action::NoticeSecs(secs) => {
+                p.notice_secs = secs;
+                Effect::Save
+            }
+            Action::Speed(id) => {
+                p.speed = id.into();
+                Effect::Save
+            }
+            Action::Toggle(which) => {
+                which.flip(p);
                 Effect::Save
             }
             Action::Clock(h24) => {
@@ -704,7 +817,7 @@ impl Settings {
         // cabecera y la barra lateral encima.
         let side_w = 236.0_f32.min(wf * 0.36);
         let body_x = side_w;
-        let head_h = 60.;
+        let head_h = HEAD_H;
         self.view_h = hf - head_h;
         let col_w = (wf - body_x - 48.).clamp(200., 660.);
         let x0 = body_x + ((wf - body_x - col_w) / 2.).max(24.);
@@ -712,11 +825,15 @@ impl Settings {
         let before = self.widgets.len();
         let end = {
             let mut p = P { c: &mut body, t: text, k: &k };
-            let y0 = head_h + 24. - self.scroll;
+            let y0 = head_h + 20. - self.scroll;
             match self.section {
                 Section::Account => self.paint_account(&mut p, x0, y0, col_w),
                 Section::Network => self.paint_network(&mut p, x0, y0, col_w),
                 Section::Appearance => self.paint_appearance(&mut p, x0, y0, col_w),
+                Section::Dock => self.paint_dock(&mut p, x0, y0, col_w),
+                Section::Launcher => self.paint_launcher(&mut p, x0, y0, col_w),
+                Section::Island => self.paint_island(&mut p, x0, y0, col_w),
+                Section::Motion => self.paint_motion(&mut p, x0, y0, col_w),
                 Section::Language => self.paint_language(&mut p, x0, y0, col_w),
                 Section::Apps => self.paint_apps(&mut p, x0, y0, col_w),
                 Section::Storage => self.paint_storage(&mut p, x0, y0, col_w),
@@ -753,9 +870,7 @@ impl Settings {
         let cur = section_info(self.section);
         let mut p = P { c: &mut c, t: text, k: &k };
         p.c.fill_rect(Rect::new(body_x, head_h - 1., wf - body_x, 1.), k.line);
-        chip(p.c, cur, body_x + 24., 15., 30.);
-        p.text(body_x + 64., 30., tr(cur.label), 19., 700., k.fg);
-        p.text(body_x + 64., 47., tr(cur.desc), 12., 400., k.muted);
+        p.text(x0, 33., tr(cur.label), 17., 700., k.fg);
         if max > 0. {
             // Indicador de desplazamiento.
             let track_h = self.view_h - 16.;
@@ -774,12 +889,13 @@ impl Settings {
     fn hover_highlight(&self, k: &Kit, side_w: f32) -> Option<(Rect, f32)> {
         let (r, a) = self.widgets.get(self.hover?)?;
         match a {
-            Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::Pick(..) | Action::Map(_) => None,
-            Action::Accent(_) | Action::Avatar(_) => None,
+            Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::DockSize(_) | Action::Pick(..) | Action::Map(_) => None,
+            Action::Accent(_) | Action::Avatar(_) | Action::Mode(_) | Action::Wallpaper(_) | Action::Dock(_) | Action::Launcher(_) => None,
+            Action::LauncherIcons(_) | Action::NoticeSecs(_) | Action::Speed(_) | Action::Clock(_) => None,
             _ if r.x < side_w => None,
             _ => {
                 let _ = k;
-                Some((*r, 12.))
+                Some((*r, RADIUS))
             }
         }
     }
@@ -798,40 +914,42 @@ impl Settings {
         let mut y = 60.;
         // Tarjeta de la cuenta.
         if self.search.trim().is_empty() {
-            let card = Rect::new(x, y, iw, 60.);
-            p.c.fill_rounded(card, 12., if self.section == Section::Account { k.card_hover } else { k.card });
-            avatar(p, &self.prefs, card.x + 10. + 20., card.y + 30., 20.);
+            let card = Rect::new(x, y, iw, 52.);
+            avatar(p, &self.prefs, card.x + 26., card.y + 26., 17.);
             let name = if self.prefs.name.trim().is_empty() { tr("Tu cuenta") } else { self.prefs.name.trim() };
-            let fitted = ellipsis(p.t, name, iw - 72., 14., 600.);
-            p.text(card.x + 60., card.y + 26., &fitted, 14., 600., k.fg);
+            let fitted = ellipsis(p.t, name, iw - 62., 13.5, 600.);
+            p.text(card.x + 52., card.y + 23., &fitted, 13.5, 600., k.fg);
             let sub = if self.sys.user.is_empty() { tr("Cuenta local").to_string() } else { format!("@{}", self.sys.user) };
-            p.text(card.x + 60., card.y + 44., &sub, 12., 400., k.muted);
+            p.text(card.x + 52., card.y + 39., &sub, 12., 400., k.muted);
             self.widgets.push((card, Action::Section(Section::Account)));
-            y += 70.;
+            y += 56.;
         }
         let visible: Vec<Section> = self.visible_sections().iter().map(|s| s.id).collect();
+        // En ventanas bajas las filas se juntan para que quepan todas.
+        let step = ((hf - y - 8. - GROUPS.len() as f32 * 33.) / visible.len().max(1) as f32).clamp(22., 31.);
+        let tall = step - 1.;
         for (group, items) in GROUPS {
             let items: Vec<&SectionInfo> = items.iter().filter(|s| visible.contains(&s.id)).collect();
             if items.is_empty() {
                 continue;
             }
-            p.spaced(x + 10., y + 18., &tr(group).to_uppercase(), 11., 700., k.muted, 0.6);
-            y += 28.;
+            p.text(x + 10., y + 18., tr(group), 11.5, 600., k.muted);
+            y += 25.;
             for s in items {
-                let r = Rect::new(x, y, iw, 34.);
+                let r = Rect::new(x, y, iw, tall);
                 let on = self.section == s.id;
                 let hovered = self.hover.and_then(|i| self.widgets.get(i)).is_some_and(|(_, a)| *a == Action::Section(s.id));
-                if on {
-                    p.c.fill_rounded(r, 9., k.accent);
-                } else if hovered {
-                    p.c.fill_rounded(r, 9., k.card);
+                if on || hovered {
+                    p.c.fill_rounded(r, 8., if on { k.card_hover } else { k.card });
                 }
-                chip(p.c, s, r.x + 8., r.y + 4., 26.);
-                let fitted = ellipsis(p.t, tr(s.label), iw - 52., 13.5, 600.);
-                p.text(r.x + 44., r.y + 22., &fitted, 13.5, if on { 600. } else { 500. }, if on { Color::hex(0xffffff) } else { k.fg });
+                let ink = if on { k.fg } else { k.muted };
+                crate::icon::draw(p.c, s.icon, Rect::new(r.x + 10., r.y + tall / 2. - 8., 16., 16.), 1.8, ink);
+                let fitted = ellipsis(p.t, tr(s.label), iw - 46., 13.5, 600.);
+                p.text(r.x + 36., r.y + tall / 2. + 5., &fitted, 13.5, if on { 600. } else { 500. }, k.fg);
                 self.widgets.push((r, Action::Section(s.id)));
-                y += 36.;
+                y += step;
             }
+            y += 8.;
         }
         if visible.is_empty() {
             let msg = trf("Sin resultados para «{}».", &[&self.search.trim()]);
@@ -850,8 +968,7 @@ impl Settings {
         let (fx, mut y) = (x0, if two { y0 } else { y0 + 236. });
         // Tarjeta de perfil (`lg:` a la derecha).
         let card = if two { Rect::new(x0 + cw - side, y0, side, 222.) } else { Rect::new(x0, y0, cw, 222.) };
-        p.c.fill_rounded(card, 16., k.card);
-        p.c.stroke_rounded(card, 16., 1., k.line);
+        p.c.fill_rounded(card, RADIUS, k.card);
         let cx = card.x + card.w / 2.;
         avatar(p, &self.prefs, cx, card.y + 58., 38.);
         let name = if self.prefs.name.trim().is_empty() { tr("Tu nombre") } else { self.prefs.name.trim() };
@@ -859,11 +976,7 @@ impl Settings {
         p.text_c(cx, card.y + 124., &fitted, 18., 700., k.fg);
         p.text_c(cx, card.y + 144., &format!("@{}", self.sys.user), 13., 400., k.muted);
         let role = if self.sys.admin { tr("Administrador") } else { tr("Cuenta estándar") };
-        let rw = p.t.measure(role, style(12., 600., k.fg)) + 34.;
-        let pill = Rect::new(cx - rw / 2., card.y + 154., rw, 24.);
-        p.c.stroke_rounded(pill, 12., 1., k.line_strong);
-        crate::icon::draw(p.c, "ShieldCheck", Rect::new(pill.x + 9., pill.y + 5., 14., 14.), 2., k.accent_text);
-        p.text(pill.x + 26., pill.y + 16.5, role, 12., 600., k.fg);
+        p.text_c(cx, card.y + 164., role, 12., 400., k.muted);
         for (i, a) in Accent::ALL.iter().enumerate() {
             let sx = cx - 2.5 * 32. + i as f32 * 32.;
             let sy = card.y + 200.;
@@ -894,7 +1007,8 @@ impl Settings {
         p.text(fx, y + 84., tr("Con él inicias sesión. Es fijo: viene de la instalación."), 12., 400., k.muted);
         y += 104.;
         let r = Rect::new(fx, y, form_w, 64.);
-        row(p, r, "Lock", tr("Contraseña"), tr("Para cambiarla, escribe «passwd» en la Terminal."), false);
+        p.c.fill_rounded(r, RADIUS, k.card);
+        row(p, r, tr("Contraseña"), tr("Para cambiarla, escribe «passwd» en la Terminal."), 16.);
         y += 76.;
         p.wrap(fx, y + 10., form_w, tr("Tu nombre y el color del avatar se guardan al momento en este equipo."), 12., k.muted, 16.);
         let end = y + 30.;
@@ -905,20 +1019,13 @@ impl Settings {
         let k = p.k;
         let online = self.sys.interfaces.iter().find(|i| i.up && !i.ipv4.is_empty());
         let card = Rect::new(x0, y0, cw, 72.);
-        if online.is_some() {
-            p.c.fill_rounded(card, 16., k.accent_soft);
-            p.c.stroke_rounded(card, 16., 1., k.accent);
-        } else {
-            p.c.fill_rounded(card, 16., k.card);
-        }
-        let tile = Rect::new(card.x + 16., card.y + 16., 40., 40.);
-        p.c.fill_rounded(tile, 12., if online.is_some() { k.accent } else { k.track });
+        p.c.fill_rounded(card, RADIUS, k.card);
         let icon = match online {
             Some(i) if i.wireless => "Wifi",
             Some(_) => "Network",
             None => "WifiOff",
         };
-        crate::icon::draw(p.c, icon, Rect::new(tile.x + 10., tile.y + 10., 20., 20.), 2., if online.is_some() { Color::hex(0xffffff) } else { k.muted });
+        crate::icon::draw(p.c, icon, Rect::new(card.x + 18., card.y + 25., 22., 22.), 1.8, if online.is_some() { k.fg } else { k.muted });
         let (title, sub) = match online {
             Some(i) => (
                 trf(if i.wireless { "Conectado por Wi-Fi ({})" } else { "Conectado por cable ({})" }, &[&i.name]),
@@ -926,26 +1033,21 @@ impl Settings {
             ),
             None => (tr("Sin conexión a internet").to_string(), tr("Conecta un cable de red: la configuración es automática (DHCP).").to_string()),
         };
-        p.text(card.x + 70., card.y + 32., &title, 14.5, 600., k.fg);
+        p.text(card.x + 56., card.y + 32., &title, 14.5, 600., k.fg);
         let fitted = ellipsis(p.t, &sub, cw - 86., 12.5, 400.);
-        p.text(card.x + 70., card.y + 51., &fitted, 12.5, 400., k.muted);
+        p.text(card.x + 56., card.y + 51., &fitted, 12.5, 400., k.muted);
         let mut y = y0 + 86.;
         let wifi = self.sys.interfaces.iter().any(|i| i.wireless);
         let r = Rect::new(x0, y, cw, 72.);
-        row(
-            p,
-            r,
-            if wifi { "Wifi" } else { "WifiOff" },
-            "Wi-Fi",
-            if wifi { tr("Adaptador detectado. Conectar a redes inalámbricas llegará con el servicio de Wi-Fi.") } else { tr("Este equipo no tiene adaptador Wi-Fi.") },
-            !wifi,
-        );
+        let desc = if wifi { tr("Adaptador detectado. Conectar a redes inalámbricas llegará con el servicio de Wi-Fi.") } else { tr("Este equipo no tiene adaptador Wi-Fi.") };
+        p.c.fill_rounded(r, RADIUS, k.card);
+        row(p, r, "Wi-Fi", desc, 16.);
         y += 86.;
         p.label(x0, y + 12., tr("Interfaces"));
         y += 24.;
         let n = self.sys.interfaces.len().max(1);
         let list = Rect::new(x0, y, cw, n as f32 * 58.);
-        p.c.fill_rounded(list, 16., k.card);
+        p.c.fill_rounded(list, RADIUS, k.card);
         if self.sys.interfaces.is_empty() {
             p.text(x0 + 16., y + 34., tr("No se encontraron interfaces de red."), 13., 400., k.muted);
         }
@@ -972,183 +1074,299 @@ impl Settings {
     }
 
     fn paint_appearance(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
-        let k = p.k;
-        // Vista previa arriba (`order-1` en columnas estrechas).
-        p.text(x0, y0 + 12., tr("Vista previa"), 13., 600., k.fg);
-        let pw = cw.min(420.);
-        let preview = Rect::new(x0, y0 + 24., pw, pw * 10. / 16.);
-        self.mini_desktop(p, preview);
-        let caption = format!(
-            "{} · {} · {}",
-            tr(self.prefs.mode.label()),
-            tr(prefs::label(&prefs::ACCENT_LABELS, &self.prefs.accent)),
-            tr(prefs::label(&prefs::WALLPAPERS, &self.prefs.wallpaper))
-        );
-        p.text(x0, preview.y + preview.h + 22., &caption, 12., 400., k.muted);
-        let mut y = preview.y + preview.h + 46.;
-
-        // Modo.
-        p.text(x0, y + 12., tr("Modo"), 13., 600., k.fg);
-        y += 24.;
-        let opts: Vec<(Action, &str, Option<&str>, bool)> = Mode::ALL
+        // El modo se elige viendo el escritorio propio en claro y en oscuro.
+        let current = Mini::of(&self.prefs);
+        let modes: Vec<Picture> = Mode::ALL
             .iter()
-            .map(|(m, _, l)| {
-                let icon = match m {
-                    Mode::Light => "Sun",
-                    Mode::Dark => "Moon",
-                    Mode::Auto => "SunMoon",
-                };
-                (Action::Mode(*m), tr(l), Some(icon), self.prefs.mode == *m)
+            .map(|(m, _, label)| Picture {
+                action: Action::Mode(*m),
+                label: tr(label),
+                on: self.prefs.mode == *m,
+                mini: Mini { mode: *m, ..current.clone() },
             })
             .collect();
-        self.segmented(p, x0, y, cw.min(420.), &opts);
+        let mut y = self.pictures(p, x0, y0, cw, tr("Modo"), modes);
         if self.prefs.mode == Mode::Auto {
-            p.text(x0, y + 58., tr("Claro de 7:00 a 19:00 y oscuro el resto del día."), 12., 400., k.muted);
+            let muted = p.k.muted;
+            p.text(x0, y + 2., tr("Claro de 7:00 a 19:00 y oscuro el resto del día."), 12., 400., muted);
             y += 18.;
         }
-        y += 60.;
-
-        // Color de acento.
-        group_title(p, x0, y, cw, tr("Color de acento"), tr(prefs::label(&prefs::ACCENT_LABELS, &self.prefs.accent)));
-        y += 26.;
-        for (i, a) in Accent::ALL.iter().enumerate() {
-            let cx = x0 + 18. + i as f32 * 46.;
-            let cy = y + 18.;
-            let col: Color = a.rgb().into();
-            let on = self.prefs.accent == a.id();
-            if on {
-                p.c.fill_circle(cx, cy, 23., col);
-                p.c.fill_circle(cx, cy, 21., k.bg);
-            }
-            p.c.fill_circle(cx, cy, 18., col);
-            if on {
-                crate::icon::draw(p.c, "Check", Rect::new(cx - 8.5, cy - 8.5, 17., 17.), 3., Color::hex(0xffffff));
-            }
-            self.widgets.push((Rect::new(cx - 22., cy - 22., 44., 44.), Action::Accent(a.id())));
-        }
-        y += 58.;
+        let transparency = self.prefs.transparency;
+        y = self.group(
+            p,
+            (x0, y + 8., cw),
+            "",
+            vec![
+                Row { title: tr("Color de acento"), desc: "", control: Control::Accents },
+                Row {
+                    title: tr("Transparencia de ventanas"),
+                    desc: "",
+                    control: Control::Slider(transparency as f32 / 100., format!("{transparency} %"), Action::Transparency),
+                },
+            ],
+        ) + 24.;
 
         // Fondo de escritorio.
-        group_title(p, x0, y, cw, tr("Fondo de escritorio"), tr(prefs::label(&prefs::WALLPAPERS, &self.prefs.wallpaper)));
-        y += 26.;
-        let gap = 10.;
+        let k = p.k;
+        p.text(x0, y + 10., tr("Fondo de escritorio"), 13., 600., k.fg);
+        y += 24.;
+        let gap = 12.;
         let tw = ((cw - gap * 3.) / 4.).floor();
         let th = (tw * 10. / 16.).floor();
-        for (i, (id, _)) in prefs::WALLPAPERS.iter().enumerate() {
-            let r = Rect::new(x0 + i as f32 * (tw + gap), y, tw, th);
+        for (i, (id, label)) in prefs::WALLPAPERS.iter().enumerate() {
+            let r = Rect::new((x0 + i as f32 * (tw + gap)).round(), y.round(), tw, th);
             let on = self.prefs.wallpaper == *id;
-            if on {
-                p.c.fill_rounded(Rect::new(r.x - 4., r.y - 4., r.w + 8., r.h + 8.), 15., k.accent);
-                p.c.fill_rounded(Rect::new(r.x - 2., r.y - 2., r.w + 4., r.h + 4.), 13., k.bg);
-            }
-            let thumb = self.thumb(id, tw as u32, th as u32);
+            let thumb = self.cached(&format!("fondo-{id}"), String::new(), (tw, th), |c| {
+                crate::desktop_render::draw_wallpaper(c, crate::desktop_render::wallpaper(id));
+            });
             p.c.draw_canvas(thumb, r.x as i32, r.y as i32);
-            p.c.stroke_rounded(r, 11., 1., k.line);
-            self.widgets.push((r, Action::Wallpaper(id)));
+            outline(p, r, on);
+            p.text_c(r.x + tw / 2., r.y + th + 20., tr(label), 12.5, if on { 600. } else { 400. }, if on { k.fg } else { k.muted });
+            self.widgets.push((Rect::new(r.x, r.y, tw, th + 26.), Action::Wallpaper(id)));
         }
-        y += th + 22.;
-
-        // Transparencia.
-        group_title(p, x0, y, cw, tr("Transparencia de ventanas"), &format!("{} %", self.prefs.transparency));
-        y += 26.;
-        let track = Rect::new(x0 + 10., y + 10., cw.min(420.) - 20., 6.);
-        p.c.fill_rounded(track, 3., k.track);
-        let fill = track.w * self.prefs.transparency as f32 / 100.;
-        p.c.fill_rounded(Rect::new(track.x, track.y, fill.max(6.), 6.), 3., k.accent);
-        p.c.fill_circle(track.x + fill, track.y + 3., 10., Color::hex(0xffffff));
-        p.c.stroke_rounded(Rect::new(track.x + fill - 10., track.y - 7., 20., 20.), 10., 1., k.line_strong);
-        self.widgets.push((Rect::new(x0, y - 4., cw.min(420.), 34.), Action::Transparency(track)));
-        y += 46.;
-
-        // Panel y dock.
-        p.text(x0, y + 12., tr("Panel y dock"), 13., 600., k.fg);
-        y += 24.;
-        let gap = 10.;
-        let dw = ((cw - gap * 2.) / 3.).floor();
-        for (i, (id, label, _)) in prefs::DOCKS.iter().enumerate() {
-            let r = Rect::new(x0 + i as f32 * (dw + gap), y, dw, 92.);
-            let on = self.prefs.dock == *id;
-            p.c.fill_rounded(r, 16., if on { k.accent_soft } else { k.card });
-            p.c.stroke_rounded(r, 16., if on { 2. } else { 1. }, if on { k.accent } else { k.line });
-            dock_glyph(p.c, id, r.x + r.w / 2. - 27., r.y + 14., if on { k.accent_text } else { k.muted });
-            p.text_c(r.x + r.w / 2., r.y + 74., tr(label), 12.5, 600., k.fg);
-            self.widgets.push((r, Action::Dock(id)));
-        }
-        y += 104.;
-        let (_, _, hint) = prefs::DOCKS.iter().find(|d| d.0 == self.prefs.dock).unwrap_or(&prefs::DOCKS[0]);
-        p.wrap(x0, y + 4., cw, tr(hint), 12., k.muted, 16.);
-        y += 30.;
-
-        // Movimiento (no está en el prototipo de Ajustes, sí en la instalación).
-        let r = Rect::new(x0, y, cw, 72.);
-        row(p, r, "Sparkles", tr("Reducir movimiento"), tr("Menos animaciones en ventanas, dock e islas."), !self.prefs.reduced_motion);
-        toggle(p.c, Rect::new(r.x + r.w - 60., r.y + 24., 44., 24.), self.prefs.reduced_motion, k);
-        self.widgets.push((r, Action::ReducedMotion));
-        y + 84.
+        y + th + 34.
     }
 
-    fn thumb(&mut self, id: &str, w: u32, h: u32) -> &Canvas {
-        if let Some(i) = self.thumbs.iter().position(|t| t.0 == id && t.1 == w && t.2 == h) {
-            return &self.thumbs[i].3;
-        }
-        let mut c = Canvas::new(w as usize, h as usize);
-        crate::desktop_render::draw_wallpaper(&mut c, crate::desktop_render::wallpaper(id));
-        c.mask_rounded(Rect::new(0., 0., w as f32, h as f32), 11., 1.);
-        self.thumbs.retain(|t| t.0 != id);
-        self.thumbs.push((id.to_string(), w, h, c));
-        &self.thumbs.last().unwrap().3
+    fn paint_dock(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let current = Mini::of(&self.prefs);
+        let styles: Vec<Picture> = prefs::DOCKS
+            .iter()
+            .map(|(id, label, _)| Picture {
+                action: Action::Dock(id),
+                label: tr(label),
+                on: self.prefs.dock == *id,
+                mini: Mini { dock: id.to_string(), ..current.clone() },
+            })
+            .collect();
+        let y = self.pictures(p, x0, y0, cw, tr("Estilo"), styles);
+        let (min, max, _) = prefs::DOCK_SIZE;
+        let size = self.prefs.dock_size;
+        let filled = (size - min) as f32 / (max - min) as f32;
+        let y = self.group(
+            p,
+            (x0, y + 8., cw),
+            "",
+            vec![
+                Row { title: tr("Tamaño de los iconos"), desc: "", control: Control::Slider(filled, format!("{size} px"), Action::DockSize) },
+                switch(tr("Aumentar al pasar el puntero"), tr("Los iconos crecen bajo el puntero, como una ola."), Switch::DockMagnify),
+                switch(tr("Ocultar el dock"), tr("Aparece al llevar el puntero a su borde."), Switch::DockHide),
+                switch(tr("Rebote al abrir una app"), tr("El icono salta hasta que aparece la ventana."), Switch::DockBounce),
+            ],
+        );
+        let muted = p.k.muted;
+        p.wrap(x0, y + 20., cw, tr("Arrastra una app desde la caja para ponerla en el dock. Para quitarla, sácala de él."), 12., muted, 16.) + 8.
     }
 
-    /// `MiniDesktop`: fondo, panel, ventana y dock según las preferencias.
-    fn mini_desktop(&mut self, p: &mut P, r: Rect) {
+    fn paint_launcher(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let current = Mini::of(&self.prefs);
+        let views: Vec<Picture> = prefs::LAUNCHERS
+            .iter()
+            .map(|(id, label, _)| Picture {
+                action: Action::Launcher(id),
+                label: tr(label),
+                on: self.prefs.launcher == *id,
+                mini: Mini { launcher: id.to_string(), ..current.clone() },
+            })
+            .collect();
+        let y = self.pictures(p, x0, y0, cw, tr("Vista"), views);
+        let hint = prefs::LAUNCHERS.iter().find(|l| l.0 == self.prefs.launcher).unwrap_or(&prefs::LAUNCHERS[0]).2;
+        let muted = p.k.muted;
+        let y = p.wrap(x0, y + 2., cw, tr(hint), 12.5, muted, 16.);
+        let icons = prefs::LAUNCHER_ICONS
+            .iter()
+            .map(|(size, label)| (Action::LauncherIcons(*size), tr(label).to_string(), self.prefs.launcher_icons == *size))
+            .collect();
+        let y = self.group(
+            p,
+            (x0, y + 8., cw),
+            "",
+            vec![Row { title: tr("Tamaño de los iconos"), desc: "", control: Control::Choice(icons) }],
+        );
+        p.wrap(x0, y + 20., cw, tr("Super + Espacio abre el buscador con cualquier vista."), 12., muted, 16.) + 8.
+    }
+
+    fn paint_island(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        // La isla en reposo tal como queda con lo elegido.
+        let stage = Rect::new(x0.round(), y0.round(), cw.round(), 92.);
+        let wallpaper = self.prefs.wallpaper.clone();
+        let back = self.cached("isla", wallpaper.clone(), (stage.w, stage.h), |c| {
+            crate::desktop_render::draw_wallpaper(c, crate::desktop_render::wallpaper(&wallpaper));
+        });
+        p.c.draw_canvas(back, stage.x as i32, stage.y as i32);
+        let now = crate::clock::local_time();
+        let (hour, minute, suffix) = crate::clock::time_parts(now, self.prefs.clock_24h);
+        let time = format!("{hour}:{minute}{}{suffix}", if suffix.is_empty() { "" } else { " " });
+        let date = if self.prefs.island_date { crate::clock::short_date(now) } else { String::new() };
+        let white = Color::hex(0xffffff);
+        let time_w = p.t.measure(&time, style(14.5, 700., white));
+        let date_w = if date.is_empty() { 0. } else { p.t.measure(&date, style(13., 500., white)) + 10. };
+        let media_w = if self.prefs.island_media { 28. } else { 0. };
+        let w = time_w + date_w + media_w + 36.;
+        let pill = Rect::new(stage.x + (stage.w - w) / 2., stage.y + 27., w, 38.);
+        p.c.fill_rounded(pill, 19., Color::hex(0x000000));
+        if self.prefs.island_media {
+            crate::icon::draw(p.c, "Music", Rect::new(pill.x + 18., pill.y + 11., 16., 16.), 2., white);
+        }
+        let tx = p.text(pill.x + 18. + media_w, pill.y + 24.5, &time, 14.5, 700., white);
+        p.text(tx + 10., pill.y + 24., &date, 13., 500., white.with_alpha(0.7));
+
+        let secs = prefs::NOTICE_SECS
+            .iter()
+            .map(|s| (Action::NoticeSecs(*s), format!("{s} s"), self.prefs.notice_secs == *s))
+            .collect();
+        self.group(
+            p,
+            (x0, stage.y + stage.h + 16., cw),
+            "",
+            vec![
+                switch(tr("Abrir al pasar el puntero"), tr("Si lo apagas, se abre con un clic."), Switch::IslandHover),
+                switch(tr("Mostrar la fecha"), tr("Junto a la hora, cuando la isla está en reposo."), Switch::IslandDate),
+                switch(tr("Mostrar la música"), tr("Carátula y ritmo de lo que suena."), Switch::IslandMedia),
+                Row { title: tr("Duración de los avisos"), desc: tr("Tiempo que una notificación queda a la vista."), control: Control::Choice(secs) },
+            ],
+        ) + 12.
+    }
+
+    fn paint_motion(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let mut rows = vec![switch(
+            tr("Animaciones"),
+            tr("Si las apagas, ventanas, dock, caja de apps e isla cambian al instante."),
+            Switch::Motion,
+        )];
+        if !self.prefs.reduced_motion {
+            let speeds = prefs::SPEEDS
+                .iter()
+                .map(|(id, label, _)| (Action::Speed(id), tr(label).to_string(), self.prefs.speed == *id))
+                .collect();
+            rows.push(Row { title: tr("Velocidad"), desc: tr("Vale para todo el escritorio."), control: Control::Choice(speeds) });
+        }
+        self.group(p, (x0, y0, cw), "", rows) + 12.
+    }
+
+    /// Opciones que se eligen viendo un dibujo del escritorio.
+    fn pictures(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32, title: &str, options: Vec<Picture>) -> f32 {
         let k = p.k;
-        let mut c = Canvas::new(r.w as usize, r.h as usize);
-        crate::desktop_render::draw_wallpaper(&mut c, crate::desktop_render::wallpaper(&self.prefs.wallpaper));
-        let (w, h) = (r.w, r.h);
-        let glass = k.surface;
-        let dots = [0x4a86f5, 0x1fa971, 0xe8763a, 0xb46cf2, 0xd65ab0];
-        if self.prefs.dock != "barra" {
-            c.fill_rect(Rect::new(0., 0., w, 15.), glass);
-            crate::topbar::draw_cairn_mark(&mut c, Rect::new(6., 3., 9., 9.), 1.);
-            c.fill_rounded(Rect::new(w - 30., 6., 22., 3.), 1.5, k.muted);
+        p.text(x0, y0 + 10., title, 13., 600., k.fg);
+        let y = (y0 + 24.).round();
+        let gap = 14.;
+        let w = ((cw - gap * (options.len() as f32 - 1.)) / options.len() as f32).floor();
+        let h = (w * 0.625).floor();
+        for (i, o) in options.into_iter().enumerate() {
+            let r = Rect::new((x0 + i as f32 * (w + gap)).round(), y, w, h);
+            let picture = self.cached(&format!("{title}-{i}"), format!("{:?}", o.mini), (w, h), |c| o.mini.draw(c));
+            p.c.draw_canvas(picture, r.x as i32, r.y as i32);
+            outline(p, r, o.on);
+            let label = ellipsis(p.t, o.label, w, 13., 600.);
+            p.text_c(r.x + w / 2., y + h + 21., &label, 13., if o.on { 600. } else { 400. }, if o.on { k.fg } else { k.muted });
+            self.widgets.push((Rect::new(r.x, y, w, h + 28.), o.action));
         }
-        let win = Rect::new(w * 0.24, h * 0.24, w * 0.58, h * 0.46);
-        c.fill_rounded(win, 12., glass);
-        c.fill_circle(win.x + 13., win.y + 13., 3., k.line_strong);
-        c.fill_circle(win.x + 23., win.y + 13., 3., k.line_strong);
-        c.fill_rounded(Rect::new(win.x + 10., win.y + 24., win.w * 0.4, 6.), 3., k.fg.with_alpha(0.85));
-        c.fill_rounded(Rect::new(win.x + 10., win.y + 36., win.w * 0.8, 4.), 2., k.muted.with_alpha(0.6));
-        c.fill_rounded(Rect::new(win.x + 10., win.y + 46., win.w * 0.6, 4.), 2., k.muted.with_alpha(0.6));
-        c.fill_rounded(Rect::new(win.x + win.w - 54., win.y + win.h - 23., 44., 13.), 5., k.accent);
-        let dot_row = |c: &mut Canvas, x: f32, y: f32, vertical: bool| {
-            for (i, col) in dots.iter().enumerate() {
-                let o = i as f32 * 16.;
-                let (dx, dy) = if vertical { (x, y + o) } else { (x + o, y) };
-                c.fill_rounded(Rect::new(dx, dy, 11., 11.), 4., Color::hex(*col));
+        y + h + 40.
+    }
+
+    /// Filas en una tarjeta, separadas por una línea fina.
+    fn group(&mut self, p: &mut P, (x, mut y, w): (f32, f32, f32), title: &str, rows: Vec<Row>) -> f32 {
+        let k = p.k;
+        if !title.is_empty() {
+            p.text(x, y + 10., title, 13., 600., k.fg);
+            y += 24.;
+        }
+        // Ancho de cada control; si no cabe junto al título, baja a otra línea.
+        let sizes: Vec<(f32, bool, f32)> = rows
+            .iter()
+            .map(|row| {
+                let aside = match &row.control {
+                    Control::Switch(_) => 40.,
+                    Control::Slider(..) => (w * 0.5).min(290.),
+                    Control::Accents => Accent::ALL.len() as f32 * 32.,
+                    Control::Choice(options) => {
+                        options.iter().map(|o| p.t.measure(&o.1, style(13., 500., k.fg)) + 26.).sum::<f32>() + 4.
+                    }
+                };
+                let label = p.t.measure(row.title, style(13.5, 500., k.fg));
+                let below = label + aside + 56. > w;
+                let text = if row.desc.is_empty() { 46. } else {
+                    let room = w - 32. - if below { 0. } else { aside + 20. };
+                    if p.t.measure(row.desc, style(12.5, 400., k.muted)) > room { 76. } else { 60. }
+                };
+                (aside, below, text)
+            })
+            .collect();
+        let total: f32 = sizes.iter().map(|s| s.2 + if s.1 { 40. } else { 0. }).sum();
+        p.c.fill_rounded(Rect::new(x, y, w, total), RADIUS, k.card);
+        for (i, (item, (aside, below, text))) in rows.into_iter().zip(sizes).enumerate() {
+            if i > 0 {
+                p.c.fill_rect(Rect::new(x + 16., y, w - 32., 1.), k.line);
+            }
+            let r = Rect::new(x, y, w, text);
+            row(p, r, item.title, item.desc, if below { 0. } else { aside + 20. });
+            let (left, mid) = if below { (x + 16., y + text + 14.) } else { (x + w - 16. - aside, y + text / 2.) };
+            match item.control {
+                Control::Switch(which) => {
+                    toggle(p.c, Rect::new(left, mid - 11., 40., 22.), which.read(&self.prefs), k);
+                    self.widgets.push((r, Action::Toggle(which)));
+                }
+                Control::Choice(options) => {
+                    p.c.fill_rounded(Rect::new(left, mid - 15., aside, 30.), 8., k.track);
+                    let mut cx = left + 2.;
+                    for (action, label, on) in options {
+                        let s = Rect::new(cx, mid - 13., p.t.measure(&label, style(13., 500., k.fg)) + 26., 26.);
+                        if on {
+                            p.c.fill_rounded(s, 6., k.card_solid);
+                        }
+                        p.text_c(s.x + s.w / 2., mid + 4.5, &label, 13., 500., if on { k.fg } else { k.muted });
+                        cx += s.w;
+                        self.widgets.push((s, action));
+                    }
+                }
+                Control::Slider(filled, value, action) => {
+                    p.text_r(left + aside, mid + 4.5, &value, 13., 500., k.muted);
+                    let track = Rect::new(left + 8., mid - 2., aside - 70., 4.);
+                    p.c.fill_rounded(track, 2., k.line_strong);
+                    p.c.fill_rounded(Rect::new(track.x, track.y, (track.w * filled).max(4.), 4.), 2., k.accent);
+                    let knob = track.x + track.w * filled;
+                    p.c.fill_circle(knob, mid, 8.5, k.line_strong);
+                    p.c.fill_circle(knob, mid, 8., Color::hex(0xffffff));
+                    self.widgets.push((Rect::new(track.x - 10., mid - 16., track.w + 20., 32.), action(track)));
+                }
+                Control::Accents => {
+                    for (i, a) in Accent::ALL.iter().enumerate() {
+                        let cx = left + 16. + i as f32 * 32.;
+                        if self.prefs.accent == a.id() {
+                            p.c.stroke_rounded(Rect::new(cx - 12.5, mid - 12.5, 25., 25.), 12.5, 2., k.fg);
+                        }
+                        p.c.fill_circle(cx, mid, 8.5, a.rgb().into());
+                        self.widgets.push((Rect::new(cx - 16., mid - 16., 32., 32.), Action::Accent(a.id())));
+                    }
+                }
+            }
+            y += text + if below { 40. } else { 0. };
+        }
+        y
+    }
+
+    /// Dibujo pequeño de un hueco; solo se repite si cambia `key` o el tamaño.
+    fn cached(&mut self, slot: &str, key: String, (w, h): (f32, f32), draw: impl FnOnce(&mut Canvas)) -> &Canvas {
+        let (w, h) = (w as usize, h as usize);
+        let at = match self.thumbs.iter().position(|t| t.0 == slot) {
+            Some(i) if self.thumbs[i].1 == key && (self.thumbs[i].2.width, self.thumbs[i].2.height) == (w, h) => i,
+            found => {
+                let mut c = Canvas::new(w, h);
+                draw(&mut c);
+                c.mask_rounded(Rect::new(0., 0., w as f32, h as f32), 8., 1.);
+                let entry = (slot.to_string(), key, c);
+                match found {
+                    Some(i) => {
+                        self.thumbs[i] = entry;
+                        i
+                    }
+                    None => {
+                        self.thumbs.push(entry);
+                        self.thumbs.len() - 1
+                    }
+                }
             }
         };
-        match self.prefs.dock.as_str() {
-            "barra" => {
-                c.fill_rect(Rect::new(0., h - 21., w, 21.), glass);
-                crate::topbar::draw_cairn_mark(&mut c, Rect::new(7., h - 16., 10., 10.), 1.);
-                dot_row(&mut c, w / 2. - 38., h - 16., false);
-                c.fill_rounded(Rect::new(w - 26., h - 12., 18., 3.), 1.5, k.muted);
-            }
-            "lateral" => {
-                let d = Rect::new(8., h / 2. - 45., 21., 90.);
-                c.fill_rounded(d, 9., glass);
-                dot_row(&mut c, d.x + 5., d.y + 8., true);
-            }
-            _ => {
-                let d = Rect::new(w / 2. - 45., h - 29., 90., 21.);
-                c.fill_rounded(d, 9., glass);
-                dot_row(&mut c, d.x + 6., d.y + 5., false);
-            }
-        }
-        c.mask_rounded(Rect::new(0., 0., w, h), 16., 1.);
-        p.c.drop_shadow(r, 16., crate::paint::Shadow { offset_x: 0., offset_y: 22., blur: 44., spread: -24., color: Color::hex(0x080a28).with_alpha(0.6) });
-        p.c.draw_canvas(&c, r.x as i32, r.y as i32);
-        p.c.stroke_rounded(r, 16., 1., k.line);
+        &self.thumbs[at].2
     }
 
     fn paint_apps(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
@@ -1169,13 +1387,13 @@ impl Settings {
         let mut y = y0 + 84.;
         if self.sys.packages.is_empty() {
             let card = Rect::new(x0, y, cw, 90.);
-            p.c.fill_rounded(card, 16., k.card);
+            p.c.fill_rounded(card, RADIUS, k.card);
             p.text_c(x0 + cw / 2., y + 40., tr("No se pudo leer la base de pacman"), 14., 600., k.fg);
             p.text_c(x0 + cw / 2., y + 62., tr("/var/lib/pacman/local no está disponible."), 12.5, 400., k.muted);
             return y + 100.;
         }
         let card = Rect::new(x0, y, cw, list.len().max(1) as f32 * 56.);
-        p.c.fill_rounded(card, 16., k.card);
+        p.c.fill_rounded(card, RADIUS, k.card);
         if list.is_empty() {
             p.text_c(x0 + cw / 2., y + 34., tr("No hay paquetes que coincidan"), 13.5, 600., k.muted);
         }
@@ -1188,19 +1406,16 @@ impl Settings {
             if i > 0 {
                 p.c.fill_rect(Rect::new(x0 + 16., ry, cw - 32., 1.), k.line);
             }
-            let tile = Rect::new(x0 + 14., ry + 10., 36., 36.);
-            p.c.fill_rounded(tile, 10., k.accent_soft);
-            crate::icon::draw(p.c, "Box", Rect::new(tile.x + 9., tile.y + 9., 18., 18.), 2., k.accent_text);
             let size = fmt_bytes(pk.bytes);
             let sw = p.t.measure(&size, style(12.5, 500., k.muted));
-            let name = ellipsis(p.t, &format!("{}  {}", pk.name, pk.version), cw - 90. - sw, 14., 600.);
-            p.text(x0 + 62., ry + 25., &name, 14., 600., k.fg);
-            let desc = ellipsis(p.t, &pk.desc, cw - 90. - sw, 12., 400.);
-            p.text(x0 + 62., ry + 43., &desc, 12., 400., k.muted);
+            let name = ellipsis(p.t, &format!("{}  {}", pk.name, pk.version), cw - 48. - sw, 14., 600.);
+            p.text(x0 + 16., ry + 25., &name, 14., 600., k.fg);
+            let desc = ellipsis(p.t, &pk.desc, cw - 48. - sw, 12., 400.);
+            p.text(x0 + 16., ry + 43., &desc, 12., 400., k.muted);
             p.text_r(x0 + cw - 16., ry + 33., &size, 12.5, 500., k.muted);
         }
         y += card.h + 12.;
-        p.wrap(x0, y + 4., cw, tr("Para instalar o quitar aplicaciones usa pacman en la Terminal. La tienda llegará más adelante."), 12., k.muted, 16.);
+        p.wrap(x0, y + 4., cw, tr("Estos son los paquetes del sistema. Tus aplicaciones se instalan y se quitan en la Tienda."), 12., k.muted, 16.);
         y + 30.
     }
 
@@ -1209,7 +1424,7 @@ impl Settings {
         let d = self.sys.disk.clone();
         let used = d.total.saturating_sub(d.free);
         let card = Rect::new(x0, y0, cw, 170.);
-        p.c.fill_rounded(card, 16., k.card);
+        p.c.fill_rounded(card, RADIUS, k.card);
         let big = format!("{:.1} GB", used as f64 / 1e9);
         let end = p.text(x0 + 20., y0 + 46., &big, 28., 700., k.fg);
         p.text(end + 8., y0 + 46., &trf("de {} GB", &[&format!("{:.0}", d.total as f64 / 1e9)]), 14., 500., k.muted);
@@ -1253,7 +1468,8 @@ impl Settings {
         } else {
             tr("La papelera está vacía").to_string()
         };
-        row(p, r, "Trash2", tr("Papelera"), &desc, d.trash_items == 0);
+        p.c.fill_rounded(r, RADIUS, k.card);
+        row(p, r, tr("Papelera"), &desc, 110.);
         let b = Rect::new(r.x + r.w - 92., r.y + 18., 76., 36.);
         button(p, b, tr("Vaciar"), d.trash_items > 0);
         if d.trash_items > 0 {
@@ -1270,39 +1486,41 @@ impl Settings {
 
     fn paint_privacy(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         let k = p.k;
-        let rows: [(&str, &str, String, bool); 4] = [
+        let rows: [(&str, String, bool); 4] = [
             (
-                "RefreshCw",
                 tr("Actualizaciones"),
                 tr("Del repositorio [cairn] con «pacman -Syu». Núcleo con arranque A/B y vuelta atrás si falla.").into(),
                 true,
             ),
             (
-                "ShieldCheck",
                 tr("Paquetes firmados"),
                 if self.sys.signed_repo { tr("pacman exige la firma de cada paquete y de la base de datos.") } else { tr("pacman no exige firmas: revisa /etc/pacman.conf.") }.into(),
                 self.sys.signed_repo,
             ),
-            ("Activity", tr("Sin telemetría"), tr("Cairn no envía datos de uso. No hay nada que activar.").into(), true),
+            (tr("Sin telemetría"), tr("Cairn no envía datos de uso. No hay nada que activar.").into(), true),
             (
-                "Lock",
                 tr("Cifrado de almacenamiento"),
                 if self.sys.encrypted { tr("El disco está cifrado.") } else { tr("El disco no está cifrado. Se elige al instalar.") }.into(),
                 self.sys.encrypted,
             ),
         ];
         let mut y = y0;
-        for (icon, title, desc, on) in rows {
-            let lines = if p.t.measure(&desc, style(12.5, 400., k.muted)) > cw - 170. { 2. } else { 1. };
-            let r = Rect::new(x0, y, cw, 56. + lines * 17.);
-            row(p, r, icon, title, &desc, !on);
+        let heights: Vec<f32> = rows
+            .iter()
+            .map(|(_, desc, _)| if p.t.measure(desc, style(12.5, 400., k.muted)) > cw - 116. { 76. } else { 60. })
+            .collect();
+        p.c.fill_rounded(Rect::new(x0, y0, cw, heights.iter().sum()), RADIUS, k.card);
+        for (i, ((title, desc, on), height)) in rows.into_iter().zip(heights).enumerate() {
+            let r = Rect::new(x0, y, cw, height);
+            if i > 0 {
+                p.c.fill_rect(Rect::new(x0 + 16., y, cw - 32., 1.), k.line);
+            }
+            row(p, r, title, &desc, 100.);
             let label = if on { tr("Activo") } else { tr("No") };
-            let bw = p.t.measure(label, style(12., 600., k.fg)) + 22.;
-            let pill = Rect::new(r.x + r.w - bw - 16., r.y + r.h / 2. - 12., bw, 24.);
-            p.c.fill_rounded(pill, 12., if on { k.accent_soft } else { k.track });
-            p.text_c(pill.x + bw / 2., pill.y + 16.5, label, 12., 600., if on { k.accent_text } else { k.muted });
-            y += r.h + 12.;
+            p.text_r(x0 + cw - 16., y + height / 2. + 5., label, 13., 500., if on { k.fg } else { k.muted });
+            y += height;
         }
+        y += 14.;
         p.wrap(x0, y + 4., cw, tr("Estado real de este equipo. Los permisos por aplicación y el aislamiento llegarán con el portal de Cairn."), 12., k.muted, 16.);
         y + 30.
     }
@@ -1327,7 +1545,8 @@ impl Settings {
             (
                 tr("Sistema"),
                 &[
-                    (tr("Cambiar de teclado"), &["Super", tr("Espacio")]),
+                    (tr("Buscar aplicaciones"), &["Super", tr("Espacio")]),
+                    (tr("Cambiar de teclado"), &["Super", tr("Mayús"), tr("Espacio")]),
                     (tr("Cambiar a la consola 1–12"), &["Ctrl", "Alt", "F1–F12"]),
                     (tr("Cerrar la sesión"), &["Super", "Q"]),
                 ],
@@ -1336,8 +1555,8 @@ impl Settings {
         let mut y = y0;
         for (g, rows) in groups {
             let card = Rect::new(x0, y, cw, 34. + rows.len() as f32 * 44.);
-            p.c.fill_rounded(card, 16., k.card);
-            p.spaced(x0 + 16., y + 24., &tr(g).to_uppercase(), 11., 700., k.muted, 0.6);
+            p.c.fill_rounded(card, RADIUS, k.card);
+            p.text(x0 + 16., y + 24., tr(g), 12., 600., k.muted);
             for (i, (label, keys)) in rows.iter().enumerate() {
                 let ry = y + 34. + i as f32 * 44.;
                 if i > 0 {
@@ -1350,9 +1569,7 @@ impl Settings {
                     let kw = p.t.measure(key, style(11.5, 600., k.fg)) + 14.;
                     kx -= kw.max(24.);
                     let kr = Rect::new(kx, ry + 10., kw.max(24.), 24.);
-                    p.c.fill_rounded(Rect::new(kr.x, kr.y + 1., kr.w, kr.h), 6., k.line_strong);
-                    p.c.fill_rounded(kr, 6., k.card_solid);
-                    p.c.stroke_rounded(kr, 6., 1., k.line_strong);
+                    p.c.fill_rounded(kr, 6., k.track);
                     p.text_c(kr.x + kr.w / 2., kr.y + 16.5, key, 11.5, 600., k.fg);
                     kx -= 4.;
                 }
@@ -1365,14 +1582,13 @@ impl Settings {
     fn paint_about(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         let k = p.k;
         let card = Rect::new(x0, y0, cw, 200.);
-        p.c.fill_rounded(card, 16., k.card);
+        p.c.fill_rounded(card, RADIUS, k.card);
         let cx = x0 + cw / 2.;
         let icon = Rect::new(cx - 42., y0 + 24., 84., 84.);
-        let top = k.accent.mix(Color::hex(0xffffff), 0.7);
-        p.c.fill_rounded_with(icon, 24., |t| top.mix(k.accent, 1. - t));
+        p.c.fill_rounded(icon, 20., k.accent);
         crate::topbar::draw_cairn_mark(p.c, Rect::new(icon.x + 20., icon.y + 20., 44., 44.), 1.);
         p.text_c(cx, y0 + 142., "Cairn OS", 26., 700., k.fg);
-        p.text_c(cx, y0 + 168., tr("Tu sistema. Tus reglas."), 14., 600., k.accent_text);
+        p.text_c(cx, y0 + 168., tr("Tu sistema. Tus reglas."), 14., 400., k.muted);
         let mut y = y0 + 214.;
         let rows = [
             (tr("Versión"), self.sys.version.clone()),
@@ -1399,24 +1615,22 @@ impl Settings {
 
     fn segmented(&mut self, p: &mut P, x: f32, y: f32, w: f32, opts: &[(Action, &str, Option<&str>, bool)]) {
         let k = p.k;
-        let r = Rect::new(x, y, w, 44.);
-        p.c.fill_rounded(r, 12., k.track);
+        p.c.fill_rounded(Rect::new(x, y + 6., w, 32.), 8., k.track);
         let n = opts.len() as f32;
-        let sw = (w - 8.) / n;
+        let sw = (w - 4.) / n;
         for (i, (a, label, icon, on)) in opts.iter().enumerate() {
-            let s = Rect::new(x + 4. + i as f32 * sw, y + 4., sw, 36.);
+            let s = Rect::new(x + 2. + i as f32 * sw, y + 8., sw, 28.);
             if *on {
-                p.c.drop_shadow(s, 9., crate::paint::Shadow { offset_x: 0., offset_y: 1., blur: 3., spread: 0., color: Color::hex(0x000000).with_alpha(0.18) });
-                p.c.fill_rounded(s, 9., k.card_solid);
+                p.c.fill_rounded(s, 6., k.card_solid);
             }
-            let tw = p.t.measure(label, style(13.5, 600., k.fg)) + if icon.is_some() { 22. } else { 0. };
+            let tw = p.t.measure(label, style(13., 500., k.fg)) + if icon.is_some() { 22. } else { 0. };
             let mut tx = s.x + (s.w - tw) / 2.;
             let col = if *on { k.fg } else { k.muted };
             if let Some(ic) = icon {
-                crate::icon::draw(p.c, ic, Rect::new(tx, s.y + 10., 16., 16.), 2., col);
+                crate::icon::draw(p.c, ic, Rect::new(tx, s.y + 6., 16., 16.), 2., col);
                 tx += 22.;
             }
-            p.text(tx, s.y + 23., label, 13.5, 600., col);
+            p.text(tx, s.y + 19., label, 13., 500., col);
             self.widgets.push((s, a.clone()));
         }
     }
@@ -1440,7 +1654,6 @@ pub struct Kit {
     pub(crate) track: Color,
     pub(crate) side: Color,
     pub(crate) menu: Color,
-    pub(crate) surface: Color,
     pub(crate) bg: Color,
     pub(crate) hover: Color,
 }
@@ -1468,7 +1681,6 @@ impl Kit {
                 let pop: Color = t.pop.into();
                 pop.with_alpha(1.0).mix(bg.mix(Color::hex(0xffffff), 0.94), pop.a)
             },
-            surface: Color::from(t.surface).with_alpha(0.85),
             bg,
             hover: if t.dark { Color::hex(0xffffff).with_alpha(0.035) } else { Color::hex(0x000000).with_alpha(0.03) },
         }
@@ -1557,20 +1769,10 @@ fn clip_top(c: &mut Canvas, rows: usize) {
     }
 }
 
-/// `SetChip`: cuadrado redondeado con degradado del color de la sección.
-fn chip(c: &mut Canvas, s: &SectionInfo, x: f32, y: f32, size: f32) {
-    let base = Color::hex(s.color);
-    let light = base.mix(Color::hex(0xffffff), 0.72);
-    c.fill_rounded_with(Rect::new(x, y, size, size), size * 0.3, |t| light.mix(base, 1. - t));
-    let g = size * 0.58;
-    crate::icon::draw(c, s.icon, Rect::new(x + (size - g) / 2., y + (size - g) / 2., g, g), 2.2, Color::hex(0xffffff));
-}
-
 /// Avatar con iniciales y el color elegido.
 fn avatar(p: &mut P, d: &Desktop, cx: f32, cy: f32, r: f32) {
     let base: Color = Accent::ALL.iter().find(|a| a.id() == d.avatar).map_or(Accent::Violeta, |a| *a).rgb().into();
-    let light = base.mix(Color::hex(0xffffff), 0.6);
-    p.c.fill_rounded_with(Rect::new(cx - r, cy - r, r * 2., r * 2.), r, |t| light.mix(base, 1. - t));
+    p.c.fill_circle(cx, cy, r, base);
     let initials: String = d
         .name
         .split_whitespace()
@@ -1585,11 +1787,12 @@ fn avatar(p: &mut P, d: &Desktop, cx: f32, cy: f32, r: f32) {
 
 pub(crate) fn field(p: &mut P, r: Rect, icon: &str, value: &str, placeholder: &str, focused: bool) {
     let k = p.k;
-    p.c.fill_rounded(r, 12., k.card);
-    p.c.stroke_rounded(r, 12., if focused { 2. } else { 1. }, if focused { k.accent } else { k.line_strong });
+    let radius = if r.h < 40. { 8. } else { 10. };
+    p.c.fill_rounded(r, radius, k.card);
+    p.c.stroke_rounded(r, radius, if focused { 2. } else { 1. }, if focused { k.accent } else { k.line });
     let small = r.h < 40.;
     let is = if small { 14. } else { 18. };
-    crate::icon::draw(p.c, icon, Rect::new(r.x + 12., r.y + (r.h - is) / 2., is, is), 2., if small { k.muted } else { k.accent_text });
+    crate::icon::draw(p.c, icon, Rect::new(r.x + 12., r.y + (r.h - is) / 2., is, is), 1.8, k.muted);
     let size = if small { 13.5 } else { 14.5 };
     let tx = r.x + if small { 34. } else { 42. };
     let base = r.y + r.h / 2. + size * 0.36;
@@ -1613,19 +1816,19 @@ pub(crate) fn field(p: &mut P, r: Rect, icon: &str, value: &str, placeholder: &s
     }
 }
 
-/// `SettingRow`: icono en mosaico, título, descripción (hasta dos líneas).
-fn row(p: &mut P, r: Rect, icon: &str, title: &str, desc: &str, off: bool) {
+/// Título y descripción (hasta dos líneas) a la izquierda de una fila, dejando
+/// `aside` píxeles a la derecha para su control.
+fn row(p: &mut P, r: Rect, title: &str, desc: &str, aside: f32) {
     let k = p.k;
-    p.c.fill_rounded(r, 16., k.card);
-    let tile = Rect::new(r.x + 16., r.y + (r.h - 40.) / 2., 40., 40.);
-    p.c.fill_rounded(tile, 12., if off { k.track } else { k.accent_soft });
-    crate::icon::draw(p.c, icon, Rect::new(tile.x + 10.5, tile.y + 10.5, 19., 19.), 2., if off { k.muted } else { k.accent_text });
-    let tx = r.x + 70.;
-    let maxw = r.w - 70. - 110.;
-    let one = p.t.measure(desc, style(12.5, 400., k.muted)) <= maxw;
-    let top = if one { r.y + r.h / 2. - 3. } else { r.y + r.h / 2. - 12. };
-    p.text(tx, top, title, 14., 600., k.fg);
-    p.wrap(tx, top + 19., maxw, desc, 12.5, k.muted, 17.);
+    let (x, room) = (r.x + 16., r.w - 32. - aside);
+    if desc.is_empty() {
+        p.text(x, r.y + r.h / 2. + 5., title, 13.5, 500., k.fg);
+        return;
+    }
+    let one = p.t.measure(desc, style(12.5, 400., k.muted)) <= room;
+    let top = r.y + r.h / 2. - if one { 4. } else { 12. };
+    p.text(x, top, title, 13.5, 500., k.fg);
+    p.wrap(x, top + 18., room, desc, 12.5, k.muted, 16.);
 }
 
 pub(crate) fn toggle(c: &mut Canvas, r: Rect, on: bool, k: &Kit) {
@@ -1636,23 +1839,17 @@ pub(crate) fn toggle(c: &mut Canvas, r: Rect, on: bool, k: &Kit) {
 
 pub(crate) fn button(p: &mut P, r: Rect, label: &str, enabled: bool) {
     let k = p.k;
-    p.c.fill_rounded(r, 11., if enabled { k.accent_soft } else { k.track });
-    p.text_c(r.x + r.w / 2., r.y + r.h / 2. + 5., label, 13.5, 600., if enabled { k.accent_text } else { k.muted });
-}
-
-fn group_title(p: &mut P, x: f32, y: f32, w: f32, title: &str, hint: &str) {
-    let k = p.k;
-    p.text(x, y + 12., title, 13., 600., k.fg);
-    p.text_r(x + w, y + 12., hint, 12., 500., k.muted);
+    p.c.fill_rounded(r, 8., k.track);
+    p.text_c(r.x + r.w / 2., r.y + r.h / 2. + 5., label, 13., 600., if enabled { k.fg } else { k.muted });
 }
 
 fn kv_card(p: &mut P, x: f32, y: f32, w: f32, head: Option<&str>, rows: &[(&str, String)]) -> f32 {
     let k = p.k;
     let top = if head.is_some() { 30. } else { 4. };
     let card = Rect::new(x, y, w, top + rows.len() as f32 * 40. + 4.);
-    p.c.fill_rounded(card, 16., k.card);
+    p.c.fill_rounded(card, RADIUS, k.card);
     if let Some(h) = head {
-        p.spaced(x + 16., y + 22., &h.to_uppercase(), 11., 700., k.muted, 0.6);
+        p.text(x + 16., y + 22., h, 12., 600., k.muted);
     }
     for (i, (key, v)) in rows.iter().enumerate() {
         let ry = y + top + i as f32 * 40.;
@@ -1667,17 +1864,128 @@ fn kv_card(p: &mut P, x: f32, y: f32, w: f32, head: Option<&str>, rows: &[(&str,
     y + card.h
 }
 
-/// `DockGlyph` del prototipo: esquema de pantalla con panel y dock.
-fn dock_glyph(c: &mut Canvas, kind: &str, x: f32, y: f32, color: Color) {
-    let r = Rect::new(x, y, 54., 36.);
-    c.stroke_rounded(r, 6., 1.5, color.with_alpha(0.9));
-    if kind != "barra" {
-        c.fill_rounded(Rect::new(x + 3., y + 3., 48., 3.), 1.5, color.with_alpha(0.45));
+/// Borde de un dibujo: del color de acento si es el elegido.
+fn outline(p: &mut P, r: Rect, on: bool) {
+    let k = p.k;
+    if on {
+        p.c.stroke_rounded(Rect::new(r.x - 4., r.y - 4., r.w + 8., r.h + 8.), 12., 2., k.accent);
+    } else {
+        p.c.stroke_rounded(r, 8., 1., k.line);
     }
-    match kind {
-        "barra" => c.fill_rounded(Rect::new(x + 1., y + 28., 52., 7.), 2., color.with_alpha(0.85)),
-        "lateral" => c.fill_rounded(Rect::new(x + 4., y + 10., 5., 21.), 2., color.with_alpha(0.85)),
-        _ => c.fill_rounded(Rect::new(x + 14., y + 27., 26., 5.), 2., color.with_alpha(0.85)),
+}
+
+/// Una opción con su dibujo.
+struct Picture<'a> {
+    action: Action,
+    label: &'a str,
+    on: bool,
+    mini: Mini,
+}
+
+/// El escritorio en pequeño con unas preferencias dadas.
+#[derive(Debug, Clone)]
+struct Mini {
+    mode: Mode,
+    accent: String,
+    wallpaper: String,
+    dock: String,
+    /// Vista de la caja abierta; vacía, se ve una ventana.
+    launcher: String,
+}
+
+impl Mini {
+    fn of(p: &Desktop) -> Self {
+        Self { mode: p.mode, accent: p.accent.clone(), wallpaper: p.wallpaper.clone(), dock: p.dock.clone(), launcher: String::new() }
+    }
+
+    fn draw(&self, c: &mut Canvas) {
+        if self.mode != Mode::Auto {
+            return self.scene(c, self.mode);
+        }
+        // Automático: mitad de día, mitad de noche.
+        self.scene(c, Mode::Light);
+        let mut night = Canvas::new(c.width, c.height);
+        self.scene(&mut night, Mode::Dark);
+        for y in 0..c.height {
+            let row = y * c.width;
+            c.data[row + c.width / 2..row + c.width].copy_from_slice(&night.data[row + c.width / 2..row + c.width]);
+        }
+    }
+
+    fn scene(&self, c: &mut Canvas, mode: Mode) {
+        let k = Kit::new(&prefs::theme(&Desktop { mode, accent: self.accent.clone(), ..Desktop::default() }));
+        let (w, h) = (c.width as f32, c.height as f32);
+        let u = w / 200.;
+        let glass = k.bg.with_alpha(0.86);
+        let icon = k.fg.with_alpha(0.5);
+        crate::desktop_render::draw_wallpaper(c, crate::desktop_render::wallpaper(&self.wallpaper));
+        let icons = |c: &mut Canvas, x: f32, y: f32, (cols, rows): (usize, usize), size: f32, gap: f32| {
+            for i in 0..cols * rows {
+                let (dx, dy) = ((i % cols) as f32 * (size + gap), (i / cols) as f32 * (size + gap));
+                c.fill_rounded(Rect::new(x + dx, y + dy, size, size), size * 0.28, icon);
+            }
+        };
+        if self.launcher != "completa" {
+            let win = Rect::new(w * 0.22, h * 0.22, w * 0.56, h * 0.46);
+            let veil = if self.launcher.is_empty() { 1. } else { 0.45 };
+            c.fill_rounded(win, 5. * u, glass.with_alpha(0.86 * veil));
+            c.fill_rounded(Rect::new(win.x + 8. * u, win.y + 10. * u, win.w * 0.4, 4. * u), 2. * u, k.fg.with_alpha(0.8 * veil));
+            for (row, part) in [0.8, 0.62].into_iter().enumerate() {
+                let y = win.y + (20. + row as f32 * 7.) * u;
+                c.fill_rounded(Rect::new(win.x + 8. * u, y, win.w * part, 2.5 * u), 1.2 * u, k.fg.with_alpha(0.3 * veil));
+            }
+            if self.launcher.is_empty() {
+                c.fill_rounded(Rect::new(win.x + win.w - 30. * u, win.y + win.h - 14. * u, 22. * u, 7. * u), 2.5 * u, k.accent);
+            }
+        }
+        match self.launcher.as_str() {
+            "completa" => {
+                c.fill_rect(Rect::new(0., 0., w, h), k.bg.with_alpha(0.6));
+                c.fill_rounded(Rect::new(w * 0.5 - 28. * u, h * 0.14, 56. * u, 8. * u), 3. * u, k.fg.with_alpha(0.18));
+                icons(c, w * 0.5 - 59. * u, h * 0.32, (6, 3), 13. * u, 8. * u);
+            }
+            "compacta" => {
+                let panel = match self.dock.as_str() {
+                    "lateral" => Rect::new(26. * u, h * 0.5 - 37. * u, 68. * u, 74. * u),
+                    _ => Rect::new(w * 0.5 - 34. * u, h - 100. * u, 68. * u, 74. * u),
+                };
+                c.fill_rounded(panel, 6. * u, k.bg.with_alpha(0.96));
+                c.fill_rounded(Rect::new(panel.x + 6. * u, panel.y + 6. * u, panel.w - 12. * u, 8. * u), 3. * u, k.fg.with_alpha(0.14));
+                icons(c, panel.x + 7. * u, panel.y + 21. * u, (4, 3), 9. * u, 6. * u);
+            }
+            "buscador" => {
+                let bar = Rect::new(w * 0.5 - 48. * u, h * 0.28, 96. * u, 46. * u);
+                c.fill_rounded(bar, 6. * u, k.bg.with_alpha(0.96));
+                c.fill_rounded(Rect::new(bar.x + 8. * u, bar.y + 7. * u, 34. * u, 4. * u), 2. * u, k.fg.with_alpha(0.75));
+                c.fill_rounded(Rect::new(bar.x + 4. * u, bar.y + 17. * u, bar.w - 8. * u, 11. * u), 3. * u, k.fg.with_alpha(0.12));
+                for row in 0..2 {
+                    let y = bar.y + (19. + row as f32 * 13.) * u;
+                    icons(c, bar.x + 8. * u, y, (1, 1), 7. * u, 0.);
+                    c.fill_rounded(Rect::new(bar.x + 20. * u, y + 2. * u, 40. * u, 3. * u), 1.5 * u, k.fg.with_alpha(0.4));
+                }
+            }
+            _ => {}
+        }
+        // Barra de arriba con la isla, y el dock.
+        if self.dock != "barra" {
+            c.fill_rounded(Rect::new(w * 0.5 - 20. * u, 4. * u, 40. * u, 8. * u), 4. * u, Color::hex(0x000000));
+        }
+        match self.dock.as_str() {
+            "barra" => {
+                c.fill_rect(Rect::new(0., h - 14. * u, w, 14. * u), glass);
+                icons(c, w * 0.5 - 30. * u, h - 11. * u, (5, 1), 8. * u, 5. * u);
+            }
+            "lateral" => {
+                let d = Rect::new(5. * u, h * 0.5 - 34. * u, 15. * u, 68. * u);
+                c.fill_rounded(d, 5. * u, glass);
+                icons(c, d.x + 3. * u, d.y + 4. * u, (1, 5), 9. * u, 3.7 * u);
+            }
+            _ => {
+                let d = Rect::new(w * 0.5 - 34. * u, h - 20. * u, 68. * u, 15. * u);
+                c.fill_rounded(d, 5. * u, glass);
+                icons(c, d.x + 4. * u, d.y + 3. * u, (5, 1), 9. * u, 3.7 * u);
+            }
+        }
     }
 }
 
@@ -1713,12 +2021,54 @@ mod tests {
         s.paint(900, 2000, &mut NoText);
         click(&mut s, &Action::Accent("rosa"));
         click(&mut s, &Action::Wallpaper("noche"));
+        s.section = Section::Dock;
+        s.paint(900, 2000, &mut NoText);
         click(&mut s, &Action::Dock("lateral"));
+        s.section = Section::Appearance;
+        s.paint(900, 2000, &mut NoText);
         assert_eq!((s.prefs.accent.as_str(), s.prefs.wallpaper.as_str(), s.prefs.dock.as_str()), ("rosa", "noche", "lateral"));
         // La barra de transparencia toma el valor de la posición, en pasos de 5.
         let track = s.widgets.iter().find_map(|(_, a)| if let Action::Transparency(t) = a { Some(*t) } else { None }).unwrap();
         s.activate(Action::Transparency(track), (track.x + track.w * 0.71, 0.));
         assert_eq!(s.prefs.transparency, 70);
+    }
+
+    #[test]
+    fn desktop_sections_change_every_preference() {
+        let mut s = ui();
+        s.section = Section::Dock;
+        s.paint(900, 900, &mut NoText);
+        for which in [Switch::DockMagnify, Switch::DockHide, Switch::DockBounce] {
+            assert_eq!(click(&mut s, &Action::Toggle(which)), Effect::Save);
+        }
+        assert_eq!((s.prefs.dock_magnify, s.prefs.dock_hide, s.prefs.dock_bounce), (false, true, false));
+        let track = s.widgets.iter().find_map(|(_, a)| if let Action::DockSize(t) = a { Some(*t) } else { None }).unwrap();
+        assert_eq!(s.activate(Action::DockSize(track), (track.x + track.w + 50., 0.)), Effect::Save);
+        assert_eq!(s.prefs.dock_size, prefs::DOCK_SIZE.1);
+        s.activate(Action::DockSize(track), (track.x - 50., 0.));
+        assert_eq!(s.prefs.dock_size, prefs::DOCK_SIZE.0);
+
+        s.section = Section::Launcher;
+        s.paint(900, 900, &mut NoText);
+        click(&mut s, &Action::Launcher("buscador"));
+        click(&mut s, &Action::LauncherIcons(80));
+        assert_eq!((s.prefs.launcher.as_str(), s.prefs.launcher_icons), ("buscador", 80));
+
+        s.section = Section::Island;
+        s.paint(900, 900, &mut NoText);
+        for which in [Switch::IslandHover, Switch::IslandDate, Switch::IslandMedia] {
+            click(&mut s, &Action::Toggle(which));
+        }
+        click(&mut s, &Action::NoticeSecs(12));
+        assert!(!s.prefs.island_hover && !s.prefs.island_date && !s.prefs.island_media && s.prefs.notice_secs == 12);
+
+        s.section = Section::Motion;
+        s.paint(900, 900, &mut NoText);
+        click(&mut s, &Action::Speed("rapida"));
+        click(&mut s, &Action::Toggle(Switch::Motion));
+        assert!(s.prefs.reduced_motion && s.prefs.speed == "rapida");
+        // Y todo sobrevive al archivo.
+        assert_eq!(prefs::parse(&prefs::render(&s.prefs)), s.prefs);
     }
 
     #[test]
