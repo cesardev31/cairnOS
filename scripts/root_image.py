@@ -163,7 +163,6 @@ def build(image=IMAGE, installer_payload=None):
             (root / 'etc/alsa/conf.d' / path.name).symlink_to('/usr/share/alsa/alsa.conf.d/' + path.name)
     (root / 'etc/resolv.conf').write_text('')
     (root / 'etc/resolv.conf').chmod(0o644)
-    (root / 'etc/os-release').write_text('NAME=CairnOS\nID=cairnos\nPRETTY_NAME="CairnOS base"\nBUILD_ID=base\n')
     (root / 'home/cairn/.zshrc').write_text('# Configuración personal; los valores base están en /etc/zsh.\n')
     (root / 'home/cairn/.zshrc').chmod(0o600)
     (root / 'home/cairn').chmod(0o700)
