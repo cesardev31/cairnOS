@@ -237,6 +237,52 @@ pub fn app_hue(id: &str) -> Color {
 }
 
 /// Mosaico `.app-icon`: degradado 165°, brillo superior y glifo lucide.
+/// Siluetas de objetos cotidianos, sin placa de fondo compartida.
+fn draw_system_object(canvas: &mut Canvas, rect: Rect, id: &str) -> bool {
+    let r = |x: f32, y: f32, w: f32, h: f32| Rect::new(
+        rect.x + rect.w * x, rect.y + rect.h * y, rect.w * w, rect.h * h);
+    let blue = Color::hex(0x5795df);
+    let ink = Color::hex(0x24334c);
+    match id {
+        "archivos" => {
+            canvas.fill_rounded(r(0.1, 0.16, 0.37, 0.25), rect.w * 0.05, Color::hex(0xdba43e));
+            canvas.fill_rounded(r(0.1, 0.27, 0.8, 0.57), rect.w * 0.06, Color::hex(0xe4b353));
+            canvas.fill_rounded(r(0.15, 0.34, 0.7, 0.36), rect.w * 0.02, Color::hex(0xf4eddb));
+            canvas.fill_rounded_with(r(0.08, 0.4, 0.84, 0.46), rect.w * 0.055,
+                |t| Color::hex(0xf2c66b).mix(Color::hex(0xe5aa42), t));
+        }
+        "terminal" | "monitor" => {
+            canvas.fill_rounded(r(0.07, 0.16, 0.86, 0.65), rect.w * 0.065, Color::hex(0x72839a));
+            canvas.fill_rounded(r(0.11, 0.2, 0.78, 0.55), rect.w * 0.035, ink);
+            if id == "terminal" {
+                crate::icon::draw(canvas, "Terminal", r(0.2, 0.26, 0.59, 0.4), 2.0, Color::hex(0xe8edf5));
+            } else {
+                canvas.fill_rounded(r(0.45, 0.78, 0.1, 0.08), rect.w * 0.01, Color::hex(0x72839a));
+                canvas.fill_rounded(r(0.3, 0.85, 0.4, 0.04), rect.w * 0.02, Color::hex(0x9aabc0));
+                crate::icon::draw(canvas, "Activity", r(0.18, 0.23, 0.64, 0.46), 2.0, Color::hex(0x6ed7a5));
+            }
+        }
+        "tienda" => {
+            crate::icon::draw(canvas, "ShoppingBag", r(0.12, 0.08, 0.76, 0.76), 2.0, blue);
+            canvas.fill_rounded_with(r(0.19, 0.35, 0.62, 0.52), rect.w * 0.06,
+                |t| blue.mix(Color::hex(0x326bb2), t));
+            crate::icon::draw(canvas, "ShoppingBag", r(0.3, 0.43, 0.4, 0.34), 1.8, Color::hex(0xeaf4ff));
+        }
+        "ajustes" => {
+            if let Some(lines) = crate::icon::polylines("Settings", r(0.08, 0.08, 0.84, 0.84)) {
+                for line in lines {
+                    // El círculo interior queda como detalle mecánico oscuro.
+                    canvas.fill_polygon(&line, Color::hex(0xa5b1c2), |_| 1.0);
+                }
+            }
+            canvas.fill_rounded(r(0.36, 0.36, 0.28, 0.28), rect.w * 0.14, ink);
+            canvas.fill_rounded(r(0.43, 0.43, 0.14, 0.14), rect.w * 0.07, Color::hex(0xdce4ee));
+        }
+        _ => return false,
+    }
+    true
+}
+
 pub fn draw_app_icon(
     canvas: &mut Canvas,
     rect: Rect,
@@ -261,6 +307,7 @@ pub fn draw_app_icon(
         canvas.draw_canvas(&image, rect.x.round() as i32, rect.y.round() as i32);
         return;
     }
+    if draw_system_object(canvas, rect, id) { return; }
     let hue = app_hue(id);
     // Glifos de sistema sobre transparencia, compartidos por dock y lanzador.
     let side = rect.w * 0.78;
