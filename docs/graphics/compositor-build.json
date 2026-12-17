@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "b8471a62fae1e3b25a54eac17b71458444b8812ff2b8129c3c750933cc8cc709",
+      "sha256": "16a5c33b83225fbc7a9baa6d9491622f4e154665fe398ddf0f4d323f630f1051",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "7c7729f7614482c67e91e26028b826000b707f3ed9e045d6987142e60752f9b7",
+      "sha256": "244dc6f9cb61e70b16eda13af8d608c443c3c5ef564f3046fb0ac370215f9737",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "a40b2f8be7b1f635047d6d15a820421f8bd20fe2b4679d7ed66486fcdfe57174",
+      "sha256": "41f146f29185f7894994e0d4a95dc0bc83d3cadfd7cea71283028f358f6b15b9",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -72,7 +72,7 @@
     },
     {
       "file": "usr/bin/cairn-settings",
-      "sha256": "bfd515fe15a94f10228c2269e6592028889bc1b2ad6956a0ed186969d523bebe",
+      "sha256": "c58e0a92c55812784d40a2bed303775d8ee44084f044425fcdd52b3664bf4f42",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -85,7 +85,7 @@
     },
     {
       "file": "usr/bin/cairn-monitor",
-      "sha256": "5c93943e68fecb7ba35fbd135e15777d19f4b00a774fdf7c7a64ec55d6bc9d8a",
+      "sha256": "c6c8ef9cf9ffa7e5de88551c6b145b674f61af531bfa156a321b5dc724831ef7",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -98,7 +98,7 @@
     },
     {
       "file": "usr/bin/cairn-store",
-      "sha256": "674336d08798d3fe609f5c9c70055cccf94bc2304a205bce0fbcc7b8e82b89f1",
+      "sha256": "6bbcf09b9401ea91d8bcc3acd7656b0cc5d7ced3ba140255cda7781c4260ad65",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -111,7 +111,7 @@
     },
     {
       "file": "usr/bin/cairn-dialog",
-      "sha256": "5bb3e683bae4c5338d44afa0bf081161cc18b1f9ffe2bae5444082f252c98712",
+      "sha256": "7a03a8b0331119451038967cffb765431f420bfc22c4c45d2511bdd90f11f115",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
