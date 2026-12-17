@@ -20,6 +20,7 @@ mod progress;
 mod sandbox;
 mod sources;
 mod store;
+mod system;
 
 use apps::Apps;
 use catalog::Catalog;
@@ -43,6 +44,7 @@ cairn: programas para CairnOS
   cairn list                programas instalados (lista)
   cairn update              actualiza todos los programas (actualizar)
   cairn system              actualiza CairnOS desde el repositorio [cairn] (sistema)
+  cairn system --check      solo mira si hay versión nueva de CairnOS
   cairn rollback            deshace el último cambio (deshacer)
   cairn permit APP archivos|internet si|no
                             permisos de una app descargada (permitir)
@@ -602,23 +604,6 @@ fn update() -> Result<(), String> {
     update_official()
 }
 
-/// CairnOS se actualiza con pacman desde `[cairn]`, firmado; los programas de la
-/// persona no se tocan. Si el kernel cambia, el arranque A/B vuelve atrás solo.
-fn update_system() -> Result<(), String> {
-    let root = unsafe { libc::geteuid() } == 0;
-    let mut command = Command::new(if root { "/usr/bin/pacman" } else { "/usr/bin/sudo" });
-    if !root {
-        command.arg("/usr/bin/pacman");
-    }
-    println!("Buscando actualizaciones de CairnOS…");
-    let status = command.args(["-Syu", "--noconfirm"]).status().map_err(|e| format!("pacman: {e}"))?;
-    if !status.success() {
-        return Err("no se completó la actualización; CairnOS sigue como estaba".into());
-    }
-    println!("✓ CairnOS está al día. Los cambios del escritorio se ven al volver a entrar; los del kernel, al reiniciar.");
-    Ok(())
-}
-
 fn update_nix() -> Result<(), String> {
     let profile = Profile::open()?;
     let old = profile.programs()?;
@@ -720,7 +705,7 @@ fn run() -> Result<(), String> {
         .collect::<Result<_, _>>()?;
     let (command, rest) = args.split_first().map_or(("help", &[][..]), |(c, r)| (c.as_str(), r));
     // Cada cuenta tiene sus programas; con sudo acabarían en la de root.
-    let modifies = !matches!(command, "__store-add" | "__store-clean" | "help" | "--help" | "-h");
+    let modifies = !matches!(command, "__store-add" | "__store-clean" | "__system-update" | "help" | "--help" | "-h");
     if modifies && unsafe { libc::geteuid() } == 0 && std::env::var_os("SUDO_USER").is_some() {
         return Err("no hace falta sudo: escribe solo «cairn …»".into());
     }
@@ -735,7 +720,12 @@ fn run() -> Result<(), String> {
         "install" | "instalar" => install(rest),
         "remove" | "uninstall" | "rm" | "quitar" | "desinstalar" | "borrar" => remove(rest),
         "update" | "upgrade" | "actualizar" => update(),
-        "system" | "sistema" => update_system(),
+        "system" | "sistema" => match rest {
+            [] => system::update(),
+            [flag] if flag == "--check" || flag == "comprobar" => system::check(),
+            _ => Err("uso: cairn system [--check]".into()),
+        },
+        "__system-update" => system::run_as_root(rest.first().is_some_and(|f| f == "--store")),
         "search" | "buscar" if !rest.is_empty() => search(&rest.join(" ")),
         "info" => info(one()?),
         "list" | "lista" => {

@@ -61,6 +61,7 @@ pub fn sudo(args: &[&OsStr]) -> Result<bool, String> {
     drop(slave);
     let mut terminal = std::fs::File::from(master);
     let mut seen = Vec::new();
+    let mut pending = Vec::new();
     let mut asked = 0;
     let mut chunk = [0u8; 1024];
     // La lectura falla con EIO cuando sudo termina y cierra su extremo.
@@ -69,12 +70,23 @@ pub fn sudo(args: &[&OsStr]) -> Result<bool, String> {
             break;
         }
         seen.extend_from_slice(&chunk[..n]);
+        // Las líneas `@` que escribe `cairn` como administrador siguen hacia la tienda.
+        pending.extend_from_slice(&chunk[..n]);
+        while let Some(end) = pending.iter().position(|b| *b == b'\n') {
+            let line: Vec<u8> = pending.drain(..=end).collect();
+            let line = String::from_utf8_lossy(&line);
+            let line = line.trim_end_matches(['\r', '\n']);
+            if line.starts_with('@') {
+                say(line);
+            }
+        }
         let text = String::from_utf8_lossy(&seen).to_lowercase();
         let last = text.lines().last().unwrap_or("").trim_end();
         if last.ends_with(':') && last.contains("contrase") {
             say(if asked == 0 { "@clave" } else { "@clave-mal" });
             asked += 1;
             seen.clear();
+            pending.clear();
             let mut line = Vec::new();
             let read = std::io::stdin().lock().take(600).read_until(b'\n', &mut line);
             // Sin respuesta (canceló o cerró la tienda): Ctrl+C.
@@ -99,7 +111,9 @@ pub fn sudo(args: &[&OsStr]) -> Result<bool, String> {
         return Ok(false);
     }
     if !status.success() {
-        return Err(String::from_utf8_lossy(&seen).lines().last().unwrap_or("sudo no respondió").trim().to_owned());
+        let text = String::from_utf8_lossy(&seen).into_owned();
+        let said = text.lines().rev().find_map(|l| l.trim().strip_prefix("cairn: "));
+        return Err(said.or(text.lines().last()).unwrap_or("sudo no respondió").trim().to_owned());
     }
     Ok(true)
 }
