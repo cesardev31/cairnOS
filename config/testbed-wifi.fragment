@@ -1,0 +1,3 @@
+# Banco de pruebas: radios simuladas. Nunca en el kernel del sistema, donde
+# aparecerían como adaptadores Wi-Fi que no existen.
+CONFIG_MAC80211_HWSIM=y
