@@ -1,6 +1,6 @@
 //! Asistente de instalación de CairnOS.
 //!
-//! `cairn-onboarding --render-ppm RUTA [--step N] [--state instalando|instalado] [--size AxB]`
+//! `cairn-onboarding --render-ppm RUTA [--step N] [--elegidas] [--buscar TEXTO] [--state instalando|instalado] [--size AxB]`
 //! compone un paso en CPU para capturas de referencia, con discos de ejemplo.
 fn main() {
     cairn_shell::clock::follow_system_zone();
@@ -19,7 +19,7 @@ fn main() {
                 Disk { id: "a".into(), name: "Samsung SSD 980 PRO".into(), path: "/dev/nvme0n1".into(), bytes: 512 * GIB, partitions: vec![], blocked: None },
                 Disk { id: "b".into(), name: "Memoria USB de instalación".into(), path: "/dev/sda".into(), bytes: 32 * GIB, partitions: vec![], blocked: Some("medio".into()) },
             ];
-            ui.step = value("--step").and_then(|v| v.parse().ok()).unwrap_or(0).min(8);
+            ui.step = value("--step").and_then(|v| v.parse().ok()).unwrap_or(0).min(7);
             ui.reached = ui.step;
             ui.clock = ("15:42".into(), "martes, 15 de diciembre".into());
             if ui.step >= 4 {
@@ -27,11 +27,47 @@ fn main() {
                 ui.plan = Plan::new(&ui.disks[0], 512, 0).ok();
             }
             if ui.step > 4 {
-                ui.fields = ["Cesar".into(), "cesar".into(), "contraseña larga".into(), "contraseña larga".into()];
+                ui.fields = ["Cesar".into(), "cesar".into(), "contraseña larga".into(), "contraseña larga".into(), String::new(), String::new()];
+            }
+            // Con `--elegidas` (o desde el resumen) hay navegador y algunas apps marcadas.
+            if ui.step > 6 || args.iter().any(|a| a == "--elegidas") {
+                ui.browser = Some(1);
+                for i in [0, 4, 9] {
+                    if let Some(on) = ui.picked.get_mut(i) {
+                        *on = true;
+                    }
+                }
+            }
+            if let Some(q) = value("--buscar") {
+                ui.fields[4] = q;
             }
             ui.advanced = args.iter().any(|a| a == "--advanced");
-            if args.iter().any(|a| a == "--menu") {
-                ui.menu = true;
+            use cairn_shell::onboarding::Menu;
+            ui.menu = match value("--menu").as_deref() {
+                Some("idioma") => Some(Menu::Language),
+                Some("region") => Some(Menu::Region),
+                Some("teclado") => Some(Menu::Keyboard),
+                _ => None,
+            };
+            if let Some(l) = value("--idioma") {
+                if let Some(i) = cairn_shell::i18n::index(&l) {
+                    ui.activate(cairn_shell::onboarding::Action::Language(i));
+                }
+            }
+            // Redes de ejemplo; con `--wifi elegida` se pide la contraseña de una.
+            if let Some(mode) = value("--wifi") {
+                use cairn_wifi::{Link, Network, Report, Security};
+                let net = |name: &str, signal, security, saved, active| Network { ssid: name.into(), signal, security, saved, active };
+                ui.wifi.known = true;
+                ui.wifi.report = Report {
+                    adapter: true, enabled: true, link: Link::Idle, ssid: Vec::new(), signal: 0,
+                    networks: vec![net("Casa", 82, Security::Password, false, false), net("Vecina", 64, Security::Password, false, false), net("Cafetería", 41, Security::Open, false, false), net("Oficina 5G", 33, Security::Password, true, false)],
+                    ..Default::default()
+                };
+                if mode == "elegida" {
+                    ui.wifi.chosen = Some(b"Casa".to_vec());
+                    ui.fields[5] = "clave-segura".into();
+                }
             }
             match value("--state").as_deref() {
                 Some("instalando") => {
