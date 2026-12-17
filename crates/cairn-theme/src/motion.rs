@@ -66,6 +66,18 @@ impl MotionSpec {
         stiffness: 170.0,
         damping: 14.0,
     };
+    /// Iconos del dock que se apartan o vuelven a su sitio.
+    pub const DOCK_REORDER: SpringSpec = SpringSpec {
+        mass: 1.0,
+        stiffness: 340.0,
+        damping: 32.0,
+    };
+    /// Caja de apps: entra y sale sin rebotar.
+    pub const LAUNCHER: SpringSpec = SpringSpec {
+        mass: 1.0,
+        stiffness: 300.0,
+        damping: 34.0,
+    };
     pub const SPACE_SWITCH: TweenSpec = TweenSpec {
         duration_ms: 280,
         curve: CubicBezier(0.22, 1.0, 0.36, 1.0),
@@ -111,7 +123,7 @@ impl SpringIntegrator {
             self.velocity = 0.0;
             return false;
         }
-        let mut remaining = dt_secs.clamp(0.0, 0.05);
+        let mut remaining = dt_secs.clamp(0.0, 0.15);
         let mass = self.spec.mass.max(0.01);
         const MAX_SUBSTEP: f32 = 0.002;
         while remaining > 0.0 {

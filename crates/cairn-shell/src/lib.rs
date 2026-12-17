@@ -33,6 +33,7 @@ pub mod desktop_render;
 pub mod dock;
 pub mod files;
 pub mod formats;
+pub mod ghost;
 pub mod greeter;
 pub mod i18n;
 pub mod icon;

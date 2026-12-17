@@ -197,32 +197,50 @@ impl Canvas {
             })
             .collect();
         let same_size = (width, height) == (src.width, src.height);
-        for dy in 0..height {
-            let Some(ty) = usize::try_from(top + dy as i32).ok().filter(|ty| *ty < self.height) else {
-                continue;
-            };
-            let (y0, y1, fy) = samples(src.height, height, dy);
-            let fy = fy.min(1.0);
-            let above = &src.data[y0 * src.width..][..src.width];
-            let below = &src.data[y1 * src.width..][..src.width];
-            let row = &mut self.data[ty * self.width..][..self.width];
-            for &(tx, x0, x1, fx) in &columns {
-                let mut color = above[x0];
-                if !same_size {
-                    let (b, c, d) = (above[x1], below[x0], below[x1]);
+        // Filas visibles: las de una pantalla entera se reparten entre núcleos.
+        let first = usize::try_from(-top).unwrap_or(0);
+        let start = (top + first as i32) as usize;
+        let rows = height.saturating_sub(first).min(self.height.saturating_sub(start));
+        if rows == 0 || columns.is_empty() {
+            return;
+        }
+        let blend = |offset: usize, part: &mut [[f32; 4]], stride: usize| {
+            for (i, row) in part.chunks_mut(stride).enumerate() {
+                let (y0, y1, fy) = samples(src.height, height, first + offset + i);
+                let fy = fy.min(1.0);
+                let above = &src.data[y0 * src.width..][..src.width];
+                let below = &src.data[y1 * src.width..][..src.width];
+                for &(tx, x0, x1, fx) in &columns {
+                    let mut color = above[x0];
+                    if !same_size {
+                        let (b, c, d) = (above[x1], below[x0], below[x1]);
+                        for i in 0..4 {
+                            let top = color[i] + (b[i] - color[i]) * fx;
+                            let bottom = c[i] + (d[i] - c[i]) * fx;
+                            color[i] = top + (bottom - top) * fy;
+                        }
+                    }
+                    let inverse = 1.0 - color[3] * opacity;
+                    let dst = &mut row[tx];
                     for i in 0..4 {
-                        let top = color[i] + (b[i] - color[i]) * fx;
-                        let bottom = c[i] + (d[i] - c[i]) * fx;
-                        color[i] = top + (bottom - top) * fy;
+                        dst[i] = color[i] * opacity + dst[i] * inverse;
                     }
                 }
-                let inverse = 1.0 - color[3] * opacity;
-                let dst = &mut row[tx];
-                for i in 0..4 {
-                    dst[i] = color[i] * opacity + dst[i] * inverse;
-                }
             }
+        };
+        let stride = self.width;
+        let area = &mut self.data[start * stride..][..rows * stride];
+        let threads = if rows * columns.len() >= PARALLEL_PIXELS / 2 { paint_threads() } else { 1 };
+        if threads == 1 {
+            return blend(0, area, stride);
         }
+        let each = rows.div_ceil(threads);
+        std::thread::scope(|scope| {
+            for (i, part) in area.chunks_mut(each * stride).enumerate() {
+                let blend = &blend;
+                scope.spawn(move || blend(i * each, part, stride));
+            }
+        });
     }
 
     /// Bytes ARGB8888 premultiplicados listos para `wl_shm`.

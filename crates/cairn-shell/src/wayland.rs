@@ -58,6 +58,9 @@ use wayland_protocols::ext::workspace::v1::client::{
     ext_workspace_handle_v1::{self as ws_handle, ExtWorkspaceHandleV1 as WsHandle},
     ext_workspace_manager_v1::{self as ws_manager, ExtWorkspaceManagerV1 as WsManager},
 };
+use wayland_protocols::wp::alpha_modifier::v1::client::{
+    wp_alpha_modifier_surface_v1::WpAlphaModifierSurfaceV1, wp_alpha_modifier_v1::WpAlphaModifierV1,
+};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
@@ -77,26 +80,35 @@ use wayland_protocols_wlr::foreign_toplevel::v1::client::{
 use crate::control_panel::{self, Panel};
 use crate::desktop_render::{self, TextPainter};
 use crate::dock::{DockMode, DockState};
+use crate::ghost::Ghost;
 use crate::island::IslandAction;
 use crate::paint::{Canvas, Rect};
 use crate::scene::DesktopShell;
 use xkbcommon::xkb;
 
 /// Franja del dock: contenedor, iconos magnificados, rebote y etiqueta.
-const DOCK_SURFACE_H: u32 = 160;
+const DOCK_SURFACE_H: u32 = 200;
 /// Ancho de la superficie del dock lateral: el dock y la etiqueta a su derecha.
 const LATERAL_SURFACE_W: u32 = 300;
 
-/// Anclaje, tamaño y zona exclusiva de la superficie del dock en cada estilo.
-fn dock_surface(mode: DockMode) -> (Anchor, (u32, u32), i32) {
+/// Anclaje y tamaño de la superficie del dock en cada estilo.
+fn dock_surface(mode: DockMode) -> (Anchor, (u32, u32)) {
     match mode {
-        DockMode::Floating => (Anchor::Bottom | Anchor::Left | Anchor::Right, (0, DOCK_SURFACE_H), 92),
-        DockMode::FullBar => (
-            Anchor::Bottom | Anchor::Left | Anchor::Right,
-            (0, DOCK_SURFACE_H),
-            crate::dock::BAR_H as i32,
-        ),
-        DockMode::Lateral => (Anchor::Left | Anchor::Top | Anchor::Bottom, (LATERAL_SURFACE_W, 0), 92),
+        DockMode::Floating | DockMode::FullBar => (Anchor::Bottom | Anchor::Left | Anchor::Right, (0, DOCK_SURFACE_H)),
+        DockMode::Lateral => (Anchor::Left | Anchor::Top | Anchor::Bottom, (LATERAL_SURFACE_W, 0)),
+    }
+}
+
+/// Franja del borde que las ventanas dejan libre al dock: ninguna si se esconde.
+fn dock_zone(dock: &DockState, hides: bool) -> i32 {
+    use crate::dock::{BAR_H, DOCK_MARGIN, DOCK_PADDING};
+    if hides {
+        return 0;
+    }
+    match dock.mode {
+        DockMode::FullBar => BAR_H as i32,
+        // Separación, dock y otro tanto de aire hasta las ventanas.
+        _ => (dock.base_icon_px + DOCK_PADDING * 2.0 + DOCK_MARGIN + 16.0) as i32,
     }
 }
 
@@ -129,8 +141,8 @@ pub struct LayerSurfacePlan {
     pub exclusive_zone: i32,
 }
 
-pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
-    let (dock_anchor, _, dock_zone) = dock_surface(dock_mode);
+pub fn build_layer_plan(dock: &DockState, dock_hides: bool) -> [LayerSurfacePlan; 7] {
+    let (dock_mode, dock_anchor) = (dock.mode, dock_surface(dock.mode).0);
     [
         LayerSurfacePlan {
             namespace: "cairn-wallpaper",
@@ -142,7 +154,7 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
             namespace: "cairn-dock",
             layer: Layer::Top,
             anchor: dock_anchor,
-            exclusive_zone: dock_zone,
+            exclusive_zone: dock_zone(dock, dock_hides),
         },
         LayerSurfacePlan {
             namespace: "cairn-topbar",
@@ -173,6 +185,14 @@ pub fn build_layer_plan(dock_mode: DockMode) -> [LayerSurfacePlan; 6] {
             anchor: Anchor::Bottom | Anchor::Left | Anchor::Right,
             exclusive_zone: -1,
         },
+        // Icono que se arrastra: pequeña, por encima de todo y sin recibir el
+        // puntero. Se mueve con sus márgenes por toda la pantalla.
+        LayerSurfacePlan {
+            namespace: "cairn-drag-icon",
+            layer: Layer::Overlay,
+            anchor: Anchor::Top | Anchor::Left,
+            exclusive_zone: -1,
+        },
     ]
 }
 
@@ -184,15 +204,17 @@ enum Kind {
     Launcher = 3,
     Menu = 4,
     Previews = 5,
+    Ghost = 6,
 }
 
-const KINDS: [Kind; 6] = [
+const KINDS: [Kind; 7] = [
     Kind::Wallpaper,
     Kind::Dock,
     Kind::Island,
     Kind::Launcher,
     Kind::Menu,
     Kind::Previews,
+    Kind::Ghost,
 ];
 
 /// Orden de creación de las capas: en una misma capa, la creada después
@@ -201,13 +223,14 @@ const KINDS: [Kind; 6] = [
 /// Las zonas exclusivas se reparten en el mismo orden: la barra superior va
 /// antes que el dock para conservar todo el ancho (y sus islas centradas)
 /// cuando el dock lateral reserva el borde izquierdo.
-const CREATION_ORDER: [Kind; 6] = [
+const CREATION_ORDER: [Kind; 7] = [
     Kind::Wallpaper,
     Kind::Launcher,
     Kind::Island,
     Kind::Dock,
     Kind::Menu,
     Kind::Previews,
+    Kind::Ghost,
 ];
 
 /// Alto de la franja del borde que vuelve a mostrar el dock y las islas.
@@ -252,6 +275,9 @@ struct Surface {
     glass: Option<Vec<(Rect, f32)>>,
     /// Margen inferior pedido a la capa (solo las vistas previas lo cambian).
     margin: i32,
+    /// Opacidad que aplica el compositor, si la ofrece, y la última enviada.
+    alpha: Option<WpAlphaModifierSurfaceV1>,
+    opacity: f32,
 }
 
 enum MenuAction {
@@ -350,6 +376,18 @@ struct App {
     unknown_apps: std::collections::HashSet<String>,
     launcher: crate::launcher::LauncherState,
     launcher_hits: Vec<(Rect, crate::launcher::LauncherHit)>,
+    /// App pulsada en la caja: al soltar se abre, y si se mueve se arrastra.
+    launcher_press: Option<(usize, (f32, f32))>,
+    launcher_stamp: Option<std::time::SystemTime>,
+    /// Vista elegida para el botón Aplicaciones.
+    launcher_view: crate::launcher::View,
+    /// Icono en vuelo, y casilla de la caja a la que vuelve si se suelta fuera.
+    ghost: Option<Ghost>,
+    ghost_home: Option<Rect>,
+    /// Multiplicador de la velocidad de las animaciones.
+    pace: f32,
+    dock_bounce: bool,
+    dock_hides: bool,
     /// Icono pulsado en el dock y posición de la pulsación (coordenadas de la salida).
     dock_press: Option<(usize, (f32, f32))>,
     keyboard: Option<xkb::State>,
@@ -499,6 +537,11 @@ fn terminal_menu_stamp() -> Option<std::time::SystemTime> {
     std::fs::metadata(crate::terminal::menu_path()?).ok()?.modified().ok()
 }
 
+/// Última vez que se pidió el buscador con el teclado.
+fn launcher_stamp() -> Option<std::time::SystemTime> {
+    std::fs::metadata(crate::launcher::request_path()?).ok()?.modified().ok()
+}
+
 /// Petición al canal privado del compositor.
 fn compositor_request(request: &str) -> Option<String> {
     use std::io::{Read, Write};
@@ -530,7 +573,7 @@ impl App {
     fn origin(&self, kind: Kind) -> (f32, f32) {
         let (_ow, oh) = self.output();
         match kind {
-            Kind::Wallpaper | Kind::Launcher | Kind::Menu => (0.0, 0.0),
+            Kind::Wallpaper | Kind::Launcher | Kind::Menu | Kind::Ghost => (0.0, 0.0),
             // Empieza bajo la franja de las islas y llega al borde inferior.
             Kind::Dock if self.shell.dock.mode == DockMode::Lateral => {
                 (0.0, oh - self.surfaces[Kind::Dock as usize].height as f32)
@@ -575,20 +618,48 @@ impl App {
                     let input = if self.panel.open { Rect::new(0.0, 0.0, ow, oh) } else { Rect::new(0.0, 0.0, 0.0, 0.0) };
                     return (Some(input), Some(glass));
                 }
-                if !self.launcher.open {
+                let nothing = Rect::new(0.0, 0.0, 0.0, 0.0);
+                if !self.launcher.visible() {
                     self.launcher_hits.clear();
-                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                    return (Some(nothing), None);
                 }
-                let pinned = self.shell.dock.pinned_ids();
-                self.launcher_hits = crate::launcher::draw(
+                let faded = self.surfaces[Kind::Launcher as usize].alpha.is_some();
+                let place = self.launcher_place();
+                let drawn = crate::launcher::draw(
                     canvas,
                     &mut self.launcher,
                     &self.catalog,
-                    &pinned,
+                    &self.shell.theme,
+                    &place,
+                    faded,
                     self.text.as_mut(),
                 );
-                let full = Rect::new(0.0, 0.0, ow, oh);
-                (Some(full), Some((full, 0.0)))
+                self.launcher_hits = drawn.hits;
+                let input = if self.launcher.open { Rect::new(0.0, 0.0, ow, oh) } else { nothing };
+                // Sin fundido del compositor el vidrio no acompaña al cerrarse.
+                let glass = (faded || self.launcher.open).then_some(drawn.glass);
+                (Some(input), glass)
+            }
+            Kind::Ghost => {
+                let nothing = Some(Rect::new(0.0, 0.0, 0.0, 0.0));
+                let Some(ghost) = &self.ghost else { return (nothing, None) };
+                let tip = self.shell.dock.drag.as_ref().filter(|_| ghost.held()).and_then(|drag| {
+                    let pinned = self.shell.dock.items.iter().any(|i| i.id == drag.id && i.pinned);
+                    match (drag.external, drag.remove, pinned) {
+                        (false, true, true) => Some(tr("Quitar del Dock")),
+                        (true, false, false) => Some(tr("Añadir al Dock")),
+                        _ => None,
+                    }
+                });
+                desktop_render::draw_ghost(
+                    canvas,
+                    &self.shell.theme,
+                    (&ghost.id, &ghost.label),
+                    (ghost.size(), ghost.alpha()),
+                    tip,
+                    self.text.as_mut(),
+                );
+                (nothing, None)
             }
             Kind::Menu => {
                 let Some(menu) = &self.menu else {
@@ -674,7 +745,7 @@ impl App {
                 // sale con un aviso, abierta o mientras se recoge.
                 let island = &self.shell.island;
                 let resting = (island.height.value - crate::island::ISLAND_CLOSED_HEIGHT).abs() < 0.5;
-                if full_bar && !island.is_open() && !island.flashing() && island.player.is_none() && resting {
+                if full_bar && !island.is_open() && !island.flashing() && island.shown_player().is_none() && resting {
                     self.island_hits.clear();
                     return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
                 }
@@ -844,7 +915,8 @@ impl App {
     /// Las capas cerradas no necesitan reservar una pantalla transparente.
     fn render_size(&self, kind: Kind) -> (u32, u32) {
         let hidden = match kind {
-            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.open,
+            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible(),
+            Kind::Ghost => self.ghost.is_none(),
             Kind::Menu => self.menu.is_none(),
             Kind::Previews => self.previews.is_none(),
             _ => false,
@@ -925,7 +997,22 @@ impl App {
                     s.margin = margin;
                 }
             }
+            if kind == Kind::Ghost
+                && let Some(ghost) = &self.ghost
+            {
+                let ((x, y), (cx, cy)) = (ghost.center(), desktop_render::GHOST_CENTER);
+                s._layer.set_margin((y - cy).round() as i32, 0, 0, (x - cx).round() as i32);
+            }
             if kind == Kind::Launcher {
+                // Los demás paneles de esta superficie hacen su propio fundido.
+                let own = !self.quick.visible() && !self.panel.visible() && self.launcher.visible();
+                let opacity = if own { self.launcher.opacity() } else { 1.0 };
+                if let Some(alpha) = &s.alpha
+                    && s.opacity != opacity
+                {
+                    alpha.set_multiplier((opacity as f64 * u32::MAX as f64) as u32);
+                    s.opacity = opacity;
+                }
                 s._layer
                     .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() {
                         zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
@@ -1012,13 +1099,13 @@ impl App {
             s.surface.commit();
         }
         // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
-        if !self.panel.visible() && !self.quick.visible() && !self.launcher.open {
+        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() {
             let (w, h) = self.output();
             self.reclaim_heap |= self.scratch.capacity() >= (w * h) as usize;
             self.scratch = Vec::new();
         }
         if self.reclaim_heap && !self.animating && !self.panel.visible() && !self.quick.visible()
-            && !self.launcher.open && self.menu.is_none()
+            && !self.launcher.visible() && self.menu.is_none()
         {
             // Devolver a Linux las páginas que el asignador dejó libres al
             // cerrar un panel; no se descartan cachés ni búferes vivos.
@@ -1140,17 +1227,92 @@ impl App {
         let output = self.output();
         if self.shell.dock.drag.is_none() {
             let moved = ((x - start.0).powi(2) + (y - start.1).powi(2)).sqrt();
+            let from = self.shell.dock.icon_rect(output, index);
             if moved < crate::dock::DRAG_THRESHOLD || !self.shell.dock.begin_drag(index, start) {
                 return moved >= crate::dock::DRAG_THRESHOLD;
             }
-            eprintln!(
-                "{{\"shell\":\"dock-drag\",\"app\":{:?}}}",
-                self.shell.dock.items[index].id
-            );
+            let drag = self.shell.dock.drag.as_ref().expect("arrastre recién empezado");
+            eprintln!("{{\"shell\":\"dock-drag\",\"app\":{:?}}}", drag.id);
+            let (base, reduced) = (self.shell.dock.base_icon_px, self.shell.reduced_motion);
+            self.ghost = from.map(|from| Ghost::lift(&drag.id, &drag.label, from.into(), (x, y), base, reduced));
+            self.ghost_home = None;
         }
-        self.shell.dock.drag_to(output, (x, y));
-        self.surfaces[Kind::Dock as usize].dirty = true;
+        self.carry((x, y));
         true
+    }
+
+    /// El icono arrastrado sigue al puntero y el dock le abre sitio.
+    fn carry(&mut self, pointer: (f32, f32)) {
+        let output = self.output();
+        if let Some(ghost) = &mut self.ghost {
+            ghost.follow(pointer);
+        }
+        self.surfaces[Kind::Ghost as usize].dirty = true;
+        if self.shell.dock.drag_to(output, pointer) {
+            self.surfaces[Kind::Dock as usize].dirty = true;
+        }
+    }
+
+    /// Suelta el icono: cae en el dock, vuelve a la caja o desaparece.
+    fn drop_icon(&mut self) {
+        let reduced = self.shell.reduced_motion;
+        let external = self.shell.dock.drag.as_ref().is_some_and(|d| d.external);
+        let outcome = self.shell.dock.end_drag();
+        eprintln!("{{\"shell\":\"dock-drop\",\"outcome\":{:?}}}", format!("{outcome:?}"));
+        let home = self.ghost_home.filter(|_| self.launcher.open);
+        let returns = external && outcome == crate::dock::DropOutcome::Cancelled;
+        if let Some(ghost) = &mut self.ghost {
+            match (home, returns) {
+                (Some(home), true) => ghost.land(home, reduced),
+                (None, true) => ghost.vanish(reduced),
+                _ if matches!(outcome, crate::dock::DropOutcome::Removed(_)) => ghost.vanish(reduced),
+                // Al dock: el sitio exacto se sigue en cada cuadro.
+                _ => {}
+            }
+        }
+        if !returns {
+            self.launcher.lifted = None;
+        }
+        if let crate::dock::DropOutcome::Removed(id) = &outcome {
+            let label = crate::apps::label_for(id, &self.catalog);
+            self.shell.island.flash(trf("{} quitado del Dock", &[&label]), reduced);
+            self.surfaces[Kind::Island as usize].dirty = true;
+        }
+        self.settle_ghost();
+        self.shell.dock.set_pointer_axis(None, reduced);
+        if outcome == crate::dock::DropOutcome::Cancelled {
+            self.update_running_apps();
+        } else {
+            self.dock_changed();
+        }
+        for kind in [Kind::Dock, Kind::Launcher, Kind::Ghost] {
+            self.surfaces[kind as usize].dirty = true;
+        }
+    }
+
+    /// Lleva el icono soltado a su casilla del dock, aunque esta se mueva, y lo
+    /// cambia por el de verdad al llegar.
+    fn settle_ghost(&mut self) {
+        let (output, reduced) = (self.output(), self.shell.reduced_motion);
+        let target = self.shell.dock.landing.as_ref().map(|id| {
+            self.shell.dock.index_of(id).and_then(|i| self.shell.dock.icon_rect(output, i))
+        });
+        match (&mut self.ghost, target) {
+            (Some(ghost), Some(Some(rect))) => ghost.land(rect.into(), reduced),
+            (_, Some(_)) => self.shell.dock.landing = None,
+            _ => {}
+        }
+        if self.ghost.as_ref().is_some_and(Ghost::finished) {
+            self.ghost = None;
+            self.ghost_home = None;
+            self.shell.dock.landing = None;
+            if self.launcher.lifted.take().is_some() {
+                self.launcher.refresh();
+            }
+            for kind in [Kind::Dock, Kind::Launcher, Kind::Ghost] {
+                self.surfaces[kind as usize].dirty = true;
+            }
+        }
     }
 
     fn dock_release(&mut self) {
@@ -1158,24 +1320,7 @@ impl App {
             return;
         };
         if self.shell.dock.drag.is_some() {
-            let outcome = self.shell.dock.end_drag();
-            eprintln!(
-                "{{\"shell\":\"dock-drop\",\"outcome\":{:?}}}",
-                format!("{outcome:?}")
-            );
-            if let crate::dock::DropOutcome::Removed(id) = &outcome {
-                let label = crate::apps::label_for(id, &self.catalog);
-                let reduced = self.shell.reduced_motion;
-                self.shell
-                    .island
-                    .flash(trf("{} quitado del Dock", &[&label]), reduced);
-                self.surfaces[Kind::Island as usize].dirty = true;
-            }
-            self.save_dock();
-            self.update_running_apps();
-            let reduced = self.shell.reduced_motion;
-            self.shell.dock.set_pointer_axis(None, reduced);
-            self.surfaces[Kind::Dock as usize].dirty = true;
+            self.drop_icon();
             return;
         }
         // Clic sin arrastre: abrir, activar o restaurar.
@@ -1546,21 +1691,47 @@ impl App {
         crate::apps::dock_id_for(app_id, &self.catalog)
     }
 
+    /// Sitio del dock en la salida, para que la caja salga junto a él.
+    fn launcher_place(&self) -> crate::launcher::Place {
+        let (output, dock) = (self.output(), &self.shell.dock);
+        let button = dock
+            .index_of(crate::dock::LAUNCHER_ID)
+            .and_then(|i| dock.icon_rect(output, i))
+            .map_or((output.0 * 0.5, output.1), |r| (r.x + r.w * 0.5, r.y + r.h * 0.5));
+        crate::launcher::Place { dock: dock.container_rect(output.0, output.1).into(), mode: dock.mode, button }
+    }
+
     fn toggle_launcher(&mut self) {
-        if self.launcher.open {
-            self.launcher.close();
-            eprintln!("{{\"shell\":\"launcher\",\"open\":false}}");
-        } else {
-            self.catalog = crate::apps::catalog();
-            crate::app_icons::register_catalog(&self.catalog);
-            self.launcher.open(&self.catalog);
-            self.close_island();
-            eprintln!(
-                "{{\"shell\":\"launcher\",\"open\":true,\"apps\":{}}}",
-                self.catalog.len()
-            );
-        }
+        if self.launcher.open { self.close_launcher() } else { self.open_launcher(self.launcher_view) }
+    }
+
+    fn close_launcher(&mut self) {
+        self.launcher.close(self.shell.reduced_motion);
+        self.launcher_press = None;
+        eprintln!("{{\"shell\":\"launcher\",\"open\":false}}");
         self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    fn open_launcher(&mut self, view: crate::launcher::View) {
+        self.catalog = crate::apps::catalog();
+        crate::app_icons::register_catalog(&self.catalog);
+        self.launcher.open(view, &self.catalog, self.shell.reduced_motion);
+        self.close_island();
+        self.close_previews();
+        self.set_spaces_panel(false);
+        self.set_quick(None);
+        eprintln!("{{\"shell\":\"launcher\",\"open\":true,\"view\":\"{view:?}\",\"apps\":{}}}", self.catalog.len());
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    /// Super + Espacio: el compositor lo avisa tocando un archivo.
+    fn launcher_request(&mut self) {
+        let stamp = launcher_stamp();
+        if stamp == self.launcher_stamp {
+            return;
+        }
+        self.launcher_stamp = stamp;
+        if self.launcher.open { self.close_launcher() } else { self.open_launcher(crate::launcher::View::Search) }
     }
 
     fn launch_entry(&mut self, index: usize) {
@@ -1568,29 +1739,77 @@ impl App {
             return;
         };
         if self.launcher.open {
-            self.toggle_launcher();
+            self.close_launcher();
         }
         self.activate_or_launch(&entry.id, false);
     }
 
-    fn launcher_hit(&self) -> Option<crate::launcher::LauncherHit> {
+    fn launcher_hit(&self) -> Option<(Rect, crate::launcher::LauncherHit)> {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
-        self.launcher_hits
-            .iter()
-            .find(|(r, _)| x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)
-            .map(|(_, hit)| hit.clone())
+        self.launcher_hits.iter().find(|(r, _)| x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h).cloned()
     }
 
     fn launcher_click(&mut self) {
+        use crate::launcher::LauncherHit;
+        if !self.launcher.open {
+            return;
+        }
         match self.launcher_hit() {
-            Some(crate::launcher::LauncherHit::App(index)) => self.launch_entry(index),
-            Some(crate::launcher::LauncherHit::Page(page)) => {
-                self.launcher.page = page;
-                self.launcher.selected = page * self.launcher.page_size();
+            // Se abre al soltar: antes puede convertirse en un arrastre.
+            Some((_, LauncherHit::App(index))) => {
+                self.launcher_press = Some((index, (self.pointer.0 as f32, self.pointer.1 as f32)));
+                self.launcher.press(Some(index));
                 self.surfaces[Kind::Launcher as usize].dirty = true;
             }
+            Some((_, LauncherHit::Page(page))) => {
+                self.launcher.show_page(page);
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            Some((_, LauncherHit::Inside)) => {}
             // Un clic fuera de las apps cierra el lanzador.
-            None => self.toggle_launcher(),
+            None => self.close_launcher(),
+        }
+    }
+
+    /// Movimiento con una app de la caja pulsada: pasado el umbral, se lleva.
+    fn launcher_press_motion(&mut self) -> bool {
+        let Some((index, start)) = self.launcher_press else {
+            return false;
+        };
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        if self.shell.dock.drag.is_none() {
+            if ((x - start.0).powi(2) + (y - start.1).powi(2)).sqrt() < crate::dock::DRAG_THRESHOLD {
+                return true;
+            }
+            let tile = self.launcher_hits.iter().find(|(_, hit)| *hit == crate::launcher::LauncherHit::App(index)).map(|h| h.0);
+            let (Some(entry), Some(tile)) = (self.catalog.get(index), tile) else {
+                return true;
+            };
+            let home = crate::launcher::icon_in(&self.launcher, tile);
+            let (base, reduced) = (self.shell.dock.base_icon_px, self.shell.reduced_motion);
+            self.shell.dock.landing = None;
+            self.shell.dock.begin_external_drag(&entry.id, &entry.name, (x, y));
+            self.ghost = Some(Ghost::lift(&entry.id, &entry.name, home, (x, y), base, reduced));
+            self.ghost_home = Some(home);
+            self.launcher.press(None);
+            self.launcher.lifted = Some(index);
+            eprintln!("{{\"shell\":\"launcher-drag\",\"app\":{:?}}}", entry.id);
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+        self.carry((x, y));
+        true
+    }
+
+    fn launcher_release(&mut self) {
+        let Some((index, _)) = self.launcher_press.take() else {
+            return;
+        };
+        self.launcher.press(None);
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+        if self.shell.dock.drag.is_some() {
+            self.drop_icon();
+        } else if self.launcher_hit().is_some_and(|(_, hit)| hit == crate::launcher::LauncherHit::App(index)) {
+            self.launch_entry(index);
         }
     }
 
@@ -1645,7 +1864,7 @@ impl App {
             Ok(pid) => {
                 eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}");
                 // Rebote del icono mientras la aplicación abre su primera ventana.
-                let reduced = self.shell.reduced_motion;
+                let reduced = self.shell.reduced_motion || !self.dock_bounce;
                 self.shell.dock.bounce(id, reduced);
                 self.surfaces[Kind::Dock as usize].dirty = true;
             }
@@ -1723,7 +1942,7 @@ impl App {
                 actions
             }
             Kind::Launcher => {
-                let Some(crate::launcher::LauncherHit::App(index)) = self.launcher_hit() else {
+                let Some((_, crate::launcher::LauncherHit::App(index))) = self.launcher_hit() else {
                     return;
                 };
                 let Some(entry) = self.catalog.get(index) else {
@@ -1824,8 +2043,22 @@ impl App {
             self.set_shape(shape);
             return;
         }
-        if self.pointer_on == Some(Kind::Launcher) && self.launcher_hit().is_some() {
-            shape = Shape::Pointer;
+        if self.pointer_on == Some(Kind::Launcher) && self.launcher_press_motion() {
+            self.set_shape(if self.shell.dock.drag.is_some() { Shape::Grabbing } else { Shape::Pointer });
+            return;
+        }
+        if self.pointer_on == Some(Kind::Launcher) && self.launcher.open {
+            use crate::launcher::LauncherHit;
+            match self.launcher_hit() {
+                Some((_, LauncherHit::App(index))) => {
+                    shape = Shape::Pointer;
+                    if self.launcher.hover(index) {
+                        self.surfaces[Kind::Launcher as usize].dirty = true;
+                    }
+                }
+                Some((_, LauncherHit::Page(_))) => shape = Shape::Pointer,
+                _ => {}
+            }
         }
         if self.pointer_on == Some(Kind::Dock) {
             let axis = self.shell.dock.axis(self.output(), x, y);
@@ -2468,11 +2701,13 @@ impl App {
         let maximized = self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized);
         let overlay = self.launcher.open || self.panel.open || self.quick.open.is_some() || self.menu.is_some() || self.previews.is_some();
         let hide = maximized && !overlay;
-        let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews)) || self.dock_press.is_some();
+        let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews))
+            || self.dock_press.is_some()
+            || self.ghost.is_some();
         let on_top = self.pointer_on == Some(Kind::Island);
         let island_busy = self.shell.island.is_open() || self.shell.island.flashing();
         [
-            (hide && !on_dock) as u8 as f32,
+            ((hide || (self.dock_hides && !overlay)) && !on_dock) as u8 as f32,
             (hide && !on_top) as u8 as f32,
             (hide && !on_top && !island_busy) as u8 as f32,
         ]
@@ -2488,7 +2723,7 @@ impl App {
     }
 
     fn advance_hide(&mut self, dt: f32) {
-        let step = if self.shell.reduced_motion { 1.0 } else { dt / 0.18 };
+        let step = if self.shell.reduced_motion { 1.0 } else { dt * self.pace / 0.18 };
         for (i, target) in self.hide_targets().into_iter().enumerate() {
             let v = self.hide[i];
             if (v - target).abs() <= 0.001 {
@@ -2519,8 +2754,8 @@ impl App {
             self.language = crate::i18n::language().id;
             self.relabel();
         }
-        self.shell.theme = crate::preferences::theme(&p);
         self.shell.reduced_motion = p.reduced_motion;
+        self.apply_preferences(&p);
         self.clock = local_clock();
         if p.transparency != self.transparency {
             self.transparency = p.transparency;
@@ -2530,6 +2765,9 @@ impl App {
         let mode = dock_mode(&p.dock);
         if mode != self.shell.dock.mode {
             self.apply_dock_mode(mode);
+        } else {
+            let zone = dock_zone(&self.shell.dock, self.dock_hides);
+            self.surfaces[Kind::Dock as usize]._layer.set_exclusive_zone(zone);
         }
         eprintln!(
             "{{\"shell\":\"preferences\",\"mode\":\"{}\",\"dark\":{},\"accent\":\"{}\",\"wallpaper\":\"{}\",\"transparency\":{},\"reduced_motion\":{},\"clock_24h\":{}}}",
@@ -2538,6 +2776,22 @@ impl App {
         for s in &mut self.surfaces {
             s.dirty = true;
         }
+    }
+
+    /// Lo elegido en Ajustes que vive en el modelo: se aplica al empezar, al
+    /// guardar y cuando cambia el tamaño de la pantalla.
+    fn apply_preferences(&mut self, p: &crate::preferences::Desktop) {
+        let reduced = self.shell.reduced_motion;
+        self.shell.theme = crate::preferences::theme(p);
+        self.shell.dock.animate = !reduced;
+        self.shell.dock.set_icons(DockState::base_up_to(self.shell.output_width, 10, p.dock_size as f32), p.dock_magnify);
+        self.shell.island.configure(p.island_hover, p.island_date, p.island_media, p.notice_secs, reduced);
+        self.launcher_view = crate::launcher::View::from_id(&p.launcher);
+        if self.launcher.icon != p.launcher_icons as f32 {
+            self.launcher.icon = p.launcher_icons as f32;
+            self.launcher.refresh();
+        }
+        (self.pace, self.dock_bounce, self.dock_hides) = (p.pace(), p.dock_bounce, p.dock_hide);
     }
 
     /// Vuelve a poner los nombres guardados en el idioma nuevo.
@@ -2554,7 +2808,7 @@ impl App {
         eprintln!("{{\"shell\":\"language\",\"language\":{:?}}}", self.language);
     }
 
-    /// Enseña en la isla el teclado que activó Super + Espacio.
+    /// Enseña en la isla el teclado que activó Super + Mayús + Espacio.
     fn reload_keyboard(&mut self) {
         let stamp = crate::keyboards::active_path().and_then(|p| std::fs::metadata(p).ok()?.modified().ok());
         if stamp == self.keyboard_stamp {
@@ -2578,15 +2832,17 @@ impl App {
     /// Cambia el estilo del panel y el dock sin reiniciar la sesión: reancla
     /// la superficie del dock y libera o recupera la franja de las islas.
     fn apply_dock_mode(&mut self, mode: DockMode) {
-        let base = DockState::base_for_output(self.shell.output_width, 9);
-        self.shell.dock.set_mode(mode, base);
+        let wanted = crate::preferences::cached().1.unwrap_or_default().dock_size as f32;
+        self.shell.dock.set_mode(mode, DockState::base_up_to(self.shell.output_width, 10, wanted));
         self.close_previews();
         self.dock_press = None;
+        self.ghost = None;
         self.bar_hits.clear();
         // Al cambiar de borde, la imagen anterior se vería en el sitio nuevo
         // hasta el siguiente cuadro: se sustituye por un píxel transparente.
         self.blank(Kind::Dock);
-        let (anchor, size, zone) = dock_surface(mode);
+        let (anchor, size) = dock_surface(mode);
+        let zone = dock_zone(&self.shell.dock, self.dock_hides);
         let dock = &mut self.surfaces[Kind::Dock as usize];
         dock._layer.set_anchor(anchor);
         dock._layer.set_size(size.0, size.1);
@@ -2665,8 +2921,8 @@ impl App {
         let now = Instant::now();
         // Tras el reposo la animación empieza desde su primer cuadro; en marcha,
         // recupera el tiempo de un cuadro lento.
-        let limit = if self.animating { 0.05 } else { 1.0 / 60.0 };
-        let dt = now.duration_since(self.last_tick).as_secs_f32().min(limit);
+        let limit = if self.animating { 0.1 } else { 1.0 / 60.0 };
+        let dt = now.duration_since(self.last_tick).as_secs_f32().min(limit) * self.pace;
         self.last_tick = now;
         let reduced = self.shell.reduced_motion;
         let mut animating = false;
@@ -2689,6 +2945,17 @@ impl App {
         if self.topbar.tick(dt, reduced) {
             self.surfaces[Kind::Island as usize].dirty = true;
             animating = true;
+        }
+        if self.launcher.tick(dt, reduced) {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            animating = true;
+        }
+        if let Some(ghost) = &mut self.ghost {
+            if ghost.tick(dt, reduced) || !ghost.held() {
+                self.surfaces[Kind::Ghost as usize].dirty = true;
+                animating = true;
+            }
+            self.settle_ghost();
         }
         self.animating = animating;
     }
@@ -2763,7 +3030,8 @@ pub fn run(
         let base = shell.dock.base_icon_px;
         shell.dock.set_mode(dock_mode(&p.dock), base);
     }
-    let plan = build_layer_plan(shell.dock.mode);
+    let dock_hides = preferences.as_ref().is_some_and(|p| p.dock_hide);
+    let plan = build_layer_plan(&shell.dock, dock_hides);
     let sizes = [
         (0, 0),
         dock_surface(shell.dock.mode).1,
@@ -2771,6 +3039,7 @@ pub fn run(
         (0, 0),
         (0, 0),
         (0, PREVIEWS_SURFACE_H),
+        (desktop_render::GHOST_W, desktop_render::GHOST_H),
     ];
     let mut slots: Vec<Option<Surface>> = KINDS.iter().map(|_| None).collect();
     for kind in CREATION_ORDER {
@@ -2806,6 +3075,8 @@ pub fn run(
             effect: None,
             glass: None,
             margin: 0,
+            alpha: None,
+            opacity: 1.0,
         });
     }
     let mut surfaces: Vec<Surface> = slots.into_iter().map(|s| s.expect("todas las capas creadas")).collect();
@@ -2815,6 +3086,12 @@ pub fn run(
             let s = &mut surfaces[kind as usize];
             s.effect = Some(manager.get_background_effect(&s.surface, &qh, ()));
         }
+    }
+    // El fundido de la caja lo hace el compositor, si sabe: así el vidrio
+    // aparece a la vez que el contenido.
+    if let Ok(fader) = globals.bind::<WpAlphaModifierV1, _, _>(&qh, 1..=1, ()) {
+        let s = &mut surfaces[Kind::Launcher as usize];
+        s.alpha = Some(fader.get_surface(&s.surface, &qh, ()));
     }
     eprintln!(
         "{{\"shell\":\"glass\",\"available\":{}}}",
@@ -2857,6 +3134,14 @@ pub fn run(
         unknown_apps: Default::default(),
         launcher: Default::default(),
         launcher_hits: Vec::new(),
+        launcher_press: None,
+        launcher_stamp: launcher_stamp(),
+        launcher_view: Default::default(),
+        ghost: None,
+        ghost_home: None,
+        pace: 1.0,
+        dock_bounce: true,
+        dock_hides,
         dock_press: None,
         keyboard: None,
         qh: qh.clone(),
@@ -2893,8 +3178,9 @@ pub fn run(
         topbar_window: Default::default(),
         scratch: Vec::new(),
         reclaim_heap: false,
-        transparency: preferences.unwrap_or_default().transparency,
+        transparency: preferences.as_ref().map_or(cairn_theme::DEFAULT_TRANSPARENCY_PCT, |p| p.transparency),
     };
+    app.apply_preferences(&preferences.unwrap_or_default());
     let watch = watch_preferences();
     crate::app_icons::register_catalog(&app.catalog);
     let own: Vec<&str> = app
@@ -2905,7 +3191,7 @@ pub fn run(
         .collect();
     eprintln!("{{\"shell\":\"app-icons\",\"own\":{own:?}}}");
     app.load_dock();
-    eprintln!("{{\"shell\":\"started\",\"surfaces\":6}}");
+    eprintln!("{{\"shell\":\"started\",\"surfaces\":7}}");
 
     {
         let (tx, rx) = std::sync::mpsc::channel();
@@ -3010,6 +3296,7 @@ pub fn run(
         app.reload_preferences();
         app.reload_keyboard();
         app.terminal_menu();
+        app.launcher_request();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {
@@ -3083,10 +3370,11 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                         app.shell = DesktopShell::new(w, h, reduced);
                         let base = app.shell.dock.base_icon_px;
                         app.shell.dock.set_mode(mode, base);
-                        if let Some(p) = crate::preferences::load() {
-                            app.shell.theme = crate::preferences::theme(&p);
-                        }
+                        app.apply_preferences(&crate::preferences::load().unwrap_or_default());
+                        // Lo que ya estaba al entrar aparece colocado, sin desfile.
+                        app.shell.dock.animate = false;
                         app.load_dock();
+                        app.shell.dock.animate = !reduced;
                         for s in &mut app.surfaces {
                             s.dirty = true;
                         }
@@ -3240,7 +3528,13 @@ impl Dispatch<WlPointer, ()> for App {
                 if app.shell.dock.set_pressed(None) {
                     app.surfaces[Kind::Dock as usize].dirty = true;
                 }
+                let carried = app.shell.dock.drag.is_some();
                 app.dock_release();
+                app.launcher_release();
+                if carried {
+                    // La mano se abre al soltar, sin esperar a otro movimiento.
+                    app.set_shape(Shape::Default);
+                }
                 if app.quick_drag.take().is_some() {
                     app.pointer_moved();
                 }
@@ -3334,6 +3628,8 @@ delegate_noop!(App: WlRegion);
 delegate_noop!(App: WlShmPool);
 delegate_noop!(App: ignore WlShm);
 delegate_noop!(App: ZwlrLayerShellV1);
+delegate_noop!(App: WpAlphaModifierV1);
+delegate_noop!(App: WpAlphaModifierSurfaceV1);
 delegate_noop!(App: ignore ExtBackgroundEffectManagerV1);
 delegate_noop!(App: ExtBackgroundEffectSurfaceV1);
 
@@ -3806,7 +4102,7 @@ mod topbar_tests {
 
     #[test]
     fn topbar_reserves_its_row_and_leaves_room_for_the_open_island() {
-        let plan = build_layer_plan(DockMode::Floating);
+        let plan = build_layer_plan(&DesktopShell::new(1440.0, 900.0, true).dock, false);
         assert_eq!(plan[2].namespace, "cairn-topbar");
         assert_eq!(plan[2].exclusive_zone, crate::topbar::EXCLUSIVE_ZONE);
         let open = crate::island::ISLAND_TOP_MARGIN + crate::island::ISLAND_OPEN_HEIGHT;

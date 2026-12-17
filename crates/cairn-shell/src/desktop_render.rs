@@ -359,7 +359,7 @@ pub fn draw_dock(
         let bar = Rect::new(b.x, b.y - origin_y, b.w, b.h);
         canvas.fill_rect(bar, theme.surface.into());
         canvas.fill_rect(Rect::new(bar.x, bar.y, bar.w, 1.0), theme.edge.into());
-        draw_dock_icons(canvas, dock, theme, rect, origin_y, text);
+        draw_dock_icons(canvas, dock, theme, rect, output, origin_y, text);
         return bar;
     }
     let radius = RADII.popover_px;
@@ -377,7 +377,7 @@ pub fn draw_dock(
     canvas.fill_rounded(rect, radius, theme.surface.into());
     canvas.stroke_rounded(rect, radius, 1.0, theme.edge.into());
     canvas.inset_highlight(rect, radius, theme.hi.into());
-    draw_dock_icons(canvas, dock, theme, rect, origin_y, text);
+    draw_dock_icons(canvas, dock, theme, rect, output, origin_y, text);
     rect
 }
 
@@ -387,12 +387,13 @@ fn draw_dock_icons(
     dock: &DockState,
     theme: &ThemeTokens,
     rect: Rect,
+    output: (f32, f32),
     origin_y: f32,
     text: &mut dyn TextPainter,
 ) {
     let padding = crate::dock::DOCK_PADDING;
     let vertical = dock.mode == DockMode::Lateral;
-    let origin = if vertical { rect.y + padding } else { rect.x + padding };
+    let origin = dock.icons_start(output) - if vertical { origin_y } else { 0.0 };
     let mut tip = None;
     for (slot, start, size) in dock.layout(true) {
         let cursor = origin + start;
@@ -411,6 +412,10 @@ fn draw_dock_icons(
             }
         };
         let item = &dock.items[index];
+        if dock.landing.as_deref() == Some(item.id.as_str()) {
+            continue;
+        }
+        let cursor = cursor + item.slide.value;
         let hop = item.bounce_offset();
         // Los iconos crecen hacia fuera del dock, alineados al borde inferior/izquierdo.
         let slot = if vertical {
@@ -418,8 +423,12 @@ fn draw_dock_icons(
         } else {
             Rect::new(cursor, rect.y + rect.h - padding - size + hop, size, size)
         };
-        let icon = if item.pressed {
-            let s = size * crate::dock::PRESS_SCALE;
+        let scale = item.grow.value.clamp(0.0, 1.2) * if item.pressed { crate::dock::PRESS_SCALE } else { 1.0 };
+        if scale < 0.05 {
+            continue;
+        }
+        let icon = if scale != 1.0 {
+            let s = size * scale;
             Rect::new(slot.x + (size - s) * 0.5, slot.y + (size - s) * 0.5, s, s)
         } else {
             slot
@@ -449,25 +458,43 @@ fn draw_dock_icons(
             tip = Some((slot, item.label.as_str()));
         }
     }
-    // Icono arrastrado bajo el puntero; translúcido y con «Quitar» si se suelta fuera.
-    if let Some(drag) = &dock.drag {
-        let item = &dock.items[drag.index];
-        let s = dock.base_icon_px;
-        let ghost = Rect::new(drag.pointer.0 - s * 0.5, drag.pointer.1 - origin_y - s * 0.5, s, s);
-        let mut layer = Canvas::new(canvas.width, canvas.height);
-        draw_app_icon(&mut layer, ghost, &item.id, &item.label, text);
-        layer.mask_rounded(
-            Rect::new(ghost.x - 20.0, ghost.y - 20.0, s + 40.0, s + 40.0),
-            0.0,
-            if drag.remove { 0.55 } else { 0.92 },
-        );
-        canvas.draw_canvas(&layer, 0, 0);
-        if drag.remove && item.pinned {
-            draw_tooltip(canvas, theme, ghost, tr("Quitar del Dock"), false, text);
-        }
-    }
     if let Some((slot, label)) = tip {
         draw_tooltip(canvas, theme, slot, label, vertical, text);
+    }
+}
+
+/// Lado de la superficie que lleva el icono arrastrado: cabe el icono más grande
+/// con su sombra y, encima, la etiqueta.
+pub const GHOST_W: u32 = 240;
+pub const GHOST_H: u32 = 220;
+/// Centro del icono dentro de esa superficie.
+pub const GHOST_CENTER: (f32, f32) = (120.0, 140.0);
+
+/// Icono que se lleva con el puntero, con su etiqueta si al soltarlo pasa algo.
+pub fn draw_ghost(
+    canvas: &mut Canvas,
+    theme: &ThemeTokens,
+    (id, label): (&str, &str),
+    (size, alpha): (f32, f32),
+    tip: Option<&str>,
+    text: &mut dyn TextPainter,
+) {
+    let (cx, cy) = GHOST_CENTER;
+    let rect = Rect::new(cx - size * 0.5, cy - size * 0.5, size, size);
+    // La sombra se despega del icono: está levantado.
+    canvas.drop_shadow(
+        Rect::new(rect.x + size * 0.1, rect.y + size * 0.1, size * 0.8, size * 0.8),
+        size * 0.22,
+        Shadow { offset_x: 0.0, offset_y: size * 0.16, blur: 24.0, spread: -4.0, color: Color::BLACK.with_alpha(0.4) },
+    );
+    draw_app_icon(canvas, rect, id, label, text);
+    if let Some(tip) = tip {
+        draw_tooltip(canvas, theme, rect, tip, false, text);
+    }
+    if alpha < 1.0 {
+        for px in canvas.data.iter_mut() {
+            px.iter_mut().for_each(|c| *c *= alpha.max(0.0));
+        }
     }
 }
 
@@ -693,6 +720,11 @@ fn draw_island_compact(
             // Hora alineada a la derecha, punto central y fecha a la izquierda.
             // Si la fecha no cabe en su mitad, el grupo entero se centra.
             let time = style(14.5, 700.0, true, island_ink::text());
+            if !island.show_date {
+                let w = text.measure(clock.0, time);
+                text.draw(canvas, left + (right - left - w) * 0.5, cy + 5.0, clock.0, time);
+                return;
+            }
             let date = style(12.5, 500.0, false, island_ink::muted());
             let (wt, wd) = (text.measure(clock.0, time), text.measure(clock.1, date));
             let half = (right - left) * 0.5 - 11.5;
@@ -1135,7 +1167,7 @@ pub fn render_desktop(
         // Barra completa: sin islas arriba salvo la central con un aviso.
         let stamp = format!("{} {}", clock.1, clock.0);
         draw_bar_ends(&mut canvas, &shell.theme, bar, &stamp, shell.island.unread, (shell.spaces.spaces.len(), shell.spaces.spaces.iter().position(|s| s.id == shell.spaces.active_space_id).unwrap_or(0)), &[], text);
-        if shell.island.flashing() || shell.island.is_open() || shell.island.player.is_some() {
+        if shell.island.flashing() || shell.island.is_open() || shell.island.shown_player().is_some() {
             draw_island(&mut canvas, &shell.island, &shell.theme, w, 0.0, clock, text);
         }
         return canvas;

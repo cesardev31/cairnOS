@@ -20,6 +20,7 @@ fn main() -> ExitCode {
                --dock ESTILO      Con --render-ppm: flotante, barra o lateral\n\
                --dock-hover N     Con --render-ppm: puntero sobre el icono N del dock\n\
                --dock-running ID  Con --render-ppm: añade ID como app abierta sin fijar\n\
+               --launcher-view ID Con --launcher: completa, compacta o buscador\n\
                --launcher TEXTO   Con --render-ppm: lanzador abierto buscando TEXTO (\"\" = todo)\n\
                --previews N       Con --render-ppm: vistas previas de N ventanas de la Terminal\n\
                --panel PANEL      Con --render-ppm: control, energia o privacidad (--laptop: en un portátil)\n\
@@ -63,10 +64,11 @@ fn main() -> ExitCode {
         }
         let launcher = value("--launcher").map(|query| {
             let mut state = cairn_shell::launcher::LauncherState::default();
-            state.open(&catalog);
+            state.open(cairn_shell::launcher::View::from_id(value("--launcher-view").unwrap_or_default()), &catalog, true);
             for c in query.chars() {
                 state.key(cairn_shell::launcher::LauncherKey::Text(c.to_string()), &catalog);
             }
+            state.tick(0.0, true);
             state
         });
         let clock = ("15:00", "dom, 13 de dic");
@@ -75,8 +77,18 @@ fn main() -> ExitCode {
             Ok(mut fonts) => {
                 let mut canvas = cairn_shell::desktop_render::render_desktop(&shell, clock, &mut fonts);
                 if let Some(mut state) = launcher {
-                    let pinned = shell.dock.pinned_ids();
-                    cairn_shell::launcher::draw(&mut canvas, &mut state, &catalog, &pinned, &mut fonts);
+                    let output = (shell.output_width, shell.output_height);
+                    let dock = &shell.dock;
+                    let button = dock
+                        .index_of(cairn_shell::dock::LAUNCHER_ID)
+                        .and_then(|i| dock.icon_rect(output, i))
+                        .map_or((0.0, 0.0), |r| (r.x + r.w * 0.5, r.y + r.h * 0.5));
+                    let place = cairn_shell::launcher::Place {
+                        dock: dock.container_rect(output.0, output.1).into(),
+                        mode: dock.mode,
+                        button,
+                    };
+                    cairn_shell::launcher::draw(&mut canvas, &mut state, &catalog, &shell.theme, &place, false, &mut fonts);
                 }
                 if let Some(count) = value("--previews").and_then(|n| n.parse::<usize>().ok()) {
                     draw_previews(&mut canvas, &shell, count, &mut fonts);

@@ -17,6 +17,12 @@ impl Rect {
     }
 }
 
+impl From<Rect> for crate::paint::Rect {
+    fn from(r: Rect) -> Self {
+        Self::new(r.x, r.y, r.w, r.h)
+    }
+}
+
 /// Borde de acoplamiento de ventana.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnapEdge {
