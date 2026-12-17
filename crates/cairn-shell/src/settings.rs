@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 
 pub mod region;
 pub mod update;
+pub mod energy;
 pub mod installed;
 pub mod account;
 pub(crate) mod portrait;
@@ -40,6 +41,7 @@ pub enum Section {
     Language,
     Apps,
     Storage,
+    Energy,
     Updates,
     Security,
     Shortcuts,
@@ -60,6 +62,7 @@ impl Section {
             "idioma" => Self::Language,
             "apps" => Self::Apps,
             "almacenamiento" => Self::Storage,
+            "energia" => Self::Energy,
             "actualizaciones" => Self::Updates,
             "seguridad" | "privacidad" => Self::Security,
             "atajos" => Self::Shortcuts,
@@ -133,6 +136,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
             info(Section::Network, "Red y Wi-Fi", "Wifi", "Conexiones de este equipo", "internet conexion wifi cable ip"),
             info(Section::Apps, "Aplicaciones", "Box", "Aplicaciones instaladas", "programas aplicaciones permisos caché predeterminadas desinstalar software"),
             info(Section::Storage, "Almacenamiento", "HardDrive", "Uso del disco", "disco espacio papelera archivos"),
+            info(Section::Energy, "Energía", "BatteryCharging", "Pantalla, suspensión y batería", "energia bateria suspender suspension pantalla apagar tapa portatil boton encendido ahorro perfil inactividad"),
             info(Section::Updates, "Actualizaciones", "RefreshCw", "Versión de CairnOS y novedades", "actualizar actualizaciones version nueva nucleo paquetes firmas"),
             info(Section::Security, "Seguridad", "ShieldCheck", "Cifrado, aislamiento y contraseña", "seguridad privacidad cifrado aislamiento permisos contraseña administrador"),
             info(Section::About, "Acerca de Cairn", "Info", "Versión y equipo", "version nucleo equipo memoria procesador"),
@@ -458,6 +462,19 @@ pub enum Action {
     Update(update::Press),
     /// Reiniciar tras actualizar el núcleo.
     Power(crate::controls::Power),
+    /// Una opción de Energía.
+    Energy(EnergyPick),
+}
+
+/// Opciones de Ajustes → Energía. `battery` distingue «con batería» de «enchufado».
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnergyPick {
+    ScreenOff { battery: bool, minutes: u16 },
+    Suspend { battery: bool, minutes: u16 },
+    Lid { battery: bool, action: &'static str },
+    PowerKey(&'static str),
+    Critical(&'static str),
+    Profile(crate::controls::Profile),
 }
 
 /// Preferencias de sí o no.
@@ -471,6 +488,8 @@ pub enum Switch {
     IslandMedia,
     /// «Animaciones»: lo contrario de reducir el movimiento.
     Motion,
+    /// Perfil de ahorro solo con poca batería.
+    AutoSaver,
 }
 
 impl Switch {
@@ -483,6 +502,7 @@ impl Switch {
             Self::IslandDate => p.island_date,
             Self::IslandMedia => p.island_media,
             Self::Motion => !p.reduced_motion,
+            Self::AutoSaver => p.auto_saver,
         }
     }
 
@@ -495,6 +515,7 @@ impl Switch {
             Self::IslandDate => &mut p.island_date,
             Self::IslandMedia => &mut p.island_media,
             Self::Motion => &mut p.reduced_motion,
+            Self::AutoSaver => &mut p.auto_saver,
         };
         *field = !*field;
     }
@@ -575,6 +596,8 @@ pub struct Settings {
     pub region: Region,
     pub wifi: wifi::Picker,
     pub update: update::Panel,
+    /// Batería, tapa, perfiles y suspensión del equipo (Ajustes → Energía).
+    pub energy: energy::Energy,
     /// Cambia la zona del sistema (sustituible en las pruebas).
     pub set_zone: fn(&str) -> Result<(), String>,
     pub zoneinfo: PathBuf,
@@ -606,6 +629,7 @@ impl Settings {
             region: Region::default(),
             wifi: wifi::Picker::default(),
             update: update::Panel::default(),
+            energy: energy::Energy::default(),
             set_zone: crate::timezones::set_system,
             zoneinfo: PathBuf::from(crate::timezones::ZONEINFO),
             xkb_rules: PathBuf::from(crate::keyboards::RULES),
@@ -699,6 +723,9 @@ impl Settings {
             }),
             Action::Section(s) => {
                 if self.section != s {
+                    if s == Section::Energy {
+                        self.energy = energy::Energy::read();
+                    }
                     self.account.close();
                     self.section = s;
                     self.scroll = 0.;
@@ -790,6 +817,25 @@ impl Settings {
                 return order.map_or(Effect::None, Effect::Update);
             }
             Action::Power(action) => return Effect::Power(action),
+            Action::Energy(pick) => {
+                match pick {
+                    EnergyPick::ScreenOff { battery: true, minutes } => p.screen_off_battery = minutes,
+                    EnergyPick::ScreenOff { battery: false, minutes } => p.screen_off_ac = minutes,
+                    EnergyPick::Suspend { battery: true, minutes } => p.suspend_battery = minutes,
+                    EnergyPick::Suspend { battery: false, minutes } => p.suspend_ac = minutes,
+                    EnergyPick::Lid { battery: true, action } => p.lid_battery = action.into(),
+                    EnergyPick::Lid { battery: false, action } => p.lid_ac = action.into(),
+                    EnergyPick::PowerKey(action) => p.power_key = action.into(),
+                    EnergyPick::Critical(action) => p.critical = action.into(),
+                    EnergyPick::Profile(profile) => {
+                        if !self.energy.set_profile(profile) {
+                            self.message = Some(tr("No se pudo cambiar el perfil de energía.").into());
+                        }
+                        return Effect::None;
+                    }
+                }
+                Effect::Save
+            }
             Action::Wifi(press) => {
                 let order = self.wifi.press(press);
                 // Al pedir una contraseña se puede escribir sin otro clic.
@@ -975,6 +1021,7 @@ impl Settings {
                 Section::Language => self.paint_language(&mut p, x0, y0, col_w),
                 Section::Apps => self.paint_apps(&mut p, x0, y0, col_w),
                 Section::Storage => self.paint_storage(&mut p, x0, y0, col_w),
+                Section::Energy => self.paint_energy(&mut p, x0, y0, col_w),
                 Section::Updates => self.paint_updates(&mut p, x0, y0, col_w),
                 Section::Security => self.paint_security(&mut p, x0, y0, col_w),
                 Section::Shortcuts => self.paint_shortcuts(&mut p, x0, y0, col_w),
@@ -1031,7 +1078,7 @@ impl Settings {
         match a {
             Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::DockSize(_) | Action::Pick(..) | Action::Map(_) => None,
             Action::Accent(_) | Action::Avatar(_) | Action::Mode(_) | Action::Wallpaper(_) | Action::Dock(_) | Action::Launcher(_) => None,
-            Action::LauncherIcons(_) | Action::NoticeSecs(_) | Action::Speed(_) | Action::Clock(_) => None,
+            Action::LauncherIcons(_) | Action::NoticeSecs(_) | Action::Speed(_) | Action::Clock(_) | Action::Energy(_) => None,
             _ if r.x < side_w => None,
             _ => {
                 let _ = k;
@@ -1628,6 +1675,133 @@ impl Settings {
         }
         p.wrap(x0, y + 4., cw, tr("Cifras reales del disco raíz. «Sistema y aplicaciones» suma los paquetes instalados con pacman."), 12., k.muted, 16.);
         y + 30.
+    }
+
+    fn paint_energy(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let k = p.k;
+        let e = self.energy.clone();
+        let laptop = e.battery.is_some();
+        let mut y = y0;
+        if let Some(b) = e.battery {
+            y = self.paint_battery(p, x0, y, cw, b) + 16.;
+        }
+        if !e.profiles.is_empty() {
+            let options = e
+                .profiles
+                .iter()
+                .map(|pr| (Action::Energy(EnergyPick::Profile(*pr)), tr(pr.label()).to_string(), e.profile == Some(*pr)))
+                .collect();
+            let desc = tr("Ahorro gasta menos batería; Rendimiento da más potencia y calienta más.");
+            y = self.group(p, (x0, y, cw), "", vec![Row { title: tr("Perfil de energía"), desc, control: Control::Choice(options) }]) + 16.;
+        }
+        // Pantalla y suspensión: enchufado y, en un portátil, con batería.
+        let supplies: &[(bool, &str)] = if laptop { &[(false, "Enchufado"), (true, "Con batería")] } else { &[(false, "")] };
+        for (battery, title) in supplies {
+            let (screen, suspend) = if *battery {
+                (self.prefs.screen_off_battery, self.prefs.suspend_battery)
+            } else {
+                (self.prefs.screen_off_ac, self.prefs.suspend_ac)
+            };
+            let screen_options = prefs::SCREEN_OFF_MINUTES
+                .iter()
+                .map(|m| (Action::Energy(EnergyPick::ScreenOff { battery: *battery, minutes: *m }), energy::minutes_label(*m), screen == *m))
+                .collect();
+            let mut rows = vec![Row {
+                title: tr("Apagar la pantalla"),
+                desc: tr("Un vídeo en reproducción la mantiene encendida."),
+                control: Control::Choice(screen_options),
+            }];
+            if e.can_suspend {
+                let suspend_options = prefs::SUSPEND_MINUTES
+                    .iter()
+                    .map(|m| (Action::Energy(EnergyPick::Suspend { battery: *battery, minutes: *m }), energy::minutes_label(*m), suspend == *m))
+                    .collect();
+                rows.push(Row {
+                    title: tr("Suspender"),
+                    desc: tr("Al volver, todo sigue como lo dejaste."),
+                    control: Control::Choice(suspend_options),
+                });
+            }
+            y = self.group(p, (x0, y, cw), tr(title), rows) + 16.;
+        }
+        // Botones y tapa.
+        let choice = |table: &[(&'static str, &'static str)], current: &str, pick: &dyn Fn(&'static str) -> EnergyPick| -> Vec<(Action, String, bool)> {
+            table.iter().map(|(id, label)| (Action::Energy(pick(id)), tr(label).to_string(), current == *id)).collect()
+        };
+        let lid_table: Vec<(&'static str, &'static str)> =
+            prefs::LID_ACTIONS.iter().copied().filter(|(id, _)| e.can_suspend || *id != "suspend").collect();
+        let key_table: Vec<(&'static str, &'static str)> =
+            prefs::POWER_KEY_ACTIONS.iter().copied().filter(|(id, _)| e.can_suspend || *id != "suspend").collect();
+        let mut rows = Vec::new();
+        if e.lid {
+            if laptop {
+                rows.push(Row {
+                    title: tr("Al cerrar la tapa, enchufado"),
+                    desc: "",
+                    control: Control::Choice(choice(&lid_table, &self.prefs.lid_ac, &|a| EnergyPick::Lid { battery: false, action: a })),
+                });
+                rows.push(Row {
+                    title: tr("Al cerrar la tapa, con batería"),
+                    desc: "",
+                    control: Control::Choice(choice(&lid_table, &self.prefs.lid_battery, &|a| EnergyPick::Lid { battery: true, action: a })),
+                });
+            } else {
+                rows.push(Row {
+                    title: tr("Al cerrar la tapa"),
+                    desc: "",
+                    control: Control::Choice(choice(&lid_table, &self.prefs.lid_ac, &|a| EnergyPick::Lid { battery: false, action: a })),
+                });
+            }
+        }
+        rows.push(Row {
+            title: tr("Botón de encendido"),
+            desc: tr("«Preguntar» abre el menú para suspender, reiniciar o apagar."),
+            control: Control::Choice(choice(&key_table, &self.prefs.power_key, &|a| EnergyPick::PowerKey(a))),
+        });
+        y = self.group(p, (x0, y, cw), if e.lid { tr("Botones y tapa") } else { "" }, rows) + 16.;
+        if laptop {
+            let critical_table: Vec<(&'static str, &'static str)> =
+                prefs::CRITICAL_ACTIONS.iter().copied().filter(|(id, _)| e.can_suspend || *id != "suspend").collect();
+            let mut rows = Vec::new();
+            if !e.profiles.is_empty() {
+                rows.push(switch(tr("Ahorro automático"), tr("Por debajo del 20 % pasa al perfil Ahorro hasta que conectes el cargador."), Switch::AutoSaver));
+            }
+            rows.push(Row {
+                title: tr("Batería casi vacía"),
+                desc: tr("Qué hacer al bajar del 5 % sin cargador, antes de que se apague de golpe."),
+                control: Control::Choice(choice(&critical_table, &self.prefs.critical, &|a| EnergyPick::Critical(a))),
+            });
+            y = self.group(p, (x0, y, cw), tr("Batería baja"), rows) + 16.;
+        }
+        if let Some(m) = &self.message {
+            p.text(x0, y + 4., m, 12.5, 500., k.accent_text);
+            y += 22.;
+        }
+        y
+    }
+
+    /// Tarjeta con la carga de la batería y si está cargando.
+    fn paint_battery(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32, b: crate::controls::Battery) -> f32 {
+        let k = p.k;
+        let card = Rect::new(x0, y0, cw, 86.);
+        p.c.fill_rounded(card, RADIUS, k.card);
+        let icon = if b.charging { "BatteryCharging" } else { "BatteryFull" };
+        crate::icon::draw(p.c, icon, Rect::new(x0 + 18., y0 + 18., 22., 22.), 1.8, k.accent_text);
+        p.text(x0 + 50., y0 + 36., &format!("{} %", b.percent), 20., 700., k.fg);
+        let state = match (b.full, b.charging, b.minutes) {
+            (true, _, _) => tr("Cargada").to_string(),
+            (_, true, Some(m)) => trf("Cargando · llena en {}", &[&crate::controls::duration(m)]),
+            (_, true, None) => tr("Cargando").to_string(),
+            (_, false, Some(m)) => trf("Con batería · quedan {}", &[&crate::controls::duration(m)]),
+            (_, false, None) => tr("Con batería").to_string(),
+        };
+        p.text_r(x0 + cw - 18., y0 + 35., &state, 13., 500., k.muted);
+        let bar = Rect::new(x0 + 18., y0 + 56., cw - 36., 8.);
+        p.c.fill_rounded(bar, 4., k.track);
+        let low = b.percent <= prefs::LOW_PERCENT && !b.charging;
+        let fill = if low { Color::hex(0xe5484d) } else { k.accent };
+        p.c.fill_rounded(Rect::new(bar.x, bar.y, (bar.w * b.percent as f32 / 100.).max(8.), bar.h), 4., fill);
+        y0 + card.h
     }
 
     fn paint_updates(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
@@ -2414,6 +2588,38 @@ mod tests {
         let i = s.hit((r.x + r.w / 2.) as f64, (r.y + r.h / 2.) as f64).unwrap();
         let action = s.widgets[i].1.clone();
         s.activate(action, (r.x + r.w / 2., r.y + r.h / 2.))
+    }
+
+    #[test]
+    fn energy_shows_what_the_computer_has_and_saves_choices() {
+        use crate::controls::{Battery, Profile};
+        let mut s = ui();
+        s.section = Section::Energy;
+        // Un sobremesa sin suspensión: solo la pantalla y el botón, sin «Suspender».
+        s.paint(900, 1600, &mut NoText);
+        let has = |s: &Settings, a: Action| s.widgets.iter().any(|(_, b)| *b == a);
+        assert!(has(&s, Action::Energy(EnergyPick::ScreenOff { battery: false, minutes: 0 })));
+        assert!(!has(&s, Action::Energy(EnergyPick::ScreenOff { battery: true, minutes: 0 })));
+        assert!(!has(&s, Action::Energy(EnergyPick::PowerKey("suspend"))));
+        assert!(!has(&s, Action::Energy(EnergyPick::Lid { battery: false, action: "nothing" })));
+        // Un portátil: con batería y enchufado, tapa, perfiles y batería baja.
+        s.energy = energy::Energy {
+            battery: Some(Battery { percent: 30, charging: false, full: false, minutes: None }),
+            lid: true,
+            profiles: Profile::ALL.to_vec(),
+            profile: Some(Profile::Balanced),
+            can_suspend: true,
+        };
+        s.paint(900, 2400, &mut NoText);
+        assert_eq!(click(&mut s, &Action::Energy(EnergyPick::ScreenOff { battery: true, minutes: 2 })), Effect::Save);
+        click(&mut s, &Action::Energy(EnergyPick::Suspend { battery: false, minutes: 60 }));
+        click(&mut s, &Action::Energy(EnergyPick::Lid { battery: true, action: "screen" }));
+        click(&mut s, &Action::Energy(EnergyPick::PowerKey("suspend")));
+        click(&mut s, &Action::Energy(EnergyPick::Critical("poweroff")));
+        click(&mut s, &Action::Toggle(Switch::AutoSaver));
+        let p = &s.prefs;
+        assert_eq!((p.screen_off_battery, p.suspend_ac, p.lid_battery.as_str()), (2, 60, "screen"));
+        assert_eq!((p.power_key.as_str(), p.critical.as_str(), p.auto_saver), ("suspend", "poweroff", false));
     }
 
     #[test]

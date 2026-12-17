@@ -688,3 +688,30 @@ El escritorio se actualiza al momento; el núcleo, al reiniciar.	The desktop upd
 Se aplica al momento, sin cerrar la sesión.	Applied right away, without logging out.	Aplicada na hora, sem encerrar a sessão.	Appliquée tout de suite, sans fermer la session.	Wird sofort angewendet, ohne Abmelden.	Si applica subito, senza chiudere la sessione.
 Si el núcleo nuevo no arranca, el equipo vuelve solo al anterior.	If the new kernel doesn’t boot, the computer goes back to the previous one.	Se o núcleo novo não iniciar, o computador volta sozinho ao anterior.	Si le nouveau noyau ne démarre pas, l’ordinateur revient seul au précédent.	Startet der neue Kernel nicht, kehrt der Computer selbst zum vorherigen zurück.	Se il nuovo kernel non si avvia, il computer torna da solo al precedente.
 Se usa solo para esta actualización y no se guarda.	Used only for this update and never stored.	Usada só para esta atualização e não é guardada.	Utilisé uniquement pour cette mise à jour et jamais enregistré.	Wird nur für dieses Update verwendet und nicht gespeichert.	Usata solo per questo aggiornamento e mai salvata.
+# Ajustes: energía
+Pantalla, suspensión y batería	Screen, sleep and battery	Tela, suspensão e bateria	Écran, veille et batterie	Bildschirm, Ruhezustand und Akku	Schermo, sospensione e batteria
+Ahorro automático	Automatic saver	Economia automática	Économie automatique	Automatisches Energiesparen	Risparmio automatico
+Ahorro gasta menos batería; Rendimiento da más potencia y calienta más.	Saver uses less battery; Performance gives more power and runs hotter.	Economia gasta menos bateria; Desempenho dá mais potência e esquenta mais.	Économie consomme moins de batterie ; Performances donne plus de puissance et chauffe davantage.	Energiesparen braucht weniger Akku; Leistung gibt mehr Kraft und wird wärmer.	Risparmio consuma meno batteria; Prestazioni dà più potenza e scalda di più.
+Al cerrar la tapa	When closing the lid	Ao fechar a tampa	À la fermeture du capot	Beim Zuklappen	Alla chiusura del coperchio
+Al cerrar la tapa, con batería	When closing the lid, on battery	Ao fechar a tampa, na bateria	À la fermeture du capot, sur batterie	Beim Zuklappen, im Akkubetrieb	Alla chiusura del coperchio, a batteria
+Al cerrar la tapa, enchufado	When closing the lid, plugged in	Ao fechar a tampa, na tomada	À la fermeture du capot, sur secteur	Beim Zuklappen, am Netz	Alla chiusura del coperchio, collegato
+Apagar la pantalla	Turn off the screen	Desligar a tela	Éteindre l’écran	Bildschirm ausschalten	Spegni lo schermo
+Batería baja	Low battery	Bateria baixa	Batterie faible	Akku schwach	Batteria scarica
+Batería casi vacía	Battery almost empty	Bateria quase vazia	Batterie presque vide	Akku fast leer	Batteria quasi vuota
+Botón de encendido	Power button	Botão de energia	Bouton d’alimentation	Ein/Aus-Taste	Pulsante di accensione
+Botones y tapa	Buttons and lid	Botões e tampa	Boutons et capot	Tasten und Deckel	Pulsanti e coperchio
+Cargada	Charged	Carregada	Chargée	Geladen	Carica
+Cargando · llena en {}	Charging · full in {}	Carregando · cheia em {}	En charge · pleine dans {}	Lädt · voll in {}	In carica · piena tra {}
+Con batería	On battery	Na bateria	Sur batterie	Im Akkubetrieb	A batteria
+Con batería · quedan {}	On battery · {} left	Na bateria · restam {}	Sur batterie · {} restantes	Im Akkubetrieb · noch {}	A batteria · restano {}
+Enchufado	Plugged in	Na tomada	Sur secteur	Am Netz	Collegato
+No se pudo cambiar el perfil de energía.	Couldn’t change the power profile.	Não foi possível mudar o perfil de energia.	Impossible de changer le profil d’énergie.	Das Energieprofil konnte nicht geändert werden.	Impossibile cambiare il profilo energetico.
+Nunca	Never	Nunca	Jamais	Nie	Mai
+Perfil de energía	Power profile	Perfil de energia	Profil d’énergie	Energieprofil	Profilo energetico
+Por debajo del 20 % pasa al perfil Ahorro hasta que conectes el cargador.	Below 20% it switches to Saver until you plug in the charger.	Abaixo de 20% passa para Economia até você ligar o carregador.	Sous 20 %, passe en Économie jusqu’à ce que vous branchiez le chargeur.	Unter 20 % wird auf Energiesparen gewechselt, bis du das Ladegerät anschließt.	Sotto il 20% passa a Risparmio finché non colleghi il caricatore.
+«Preguntar» abre el menú para suspender, reiniciar o apagar.	“Ask” opens the menu to sleep, restart or shut down.	“Perguntar” abre o menu para suspender, reiniciar ou desligar.	« Demander » ouvre le menu pour mettre en veille, redémarrer ou éteindre.	„Fragen“ öffnet das Menü zum Ruhezustand, Neustarten oder Ausschalten.	«Chiedi» apre il menu per sospendere, riavviare o spegnere.
+Qué hacer al bajar del 5 % sin cargador, antes de que se apague de golpe.	What to do below 5% without a charger, before it shuts off suddenly.	O que fazer abaixo de 5% sem carregador, antes que desligue de repente.	Que faire sous 5 % sans chargeur, avant une extinction brutale.	Was unter 5 % ohne Ladegerät passieren soll, bevor er plötzlich ausgeht.	Cosa fare sotto il 5% senza caricatore, prima che si spenga di colpo.
+Al volver, todo sigue como lo dejaste.	When you come back, everything is as you left it.	Ao voltar, tudo continua como você deixou.	À votre retour, tout est comme vous l’avez laissé.	Wenn du zurückkommst, ist alles wie zuvor.	Al ritorno, tutto è come l’hai lasciato.
+Un vídeo en reproducción la mantiene encendida.	A playing video keeps it on.	Um vídeo em reprodução a mantém ligada.	Une vidéo en lecture le garde allumé.	Ein laufendes Video hält ihn an.	Un video in riproduzione lo tiene acceso.
+Preguntar	Ask	Perguntar	Demander	Fragen	Chiedi
+No hacer nada	Do nothing	Não fazer nada	Ne rien faire	Nichts tun	Non fare nulla

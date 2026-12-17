@@ -1,6 +1,6 @@
 //! Ajustes de CairnOS: escritorio, cuenta, idioma y sistema.
 //!
-//! `cairn-settings --render-ppm RUTA [--update-password [--wrong]] [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|actualizaciones|seguridad|atajos|acerca]
+//! `cairn-settings --render-ppm RUTA [--update-password [--wrong]] [--laptop] [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|actualizaciones|seguridad|atajos|acerca]
 //!  [--light] [--size AxB] [--pick zona|idioma|region|teclado [--query TEXTO]]
 //!  [--language es|en|pt|fr|de|it] [--region es_CO] [--keyboard latam,us-intl] [--search TEXTO] [--scroll PX]
 //!  [--wifi-password] [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
@@ -92,6 +92,16 @@ fn main() {
                 use cairn_shell::{settings::Action, wifi::Press};
                 ui.activate(Action::Wifi(Press::Choose("Casa".into())), (0., 0.));
                 ui.input("clave segura");
+            }
+            if args.iter().any(|a| a == "--laptop") {
+                use cairn_shell::controls::{Battery, Profile};
+                ui.energy = cairn_shell::settings::energy::Energy {
+                    battery: Some(Battery { percent: 64, charging: false, full: false, minutes: Some(185) }),
+                    lid: true,
+                    profiles: Profile::ALL.to_vec(),
+                    profile: Some(Profile::Balanced),
+                    can_suspend: true,
+                };
             }
             if args.iter().any(|a| a == "--update-password") {
                 ui.update.offer = vec![
