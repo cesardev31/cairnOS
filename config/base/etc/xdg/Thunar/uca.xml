@@ -14,4 +14,14 @@
 	<startup-notify/>
 	<directories/>
 </action>
+<action>
+	<icon>preferences-desktop-wallpaper</icon>
+	<name>Establecer como fondo de pantalla</name>
+	<unique-id>cairnos-wallpaper</unique-id>
+	<command>/usr/bin/cairn-settings --set-wallpaper %f</command>
+	<description>Usar esta imagen como fondo del escritorio</description>
+	<range>1-1</range>
+	<patterns>*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.jpe;*.jfif;*.JPG;*.JPEG;*.PNG;*.GIF;*.BMP;*.WEBP;*.JPE;*.JFIF</patterns>
+	<image-files/>
+</action>
 </actions>
