@@ -31,6 +31,7 @@ struct App {
     /// Medida del disco hecha en otro hilo.
     disk: Option<std::sync::mpsc::Receiver<crate::settings::Disk>>,
     wifi: crate::wifi::Client,
+    updater: crate::settings::update::Runner,
     /// La sección de red está a la vista: solo entonces se buscan redes.
     networking: bool,
     close: bool,
@@ -65,10 +66,11 @@ impl App {
     fn apply(&mut self, effect: Effect) {
         if let Effect::Wifi(order) = effect {
             self.wifi.send(order);
-        } else if effect == Effect::UpdateSystem {
-            if let Err(e) = crate::launch::localized("cairn-terminal").args(["cairn", "system"]).spawn() {
-                eprintln!("cairn-settings: no se pudo abrir la Terminal: {e}");
-            }
+        } else if let Effect::Update(order) = effect {
+            eprintln!("{{\"settings\":\"update\",\"order\":\"{order:?}\"}}");
+            self.updater.send(order);
+        } else if let Effect::Power(action) = effect {
+            crate::controls::act(action);
         } else if effect == Effect::Save {
             let p = &self.ui.prefs;
             match crate::preferences::save(p) {
@@ -186,6 +188,7 @@ pub fn run() -> Result<(), String> {
         pressed: None,
         disk: None,
         wifi: crate::wifi::Client::spawn(),
+        updater: crate::settings::update::Runner::new("/usr/bin/cairn"),
         networking: false,
         close: false,
         stamp: crate::preferences::stamp(),
@@ -260,6 +263,33 @@ pub fn run() -> Result<(), String> {
         while let Ok(update) = app.wifi.updates.try_recv() {
             app.ui.wifi.receive(update);
             app.ui.sys.interfaces = crate::settings::interfaces();
+            app.dirty = true;
+        }
+        // Al abrir Privacidad se mira una vez si hay versión nueva.
+        if app.ui.section == crate::settings::Section::Privacy && app.ui.update.state == crate::settings::update::State::Unknown {
+            app.action(Action::Update(crate::settings::update::Press::Check));
+        }
+        while let Ok(event) = app.updater.events.try_recv() {
+            if let crate::settings::update::Event::Line(line) = &event {
+                eprintln!("{{\"settings\":\"update\",\"line\":{line:?}}}");
+            }
+            app.ui.update.receive(event);
+            if matches!(app.ui.update.state, crate::settings::update::State::Done(_)) {
+                app.ui.sys.packages = crate::settings::packages(std::path::Path::new("/var/lib/pacman/local"));
+            }
+            if app.ui.update.password.is_some() {
+                app.ui.focus = Some(crate::settings::Field::UpdatePassword);
+            } else if app.ui.focus == Some(crate::settings::Field::UpdatePassword) {
+                app.ui.focus = None;
+            }
+            app.dirty = true;
+        }
+        // La barra sin cifras se mueve mientras pacman trabaja.
+        if app.ui.section == crate::settings::Section::Privacy
+            && matches!(app.ui.update.state, crate::settings::update::State::Working { .. })
+            && app.ui.update.fraction().is_none()
+            && app.ui.update.password.is_none()
+        {
             app.dirty = true;
         }
         app.paint(&qh)?;
@@ -544,6 +574,9 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
                 ..
             } => {
                 match key {
+                    1 if a.ui.update.password.is_some() => {
+                        a.action(Action::Update(crate::settings::update::Press::Cancel));
+                    }
                     1 => {
                         if a.ui.escape() {
                             a.close = true;
