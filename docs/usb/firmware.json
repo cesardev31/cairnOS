@@ -1,0 +1,21 @@
+{
+  "commands": [
+    "python3 scripts/build_base.py sources --only linux-firmware",
+    "python3 scripts/build_base.py packages --only linux-firmware",
+    "python3 scripts/build_boot.py initramfs",
+    "python3 scripts/package_repo.py build",
+    "python3 scripts/build_install_media.py",
+    "python3 scripts/build_usb.py",
+    "python3 scripts/test_usb_firmware.py"
+  ],
+  "log": [
+    "Fuente verificada: linux-firmware 4CDE8575E547BF835FE15807A31B6BD72486CFD6",
+    "Firmware instalado: 871 nombres; sin publicar por su fabricante: 57"
+  ],
+  "verification": {
+    "image_sha256": "3f52e298babcc7a4782107fbcb19305ae29d51ce195f0c588f22880da849b2f9",
+    "verified_amdgpu": 742,
+    "passed": true
+  },
+  "scope": "EFI, raíz live y copia del initramfs para el sistema instalado. Pendiente de prueba en hardware Radeon."
+}

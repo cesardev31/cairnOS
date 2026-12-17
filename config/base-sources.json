@@ -390,9 +390,11 @@
       "WHENCE",
       "LICENSES/LICENCE.iwlwifi_firmware",
       "LICENSES/LICENSE.i915",
+      "LICENSES/LICENSE.amdgpu",
       "LICENSES/LICENCE.rtlwifi_firmware.txt",
       "*iwlwifi-*",
       "i915/*",
+      "amdgpu/*",
       "rtl_nic/*"
     ]
   },

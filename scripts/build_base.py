@@ -99,13 +99,19 @@ def sources():
         records[p['name']] = {**p, 'sha256': sha, 'signature_sha256': digest(signature),
                               'signer_fingerprint': valid[0], 'verified': True}
         source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
-        if not source.exists():
+        # Una selección ampliada también debe extraerse en árboles ya construidos.
+        selection = WORK / (p['name'] + '.members')
+        selected = json.dumps(p.get('members', []))
+        if not source.exists() or (p.get('members') and
+                (not selection.exists() or selection.read_text() != selected)):
             with tarfile.open(archive) as tar:
                 # De las colecciones enormes solo se extrae lo que usa el sistema.
                 wanted = [f'{p["name"]}-{p["version"]}/{pattern}' for pattern in p.get('members', [])]
                 members = [m for m in tar if any(fnmatch(m.name, w) for w in wanted)] if wanted else None
                 # tzdata no trae carpeta propia dentro del archivo.
                 tar.extractall(source if p.get('flat_archive') else WORK / 'sources', members, filter='data')
+            if wanted:
+                selection.write_text(selected)
         license_dir = DOCS / 'licenses' / p['name']
         license_dir.mkdir(parents=True, exist_ok=True)
         for pattern in ('COPYING*', 'LICENCE*', 'LICENSE*', 'LICENSES/*'):
@@ -129,6 +135,8 @@ def packages():
         stamp = WORK / (name + '.complete')
         # Las opciones forman parte del sello: cambiarlas recompila el paquete.
         options = ' '.join(p.get('configure_options', []) + p.get('programs', []))
+        if name == 'linux-firmware':
+            options = json.dumps(p['members']) + digest(ROOT / 'build/kernel/modules.builtin.modinfo') + digest(Path(__file__))
         expected = records[name]['sha256'] + ('\n' + options if options else '') + '\n'
         if stamp.exists() and (not options or stamp.read_text() == expected): continue
         source = WORK / 'sources' / f'{name}-{p["version"]}'
@@ -243,17 +251,24 @@ def firmware(source):
     entries = builtin.read_bytes().decode(errors='replace').split('\0')
     names = {e.split('firmware=', 1)[1] for e in entries if '.firmware=' in e}
     links = {}
-    for line in (source / 'WHENCE').read_text().splitlines():
+    whence = (source / 'WHENCE').read_text()
+    for line in whence.splitlines():
         if line.startswith('Link:'):
             link, target = line[5:].split('->')
             links[link.strip()] = target.strip()
     output = SYSROOT / 'usr/lib/firmware'
-    for directory in ('i915', 'rtl_nic', 'intel/iwlwifi'):
+    for directory in ('amdgpu', 'i915', 'rtl_nic', 'intel/iwlwifi'):
         shutil.rmtree(output / directory, ignore_errors=True)
     for old in output.glob('iwlwifi-*'):
         old.unlink()
-    families = ('i915/', 'rtl_nic/', 'iwlwifi-', 'intel/iwlwifi/')
+    families = ('amdgpu/', 'i915/', 'rtl_nic/', 'iwlwifi-', 'intel/iwlwifi/')
     wanted = {n for n in names if n.startswith(families)}
+    # AMDGPU también construye nombres durante el arranque (p. ej. los ASD
+    # del PSP). Incluye las variantes publicadas con la licencia de Radeon.
+    if any(n.startswith('amdgpu/') for n in wanted):
+        radeon = whence.split('Driver: amdgpu - AMD Radeon', 1)[1].split('Licence:', 1)[0]
+        wanted.update(line.split()[1] for line in radeon.splitlines()
+                      if line.startswith(('File: amdgpu/', 'Link: amdgpu/')))
     # Las radios AX210 y posteriores leen además su tabla de plataforma.
     wanted |= {re.sub(r'-c?\d+\.ucode$', '.pnvm', n) for n in wanted if n.endswith('.ucode')}
     installed, missing = [], []
