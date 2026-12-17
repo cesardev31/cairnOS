@@ -969,6 +969,7 @@ impl App {
                 let mut shapes: Vec<(Rect, f32)> = center_glass.into_iter().collect();
                 if self.hide[1] < 0.999 && self.shell.dock.mode != DockMode::FullBar {
                     input_rects.extend([bar.left, bar.right]);
+                    if let Some(r)=self.indicators.preview.region { input_rects.push(r); }
                     if self.hide[1] == 0.0 {
                         shapes.extend([(bar.left, radius), (bar.right, radius)]);
                     }
@@ -2141,7 +2142,9 @@ impl App {
                 Some(TopbarHit::Privacy) => Some(crate::topbar::PRIVACY_SLOT),
                 _ => None,
             };
-            self.indicators.preview.hover(match hit { Some(TopbarHit::Indicator(i)) => Some(i), _ => None }, reduced);
+            if !self.indicators.preview.contains(x,y) {
+                self.indicators.preview.hover(match hit { Some(TopbarHit::Indicator(i)) => Some(i), _ => None }, reduced);
+            }
             let before = self.topbar.hover_state();
             self.topbar.set_tray_hover(slot, &self.topbar_layout, reduced);
             self.topbar
@@ -2162,7 +2165,7 @@ impl App {
                     self.shell.island.pointer_leave();
                 }
             }
-            if hit == Some(TopbarHit::Spaces) || slot.is_some() || in_dynamic {
+            if hit == Some(TopbarHit::Spaces) || slot.is_some() || in_dynamic || self.indicators.preview.contains(x,y) {
                 shape = Shape::Pointer;
             }
         }
@@ -2196,6 +2199,7 @@ impl App {
     fn island_click(&mut self) {
         use crate::topbar::TopbarHit;
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        if self.indicators.control_at(x,y) { return; }
         match self.topbar_layout.hit(x, y) {
             Some(TopbarHit::Spaces) => {
                 self.topbar.press(self.shell.reduced_motion);

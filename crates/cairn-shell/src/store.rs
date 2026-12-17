@@ -34,6 +34,7 @@ struct DownloadBus {
 impl DownloadBus {
     #[zbus(property)]
     fn progress(&self) -> i32 { self.progress.load(std::sync::atomic::Ordering::Relaxed) }
+    fn control(&self, pid:u32, command:&str) { let _=self.tx.send(Event::Control(pid,command.into())); }
     fn snapshot(&self) -> String { self.details.lock().unwrap().clone() }
     fn activate(&self) { let _ = self.tx.send(Event::Present(None)); }
 }
@@ -300,6 +301,7 @@ impl Task {
 }
 
 enum Event {
+    Control(u32,String),
     Loaded(Result<Value, String>),
     Found(String, Value),
     Catalog(Result<Value, String>),
@@ -861,6 +863,15 @@ impl Store {
                         let extract = is_tar(&path).then_some(path);
                         self.fail(tr("No es un programa que se pueda instalar"), &e, extract);
                     }
+                }
+            }
+            Event::Control(pid, command) => {
+                match command.as_str() {
+                    "pause" | "resume" => {
+                        if let Some(job)=self.job.as_mut().filter(|j| j.pid==pid) { job.set_paused(command=="pause"); }
+                    }
+                    "cancel" => self.act(Action::Cancel(pid)),
+                    _ => {}
                 }
             }
             Event::Present(path) => {
@@ -2003,7 +2014,7 @@ impl AppUi for Store {
             bus.store(value, std::sync::atomic::Ordering::Relaxed);
             if let Some((details, wake)) = &self.publisher {
                 let snapshot = self.job.as_ref().map(|j| serde_json::json!({
-                    "progress": value, "title": j.title, "step": j.text(),
+                    "pid":j.pid,"controllable":j.can_pause(),"paused":j.paused,"progress": value, "title": j.title, "step": j.text(),
                     "percent": j.fraction().map(|f| (f*100.) as u32),
                     "bytes": j.progress.filter(|(_,total)| *total > 0).map(|_| j.amount()),
                     "queue": self.queue.len(), "next": self.queue.front().map(|v| &v.1)
@@ -2389,10 +2400,17 @@ mod tests {
         click(&mut s, Action::Install("discord".into()));
         settle(&mut s, |s| s.job.as_ref().is_some_and(Job::can_pause));
         let pid = s.job.as_ref().unwrap().pid;
-        s.modal = Some(Modal::Manage("discord".into()));
-        click(&mut s, Action::ToggleDownload(pid));
+        s.close();
+        s.event(Event::Control(pid+1,"pause".into()));
+        assert!(!s.job.as_ref().unwrap().paused);
+        s.event(Event::Control(pid,"pause".into()));
+        assert!(s.finished());
+        s.event(Event::Control(pid,"resume".into()));
+        assert!(!s.job.as_ref().unwrap().paused);
+        s.event(Event::Control(pid,"pause".into()));
         assert!(s.job.as_ref().unwrap().paused);
-        click(&mut s, Action::Cancel(pid));
+        s.event(Event::Control(pid,"cancel".into()));
+        assert!(s.finished());
         settle(&mut s, |s| s.job.is_none());
         std::fs::remove_file(cairn).unwrap();
     }

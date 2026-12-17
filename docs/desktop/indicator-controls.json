@@ -1,0 +1,5 @@
+{
+  "command": "dbus-run-session -- cargo test -p cairn-shell --features wayland-layer-shell --lib -- --include-ignored --test-threads=1",
+  "result": "196 passed, 0 failed",
+  "case": "cancel_while_paused exercises stale id, pause, resume and cancel with window closed"
+}
