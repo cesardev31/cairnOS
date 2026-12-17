@@ -67,6 +67,19 @@ primero). El firmware se elige a partir de los controladores compilados en el
 kernel; el de `i915/` y la base reguladora viajan también en el initramfs.
 Detalles y pruebas en `docs/wifi/`.
 
+## Servicios opcionales (contenedores)
+
+Algunos programas que se instalan con `cairn` necesitan un servicio de root
+(Docker). No hay systemd: `cairn-services` es una unidad del init, la única sin
+confinar, que arranca, vigila y relanza esos servicios. Un servicio se activa
+cuando una cuenta de `wheel` tiene instalado el programa que lo trae; se ejecuta
+el binario firmado de `/nix/store` (registrado por `cairn`), nunca algo de la
+carpeta de la cuenta. `cairn` le avisa por `/run/cairn-services.sock` después de
+instalar, quitar, actualizar o deshacer, así que el servicio arranca o se para al
+momento, sin reiniciar ni cerrar sesión. El núcleo trae cgroups v2 (montados en
+`/sys/fs/cgroup`), veth, puente y nftables con la capa de iptables. Detalles y
+pruebas en `docs/containers/`.
+
 ## Paquetes y actualizaciones
 
 `pacman` 7.1.0 con `libalpm` es el único gestor. El formato de paquete es el de

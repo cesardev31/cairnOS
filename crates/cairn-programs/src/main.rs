@@ -18,6 +18,7 @@ mod package;
 mod profile;
 mod progress;
 mod sandbox;
+mod services;
 mod sources;
 mod store;
 mod system;
@@ -430,6 +431,7 @@ fn install_nix(names: &[String]) -> Result<(), String> {
             list => println!("✓ {} {} · {} órdenes", p.name, p.version, list.len()),
         }
     }
+    services::notify(&new.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), true);
     if new.iter().any(has_window) {
         println!("Ábrelo desde Aplicaciones, como los demás.");
     }
@@ -506,6 +508,7 @@ fn remove_nix(names: &[String]) -> Result<(), String> {
     }
     profile.activate(&programs)?;
     println!("✓ Quitado: {}. Para recuperar el espacio: cairn clean", names.join(", "));
+    services::notify(&names.iter().map(String::as_str).collect::<Vec<_>>(), false);
     Ok(())
 }
 
@@ -636,6 +639,8 @@ fn update_nix() -> Result<(), String> {
     download(&new, &catalog, true)?;
     profile.activate(&new)?;
     println!("✓ Actualizado. Si algo falla: cairn rollback");
+    let changed: Vec<&str> = new.iter().filter(|p| before[&p.name] != *p).map(|p| p.name.as_str()).collect();
+    services::notify(&changed, true);
     Ok(())
 }
 
@@ -756,9 +761,17 @@ fn run() -> Result<(), String> {
         "__find" => find(&rest.join(" ")),
         "rollback" | "deshacer" => {
             let profile = Profile::open()?;
+            let before = profile.programs()?;
             profile.rollback()?;
-            let names: Vec<String> = profile.programs()?.into_iter().map(|p| p.name).collect();
+            let after = profile.programs()?;
+            let names: Vec<String> = after.iter().map(|p| p.name.clone()).collect();
             println!("✓ Deshecho. Ahora tienes: {}", if names.is_empty() { "nada".into() } else { names.join(", ") });
+            let gone: Vec<&str> =
+                before.iter().filter(|p| !names.contains(&p.name)).map(|p| p.name.as_str()).collect();
+            let changed: Vec<&str> =
+                after.iter().filter(|p| !before.contains(p)).map(|p| p.name.as_str()).collect();
+            services::notify(&changed, true);
+            services::notify(&gone, false);
             Ok(())
         }
         "clean" | "limpiar" => {
