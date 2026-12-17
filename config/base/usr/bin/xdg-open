@@ -1,7 +1,7 @@
 #!/bin/sh
 # Abre un enlace o un archivo con la aplicación del sistema que le corresponde.
 # Lo usan la Terminal (enlaces) y cualquier programa que siga la convención XDG.
-#   http(s)://…, www.…  → Navegador
+#   http(s)://…, www.…  → el navegador elegido (`browser=` en desktop.conf)
 #   carpetas y archivos → Archivos (Thunar abre cada archivo con su aplicación)
 set -eu
 if test $# -ne 1; then
@@ -9,11 +9,20 @@ if test $# -ne 1; then
     exit 1
 fi
 target=$1
+browse() {
+    conf="${XDG_CONFIG_HOME:-$HOME/.config}/cairn/desktop.conf"
+    id=$(sed -n 's/^browser=\([A-Za-z][A-Za-z0-9_.-]*\)$/\1/p' "$conf" 2>/dev/null | tail -n 1)
+    if test -n "$id"; then
+        exec /usr/bin/flatpak run "$id" "$1"
+    fi
+    printf '%s\n' 'xdg-open: no hay navegador; instala uno desde la Tienda' >&2
+    exit 3
+}
 case "$target" in
     http://*|https://*|ftp://*|mailto:*)
-        exec /usr/bin/brave "$target" ;;
+        browse "$target" ;;
     www.*)
-        exec /usr/bin/brave "https://$target" ;;
+        browse "https://$target" ;;
     file://*)
         # Quita el anfitrión (OSC 7 lo incluye) y deja que GIO decodifique la ruta.
         path=${target#file://}

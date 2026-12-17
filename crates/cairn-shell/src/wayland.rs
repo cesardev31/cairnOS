@@ -442,6 +442,8 @@ struct App {
     reclaim_heap: bool,
     /// Transparencia ya aplicada a las terminales abiertas.
     transparency: u8,
+    /// Navegador predeterminado visto la última vez; al cambiar se fija en el dock.
+    browser: Option<String>,
 }
 
 struct ShellWorkspace {
@@ -1363,9 +1365,17 @@ impl App {
         // (fotos, notas…) aparecen solas cuando se instale su entrada.
         let ids = crate::dock::load_pinned(std::path::Path::new(&home))
             .unwrap_or_else(|| self.shell.dock.pinned_ids());
+        // El sistema no trae navegador: su sitio es para el que eligió la persona.
+        let browser = crate::preferences::load().map(|p| p.browser).unwrap_or_default();
+        let mut ids: Vec<String> = ids
+            .into_iter()
+            .map(|id| if id == "navegador" && !crate::launch::installed(&id) && !browser.is_empty() { browser.clone() } else { id })
+            .collect();
+        let mut seen = std::collections::HashSet::new();
+        ids.retain(|id| seen.insert(id.clone()));
         let pinned: Vec<_> = ids
             .iter()
-            .filter(|id| crate::launch::installed(id))
+            .filter(|id| crate::launch::installed(id) && (crate::launch::desktop_id(id).is_some() || self.catalog.iter().any(|a| a.id == **id)))
             .map(|id| (id.clone(), crate::apps::label_for(id, &self.catalog)))
             .collect();
         self.shell.dock.set_pinned(&pinned);
@@ -2841,6 +2851,26 @@ impl App {
             self.launcher.refresh();
         }
         (self.pace, self.dock_bounce, self.dock_hides) = (p.pace(), p.dock_bounce, p.dock_hide);
+        if self.browser.as_ref().is_some_and(|old| *old != p.browser) && !p.browser.is_empty() {
+            self.pin_browser(&p.browser);
+        }
+        self.browser = Some(p.browser.clone());
+    }
+
+    /// El navegador recién elegido va al dock, junto a Archivos, como el del sistema.
+    fn pin_browser(&mut self, id: &str) {
+        self.catalog = crate::apps::catalog();
+        crate::app_icons::register_catalog(&self.catalog);
+        let mut ids = self.shell.dock.pinned_ids();
+        if ids.iter().any(|i| i == id) || !self.catalog.iter().any(|a| a.id == id) {
+            return;
+        }
+        let at = ids.iter().position(|i| i == "archivos").map_or(0, |i| i + 1);
+        ids.insert(at, id.to_string());
+        let pinned: Vec<_> = ids.iter().map(|i| (i.clone(), crate::apps::label_for(i, &self.catalog))).collect();
+        self.shell.dock.set_pinned(&pinned);
+        self.dock_changed();
+        eprintln!("{{\"shell\":\"browser-pinned\",\"id\":\"{id}\"}}");
     }
 
     /// Vuelve a poner los nombres guardados en el idioma nuevo.
@@ -3230,6 +3260,7 @@ pub fn run(
         scratch: Vec::new(),
         reclaim_heap: false,
         transparency: preferences.as_ref().map_or(cairn_theme::DEFAULT_TRANSPARENCY_PCT, |p| p.transparency),
+        browser: None,
     };
     app.apply_preferences(&preferences.unwrap_or_default());
     let watch = watch_preferences();
@@ -3243,6 +3274,13 @@ pub fn run(
     eprintln!("{{\"shell\":\"app-icons\",\"own\":{own:?}}}");
     app.load_dock();
     eprintln!("{{\"shell\":\"started\",\"surfaces\":7}}");
+    // Primer inicio tras instalar: la Tienda descarga las apps elegidas y muestra el avance.
+    if crate::pending_apps::exists() {
+        match crate::launch::launch("tienda") {
+            Ok(_) => eprintln!("{{\"shell\":\"pending-apps\",\"store\":true}}"),
+            Err(e) => eprintln!("{{\"shell\":\"pending-apps\",\"error\":{e:?}}}"),
+        }
+    }
 
     {
         let (tx, rx) = std::sync::mpsc::channel();

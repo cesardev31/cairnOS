@@ -169,7 +169,8 @@ pub fn dock_app_id(app_id: &str) -> Option<&'static str> {
     match app_id.strip_suffix(".desktop").unwrap_or(app_id) {
         "foot" | "org.cairnos.Terminal" => Some("terminal"),
         "thunar" | "Thunar" | "org.cairnos.Files" => Some("archivos"),
-        "brave-browser" | "org.cairnos.Browser" => Some("navegador"),
+        // Solo en sistemas que aún traen el Brave de la imagen; si no, es una app más.
+        "brave-browser" | "org.cairnos.Browser" if desktop_file("navegador").is_some_and(|p| p.exists()) => Some("navegador"),
         "org.cairnos.Photos" => Some("fotos"),
         "org.cairnos.Code" => Some("codigo"),
         "org.cairnos.Notes" => Some("notas"),
