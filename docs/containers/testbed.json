@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "checks": {
+    "cgroups_ok": true,
+    "service_ok": true,
+    "run_ok": true,
+    "network_ok": true,
+    "port_ok": true,
+    "privileges_ok": true,
+    "limits_ok": true,
+    "remove_ok": true,
+    "script_finished_ok": true
+  },
+  "error": null,
+  "dockerd_warnings": [
+    "      1 level=warning msg=\"Configuration migrated from version 2, use `containerd config migrate` to avoid migration\" t=\"11.865µs\"",
+    "      1 level=warning msg=\"Could not load necessary modules for IPSEC rules: protocol not supported\"",
+    "      1 level=warning msg=\"Failed to find nft tool\" error=\"exec: \\\"nft\\\": executable file not found in $PATH\"",
+    "      1 level=warning msg=\"failed check for fsverity support\" error=\"enable fsverity failed: operation not supported\" path=/var/lib/docker/containerd/daemon/io.containerd.content.v1.content",
+    "      1 level=warning msg=\"failed check for fsverity support\" error=\"enable fsverity failed: operation not supported\" path=/var/lib/docker/plugins/storage"
+  ]
+}
