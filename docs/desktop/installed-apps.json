@@ -1,0 +1,16 @@
+{
+  "cargo test -p cairn-shell --features wayland-layer-shell --lib": [
+    "test settings::installed::tests::clear_only_the_selected_cache ... ok",
+    "test settings::installed::tests::matches_launchers_and_protects_system_apps ... ok",
+    "test settings::installed::tests::permissions_ignore_revocations_and_unrelated_keys ... ok",
+    "test settings::installed::tests::browse_filter_and_cancel_uninstall ... ok",
+    "test result: ok. 185 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.07s"
+  ],
+  "python3 scripts/build_compositor.py": "release, exit 0",
+  "disk": {
+    "image": "cairn-manual.img",
+    "component": "/usr/bin/cairn-settings",
+    "check": "cmp /mnt/u/usr/bin/cairn-settings /usr/bin/cairn-settings && sha256sum /usr/bin/cairn-settings",
+    "sha256": "f6758a97d829d3fe316673fa5aed7048b3957c77a79908c98f6661f720e14281"
+  }
+}

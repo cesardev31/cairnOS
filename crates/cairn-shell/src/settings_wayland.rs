@@ -271,6 +271,7 @@ pub fn run() -> Result<(), String> {
             app.ui.activate(Action::Section(section), (0., 0.));
             app.dirty = true;
         }
+        app.dirty |= app.ui.poll_apps();
         let networking = app.ui.section == crate::settings::Section::Network;
         if networking != app.networking {
             app.networking = networking;
