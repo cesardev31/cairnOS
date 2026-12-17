@@ -149,3 +149,36 @@ mod tests {
         assert_eq!(german, ("Dienstag, 15. Dezember 2026".into(), "Di. 15. Dez.".into()));
     }
 }
+
+/// Nombre, año, columna inicial (lunes = 0) y número de días del mes.
+pub fn calendar_month(today: LocalTime, offset: i32) -> (&'static str, i32, u32, u32) {
+    let index = today.month as i32 - 1 + offset;
+    let year = today.year + index.div_euclid(12);
+    let month = index.rem_euclid(12) + 1;
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    // Congruencia gregoriana con marzo como primer mes del año.
+    let y = if month <= 2 { year - 1 } else { year };
+    let m = (month + 9) % 12;
+    let start = (365 * y + y / 4 - y / 100 + y / 400 + (153 * m + 2) / 5 + 2) % 7;
+    (tr(MONTHS[month as usize - 1]), year, start as u32, days)
+}
+
+pub fn calendar_day(column: usize) -> &'static str {
+    tr(SHORT_DAYS[(column + 1) % 7])
+}
+
+#[test]
+fn calendar_rollover_and_leap_years() {
+    let date = LocalTime { year: 2024, month: 1, ..LocalTime::default() };
+    assert_eq!(calendar_month(date, -1).1, 2023);
+    assert_eq!(calendar_month(date, 0).2, 0);
+    assert_eq!(calendar_month(date, 1).2, 3);
+    assert_eq!(calendar_month(date, 1).3, 29);
+    assert_eq!(calendar_month(date, 76 * 12 + 1).3, 28);
+}

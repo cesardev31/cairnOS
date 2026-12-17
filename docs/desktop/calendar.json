@@ -1,0 +1,8 @@
+{
+  "cargo test -p cairn-shell --lib --features wayland-layer-shell": {"passed":155,"ignored":1,"failed":0},
+  "preview": "calendar.png",
+  "render": "build/cargo/debug/cairn-shell --render-ppm /tmp/cal.ppm --island calendario",
+  "fonts": "sysroot/usr/share/fonts",
+  "python3 scripts/build_compositor.py": 0,
+  "python3 scripts/testbed_hot_update.py cairn-shell": "OK files=1 shell_restarted=1 compositor_next_session=false"
+}

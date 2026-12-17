@@ -48,6 +48,7 @@ pub const TIMER_PRESETS: [(u32, &str); 4] =
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IslandTab {
+    Calendar,
     Ahora,
     Timer,
     Avisos,
@@ -55,10 +56,11 @@ pub enum IslandTab {
 }
 
 impl IslandTab {
-    pub const ALL: [IslandTab; 4] = [IslandTab::Ahora, IslandTab::Timer, IslandTab::Avisos, IslandTab::Bandeja];
+    pub const ALL: [IslandTab; 5] = [IslandTab::Calendar, IslandTab::Ahora, IslandTab::Timer, IslandTab::Avisos, IslandTab::Bandeja];
 
     pub fn label(self) -> &'static str {
         match self {
+            IslandTab::Calendar => tr("Calendario"),
             IslandTab::Ahora => tr("Ahora"),
             IslandTab::Timer => tr("Temporizador"),
             IslandTab::Avisos => tr("Avisos"),
@@ -68,6 +70,7 @@ impl IslandTab {
 
     pub fn icon(self) -> &'static str {
         match self {
+            IslandTab::Calendar => "CalendarDays",
             IslandTab::Ahora => "Music2",
             IslandTab::Timer => "Timer",
             IslandTab::Avisos => "Bell",
@@ -155,6 +158,8 @@ pub fn mmss(secs: u32) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IslandAction {
     Tab(IslandTab),
+    Month(i32),
+    Today,
     TimerPreset(u32),
     TimerPause,
     TimerResume,
@@ -184,6 +189,7 @@ pub struct DynamicIslandState {
     pub pinned: bool,
     pub suppressed: bool,
     pub tab: IslandTab,
+    pub month_offset: i32,
     pub mode: IslandMode,
     pub width: SpringIntegrator,
     /// La hora usa formato de 12 horas (más ancha).
@@ -215,7 +221,8 @@ impl DynamicIslandState {
             hover: false,
             pinned: false,
             suppressed: false,
-            tab: IslandTab::Ahora,
+            tab: IslandTab::Calendar,
+            month_offset: 0,
             mode: IslandMode::Idle,
             width: SpringIntegrator::new(ISLAND_IDLE_WIDTH, MotionSpec::DYNAMIC_ISLAND),
             wide_clock: false,
@@ -368,8 +375,14 @@ impl DynamicIslandState {
         self.flash_left > 0.0
     }
 
+    fn open_calendar(&mut self) {
+        self.month_offset = 0;
+        self.tab = IslandTab::Calendar;
+    }
+
     pub fn click_open(&mut self, reduced_motion: bool) {
         if !self.is_open() && !self.suppressed {
+            self.open_calendar();
             // Con avisos sin leer (o uno en pantalla) se abre directamente en Avisos.
             if self.unread > 0 || self.banner().is_some() {
                 self.tab = IslandTab::Avisos;
@@ -416,6 +429,8 @@ impl DynamicIslandState {
     /// Aplica una acción de la vista abierta.
     pub fn apply(&mut self, action: &IslandAction, reduced_motion: bool) {
         match action {
+            IslandAction::Month(delta) => self.month_offset = (self.month_offset + delta).clamp(-12000, 12000),
+            IslandAction::Today => self.month_offset = 0,
             IslandAction::Tab(tab) => self.tab = *tab,
             IslandAction::ClearNotices => {
                 self.notices.clear();
@@ -451,6 +466,7 @@ impl DynamicIslandState {
                 if !open {
                     self.pinned = false;
                 }
+                if open && !self.is_open() { self.open_calendar(); }
                 self.hover = open;
                 if open && self.unread > 0 {
                     self.tab = IslandTab::Avisos;
@@ -534,6 +550,23 @@ mod tests {
         assert!(!island.is_open());
         assert_eq!(island.height.value, 34.0);
         assert_eq!(island.radius.value, 17.0);
+    }
+
+    #[test]
+    fn calendar_opens_first_and_resets_on_hover() {
+        let mut island = DynamicIslandState::new();
+        island.click_open(true);
+        assert_eq!(IslandTab::ALL[0], IslandTab::Calendar);
+        assert_eq!(island.tab, IslandTab::Calendar);
+        island.apply(&IslandAction::Month(-1), true);
+        assert_eq!(island.month_offset, -1);
+        island.apply(&IslandAction::Today, true);
+        assert_eq!(island.month_offset, 0);
+        island.apply(&IslandAction::Tab(IslandTab::Ahora), true);
+        island.escape_close(true);
+        island.pointer_enter();
+        island.advance(0.2, true);
+        assert_eq!(island.tab, IslandTab::Calendar);
     }
 
     #[test]
