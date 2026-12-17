@@ -39,11 +39,32 @@ struct Scanout {
     /// Último cuadro sin daño; mientras dure el intervalo del modo no se vuelve a componer.
     idle_since: Option<Instant>,
     active: bool,
+    /// Pantalla apagada para ahorrar energía (DPMS): no se compone nada.
+    blanked: bool,
     pending: bool,
     rescan: bool,
     error: Option<String>,
 }
 impl Scanout {
+    /// Apaga la pantalla (sin planos y DPMS apagado) o la vuelve a encender
+    /// con un cuadro completo.
+    fn set_blanked(&mut self, blanked: bool, state: &mut CairnState) {
+        self.blanked = blanked;
+        let Some(surface) = self.surface.as_mut() else { return };
+        if blanked {
+            if let Err(e) = surface.surface().clear() {
+                eprintln!("cairn-compositor [drm]: no se pudo apagar la pantalla: {e}");
+            }
+        } else {
+            surface.reset_buffers();
+            self.damage = OutputDamageTracker::from_output(&state.output);
+            self.idle_since = None;
+            state.last_presented = None;
+            state.wake();
+        }
+        self.pending = false;
+        eprintln!("{{\"power\":\"screen\",\"on\":{}}}", !blanked);
+    }
     fn configure(&mut self, state: &mut CairnState) -> Result<(), String> {
         self.surface = None;
         self.pending = false;
@@ -116,7 +137,7 @@ impl Scanout {
         Ok(())
     }
     fn render(&mut self, state: &mut CairnState) -> Result<(), String> {
-        if !self.active || self.pending {
+        if !self.active || self.pending || self.blanked {
             return Ok(());
         }
         let Some(surface) = self.surface.as_mut() else {
@@ -262,6 +283,7 @@ pub fn run(config: Config) -> Result<(), String> {
         surface: None,
         damage: OutputDamageTracker::from_output(&state.output),
         active: true,
+        blanked: false,
         pending: false,
         idle_since: None,
         rescan: false,
@@ -377,8 +399,13 @@ pub fn run(config: Config) -> Result<(), String> {
                 eprintln!("cairn-compositor: no se pudo activar VT {vt}: {error}");
             }
         }
+        state.power_tick();
         {
             let mut output = scanout.borrow_mut();
+            if output.active && output.blanked != state.power.blanked {
+                let blanked = state.power.blanked;
+                output.set_blanked(blanked, &mut state);
+            }
             if let Some(error) = output.error.take() {
                 return Err(error);
             }

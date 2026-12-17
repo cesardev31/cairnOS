@@ -8,6 +8,7 @@ pub mod decoration;
 pub mod input;
 mod keyboard;
 pub mod popup;
+pub mod power;
 pub mod resize;
 pub mod toplevel;
 pub mod workspace;
@@ -151,6 +152,8 @@ pub struct CairnState {
     pub last_activity: std::time::Instant,
     pub frame_limit: Option<u64>,
     pub screenshot: std::cell::RefCell<Vec<(std::path::PathBuf, u64)>>,
+    /// Apagar la pantalla, suspender, tapa y batería.
+    pub power: power::Power,
 }
 
 impl CairnState {
@@ -186,6 +189,8 @@ impl CairnState {
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let primary_selection_state = PrimarySelectionState::new::<Self>(&dh);
+        // Vídeos y juegos piden mantener la pantalla encendida.
+        smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
 
         let mut seat = seat_state.new_wl_seat(&dh, "seat0");
@@ -417,6 +422,7 @@ impl CairnState {
             last_activity: std::time::Instant::now(),
             frame_limit: config.frame_limit,
             screenshot: std::cell::RefCell::new(config.screenshot.clone()),
+            power: power::Power::default(),
         })
     }
 
@@ -1224,6 +1230,46 @@ impl smithay::wayland::dmabuf::DmabufHandler for CairnState {
 smithay::delegate_dmabuf!(CairnState);
 smithay::delegate_viewporter!(CairnState);
 smithay::delegate_alpha_modifier!(CairnState);
+
+impl smithay::wayland::idle_inhibit::IdleInhibitHandler for CairnState {
+    fn inhibit(&mut self, surface: WlSurface) {
+        self.power.inhibit(surface);
+    }
+    fn uninhibit(&mut self, surface: WlSurface) {
+        self.power.uninhibit(&surface);
+    }
+}
+smithay::delegate_idle_inhibit!(CairnState);
+
+impl CairnState {
+    /// ¿Se ve ahora la superficie (una ventana del escritorio actual o una capa)?
+    pub fn surface_visible(&self, surface: &WlSurface) -> bool {
+        let mut root = surface.clone();
+        while let Some(parent) = get_parent(&root) {
+            root = parent;
+        }
+        self.space.elements().any(|w| smithay::wayland::seat::WaylandFocus::wl_surface(w).is_some_and(|s| *s == root))
+            || smithay::desktop::layer_map_for_output(&self.output).layers().any(|l| *l.wl_surface() == root)
+    }
+
+    /// Decide qué toca hacer con la energía y lo hace.
+    pub fn power_tick(&mut self) {
+        // `tick` cambia `power` y consulta qué se ve en el resto del estado.
+        let mut power = std::mem::take(&mut self.power);
+        let acts = power.tick(|surface| self.surface_visible(surface));
+        self.power = power;
+        for act in acts {
+            match act {
+                power::Act::Suspend => self.power.suspend(),
+                power::Act::PowerOff => {
+                    eprintln!("{{\"power\":\"poweroff\"}}");
+                    let _ = std::process::Command::new("/usr/bin/cairn-power").arg("poweroff").status();
+                }
+                power::Act::AskPower => power::ask_power(),
+            }
+        }
+    }
+}
 
 impl GlobalDispatch<WorkspaceManager, ()> for CairnState {
     fn bind(

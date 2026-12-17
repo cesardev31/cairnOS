@@ -2,7 +2,8 @@
 
 use smithay::backend::input::{
     AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, InputBackend, InputEvent,
-    KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent, PointerMotionEvent,
+    KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent, PointerMotionEvent, Switch,
+    SwitchState, SwitchToggleEvent,
 };
 use smithay::input::keyboard::{FilterResult, Keysym};
 use smithay::input::pointer::{AxisFrame, ButtonEvent, MotionEvent};
@@ -17,6 +18,26 @@ impl CairnState {
     /// Procesa un evento de entrada genérico (winit o libinput).
     pub fn handle_input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
         self.wake();
+        if let InputEvent::SwitchToggle { event } = &event {
+            if event.switch() == Some(Switch::Lid) {
+                self.power.lid(event.state() == SwitchState::On);
+            }
+            return;
+        }
+        // Con la pantalla apagada, un clic o la rueda solo la encienden: no se
+        // pulsa nada que no se ve. El teclado y el movimiento pasan.
+        let woke = matches!(
+            event,
+            InputEvent::Keyboard { .. }
+                | InputEvent::PointerMotion { .. }
+                | InputEvent::PointerMotionAbsolute { .. }
+                | InputEvent::PointerButton { .. }
+                | InputEvent::PointerAxis { .. }
+                | InputEvent::TouchDown { .. }
+        ) && self.power.input();
+        if woke && matches!(event, InputEvent::PointerButton { .. } | InputEvent::PointerAxis { .. }) {
+            return;
+        }
         match event {
             InputEvent::Keyboard { event } => self.on_keyboard_key::<B>(event),
             InputEvent::PointerMotion { event } => self.on_pointer_motion::<B>(event),
@@ -43,6 +64,7 @@ impl CairnState {
         let mut quit_requested = false;
         let mut next_keyboard = false;
         let mut find_apps = false;
+        let mut power_key = false;
         let allow_vt_switch = self.allow_vt_switch;
         let mut requested_vt = None;
         let mut workspace_action = None;
@@ -77,6 +99,10 @@ impl CairnState {
                         requested_vt = Some(number as i32);
                         return FilterResult::Intercept(());
                     }
+                }
+                if sym == Keysym::XF86_PowerOff {
+                    power_key = key_state == smithay::backend::input::KeyState::Pressed;
+                    return FilterResult::Intercept(());
                 }
                 if modifiers.ctrl
                     && modifiers.alt
@@ -123,6 +149,9 @@ impl CairnState {
         }
         if next_keyboard {
             self.next_keyboard();
+        }
+        if power_key {
+            self.power.power_key();
         }
         if find_apps {
             // El escritorio vigila esa carpeta y abre o cierra el buscador.
