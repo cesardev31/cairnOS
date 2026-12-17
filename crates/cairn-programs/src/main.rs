@@ -255,7 +255,13 @@ fn ensure_satellite() -> Result<(), String> {
 fn install_flatpak(id: &str) -> Result<(), String> {
     progress::step("preparar", &format!("Consultando {id} en Flathub…"));
     if flatpak::prepare(id)? {
-        ensure_satellite()?;
+        // Al instalar CairnOS el almacén común aún no es el del disco nuevo: la
+        // compatibilidad con X11 se prepara en la primera sesión.
+        if std::env::var_os("CAIRN_X11_LATER").is_some() {
+            println!("@x11");
+        } else {
+            ensure_satellite()?;
+        }
     }
     flatpak::install(id)?;
     if !progress::wanted() {

@@ -755,7 +755,8 @@ impl Store {
         self.pending_queued = true;
         for p in self.pending.clone() {
             let row = self.rows.iter().find(|r| r.flathub == p.id);
-            if row.is_some_and(|r| r.source == Source::Flathub && r.version.is_some()) {
+            // Las de X11 ya están: se vuelven a pedir para que `cairn` prepare la compatibilidad.
+            if !p.x11 && row.is_some_and(|r| r.source == Source::Flathub && r.version.is_some()) {
                 self.pending.retain(|q| q.id != p.id);
                 self.pending_done(&p.id, p.browser);
                 continue;
