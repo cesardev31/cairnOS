@@ -11,6 +11,16 @@ pub(super) struct Portrait {
     pub(super) error: bool,
 }
 
+pub(crate) fn decode_png(bytes: &[u8]) -> Option<Canvas> {
+    let reader =
+        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Png);
+    if reader.into_dimensions().ok()? != (SIZE, SIZE) {
+        return None;
+    }
+    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png).ok()?;
+    Some(canvas(&image.into_rgba8()))
+}
+
 fn canvas(image: &image::RgbaImage) -> Canvas {
     let mut c = Canvas::new(SIZE as usize, SIZE as usize);
     for (dst, px) in c.data.iter_mut().zip(image.pixels()) {

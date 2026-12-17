@@ -19,7 +19,7 @@ pub mod region;
 pub mod update;
 pub mod installed;
 pub mod account;
-mod portrait;
+pub(crate) mod portrait;
 use region::{Pick, Region};
 
 /// Radio de las tarjetas y alto de la cabecera.

@@ -1,0 +1,8 @@
+{
+  "commands": [
+    {"command": "cargo test -p cairn-login", "passed": 32, "failed": 0},
+    {"command": "dbus-run-session -- cargo test -p cairn-shell --features wayland-layer-shell --lib -- --include-ignored --test-threads=1", "passed": 199, "failed": 0},
+    {"command": "python3 scripts/testbed_greeter_portrait.py", "log": {"expected": [250, 90, 18], "center": [250, 90, 18], "passed": true}}
+  ],
+  "scope": "Arranque gráfico en copia de prueba con avatar privado de 256 por 256. Comprobación del color del avatar en la captura antes de autenticar."
+}
