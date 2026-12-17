@@ -37,6 +37,10 @@ pub enum Action {
     Install,
     Finish,
     Refresh,
+    /// Abre Ajustes para elegir una red Wi-Fi.
+    Wifi,
+    /// Cierra el asistente y abre el escritorio del medio live, sin instalar.
+    Try,
     DiskPage(i32),
 }
 pub struct Widget {
@@ -252,6 +256,12 @@ impl Onboarding {
             }
             Action::Field(_) => {}
             Action::Refresh => self.refresh(),
+            Action::Wifi => {
+                crate::settings::request_section("red");
+                if let Err(e) = crate::launch::launch("ajustes") {
+                    self.error = e;
+                }
+            }
             Action::DiskPage(d) => {
                 let max = self.disks.len().saturating_sub(1) / 2;
                 self.disk_page = if d < 0 {
@@ -296,6 +306,14 @@ impl Onboarding {
                 });
             }
             Action::Finish => self.close = true,
+            Action::Try => {
+                // cairn-session ve la marca y abre el escritorio en lugar de cerrar.
+                let marker = std::env::var_os("XDG_RUNTIME_DIR").map(|d| std::path::PathBuf::from(d).join("cairn-try"));
+                match marker.map(|m| std::fs::write(m, b"")) {
+                    Some(Ok(())) => self.close = true,
+                    _ => self.error = "No se pudo abrir el escritorio".into(),
+                }
+            }
         }
         None
     }
@@ -563,9 +581,13 @@ impl Onboarding {
             p.text(r.x + 33., r.y + 21., l, 13., 600., TEXT);
             chip_x += cw + 10.;
         }
-        let r = Rect::new(cx - 80., mid + 152., 160., 50.);
+        let r = Rect::new(cx - 180., mid + 152., 170., 50.);
         let id = self.push(r, Action::Next, true, false);
-        p.primary(r, "Comenzar", Some("ArrowRight"), true, self.hot(id));
+        p.primary(r, "Instalar", Some("ArrowRight"), true, self.hot(id));
+        // Desde el USB se puede usar CairnOS tal cual, sin tocar los discos.
+        let r = Rect::new(cx + 10., mid + 152., 170., 50.);
+        let id = self.push(r, Action::Try, true, false);
+        p.secondary(r, "Probar sin instalar", None, true, self.hot(id));
     }
     fn paint_region(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32) {
         let col = (mw - 20.) / 2.;
@@ -800,7 +822,13 @@ impl Onboarding {
             p.badge(r.x + r.w - 16., r.y + 30., if n.up { "Conectada" } else { "Desconectada" }, if n.up { "Check" } else { "X" });
             yy += 70.;
         }
-        p.wrap(mx, yy + 18., mw, "La elección de redes Wi-Fi desde el asistente todavía no está disponible. Las conexiones por cable se configuran solas.", 12.5, MUTED, 19., false);
+        if nets.iter().any(|n| n.wireless) {
+            let b = Rect::new(mx, yy + 6., 220., 44.);
+            let id = self.push(b, Action::Wifi, true, false);
+            p.secondary(b, "Elegir red Wi-Fi", Some("Wifi"), true, self.hot(id));
+            yy += 56.;
+        }
+        p.wrap(mx, yy + 18., mw, "Las conexiones por cable se configuran solas.", 12.5, MUTED, 19., false);
     }
     fn paint_apps(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32) {
         let apps = [("Folder", "Archivos", "Explora y organiza tus documentos."), ("Terminal", "Terminal", "Rápida, con pestañas y temas."), ("Globe", "Brave", "Navegador con bloqueo de rastreadores.")];
@@ -973,7 +1001,7 @@ fn network() -> Vec<Net> {
                 return None;
             }
             let up = std::fs::read_to_string(e.path().join("operstate")).is_ok_and(|s| s.trim() == "up");
-            Some(Net { wireless: e.path().join("wireless").exists(), name, up })
+            Some(Net { wireless: e.path().join("phy80211").exists(), name, up })
         })
         .collect();
     v.sort_by(|a, b| a.name.cmp(&b.name));

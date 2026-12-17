@@ -3,7 +3,7 @@
 //! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|privacidad|atajos|acerca]
 //!  [--light] [--size AxB] [--pick zona|idioma|region|teclado [--query TEXTO]]
 //!  [--language es|en|pt|fr|de|it] [--region es_CO] [--keyboard latam,us-intl] [--search TEXTO] [--scroll PX]
-//!  [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
+//!  [--wifi-password] [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
 //! dibuja una sección en CPU para capturas de referencia.
 fn main() {
     cairn_shell::clock::follow_system_zone();
@@ -56,25 +56,29 @@ fn main() {
                 encrypted: false,
             };
             let mut ui = Settings::new(prefs, sys, home);
-            ui.section = match value("--section").as_deref() {
-                Some("dock") => Section::Dock,
-                Some("caja") => Section::Launcher,
-                Some("isla") => Section::Island,
-                Some("animaciones") => Section::Motion,
-                Some("cuenta") => Section::Account,
-                Some("red") => Section::Network,
-                Some("idioma") => Section::Language,
-                Some("apps") => Section::Apps,
-                Some("almacenamiento") => Section::Storage,
-                Some("privacidad") => Section::Privacy,
-                Some("atajos") => Section::Shortcuts,
-                Some("acerca") => Section::About,
-                _ => Section::Appearance,
-            };
+            ui.section = value("--section").and_then(|id| Section::named(&id)).unwrap_or(Section::Appearance);
             for (flag, path) in [("--zoneinfo", &mut ui.zoneinfo), ("--xkb-rules", &mut ui.xkb_rules), ("--locales", &mut ui.locales)] {
                 if let Some(v) = value(flag) {
                     *path = v.into();
                 }
+            }
+            let network = |ssid: &str, signal, security, saved, active| cairn_wifi::Network { ssid: ssid.into(), signal, security, saved, active };
+            use cairn_wifi::Security;
+            ui.wifi.receive(Ok(cairn_wifi::Report {
+                adapter: true,
+                enabled: true,
+                networks: vec![
+                    network("Casa", 82, Security::Password, false, false),
+                    network("Biblioteca", 64, Security::Open, false, false),
+                    network("Trabajo", 41, Security::Password, true, false),
+                    network("Vecina 5G", 22, Security::Password, false, false),
+                ],
+                ..cairn_wifi::Report::default()
+            }));
+            if args.iter().any(|a| a == "--wifi-password") {
+                use cairn_shell::{settings::Action, wifi::Press};
+                ui.activate(Action::Wifi(Press::Choose("Casa".into())), (0., 0.));
+                ui.input("clave segura");
             }
             let kind = match value("--pick").as_deref() {
                 Some("zona") => Some(Pick::Zone),

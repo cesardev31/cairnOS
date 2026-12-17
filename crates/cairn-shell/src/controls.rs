@@ -6,7 +6,7 @@
 //!   se cambia con `wpctl`. Leer no puede lanzar ningún cliente de PipeWire: su
 //!   entrada sería otro aviso y el escritorio se respondería a sí mismo sin parar.
 //! - Brillo, perfiles, suspender, reiniciar y apagar: `cairn-power`.
-//! - Batería, pantalla y red: `/sys`.
+//! - Batería, pantalla y red por cable: `/sys`. Wi-Fi: `cairn-wifi`.
 //! - Cambiar de sesión: `cairn-login`.
 use std::path::{Path, PathBuf};
 
@@ -65,6 +65,14 @@ pub struct Battery {
     pub minutes: Option<u32>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Wifi {
+    pub enabled: bool,
+    pub link: cairn_wifi::Link,
+    /// Red conectada o a la que se está conectando.
+    pub name: String,
+}
+
 /// Qué se está usando ahora y quién lo usa.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Privacy {
@@ -108,6 +116,8 @@ pub struct Status {
     pub battery: Option<Battery>,
     /// Red por cable: `Some(true)` conectada. `None` si no hay tarjeta.
     pub wired: Option<bool>,
+    /// `None` si no hay adaptador o lo apagó el interruptor del equipo.
+    pub wifi: Option<Wifi>,
     /// Procesador (%) y memoria usada y total (bytes).
     pub load: Option<(u8, u64, u64)>,
     pub can_suspend: bool,
@@ -125,6 +135,7 @@ pub enum Command {
     Brightness(u8),
     Profile(Profile),
     StopSharing,
+    Wifi(bool),
     /// El panel se abrió (`true`) o se cerró: se mira más a menudo.
     Watch(bool),
     Power(Power),
@@ -243,7 +254,7 @@ pub fn brightness(sys: &Path) -> Option<u8> {
 pub fn wired(sys: &Path) -> Option<bool> {
     let cards: Vec<PathBuf> = entries(&sys.join("class/net"))
         .into_iter()
-        .filter(|p| p.join("device").exists() && !p.join("wireless").exists())
+        .filter(|p| p.join("device").exists() && !p.join("phy80211").exists())
         .collect();
     if cards.is_empty() {
         return None;
@@ -637,6 +648,15 @@ mod backend {
             s.profile = value("profile").and_then(find).filter(|_| !s.profiles.is_empty());
         }
 
+        fn wifi(&mut self) {
+            let report = cairn_wifi::state().unwrap_or_default();
+            self.status.wifi = (report.adapter && !report.blocked).then(|| Wifi {
+                enabled: report.enabled,
+                link: report.link,
+                name: cairn_wifi::name(&report.ssid),
+            });
+        }
+
         fn run(&mut self, command: Command) {
             match command {
                 Command::Volume(v) => {
@@ -652,6 +672,11 @@ mod backend {
                 Command::Brightness(v) => drop(power(&format!("brightness {v}"))),
                 Command::Profile(p) => drop(power(&format!("profile {}", p.id()))),
                 Command::StopSharing => stop_sharing(),
+                Command::Wifi(on) => {
+                    if let Err(e) = cairn_wifi::set_enabled(on) {
+                        log("wifi", e);
+                    }
+                }
                 Command::Watch(on) => {
                     self.watching = on;
                     load(&mut self.ticks);
@@ -709,6 +734,9 @@ mod backend {
                     if b.watching || !b.status.can_power {
                         b.services();
                     }
+                    if b.watching {
+                        b.wifi();
+                    }
                     b.privacy();
                     checked = Some(Instant::now());
                 }
@@ -737,7 +765,7 @@ mod backend {
                     }
                 }
                 // El sonido avisa solo; lo demás hay que volver a mirarlo.
-                let look = commands.iter().any(|c| matches!(c, Command::Brightness(_) | Command::Profile(_) | Command::StopSharing | Command::Watch(_)));
+                let look = commands.iter().any(|c| matches!(c, Command::Brightness(_) | Command::Profile(_) | Command::StopSharing | Command::Wifi(_) | Command::Watch(_)));
                 let sliding = commands.iter().any(|c| matches!(c, Command::Volume(_) | Command::Brightness(_)));
                 for command in coalesce(commands) {
                     b.run(command);

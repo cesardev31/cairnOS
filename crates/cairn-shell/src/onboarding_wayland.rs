@@ -201,7 +201,13 @@ pub fn run() -> Result<bool, String> {
     app.surface = Some(surface.clone());
     surface.commit();
     app.ui.refresh();
+    let mut looked = std::time::Instant::now();
     while !app.ui.close {
+        // El paso de la red enseña su estado: cambia sin que nadie toque el asistente.
+        if app.ui.step == 5 && looked.elapsed().as_secs() >= 2 {
+            looked = std::time::Instant::now();
+            app.dirty = true;
+        }
         while let Ok(reply) = app.rx.try_recv() {
             if let cairn_installer::Reply::Progress { percent, message } = &reply {
                 println!("CAIRN_INSTALL_PROGRESS={percent} {message}");

@@ -30,6 +30,9 @@ struct App {
     pressed: Option<Action>,
     /// Medida del disco hecha en otro hilo.
     disk: Option<std::sync::mpsc::Receiver<crate::settings::Disk>>,
+    wifi: crate::wifi::Client,
+    /// La sección de red está a la vista: solo entonces se buscan redes.
+    networking: bool,
     close: bool,
     stamp: Option<SystemTime>,
     text: Box<dyn TextPainter>,
@@ -60,7 +63,13 @@ impl App {
         self.apply(effect);
     }
     fn apply(&mut self, effect: Effect) {
-        if effect == Effect::Save {
+        if let Effect::Wifi(order) = effect {
+            self.wifi.send(order);
+        } else if effect == Effect::UpdateSystem {
+            if let Err(e) = crate::launch::localized("cairn-terminal").args(["cairn", "system"]).spawn() {
+                eprintln!("cairn-settings: no se pudo abrir la Terminal: {e}");
+            }
+        } else if effect == Effect::Save {
             let p = &self.ui.prefs;
             match crate::preferences::save(p) {
                 Ok(()) => {
@@ -176,6 +185,8 @@ pub fn run() -> Result<(), String> {
         },
         pressed: None,
         disk: None,
+        wifi: crate::wifi::Client::spawn(),
+        networking: false,
         close: false,
         stamp: crate::preferences::stamp(),
         text: Box::new(crate::text::FontText::new()?),
@@ -235,6 +246,20 @@ pub fn run() -> Result<(), String> {
         if let Some(d) = app.disk.as_ref().and_then(|rx| rx.try_recv().ok()) {
             app.ui.sys.disk = d;
             app.disk = None;
+            app.dirty = true;
+        }
+        if let Some(section) = crate::settings::requested_section() {
+            app.ui.activate(Action::Section(section), (0., 0.));
+            app.dirty = true;
+        }
+        let networking = app.ui.section == crate::settings::Section::Network;
+        if networking != app.networking {
+            app.networking = networking;
+            app.wifi.send(crate::wifi::Command::Watch(networking));
+        }
+        while let Ok(update) = app.wifi.updates.try_recv() {
+            app.ui.wifi.receive(update);
+            app.ui.sys.interfaces = crate::settings::interfaces();
             app.dirty = true;
         }
         app.paint(&qh)?;

@@ -41,6 +41,9 @@ pub enum Hit {
     DoNotDisturb,
     Dark,
     Microphone,
+    Wifi,
+    /// Elegir red: abre Ajustes en su sección.
+    OpenNetwork,
     Brightness,
     Volume,
     Mute,
@@ -163,7 +166,30 @@ fn control(stack: &mut Stack, view: &View) {
             on: !mic.muted,
         }, Hit::Microphone));
     }
-    stack.columns(TILE_H, GAP, 0.0, tiles);
+    if let Some(wifi) = &s.wifi {
+        use cairn_wifi::Link;
+        let detail = match wifi.link {
+            _ if !wifi.enabled => tr("Desactivado").into(),
+            Link::Connected => wifi.name.clone(),
+            Link::Connecting => tr("Conectando…").into(),
+            Link::Idle => tr("Sin conexión").into(),
+        };
+        tiles.insert(0, (Kind::Tile {
+            icon: if wifi.enabled { "Wifi" } else { "WifiOff" },
+            title: "Wi-Fi".into(),
+            detail,
+            on: wifi.enabled,
+        }, Hit::Wifi));
+    }
+    // Cuatro no caben en una fila sin cortar sus nombres.
+    let per_row = if tiles.len() > 3 { 2 } else { 3 };
+    while !tiles.is_empty() {
+        let rest = tiles.split_off(per_row.min(tiles.len()));
+        stack.columns(TILE_H, GAP, 0.0, std::mem::replace(&mut tiles, rest));
+    }
+    if s.wifi.as_ref().is_some_and(|w| w.enabled) {
+        stack.row(ROW_H, Kind::Info { icon: "Wifi", title: tr("Redes Wi-Fi").into(), detail: tr("Elegir red").into() }, Hit::OpenNetwork);
+    }
     if let Some(value) = s.brightness {
         stack.row(SLIDER_H, Kind::Slider { icon: "Sun", value, dim: false }, Hit::Brightness);
         stack.y -= GAP;
@@ -611,12 +637,14 @@ pub fn samples() -> [Status; 2] {
         can_power: true,
         can_suspend: true,
         can_switch: true,
+        wifi: Some(crate::controls::Wifi { enabled: true, link: cairn_wifi::Link::Connected, name: "Casa".into() }),
         privacy: Privacy { microphone: vec!["Brave".into()], camera: vec!["Brave".into()], screen: true },
         ..Status::default()
     };
     let desktop = Status {
         brightness: None,
         battery: None,
+        wifi: None,
         outputs: vec![
             Output { id: 1, label: "Altavoces USB".into(), active: true },
             Output { id: 2, label: "HDMI LG UltraWide".into(), active: false },
@@ -662,7 +690,12 @@ mod tests {
         for hit in [Hit::Volume, Hit::Microphone, Hit::Brightness, Hit::Profile(Profile::Saver)] {
             assert!(l.center(hit).is_none(), "{hit:?}");
         }
-        assert!(l.center(Hit::Dark).is_some());
+        assert!(l.center(Hit::Dark).is_some() && l.center(Hit::Wifi).is_none());
+        let [mut laptop, _] = samples();
+        assert!(at(Panel::Control, &view(&laptop)).center(Hit::OpenNetwork).is_some());
+        laptop.wifi.as_mut().unwrap().enabled = false;
+        let off = at(Panel::Control, &view(&laptop));
+        assert!(off.center(Hit::Wifi).is_some() && off.center(Hit::OpenNetwork).is_none());
     }
 
     #[test]
