@@ -247,6 +247,12 @@ fn record(
     }
     app
 }
+fn uninstall(name: &str) -> Command {
+    let mut cmd = Command::new("/usr/bin/cairn");
+    cmd.args(["remove", name, "--datos"]);
+    cmd
+}
+
 fn scan(home: PathBuf, version: String, task: Option<(Press, App)>) -> Report {
     let mut keep = None;
     let mut message = None;
@@ -257,8 +263,7 @@ fn scan(home: PathBuf, version: String, task: Option<(Press, App)>) -> Report {
                 .as_ref()
                 .is_some_and(|p| cache(&home, p, true).is_ok()),
             Press::Remove => app.program.as_ref().is_some_and(|name| {
-                Command::new("/usr/bin/cairn")
-                    .args(["remove", name])
+                uninstall(name)
                     .stdin(std::process::Stdio::null())
                     .output()
                     .is_ok_and(|r| r.status.success())
@@ -473,8 +478,10 @@ impl Settings {
             if let Some(op) = panel.confirm {
                 let question = if op == Press::Clear {
                     tr("Se borrarán solo los archivos temporales.")
+                } else if a.source == "Nix" {
+                    tr("Se desinstalará la aplicación. Nix no identifica sus datos personales.")
                 } else {
-                    tr("Se desinstalará la aplicación y se conservarán sus datos.")
+                    tr("Se eliminarán la aplicación, sus datos privados, ajustes y caché. Esta acción es irreversible.")
                 };
                 y = p.wrap(x, y + 14., w, question, 13., k.fg, 19.) + 6.;
                 choice(
@@ -788,6 +795,12 @@ mod tests {
         assert_eq!(fs::read(home.join("document")).unwrap(), b"keep");
         fs::remove_dir_all(home).unwrap();
     }
+    #[test]
+    fn uninstall_requests_private_data_removal() {
+        let cmd = uninstall("org.demo.App");
+        assert_eq!(cmd.get_args().collect::<Vec<_>>(), ["remove", "org.demo.App", "--datos"]);
+    }
+
     #[test]
     fn browse_filter_and_cancel_uninstall() {
         let mut ui = Settings::new(Desktop::default(), System::default(), "/nonexistent".into());
