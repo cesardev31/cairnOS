@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "kernel": "build_boot.py wifi-testbed-kernel",
+  "radios": 3,
+  "checks": {
+    "adapter": true,
+    "networks_listed": true,
+    "wrong_password_rejected": true,
+    "wrong_password_not_saved": true,
+    "wpa2_connected": true,
+    "dhcp_address": true,
+    "dns_from_wifi": true,
+    "network_ready_lists_wifi": true,
+    "lease_from_access_point": true,
+    "default_route_by_wifi": true,
+    "password_not_readable": true,
+    "reconnects_after_restart": true,
+    "wpa3_connected": true,
+    "turns_off": true,
+    "turns_on_and_reconnects": true,
+    "forgotten": true,
+    "disconnected_after_forget": true,
+    "settings_ui_connected": true
+  }
+}

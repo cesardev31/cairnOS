@@ -1,0 +1,188 @@
+$ cairn-wifi state | grep -qv "no tiene adaptador"
+(código 0)
+
+$ cairn-wifi list | grep -q "Cairn Casa" && cairn-wifi list | grep -q "Cairn Seis"
+(código 1)
+
+$ cairn-wifi list | grep -q "Cairn Casa" && cairn-wifi list | grep -q "Cairn Seis"
+(código 0)
+
+$ cairn-wifi list
+Sin conexión
+  100 %  Cairn Casa  (con contraseña)
+  100 %  Cairn Seis  (con contraseña)
+(código 0)
+
+$ printf "%s\n" "clave-equivocada" | cairn-wifi connect "Cairn Casa"
+Sin conexión
+«Cairn Casa»: la contraseña no es correcta
+cairn-wifi: no se pudo conectar
+(código 1)
+
+$ cairn-wifi list | grep "Cairn Casa" | grep -q guardada
+(código 1)
+
+$ printf "%s\n" "[CLAVE]" | cairn-wifi connect "Cairn Casa"
+Conectado a «Cairn Casa» (100 %)
+(código 0)
+
+$ ip -4 addr show wlan0 | grep -q 10.77.0.50
+(código 1)
+
+$ ip -4 addr show wlan0 | grep -q 10.77.0.50
+(código 1)
+
+$ ip -4 addr show wlan0 | grep -q 10.77.0.50
+(código 1)
+
+$ ip -4 addr show wlan0 | grep -q 10.77.0.50
+(código 1)
+
+$ ip -4 addr show wlan0 | grep -q 10.77.0.50
+(código 1)
+
+$ ip -4 addr show wlan0 | grep -q 10.77.0.50
+(código 1)
+
+$ ip -4 addr show wlan0 | grep -q 10.77.0.50
+(código 0)
+
+$ grep -q "nameserver 10.77.0.1" /etc/resolv.conf
+(código 0)
+
+$ grep -q wlan0 /run/network.ready
+(código 0)
+
+$ grep -q CAIRN_WIFI_DHCP_ACK /tmp/dhcp.log
+(código 0)
+
+$ ip route show default | grep -q "via 10.77.0.1 dev wlan0"
+(código 0)
+
+$ cat /var/lib/cairn/wifi/networks.conf
+cat: /var/lib/cairn/wifi/networks.conf: Permission denied
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a «Cairn Casa»"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a «Cairn Casa»"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a «Cairn Casa»"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a «Cairn Casa»"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a «Cairn Casa»"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a «Cairn Casa»"
+(código 0)
+
+$ printf "%s\n" "[CLAVE]" | cairn-wifi connect "Cairn Seis"
+Conectado a «Cairn Seis» (100 %)
+(código 0)
+
+$ cairn-wifi off
+(código 0)
+
+$ cairn-wifi state | grep -q "Wi-Fi apagado"
+(código 0)
+
+$ ! ip -4 addr show wlan0 | grep -q inet
+(código 0)
+
+$ cairn-wifi on
+(código 0)
+
+$ cairn-wifi state | grep -q "Conectado a"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a"
+(código 1)
+
+$ cairn-wifi state | grep -q "Conectado a"
+(código 0)
+
+$ cairn-wifi forget "Cairn Seis"
+(código 0)
+
+$ cairn-wifi forget "Cairn Casa"
+(código 0)
+
+$ cairn-wifi list | grep "Cairn" | grep -vq guardada && ! cairn-wifi list | grep -q guardada
+(código 0)
+
+$ cairn-wifi state | grep -q "Sin conexión"
+(código 0)
+
+$ cairn-wifi state | grep -q "Conectado a «Cairn Casa»"
+(código 0)
+
+ep -q inet; echo CAI [KRRN_STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_30_"IN"; cairn-wifi on; echo CAIRN_STEP_30_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; cairn-wifi on; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+CAIRN_STEP_30_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_31_"IN"; cairn-wifi state | grep -q "Conectado a"; echo CAIRN_STEP_31_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; cairn-wifi state | grep -q "Conectado a"; echo C [KAAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+CAIRN_STEP_31_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; cairn-wifi state | grep -q "Conectado a"; echo C [KAAIRN_STEP_32_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_32_IN
+CAIRN_STEP_32_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_33_"IN"; cairn-wifi state | grep -q "Conectado a"; echo C [KAAIRN_STEP_33_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_33_IN
+CAIRN_STEP_33_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_34_"IN"; cairn-wifi state | grep -q "Conectado a"; echo C [KAAIRN_STEP_34_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_34_IN
+CAIRN_STEP_34_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_35_"IN"; cairn-wifi state | grep -q "Conectado a"; echo C [KAAIRN_STEP_35_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_35_IN
+CAIRN_STEP_35_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_36_"IN"; cairn-wifi forget "Cairn Seis"; echo CAIRN_STEP_36_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_36_"IN"; cairn-wifi forget "Cairn Seis"; echo CAIRN_STEP_ [K336_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_36_IN
+CAIRN_STEP_36_OUT=0
+echo CAIRN_STEP_37_"IN"; cairn-wifi forget "Cairn Casa"; echo CAIRN_STEP_37_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_37_"IN"; cairn-wifi forget "Cairn Casa"; echo CAIRN_STEP_ [K337_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_37_IN
+CAIRN_STEP_37_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_38_"IN"; cairn-wifi list | grep "Cairn" | grep -vq guarda [Kdda && ! cairn-wifi list | grep -q guardada; echo CAIRN_STEP_38_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_38_IN
+CAIRN_STEP_38_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_39_"IN"; cairn-wifi state | grep -q "Sin conexión"; echo CAIRN_STEP_39_"OUT"=$?
+[0m[m[m[Jcairn$ [K[67C[38m8.0 s[39m[72D[?1h=[?2004heecho CAIRN_STEP_39_"IN"; cairn-wifi state | grep -q "Sin conexión";[K echo  [KCCAIRN_STEP_39_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_39_IN
+CAIRN_STEP_39_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_40_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DI [KSSPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BU [KSS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; ech [Koo CAIRN_STEP_40_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_40_IN
+CAIRN_STEP_40_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_41_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_41_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_41_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRE [KSSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_41_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_41_IN
+CAIRN_STEP_41_OUT=0
+echo CAIRN_STEP_42_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_42_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_42_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_42_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_42_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_42_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_43_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_43_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_43_IN
+CAIRN_STEP_43_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_44_"IN"; printf red > $XDG_RUNTIME_DIR/cairn-settings.sec [Kttion; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_44_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_44_IN
+CAIRN_STEP_44_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_45_"IN"; cairn-wifi state | grep -q "Conectado a «Cairn C [Kaasa»"; echo CAIRN_STEP_45_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_45_IN
+CAIRN_STEP_45_OUT=0
