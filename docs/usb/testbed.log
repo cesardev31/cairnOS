@@ -29,8 +29,8 @@ CAIRN_ONBOARDING_READY
 libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-117ms), your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
-libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-257ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event4: scheduled expiry is in the past (-271ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-266ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event4: scheduled expiry is in the past (-280ms), your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
 {"window":"map","title":"","app_id":"org.cairnos.Terminal"}
