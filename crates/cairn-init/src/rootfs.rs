@@ -331,6 +331,21 @@ pub(crate) fn activate(uuid: &str) {
         2 | 8,
         Some(c"mode=0620,gid=5"),
     );
+    // Memoria compartida POSIX (shm_open: Chromium, Steam, PipeWire, Wine) y colas de
+    // mensajes, como en cualquier sistema. Sin ellas arranca igual, pero esas apps fallan.
+    for (kind, target, flags, data) in [
+        (c"tmpfs", c"/dev/shm", 2 | 4, c"mode=1777"),
+        (c"mqueue", c"/dev/mqueue", 2 | 4 | 8, c""),
+    ] {
+        call(83, [target.as_ptr() as usize, 0o755, 0, 0, 0, 0]);
+        if call(
+            165,
+            [kind.as_ptr() as usize, target.as_ptr() as usize, kind.as_ptr() as usize, flags, data.as_ptr() as usize, 0],
+        ) < 0
+        {
+            write(b"CAIRN_SHARED_MEMORY_MOUNT_FAILED\n");
+        }
+    }
     call(83, [c"/run/cairn".as_ptr() as usize, 0o700, 0, 0, 0, 0]);
     call(95, [0o077, 0, 0, 0, 0, 0]); // umask
     if !crate::journal::start() {
