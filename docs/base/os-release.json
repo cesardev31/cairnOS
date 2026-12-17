@@ -1,8 +1,20 @@
 {
   "source": "config/base/etc/os-release",
   "PRETTY_NAME": "CairnOS",
-  "checks": ["python3 -m py_compile scripts/root_image.py scripts/testbed_update_disk.py", "PYTHONPATH=scripts python3 -c 'import testbed_update_disk as t; assert t.MODES[\"etc/os-release\"] == \"644\"'"],
+  "checks": [
+    "python3 -m py_compile scripts/root_image.py scripts/testbed_update_disk.py",
+    "PYTHONPATH=scripts python3 -c 'import testbed_update_disk as t; assert t.MODES[\"etc/os-release\"] == \"644\"'"
+  ],
   "result": "ok",
-  "installed_disk_updated": false,
-  "fastfetch": "fastfetch --help packages-format admite pacman y no enumera cairn en 2.72.0 del anfitrión"
+  "installed_disk_updated": true,
+  "fastfetch": "fastfetch --help packages-format admite pacman y no enumera cairn en 2.72.0 del anfitrión",
+  "image": "images/cairn-manual.img",
+  "verification": [
+    "grep PRETTY_NAME /mnt/etc/os-release",
+    "PRETTY_NAME=\"CairnOS\"",
+    "sha256sum -c -",
+    "/mnt/usr/bin/cairn-shell: OK",
+    "COPY_42"
+  ],
+  "shell_sha256": "4b770f1d0a12ae592c732f337ba49ec860bd8a7f0fbe0c5f47946c095d9a58f6"
 }
