@@ -162,6 +162,44 @@ fn download(programs: &[Program], catalog: &Catalog, renew: bool) -> Result<(), 
 /// Programas de Nixpkgs que dan a los descargados sus bibliotecas, el filtro del
 /// bus de sesión y la compatibilidad con X11.
 const BASE: [&str; 3] = ["appimage-run", "xdg-dbus-proxy", "xwayland-satellite"];
+/// Bibliotecas de 32 bits (Steam y juegos antiguos); solo se descargan si hacen falta.
+const BASE32: &str = "steam-run-free";
+/// Nombre con el que se anotan `libGL` y `libdrm` de 32 bits.
+const GL32: &str = "graficos-32";
+
+/// `libglvnd` y `libdrm` de 32 bits. Nixpkgs no los publica sueltos: se toman de lo
+/// que necesita `lutris-free`, que sí los lleva, sin descargar el resto. Las de
+/// 64 bits ya están en el equipo, así que las que faltan son las de 32.
+fn gl32_paths(catalog: &Catalog) -> Result<Vec<String>, String> {
+    let lutris = catalog::resolve(catalog.find("lutris-free")?)?;
+    let directory = catalog::installers()?;
+    let infos = closure(&[lutris], &directory);
+    let _ = fs::remove_dir_all(&directory);
+    let paths: Vec<String> = infos?
+        .into_iter()
+        .filter(|i| {
+            let rest = i.name.get(33..).unwrap_or_default();
+            ["libglvnd-", "libdrm-"].iter().any(|p| rest.strip_prefix(p).is_some_and(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.')))
+        })
+        .map(|i| format!("{}/{}", narinfo::STORE, i.name))
+        .collect();
+    if paths.is_empty() { Err("faltan las bibliotecas gráficas de 32 bits".into()) } else { Ok(paths) }
+}
+
+/// Raíz de un entorno `buildFHSEnv`, buscada entre lo que necesita el programa.
+fn fhs_root(program: &Path) -> Result<std::path::PathBuf, String> {
+    let mut pending = vec![program.file_name().unwrap_or_default().to_string_lossy().into_owned()];
+    let mut seen = HashSet::new();
+    while let Some(name) = pending.pop() {
+        if name.ends_with("-fhsenv-rootfs") {
+            return Ok(Path::new(narinfo::STORE).join(name));
+        }
+        if seen.insert(name.clone()) {
+            pending.extend(store::references(&name)?);
+        }
+    }
+    Err("faltan las bibliotecas de apoyo".into())
+}
 
 /// Piezas comunes ya instaladas. Se anotan junto a las versiones del perfil para
 /// que `cairn clean` las conserve.
@@ -174,17 +212,31 @@ fn base() -> Result<sandbox::Base, String> {
             .filter(|p| p.exists())
             .ok_or("faltan las bibliotecas de apoyo")
     };
-    let mut pending = vec![path(BASE[0])?.file_name().unwrap_or_default().to_string_lossy().into_owned()];
-    let mut seen = HashSet::new();
-    while let Some(name) = pending.pop() {
-        if name.ends_with("-fhsenv-rootfs") {
-            return Ok(sandbox::Base { rootfs: Path::new(narinfo::STORE).join(name), proxy: path(BASE[1])?, satellite: path(BASE[2])? });
-        }
-        if seen.insert(name.clone()) {
-            pending.extend(store::references(&name)?);
-        }
+    let lib32 = path(BASE32).ok().and_then(|p| fhs_root(&p).ok());
+    let gl32 = text
+        .lines()
+        .find_map(|l| l.strip_prefix(GL32)?.strip_prefix(' '))
+        .map(|l| l.split(' ').skip(1).map(std::path::PathBuf::from).filter(|p| p.exists()).collect())
+        .unwrap_or_default();
+    Ok(sandbox::Base { rootfs: fhs_root(&path(BASE[0])?)?, proxy: path(BASE[1])?, satellite: path(BASE[2])?, lib32, gl32 })
+}
+
+/// Descarga las bibliotecas de 32 bits y las anota junto a las demás.
+fn ensure_lib32() -> Result<std::path::PathBuf, String> {
+    progress::step("bibliotecas", "Preparando las bibliotecas de 32 bits que pide esta app (solo la primera vez)…");
+    let catalog = Catalog::load(false)?;
+    let program = catalog::resolve(catalog.find(BASE32)?)?;
+    let gl = Program { name: GL32.into(), version: "-".into(), paths: gl32_paths(&catalog)? };
+    download(&[program.clone(), gl.clone()], &catalog, false)?;
+    let manifest = Profile::open()?.generations_path().join("base/manifest");
+    let old = fs::read_to_string(&manifest).map_err(|e| e.to_string())?;
+    let mut text: String = old.lines().filter(|l| !l.starts_with(&format!("{BASE32} ")) && !l.starts_with(&format!("{GL32} "))).map(|l| format!("{l}\n")).collect();
+    for p in [&program, &gl] {
+        text += &format!("{} {} {}\n", p.name, p.version, p.paths.join(" "));
     }
-    Err("faltan las bibliotecas de apoyo".into())
+    let temporary = manifest.with_file_name("nuevo");
+    fs::write(&temporary, text).and_then(|_| fs::rename(&temporary, &manifest)).map_err(|e| e.to_string())?;
+    base()?.lib32.ok_or_else(|| "faltan las bibliotecas de 32 bits".into())
 }
 
 /// Las instala la primera vez o, con `renew`, las pone al día.
@@ -195,7 +247,12 @@ fn ensure_base(renew: bool) -> Result<sandbox::Base, String> {
     }
     progress::step("bibliotecas", "Preparando las bibliotecas que comparten las apps descargadas (solo la primera vez)…");
     let catalog = Catalog::load(false)?;
-    let programs = BASE.iter().map(|n| catalog::resolve(catalog.find(n)?)).collect::<Result<Vec<_>, String>>()?;
+    let with32 = old.as_ref().is_ok_and(|b| b.lib32.is_some());
+    let names = BASE.iter().copied().chain(with32.then_some(BASE32));
+    let mut programs = names.map(|n| catalog::resolve(catalog.find(n)?)).collect::<Result<Vec<_>, String>>()?;
+    if with32 {
+        programs.push(Program { name: GL32.into(), version: "-".into(), paths: gl32_paths(&catalog)? });
+    }
     download(&programs, &catalog, renew)?;
     let directory = Profile::open()?.generations_path().join("base");
     let text: String = programs.iter().map(|p| format!("{} {} {}\n", p.name, p.version, p.paths.join(" "))).collect();
@@ -227,9 +284,9 @@ fn install_file(file: &Path, origin: &str, version: &str) -> Result<(), String> 
         if !version.is_empty() {
             info.version = version.into();
         }
-        let base = ensure_base(false)?;
+        let mut base = ensure_base(false)?;
         progress::step("organizar", &format!("Instalando {} {}…", info.title, info.version));
-        apps.install(&file, &info, &base, &work, origin)
+        apps.install(&file, &info, &mut base, &work, origin, ensure_lib32)
     })();
     let _ = fs::remove_dir_all(&work);
     let app = result?;

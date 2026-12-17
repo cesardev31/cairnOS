@@ -20,6 +20,10 @@ pub struct Base {
     pub rootfs: PathBuf,
     pub proxy: PathBuf,
     pub satellite: PathBuf,
+    /// Bibliotecas de 32 bits (raíz de `steam-run-free`), si ya se instalaron.
+    pub lib32: Option<PathBuf>,
+    /// `libGL` y `libdrm` de 32 bits, que no trae la anterior.
+    pub gl32: Vec<PathBuf>,
 }
 
 impl Base {
@@ -31,7 +35,8 @@ impl Base {
 
 /// Completa el árbol del programa con enlaces a las bibliotecas de apoyo. Donde
 /// los dos traen el mismo archivo manda el del programa.
-pub fn merge(tree: &Path, rootfs: &Path) -> Result<(), String> {
+pub fn merge(tree: &Path, base: &Base, lib32: bool) -> Result<(), String> {
+    let rootfs = &base.rootfs;
     let failed = |e: std::io::Error| format!("{}: {e}", tree.display());
     unmerge(tree);
     let usr = tree.join("usr");
@@ -45,7 +50,41 @@ pub fn merge(tree: &Path, rootfs: &Path) -> Result<(), String> {
     }
     let _ = fs::remove_file(usr.join("lib"));
     symlink("lib64", usr.join("lib")).map_err(failed)?;
-    overlay(&usr, &rootfs.join("usr"))
+    overlay(&usr, &rootfs.join("usr"))?;
+    if !lib32 {
+        return Ok(());
+    }
+    // Programas de 32 bits: sus bibliotecas en `/usr/lib32` y su cargador donde lo buscan.
+    let extra = base.lib32.as_ref().ok_or("faltan las bibliotecas de 32 bits")?;
+    for from in ["lib32", "usr/lib32"] {
+        if crate::package::real_dir(&tree.join(from)) {
+            absorb(&tree.join(from), &usr.join("lib32"))?;
+        }
+    }
+    fs::create_dir_all(usr.join("lib32")).map_err(failed)?;
+    overlay(&usr.join("lib32"), &extra.join("usr/lib32"))?;
+    for package in &base.gl32 {
+        for entry in fs::read_dir(package.join("lib")).into_iter().flatten().flatten() {
+            let to = usr.join("lib32").join(entry.file_name());
+            let real = fs::canonicalize(entry.path()).unwrap_or_default();
+            if entry.file_name().to_string_lossy().contains(".so") && to.symlink_metadata().is_err() && crate::elf::is_32(&real) {
+                symlink(entry.path(), to).map_err(failed)?;
+            }
+        }
+    }
+    let loader = fs::canonicalize(usr.join("lib32/ld-linux.so.2")).map_err(|_| "faltan las bibliotecas de 32 bits")?;
+    // El `ldd` de la libc doble sabe leer los dos tamaños; Steam lo usa para comprobarse.
+    if let Ok(ldd) = fs::canonicalize(extra.join("usr/bin/ldd")) {
+        let at = usr.join("bin/ldd");
+        if fs::read_link(&at).is_ok_and(|t| t.starts_with("/nix/store")) || at.symlink_metadata().is_err() {
+            let _ = fs::remove_file(&at);
+            symlink(ldd, at).map_err(failed)?;
+        }
+    }
+    if usr.join("lib64/ld-linux.so.2").symlink_metadata().is_err() {
+        symlink(loader, usr.join("lib64/ld-linux.so.2")).map_err(failed)?;
+    }
+    Ok(())
 }
 
 fn absorb(from: &Path, to: &Path) -> Result<(), String> {
@@ -98,6 +137,9 @@ fn root(c: &mut Command, base: &Base, tree: &Path, cache: &Path) -> Result<(), S
     for (name, to) in [("bin", "usr/bin"), ("sbin", "usr/sbin"), ("lib", "usr/lib64"), ("lib64", "usr/lib64")] {
         c.args(["--symlink", to, &format!("/{name}")]);
     }
+    if tree.join("usr/lib32").is_dir() {
+        c.args(["--symlink", "usr/lib32", "/lib32"]);
+    }
     if tree.join("opt").is_dir() {
         c.arg("--ro-bind").arg(tree.join("opt")).arg("/opt");
     }
@@ -148,6 +190,9 @@ pub fn index(base: &Base, tree: &Path, out: &Path) -> Result<(), String> {
     for name in ["pulseaudio", "nss"] {
         list += &format!("/usr/lib64/{name}\n");
     }
+    if tree.join("usr/lib32").is_dir() {
+        list += "/usr/lib32\n/usr/lib32/i386-linux-gnu\n";
+    }
     fs::write(out.join("ld.so.conf"), list).map_err(|e| e.to_string())?;
     let args = ["/usr/sbin/ldconfig", "-X", "-f", "/out/ld.so.conf", "-C", "/out/ld.so.cache"];
     prepare(base, tree, out, &args.map(OsStr::new))
@@ -158,7 +203,7 @@ pub fn open_appimage(base: &Base, file: &Path, work: &Path) -> Result<PathBuf, S
     use std::os::unix::fs::PermissionsExt;
     let (tree, out) = (work.join("vacio"), work.join("abierto"));
     fs::create_dir_all(&out).map_err(|e| e.to_string())?;
-    merge(&tree, &base.rootfs)?;
+    merge(&tree, base, false)?;
     let copy = out.join("app");
     fs::copy(file, &copy).and_then(|_| fs::set_permissions(&copy, fs::Permissions::from_mode(0o755))).map_err(|e| e.to_string())?;
     prepare(base, &tree, &out, &["/out/app", "--appimage-extract"].map(OsStr::new)).map_err(|e| format!("no se pudo abrir el AppImage: {e}"))?;
@@ -196,7 +241,7 @@ fn personal(home: &Path) -> Vec<PathBuf> {
 }
 
 /// Ayudante que vive mientras dure el programa.
-struct Helper(Child);
+pub struct Helper(Child);
 impl Drop for Helper {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -232,7 +277,7 @@ fn bus(base: &Base, run: &Path) -> Option<(Helper, PathBuf)> {
 }
 
 /// Servidor X11 propio para los programas que no hablan Wayland.
-fn x11(base: &Base, run: &Path) -> Result<(Helper, String), String> {
+pub fn x11(satellite: &Path, run: &Path) -> Result<(Helper, String), String> {
     let directory = Path::new("/tmp/.X11-unix");
     if !directory.is_dir() {
         // Como la deja cualquier sistema con X11: de todos, y cada cual borra solo lo suyo.
@@ -246,7 +291,7 @@ fn x11(base: &Base, run: &Path) -> Result<(Helper, String), String> {
             continue;
         }
         let log = fs::File::create(run.join("x11.log")).map_err(|e| e.to_string())?;
-        let mut child = Command::new(base.satellite.join("bin/xwayland-satellite"))
+        let mut child = Command::new(satellite.join("bin/xwayland-satellite"))
             .arg(format!(":{number}"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -329,7 +374,7 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
             c.arg("--setenv").arg("DBUS_SESSION_BUS_ADDRESS").arg(format!("unix:path={}", inner.join("bus").display()));
         }
         if app.x11 {
-            let (helper, number) = x11(base, &run)?;
+            let (helper, number) = x11(&base.satellite, &run)?;
             helpers.push(helper);
             c.args(["--bind", &format!("/tmp/.X11-unix/X{number}"), &format!("/tmp/.X11-unix/X{number}"), "--setenv", "DISPLAY", &format!(":{number}")]);
         }
