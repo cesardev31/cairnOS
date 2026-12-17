@@ -40,11 +40,15 @@ fn output(args: &[&str]) -> Result<String, String> {
 /// Avance de «Installing 2/9… ███ 45%», en milésimas del total.
 fn fraction(line: &str) -> Option<u64> {
     let words = || line.split(|c: char| c.is_whitespace() || c == '…');
-    let (step, steps) = words().find_map(|w| {
+    let operation = words().find_map(|w| {
         let (a, b) = w.split_once('/')?;
         Some((a.parse::<u64>().ok()?, b.trim_end_matches('.').parse::<u64>().ok()?))
-    })?;
-    let percent = words().find_map(|w| w.strip_suffix('%')?.parse::<u64>().ok()).unwrap_or(0);
+    });
+    // Flatpak omite 1/1 y algunas traducciones separan el signo del número.
+    let percent = line.split_once('%').and_then(|(left, _)| left.split_whitespace().last()?.parse::<u64>().ok());
+    if operation.is_none() && (!line.contains('…') || percent.is_none()) { return None; }
+    let (step, steps) = operation.unwrap_or((1, 1));
+    let percent = percent.unwrap_or(0);
     (step > 0 && step <= steps && percent <= 100).then(|| ((step - 1) * 100 + percent) * 10 / steps)
 }
 
@@ -288,6 +292,9 @@ pub fn info(id: &str) -> Result<(), String> {
 fn progress_of_every_operation_adds_up() {
     assert_eq!(fraction("Installing 1/4… ██ 50%  1.2 MB/s"), Some(125));
     assert_eq!(fraction("Instalando 4/4…  100%"), Some(1000));
+    assert_eq!(fraction("Instalando… ███ 42 %  1 MB/s"), Some(420));
+    assert_eq!(fraction("Installing… ███ 65%"), Some(650));
+    assert_eq!(fraction("Instalando 2/4… 20 %"), Some(300));
     for line in ["Installing 5/4… 10%", "Installation complete.", "org.gnome.Platform/x86_64/51"] {
         assert_eq!(fraction(line), None);
     }
