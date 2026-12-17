@@ -3,7 +3,7 @@ warning: database file for 'cairn' does not exist (use '-Sy' to download)
 [?25lcairn-desktop 2026.12.17.1446-1
 [?25h(código 0)
 
-$ cat /tmp/CAIRN_SUDO_14.log
+$ cat /tmp/CAIRN_SUDO_16.log
 :: Synchronizing package databases...
  cairn downloading...
 (código 0)
@@ -11,18 +11,18 @@ $ cat /tmp/CAIRN_SUDO_14.log
 # sudo pacman -Sy → 0
 
 $ pacman -Si cairn-desktop | grep -i "^Versi"
-Version         : 2026.12.17.1503-1
+Version         : 2026.12.17.1607-1
 (código 0)
 
-$ cat /tmp/CAIRN_SUDO_17.log
+$ cat /tmp/CAIRN_SUDO_19.log
 (código 0)
 
 # sudo cp /var/lib/pacman/sync/cairn.db /tmp/db && printf x >> /var/lib/pacman/sync/cairn.db && pacman -Si cairn-desktop >/dev/null 2>&1; rc=$?; cp /tmp/db /var/lib/pacman/sync/cairn.db; pacman -Ss cairn-desktop >/dev/null 2>&1 || exit 9; exit $rc → 1
 
 $ cairn system --check
 Hay una versión nueva de CairnOS:
-  cairn-desktop 2026.12.17.1446-1 → 2026.12.17.1503-1
-  cairn-kernel 7.3.8-1 → 7.3.8-2
+  cairn-desktop 2026.12.17.1446-1 → 2026.12.17.1607-1
+  cairn-kernel 7.3.8-1 → 7.3.8-3
 Actualiza con: cairn system
 (código 0)
 
@@ -32,23 +32,23 @@ $ printf privacidad > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 (código 0)
 
 $ grep -lx cairn-shell /proc/[0-9]*/comm
-/proc/267/comm
+/proc/276/comm
 (código 0)
 
 $ grep -lx cairn-composito /proc/[0-9]*/comm
-/proc/256/comm
+/proc/265/comm
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -57,21 +57,8 @@ $ cat /tmp/settings.log
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -83,8 +70,8 @@ $ cat /tmp/settings.log
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -96,8 +83,8 @@ $ cat /tmp/settings.log
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -109,8 +96,8 @@ $ cat /tmp/settings.log
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -119,46 +106,13 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@clave-mal"}
 {"settings":"update","order":"Answer(…)"}
 {"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -169,15 +123,14 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -188,18 +141,17 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -210,20 +162,19 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -234,23 +185,21 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -261,25 +210,23 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
+{"settings":"update","line":"@descarga 17866752 25071452"}
+{"settings":"update","line":"@descarga 19224890 25071452"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -290,27 +237,25 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
+{"settings":"update","line":"@descarga 17866752 25071452"}
+{"settings":"update","line":"@descarga 19224890 25071452"}
+{"settings":"update","line":"@descarga 19339697 25071452"}
+{"settings":"update","line":"@descarga 20265393 25071452"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -321,29 +266,27 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
+{"settings":"update","line":"@descarga 17866752 25071452"}
+{"settings":"update","line":"@descarga 19224890 25071452"}
+{"settings":"update","line":"@descarga 19339697 25071452"}
+{"settings":"update","line":"@descarga 20265393 25071452"}
+{"settings":"update","line":"@descarga 22071729 25071452"}
+{"settings":"update","line":"@descarga 24222129 25071452"}
 (código 0)
 
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -354,929 +297,22 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-{"settings":"update","line":"@descarga 20619138 22921871"}
-{"settings":"update","line":"@descarga 20848514 22921871"}
-{"settings":"update","line":"@descarga 21168002 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-{"settings":"update","line":"@descarga 20619138 22921871"}
-{"settings":"update","line":"@descarga 20848514 22921871"}
-{"settings":"update","line":"@descarga 21168002 22921871"}
-{"settings":"update","line":"@descarga 21282690 22921871"}
-{"settings":"update","line":"@descarga 21479298 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-{"settings":"update","line":"@descarga 20619138 22921871"}
-{"settings":"update","line":"@descarga 20848514 22921871"}
-{"settings":"update","line":"@descarga 21168002 22921871"}
-{"settings":"update","line":"@descarga 21282690 22921871"}
-{"settings":"update","line":"@descarga 21479298 22921871"}
-{"settings":"update","line":"@descarga 21737346 22921871"}
-{"settings":"update","line":"@descarga 22720386 22921871"}
-(código 0)
-
-$ cat /tmp/settings.log
-{"settings":"update","order":"Check"}
-{"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
-{"settings":"update","order":"Start"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@clave"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@clave-mal"}
-{"settings":"update","order":"Answer(…)"}
-{"settings":"update","line":"@paso comprobar"}
-{"settings":"update","line":"@paso buscar"}
-{"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-{"settings":"update","line":"@descarga 20619138 22921871"}
-{"settings":"update","line":"@descarga 20848514 22921871"}
-{"settings":"update","line":"@descarga 21168002 22921871"}
-{"settings":"update","line":"@descarga 21282690 22921871"}
-{"settings":"update","line":"@descarga 21479298 22921871"}
-{"settings":"update","line":"@descarga 21737346 22921871"}
-{"settings":"update","line":"@descarga 22720386 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
+{"settings":"update","line":"@descarga 17866752 25071452"}
+{"settings":"update","line":"@descarga 19224890 25071452"}
+{"settings":"update","line":"@descarga 19339697 25071452"}
+{"settings":"update","line":"@descarga 20265393 25071452"}
+{"settings":"update","line":"@descarga 22071729 25071452"}
+{"settings":"update","line":"@descarga 24222129 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso instalar"}
 {"settings":"update","line":"@avance 1000"}
@@ -1287,8 +323,8 @@ $ cat /tmp/settings.log
 $ cat /tmp/settings.log
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -1299,59 +335,22 @@ $ cat /tmp/settings.log
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-{"settings":"update","line":"@descarga 20619138 22921871"}
-{"settings":"update","line":"@descarga 20848514 22921871"}
-{"settings":"update","line":"@descarga 21168002 22921871"}
-{"settings":"update","line":"@descarga 21282690 22921871"}
-{"settings":"update","line":"@descarga 21479298 22921871"}
-{"settings":"update","line":"@descarga 21737346 22921871"}
-{"settings":"update","line":"@descarga 22720386 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
+{"settings":"update","line":"@descarga 17866752 25071452"}
+{"settings":"update","line":"@descarga 19224890 25071452"}
+{"settings":"update","line":"@descarga 19339697 25071452"}
+{"settings":"update","line":"@descarga 20265393 25071452"}
+{"settings":"update","line":"@descarga 22071729 25071452"}
+{"settings":"update","line":"@descarga 24222129 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso instalar"}
 {"settings":"update","line":"@avance 1000"}
@@ -1362,8 +361,8 @@ $ cat /tmp/settings.log
 Registro de Ajustes:
 {"settings":"update","order":"Check"}
 {"settings":"ready"}
-{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1503-1"}
-{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-2"}
+{"settings":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
 {"settings":"update","order":"Start"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@clave"}
@@ -1374,59 +373,22 @@ Registro de Ajustes:
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso buscar"}
 {"settings":"update","line":"@paso descargar"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 0 22921871"}
-{"settings":"update","line":"@descarga 729088 22921871"}
-{"settings":"update","line":"@descarga 1646592 22921871"}
-{"settings":"update","line":"@descarga 3416064 22921871"}
-{"settings":"update","line":"@descarga 4964352 22921871"}
-{"settings":"update","line":"@descarga 5976064 22921871"}
-{"settings":"update","line":"@descarga 7430144 22921871"}
-{"settings":"update","line":"@descarga 8298496 22921871"}
-{"settings":"update","line":"@descarga 8982528 22921871"}
-{"settings":"update","line":"@descarga 9412608 22921871"}
-{"settings":"update","line":"@descarga 9805824 22921871"}
-{"settings":"update","line":"@descarga 10219520 22921871"}
-{"settings":"update","line":"@descarga 10874880 22921871"}
-{"settings":"update","line":"@descarga 11948032 22921871"}
-{"settings":"update","line":"@descarga 12472320 22921871"}
-{"settings":"update","line":"@descarga 12869632 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13000704 22921871"}
-{"settings":"update","line":"@descarga 13197312 22921871"}
-{"settings":"update","line":"@descarga 13447168 22921871"}
-{"settings":"update","line":"@descarga 14036992 22921871"}
-{"settings":"update","line":"@descarga 14979072 22921871"}
-{"settings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-{"settings":"update","line":"@descarga 20619138 22921871"}
-{"settings":"update","line":"@descarga 20848514 22921871"}
-{"settings":"update","line":"@descarga 21168002 22921871"}
-{"settings":"update","line":"@descarga 21282690 22921871"}
-{"settings":"update","line":"@descarga 21479298 22921871"}
-{"settings":"update","line":"@descarga 21737346 22921871"}
-{"settings":"update","line":"@descarga 22720386 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
+{"settings":"update","line":"@descarga 17866752 25071452"}
+{"settings":"update","line":"@descarga 19224890 25071452"}
+{"settings":"update","line":"@descarga 19339697 25071452"}
+{"settings":"update","line":"@descarga 20265393 25071452"}
+{"settings":"update","line":"@descarga 22071729 25071452"}
+{"settings":"update","line":"@descarga 24222129 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso instalar"}
 {"settings":"update","line":"@avance 1000"}
@@ -1437,105 +399,107 @@ $ cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -q "cairn-termina[l]"
 (código 1)
 
 $ pacman -Q cairn-desktop
-[?25lcairn-desktop 2026.12.17.1503-1
+[?25lcairn-desktop 2026.12.17.1607-1
 [?25h(código 0)
 
 $ pacman -Qk cairn-desktop
-[?25lcairn-desktop: 18 total files, 0 missing files
+[?25lcairn-desktop: 20 total files, 0 missing files
 [?25h(código 0)
 
 $ cairn system --check
 ✓ CairnOS está al día.
 (código 0)
 
-Versión de la imagen: 2026.12.17.1446-1; publicada: 2026.12.17.1503-1; tras actualizar: 2026.12.17.1503-1
+Versión de la imagen: 2026.12.17.1446-1; publicada: 2026.12.17.1607-1; tras actualizar: 2026.12.17.1607-1
 
 $ grep -lx cairn-shell /proc/[0-9]*/comm
-/proc/538/comm
+/proc/489/comm
 (código 0)
 
 $ grep -lx cairn-shell /proc/[0-9]*/comm
-/proc/538/comm
+/proc/489/comm
 (código 0)
 
 $ grep -lx cairn-composito /proc/[0-9]*/comm
-/proc/256/comm
+/proc/265/comm
 (código 0)
 
 $ grep -lx cairn-settings /proc/[0-9]*/comm
-/proc/286/comm
+/proc/295/comm
 (código 0)
 
-ettings":"update","line":"@descarga 15712256 22921871"}
-{"settings":"update","line":"@descarga 16252683 22921871"}
-{"settings":"update","line":"@descarga 16465794 22921871"}
-{"settings":"update","line":"@descarga 16777090 22921871"}
-{"settings":"update","line":"@descarga 17039234 22921871"}
-{"settings":"update","line":"@descarga 17362818 22921871"}
-{"settings":"update","line":"@descarga 17608578 22921871"}
-{"settings":"update","line":"@descarga 17772418 22921871"}
-{"settings":"update","line":"@descarga 17985410 22921871"}
-{"settings":"update","line":"@descarga 18214786 22921871"}
-{"settings":"update","line":"@descarga 18476930 22921871"}
-{"settings":"update","line":"@descarga 18714498 22921871"}
-{"settings":"update","line":"@descarga 18861954 22921871"}
-{"settings":"update","line":"@descarga 19152770 22921871"}
-{"settings":"update","line":"@descarga 19545986 22921871"}
-{"settings":"update","line":"@descarga 19791746 22921871"}
-{"settings":"update","line":"@descarga 20066178 22921871"}
-{"settings":"update","line":"@descarga 20361090 22921871"}
-{"settings":"update","line":"@descarga 20426626 22921871"}
-{"settings":"update","line":"@descarga 20619138 22921871"}
-{"settings":"update","line":"@descarga 20848514 22921871"}
-{"settings":"update","line":"@descarga 21168002 22921871"}
-{"settings":"update","line":"@descarga 21282690 22921871"}
-{"settings":"update","line":"@descarga 21479298 22921871"}
-{"settings":"update","line":"@descarga 21737346 22921871"}
-{"settings":"update","line":"@descarga 22720386 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
-{"settings":"update","line":"@descarga 22921871 22921871"}
+gs":"update","line":"@nueva cairn-desktop 2026.12.17.1446-1 2026.12.17.1607-1"}
+{"settings":"update","line":"@nueva cairn-kernel 7.3.8-1 7.3.8-3"}
+{"settings":"update","order":"Start"}
+{"settings":"update","line":"@paso buscar"}
+{"settings":"update","line":"@clave"}
+{"settings":"update","order":"Answer(…)"}
+{"settings":"update","line":"@paso comprobar"}
+{"settings":"update","line":"@clave-mal"}
+{"settings":"update","order":"Answer(…)"}
+{"settings":"update","line":"@paso comprobar"}
+{"settings":"update","line":"@paso buscar"}
+{"settings":"update","line":"@paso descargar"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 0 25071452"}
+{"settings":"update","line":"@descarga 1630208 25071452"}
+{"settings":"update","line":"@descarga 4665344 25071452"}
+{"settings":"update","line":"@descarga 7933952 25071452"}
+{"settings":"update","line":"@descarga 11165696 25071452"}
+{"settings":"update","line":"@descarga 14159872 25071452"}
+{"settings":"update","line":"@descarga 17866752 25071452"}
+{"settings":"update","line":"@descarga 19224890 25071452"}
+{"settings":"update","line":"@descarga 19339697 25071452"}
+{"settings":"update","line":"@descarga 20265393 25071452"}
+{"settings":"update","line":"@descarga 22071729 25071452"}
+{"settings":"update","line":"@descarga 24222129 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
+{"settings":"update","line":"@descarga 25071452 25071452"}
 {"settings":"update","line":"@paso comprobar"}
 {"settings":"update","line":"@paso instalar"}
 {"settings":"update","line":"@avance 1000"}
 {"settings":"update","line":"@paso terminar"}
 {"settings":"update","line":"@listo reiniciar"}
-CAIRN_STEP_61_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_62_"IN"; cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -q "cairn-termina[l]"; echo CAIRN_STEP_62_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_62_"IN"; cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -q [K  "cairn-termina[l]"; echo CAIRN_STEP_62_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_62_IN
-CAIRN_STEP_62_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_63_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_63_"OUT [K""=$?[?1l>[?2004l
-CAIRN_STEP_63_IN
-[?25lcairn-desktop 2026.12.17.1503-1
-[?25hCAIRN_STEP_63_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAI[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_64_"IN"; pacman -Qk cairn-desktop; echo CAIRN_STEP_64_"OU [KTT"=$?[?1l>[?2004l
-CAIRN_STEP_64_IN
-[?25lcairn-desktop: 18 total files, 0 missing files
-[?25hCAIRN_STEP_64_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_65_"IN"; cairn system --check; echo CAIRN_STEP_65_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_65_"IN"; cairn system --check; echo CAIRN_STEP_65_"OUT"=$ [K?[?1l>[?2004l
-CAIRN_STEP_65_IN
+CAIRN_STEP_43_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_44_"IN"; cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -q "cairn-termina[l]"; echo CAIRN_STEP_44_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_44_"IN"; cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -q [K  "cairn-termina[l]"; echo CAIRN_STEP_44_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_44_IN
+CAIRN_STEP_44_OUT=1
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_45_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_45_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_45_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_45_"OUT [K""=$?[?1l>[?2004l
+CAIRN_STEP_45_IN
+[?25lcairn-desktop 2026.12.17.1607-1
+[?25hCAIRN_STEP_45_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_46_"IN"; pacman -Qk cairn-desktop; echo CAIRN_STEP_46_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_46_"IN"; pacman -Qk cairn-desktop; echo CAIRN_STEP_46_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_46_IN
+[?25lcairn-desktop: 20 total files, 0 missing files
+[?25hCAIRN_STEP_46_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_47_"IN"; cairn system --check; echo CAIRN_STEP_47_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_47_"IN"; cairn system --check; echo CAIRN_STEP_47_"OUT"=$ [K?[?1l>[?2004l
+CAIRN_STEP_47_IN
 ✓ CairnOS está al día.
-CAIRN_STEP_65_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_66_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm; echo CAI [KRRN_STEP_66_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_66_IN
-/proc/538/comm
-CAIRN_STEP_66_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_67_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm; echo CAIRN_STEP_67_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_67_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm; echo CAI [KRRN_STEP_67_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_67_IN
-/proc/538/comm
-CAIRN_STEP_67_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_68_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm; echo CAIRN_STEP_68_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_68_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm; echo [K  CAIRN_STEP_68_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_68_IN
-/proc/256/comm
-CAIRN_STEP_68_OUT=0
-echo CAIRN_STEP_69_"IN"; grep -lx cairn-settings /proc/[0-9]*/comm[1m[7m%[m[1m[0m                                                                                ; echo CAIRN_STEP_69_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_69_"IN"; grep -lx cairn-settings /proc/[0-9]*/comm; echo  [KCCAIRN_STEP_69_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_69_IN
-/proc/286/comm
-CAIRN_STEP_69_OUT=0
+CAIRN_STEP_47_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_48_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm; echo CAI [KRRN_STEP_48_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_48_IN
+/proc/489/comm
+CAIRN_STEP_48_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_49_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm; echo CAIRN_STEP_49_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_49_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm; echo CAI [KRRN_STEP_49_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_49_IN
+/proc/489/comm
+CAIRN_STEP_49_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_50_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm; echo CAIRN_STEP_50_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_50_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm; echo [K  CAIRN_STEP_50_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_50_IN
+/proc/265/comm
+CAIRN_STEP_50_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_51_"IN"; grep -lx cairn-settings /proc/[0-9]*/comm; echo CAIRN_STEP_51_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_51_"IN"; grep -lx cairn-settings /proc/[0-9]*/comm; echo  [KCCAIRN_STEP_51_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_51_IN
+/proc/295/comm
+CAIRN_STEP_51_OUT=0
 $ grep -q " / overlay " /proc/mounts
 (código 0)
 

@@ -16,25 +16,25 @@ $ grep -q mapped ~/.local/state/cairn/shell.log 2>/dev/null
 (código 0)
 
 $ grep -lx cairn-session /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1896
+2077
 (código 0)
 
-$ test -O /proc/1896/exe 2>/dev/null || stat -c %u /proc/1896 | grep -qx 1000
+$ test -O /proc/2077/exe 2>/dev/null || stat -c %u /proc/2077 | grep -qx 1000
 (código 0)
 
 $ grep -lx cairn-shell /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1914
+2095
 (código 0)
 
-$ readlink /proc/1896/exe
+$ readlink /proc/2077/exe
 /usr/bin/cairn-session
 (código 0)
 
 $ grep -lx cairn-shell /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1914
+2095
 (código 0)
 
-$ tr "\0" "\n" < /proc/1914/environ
+$ tr "\0" "\n" < /proc/2095/environ
 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
 FLATPAK_BINARY=/usr/bin/cairn
 HOME=/home/cairn
@@ -66,63 +66,63 @@ _=/usr/bin/cairn-session
 (código 0)
 
 $ grep -lx dbus-daemon /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1897
+2078
 (código 0)
 
 $ grep -lx pipewire /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1898
+2079
 (código 0)
 
 $ grep -lx wireplumber /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1900
+2081
 (código 0)
 
 $ test -S /run/user/1000/cairn-session.sock
 (código 0)
 
 $ WAYLAND_DISPLAY=cairn-0 XDG_RUNTIME_DIR=/run/user/1000 cairn-settings >/dev/null 2>&1 &
-[1] 1955
+[1] 2136
 (código 0)
 
 $ grep -lx cairn-composito /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1902
+2083
 (código 0)
 
 $ grep -lx cairn-settings /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1955
+2136
 (código 0)
 
 $ cairn-session --reload-shell
 (código 0)
 
 $ grep -lx cairn-shell /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1983
+2165
 (código 0)
 
 $ grep -lx cairn-shell /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1983
+2165
 (código 0)
 
 $ grep -lx cairn-composito /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1902
+2083
 (código 0)
 
 $ grep -lx cairn-settings /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1955
+2136
 (código 0)
 
 $ grep -lx cairn-composito /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
-1902
+2083
 (código 0)
 
-$ stat -c %u /proc/1902
+$ stat -c %u /proc/2083
 1000
 (código 0)
 
-$ kill 1902
+$ kill 2083
 (código 0)
 
-$ test -d /proc/1896
+$ test -d /proc/2077
 (código 1)
 
 $ grep -lx dbus-daemon /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n
@@ -142,7 +142,7 @@ $ test -e /run/user/1000/cairn-session.sock
 
 >/dev [K//null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_17_IN
-1955
+2136
 CAIRN_STEP_17_OUT=0
 [1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_18_"IN"; cairn-session --reload-shell; echo CAIRN_STEP_18_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; cairn-session --reload-shell; echo CAIRN_STEP_18 [K__"OUT"=$?[?1l>[?2004l
@@ -150,41 +150,41 @@ CAIRN_STEP_18_IN
 CAIRN_STEP_18_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm 2>/dev/nu [Klll | cut -d/ -f3 | sort -n; echo CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_19_IN
-1983
+2165
 CAIRN_STEP_19_OUT=0
 [1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_20_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_20_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; grep -lx cairn-shell /proc/[0-9]*/comm 2>/dev/nu [Klll | cut -d/ -f3 | sort -n; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_20_IN
-1983
+2165
 CAIRN_STEP_20_OUT=0
 [1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_21_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_21_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm 2>/de [Kvv/null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_21_IN
-1902
+2083
 CAIRN_STEP_21_OUT=0
 [1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_22_"IN"; grep -lx cairn-settings /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_22_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; grep -lx cairn-settings /proc/[0-9]*/comm 2>/dev [K//null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_22_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_22_IN
-1955
+2136
 CAIRN_STEP_22_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; grep -lx cairn-composito /proc/[0-9]*/comm 2>/de [Kvv/null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_23_IN
-1902
+2083
 CAIRN_STEP_23_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_24_"IN"; stat -c %u /proc/1902; echo CAIRN_STEP_24_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; stat -c %u /proc/1902; echo CAIRN_STEP_24_"OUT"= [K$$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_24_"IN"; stat -c %u /proc/2083; echo CAIRN_STEP_24_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; stat -c %u /proc/2083; echo CAIRN_STEP_24_"OUT"= [K$$?[?1l>[?2004l
 CAIRN_STEP_24_IN
 1000
 CAIRN_STEP_24_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; kill 1902; echo CAIRN_STEP_25_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; kill 1902; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; kill 2083; echo CAIRN_STEP_25_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; kill 2083; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_25_IN
 CAIRN_STEP_25_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004h
 [1]  + exit 1     WAYLAND_DISPLAY=cairn-0 XDG_RUNTIME_DIR=/run/user/1000 cairn-settings >  2>&1
 [0m[m[m[Jcairn$ [KCAIRN_SESSION_ENDED
 CAIRN_GREETER_READY
-eecho CAIRN_STEP_26_"IN"; test -d /proc/1896; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+eecho CAIRN_STEP_26_"IN"; test -d /proc/2077; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_26_IN
 CAIRN_STEP_26_OUT=1
 [1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_27_"IN"; grep -lx dbus-daemon /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3 | sort -n; echo CAIRN_STEP_27_"OUT"=$?
