@@ -1,0 +1,968 @@
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; test -f /run/network.ready; echo CAIRN_STEP_1_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_1_IN
+CAIRN_STEP_1_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; test -f /run/network.ready; echo CAIRN_STEP_2_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+CAIRN_STEP_2_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; test -f /run/network.ready; echo CAIRN_STEP_3_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+CAIRN_STEP_3_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; test -f /run/network.ready; echo CAIRN_STEP_4_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_4_IN
+CAIRN_STEP_4_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; test -f /run/network.ready; echo CAIRN_STEP_5_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_5_IN
+CAIRN_STEP_5_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; test -f /run/network.ready; echo CAIRN_STEP_6_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_6_IN
+CAIRN_STEP_6_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; test -f /run/network.ready; echo CAIRN_STEP_7_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_7_IN
+CAIRN_STEP_7_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; test -f /run/network.ready; echo CAIRN_STEP_8_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_8_IN
+CAIRN_STEP_8_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; test -f /run/network.ready; echo CAIRN_STEP_9_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_9_IN
+CAIRN_STEP_9_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; test -f /run/network.ready; echo CAIRN_STEP_10_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_IN
+CAIRN_STEP_10_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; test -f /run/network.ready; echo CAIRN_STEP_11_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_IN
+CAIRN_STEP_11_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; test -f /run/network.ready; echo CAIRN_STEP_12_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+CAIRN_STEP_12_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; test -f /run/network.ready; echo CAIRN_STEP_13_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; flatpak --version && ostree --version | head -1; [K  echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+Flatpak 1.18.6
+libostree:
+CAIRN_STEP_14_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DI [KSSPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BU [KSS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; ech [Koo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+CAIRN_STEP_15_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRE [KSSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+CAIRN_STEP_16_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_17_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+CAIRN_STEP_18_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; export LANG=es_CO.UTF-8; cairn-store >/tmp/store [K..log 2>&1 &; echo CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+CAIRN_STEP_19_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_20_"IN"; test -s ~/.local/share/flatpak/appstream/flathub/x86_64/active/appstream.xml; echo CAIRN_STEP_20_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+CAIRN_STEP_20_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+CAIRN_STEP_21_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+CAIRN_STEP_22_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+CAIRN_STEP_23_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_24_IN
+CAIRN_STEP_24_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_25_IN
+CAIRN_STEP_25_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+CAIRN_STEP_26_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+CAIRN_STEP_30_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+CAIRN_STEP_31_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_32_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_32_IN
+CAIRN_STEP_32_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_33_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_33_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_33_IN
+CAIRN_STEP_33_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_34_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_34_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_34_IN
+CAIRN_STEP_34_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_35_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_35_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_35_IN
+CAIRN_STEP_35_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_36_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_36_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_36_IN
+CAIRN_STEP_36_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_37_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_37_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_37_IN
+CAIRN_STEP_37_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_38_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_38_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_38_IN
+CAIRN_STEP_38_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_39_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_39_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_39_IN
+CAIRN_STEP_39_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_40_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_40_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_40_IN
+CAIRN_STEP_40_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_41_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_41_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_41_IN
+CAIRN_STEP_41_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_42_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_42_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_42_IN
+CAIRN_STEP_42_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_43_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_43_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_43_IN
+CAIRN_STEP_43_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_44_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_44_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_44_IN
+CAIRN_STEP_44_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_45_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_45_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_45_IN
+CAIRN_STEP_45_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_46_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_46_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_46_IN
+CAIRN_STEP_46_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_47_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_47_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_47_IN
+CAIRN_STEP_47_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_48_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_48_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_48_IN
+CAIRN_STEP_48_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_49_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_49_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_49_IN
+CAIRN_STEP_49_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_50_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_50_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_50_IN
+CAIRN_STEP_50_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_51_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_51_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_51_IN
+CAIRN_STEP_51_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_52_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_52_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_52_IN
+CAIRN_STEP_52_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_53_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_53_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_53_IN
+CAIRN_STEP_53_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_54_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_54_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_54_IN
+CAIRN_STEP_54_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_55_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_55_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_55_IN
+CAIRN_STEP_55_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_56_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_56_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_56_IN
+CAIRN_STEP_56_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_57_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_57_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_57_IN
+CAIRN_STEP_57_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_58_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_58_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_58_IN
+CAIRN_STEP_58_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_59_"IN"; test -s ~/.local/share/flatpak/appstream/flathub [K//x86_64/active/appstream.xml; echo CAIRN_STEP_59_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_59_IN
+CAIRN_STEP_59_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_60_"IN"; cairn __flathub | tr '}' '\n' | grep -c '"id"';  [Keecho CAIRN_STEP_60_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_60_IN
+3450
+CAIRN_STEP_60_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_61_"IN"; cairn search calculator | grep -q 'org.gnome.Cal [Kcculator.*Flathub'; echo CAIRN_STEP_61_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_61_IN
+Actualizando el catálogo…
+CAIRN_STEP_61_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_62_"IN"; cairn search ripgrep | grep -q '^ripgrep '; echo CAIRN_STEP_62_"OUT"=$?
+[0m[m[m[Jcairn$ [K[67C[38m8,4 s[39m[72D[?1h=[?2004heecho CAIRN_STEP_62_"IN"; cairn search ripgrep | grep -q '^ripgrep '[K; echo [K  CAIRN_STEP_62_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_62_IN
+CAIRN_STEP_62_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_63_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_63_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_63_IN
+CAIRN_STEP_63_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_64_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_64_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_64_IN
+CAIRN_STEP_64_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_65_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_65_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_65_IN
+CAIRN_STEP_65_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_66_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_66_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_66_IN
+CAIRN_STEP_66_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_67_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_67_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_67_IN
+CAIRN_STEP_67_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_68_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_68_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_68_IN
+CAIRN_STEP_68_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_69_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_69_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_69_IN
+CAIRN_STEP_69_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_70_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_70_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_70_IN
+CAIRN_STEP_70_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_71_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_71_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_71_IN
+CAIRN_STEP_71_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_72_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_72_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_72_IN
+CAIRN_STEP_72_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_73_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_73_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_73_IN
+CAIRN_STEP_73_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_74_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_74_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_74_IN
+CAIRN_STEP_74_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_75_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_75_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_75_IN
+CAIRN_STEP_75_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_76_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_76_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_76_IN
+CAIRN_STEP_76_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_77_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_77_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_77_IN
+CAIRN_STEP_77_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_78_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_78_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_78_IN
+CAIRN_STEP_78_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_79_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_79_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_79_IN
+CAIRN_STEP_79_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_80_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_80_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_80_IN
+CAIRN_STEP_80_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_81_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_81_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_81_IN
+CAIRN_STEP_81_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_82_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_82_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_82_IN
+CAIRN_STEP_82_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_83_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_83_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_83_IN
+CAIRN_STEP_83_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_84_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_84_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_84_IN
+CAIRN_STEP_84_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_85_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_85_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_85_IN
+CAIRN_STEP_85_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_86_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_86_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_86_IN
+CAIRN_STEP_86_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_87_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_87_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_87_IN
+CAIRN_STEP_87_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_88_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_88_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_88_IN
+CAIRN_STEP_88_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_89_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_89_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_89_IN
+CAIRN_STEP_89_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_90_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_90_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_90_IN
+CAIRN_STEP_90_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_91_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_91_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_91_IN
+CAIRN_STEP_91_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_92_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_92_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_92_IN
+CAIRN_STEP_92_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_93_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_93_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_93_IN
+CAIRN_STEP_93_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_94_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_94_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_94_IN
+CAIRN_STEP_94_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_95_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_95_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_95_IN
+CAIRN_STEP_95_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_96_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_96_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_96_IN
+CAIRN_STEP_96_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_97_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_97_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_97_IN
+CAIRN_STEP_97_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_98_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_98_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_98_IN
+CAIRN_STEP_98_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_99_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Cal [Kcculator/current; echo CAIRN_STEP_99_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_99_IN
+CAIRN_STEP_99_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_100_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_100_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_100_IN
+CAIRN_STEP_100_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_101_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_101_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_101_IN
+CAIRN_STEP_101_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_102_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_102_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_102_IN
+CAIRN_STEP_102_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_103_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_103_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_103_IN
+CAIRN_STEP_103_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_104_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_104_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_104_IN
+CAIRN_STEP_104_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_105_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_105_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_105_IN
+CAIRN_STEP_105_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_106_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_106_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_106_IN
+CAIRN_STEP_106_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_107_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_107_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_107_IN
+CAIRN_STEP_107_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_108_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_108_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_108_IN
+CAIRN_STEP_108_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_109_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_109_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_109_IN
+CAIRN_STEP_109_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_110_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_110_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_110_IN
+CAIRN_STEP_110_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_111_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_111_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_111_IN
+CAIRN_STEP_111_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_112_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_112_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_112_IN
+CAIRN_STEP_112_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_113_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_113_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_113_IN
+CAIRN_STEP_113_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_114_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_114_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_114_IN
+CAIRN_STEP_114_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_115_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_115_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_115_IN
+CAIRN_STEP_115_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_116_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_116_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_116_IN
+CAIRN_STEP_116_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_117_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_117_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_117_IN
+CAIRN_STEP_117_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_118_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_118_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_118_IN
+CAIRN_STEP_118_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_119_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_119_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_119_IN
+CAIRN_STEP_119_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_120_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_120_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_120_IN
+CAIRN_STEP_120_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_121_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_121_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_121_IN
+CAIRN_STEP_121_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_122_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_122_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_122_IN
+CAIRN_STEP_122_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_123_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_123_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_123_IN
+CAIRN_STEP_123_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_124_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_124_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_124_IN
+CAIRN_STEP_124_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_125_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_125_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_125_IN
+CAIRN_STEP_125_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_126_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_126_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_126_IN
+CAIRN_STEP_126_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_127_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_127_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_127_IN
+CAIRN_STEP_127_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_128_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_128_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_128_IN
+CAIRN_STEP_128_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_129_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_129_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_129_IN
+CAIRN_STEP_129_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_130_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_130_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_130_IN
+CAIRN_STEP_130_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_131_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_131_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_131_IN
+CAIRN_STEP_131_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_132_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_132_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_132_IN
+CAIRN_STEP_132_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_133_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_133_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_133_IN
+CAIRN_STEP_133_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_134_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_134_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_134_IN
+CAIRN_STEP_134_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_135_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_135_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_135_IN
+CAIRN_STEP_135_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_136_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_136_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_136_IN
+CAIRN_STEP_136_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_137_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_137_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_137_IN
+CAIRN_STEP_137_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_138_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_138_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_138_IN
+CAIRN_STEP_138_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_139_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_139_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_139_IN
+CAIRN_STEP_139_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_140_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_140_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_140_IN
+CAIRN_STEP_140_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_141_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_141_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_141_IN
+CAIRN_STEP_141_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_142_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_142_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_142_IN
+CAIRN_STEP_142_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_143_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_143_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_143_IN
+CAIRN_STEP_143_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_144_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_144_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_144_IN
+CAIRN_STEP_144_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_145_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_145_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_145_IN
+CAIRN_STEP_145_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_146_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_146_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_146_IN
+CAIRN_STEP_146_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_147_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_147_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_147_IN
+CAIRN_STEP_147_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_148_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_148_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_148_IN
+CAIRN_STEP_148_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_149_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_149_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_149_IN
+CAIRN_STEP_149_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_150_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_150_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_150_IN
+CAIRN_STEP_150_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_151_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_151_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_151_IN
+CAIRN_STEP_151_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_152_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_152_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_152_IN
+CAIRN_STEP_152_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_153_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_153_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_153_IN
+CAIRN_STEP_153_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_154_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_154_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_154_IN
+CAIRN_STEP_154_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_155_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_155_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_155_IN
+CAIRN_STEP_155_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_156_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_156_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_156_IN
+CAIRN_STEP_156_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_157_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_157_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_157_IN
+CAIRN_STEP_157_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_158_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_158_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_158_IN
+CAIRN_STEP_158_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_159_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_159_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_159_IN
+CAIRN_STEP_159_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_160_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_160_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_160_IN
+CAIRN_STEP_160_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_161_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_161_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_161_IN
+CAIRN_STEP_161_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_162_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_162_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_162_IN
+CAIRN_STEP_162_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_163_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_163_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_163_IN
+CAIRN_STEP_163_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_164_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_164_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_164_IN
+CAIRN_STEP_164_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_165_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_165_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_165_IN
+CAIRN_STEP_165_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_166_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_166_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_166_IN
+CAIRN_STEP_166_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_167_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_167_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_167_IN
+CAIRN_STEP_167_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_168_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_168_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_168_IN
+CAIRN_STEP_168_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_169_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_169_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_169_IN
+CAIRN_STEP_169_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_170_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_170_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_170_IN
+CAIRN_STEP_170_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_171_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_171_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_171_IN
+CAIRN_STEP_171_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_172_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_172_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_172_IN
+CAIRN_STEP_172_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_173_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_173_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_173_IN
+CAIRN_STEP_173_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_174_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_174_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_174_IN
+CAIRN_STEP_174_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_175_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_175_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_175_IN
+CAIRN_STEP_175_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_176_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_176_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_176_IN
+CAIRN_STEP_176_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_177_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_177_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_177_IN
+CAIRN_STEP_177_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_178_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_178_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_178_IN
+CAIRN_STEP_178_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_179_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_179_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_179_IN
+CAIRN_STEP_179_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_180_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_180_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_180_IN
+CAIRN_STEP_180_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_181_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_181_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_181_IN
+CAIRN_STEP_181_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_182_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_182_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_182_IN
+CAIRN_STEP_182_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_183_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_183_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_183_IN
+CAIRN_STEP_183_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_184_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_184_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_184_IN
+CAIRN_STEP_184_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_185_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_185_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_185_IN
+CAIRN_STEP_185_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_186_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_186_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_186_IN
+CAIRN_STEP_186_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_187_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_187_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_187_IN
+CAIRN_STEP_187_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_188_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_188_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_188_IN
+CAIRN_STEP_188_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_189_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_189_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_189_IN
+CAIRN_STEP_189_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_190_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_190_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_190_IN
+CAIRN_STEP_190_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_191_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_191_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_191_IN
+CAIRN_STEP_191_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_192_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_192_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_192_IN
+CAIRN_STEP_192_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_193_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_193_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_193_IN
+CAIRN_STEP_193_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_194_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_194_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_194_IN
+CAIRN_STEP_194_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_195_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_195_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_195_IN
+CAIRN_STEP_195_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_196_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_196_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_196_IN
+CAIRN_STEP_196_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_197_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_197_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_197_IN
+CAIRN_STEP_197_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_198_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_198_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_198_IN
+CAIRN_STEP_198_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_199_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_199_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_199_IN
+CAIRN_STEP_199_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_200_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_200_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_200_IN
+CAIRN_STEP_200_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_201_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_201_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_201_IN
+CAIRN_STEP_201_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_202_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_202_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_202_IN
+CAIRN_STEP_202_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_203_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_203_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_203_IN
+CAIRN_STEP_203_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_204_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_204_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_204_IN
+CAIRN_STEP_204_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_205_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_205_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_205_IN
+CAIRN_STEP_205_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_206_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_206_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_206_IN
+CAIRN_STEP_206_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_207_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_207_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_207_IN
+CAIRN_STEP_207_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_208_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_208_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_208_IN
+CAIRN_STEP_208_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_209_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_209_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_209_IN
+CAIRN_STEP_209_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_210_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_210_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_210_IN
+CAIRN_STEP_210_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_211_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_211_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_211_IN
+CAIRN_STEP_211_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_212_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_212_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_212_IN
+CAIRN_STEP_212_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_213_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_213_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_213_IN
+CAIRN_STEP_213_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_214_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_214_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_214_IN
+CAIRN_STEP_214_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_215_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_215_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_215_IN
+CAIRN_STEP_215_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_216_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_216_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_216_IN
+CAIRN_STEP_216_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_217_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_217_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_217_IN
+CAIRN_STEP_217_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_218_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_218_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_218_IN
+CAIRN_STEP_218_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_219_"IN"; test -e ~/.local/share/flatpak/app/org.gnome.Ca [Kllculator/current; echo CAIRN_STEP_219_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_219_IN
+CAIRN_STEP_219_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_220_"IN"; cairn list | grep -q 'org.gnome.Calculator .*Fl [Kaathub'; echo CAIRN_STEP_220_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_220_IN
+CAIRN_STEP_220_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_221_"IN"; grep -q "^Exec=/usr/bin/cairn run " ~/.local/share/flatpak/exports/share/applications/org.gnome.Calculator.desktop; echo CAIRN_STEP_221_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_221_"IN"; grep -q "^Exec=/usr/bin/cairn run " ~/.local/sh [Kaare/flatpak/exports/share/applications/org.gnome.Calculator.desktop; echo CAIRN_ [KSSTEP_221_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_221_IN
+CAIRN_STEP_221_OUT=0
+echo CAIRN_STEP_222_"IN"; pkill cairn-store 2>/dev/null || kill $(grep -lx cairn-store /proc/[0-9]*/comm | cut -d/ -f3); echo CAIRN_STEP_222_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_222_"IN"; pkill cairn-store 2>/dev/null || kill $(grep -l [Kxx cairn-store /proc/[0-9]*/comm | cut -d/ -f3); echo CAIRN_STEP_222_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_222_IN
+CAIRN_STEP_222_OUT=0
+echo CAIRN_STEP_223_"IN"; echo "--- app" >> ~/.local/state/cairn/shell.log; cairn run calculator >/tmp/app.log 2>&1 &; echo CAIRN_STEP_223_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_223_"IN"; echo "--- app" >> ~/.local/state/cairn/shell.lo [Kgg; cairn run calculator >/tmp/app.log 2>&1 &; echo CAIRN_STEP_223_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_223_IN
+CAIRN_STEP_223_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_224_"IN"; grep -q '"dock-state","app":"org.gnome.Calculator","running":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_224_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_224_"IN"; grep -q '"dock-state","app":"org.gnome.Calculat [Koor","running":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_224_"OUT"=$? [K[K[?1l>[?2004l
+CAIRN_STEP_224_IN
+CAIRN_STEP_224_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_225_"IN"; grep -q '"dock-state","app":"org.gnome.Calculat [Koor","running":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_225_"OUT"=$? [K[K[?1l>[?2004l
+CAIRN_STEP_225_IN
+CAIRN_STEP_225_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_226_"IN"; grep -q '"dock-state","app":"org.gnome.Calculat [Koor","running":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_226_"OUT"=$? [K[K[?1l>[?2004l
+CAIRN_STEP_226_IN
+CAIRN_STEP_226_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_227_"IN"; grep -q '"dock-state","app":"org.gnome.Calculat [Koor","running":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_227_"OUT"=$? [K[K[?1l>[?2004l
+CAIRN_STEP_227_IN
+CAIRN_STEP_227_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_228_"IN"; grep -q '"dock-state","app":"org.gnome.Calculat [Koor","running":true' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_228_"OUT"=$? [K[K[?1l>[?2004l
+CAIRN_STEP_228_IN
+CAIRN_STEP_228_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_229_"IN"; cat /tmp/app.log; flatpak ps --columns=applicat [Kiion | grep -q org.gnome.Calculator; echo CAIRN_STEP_229_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_229_IN
+
+** (gnome-calculator:2): WARNING **: 22:08:09.992: imf-provider.vala:85: Failed to read exchange rates: Falló al abrir el archivo «/home/cairn/.var/app/org.gnome.Calculator/cache/gnome-calculator/rms_five.xls»: No existe el fichero o el directorio
+
+** (gnome-calculator:2): WARNING **: 22:08:09.992: currency-provider.vala:105: Cannot use Tesoro de las Naciones Unidas rates as we don't have USD rate yet, retrying
+
+** (gnome-calculator:2): WARNING **: 22:08:09.992: currency-provider.vala:105: Cannot use Banco Central Europeo rates as we don't have EUR rate yet, retrying
+
+** (gnome-calculator:2): WARNING **: 22:08:09.992: currency-provider.vala:105: Cannot use Banco de Canadá rates as we don't have CAD rate yet, retrying
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.067: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.067: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.067: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.067: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.067: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.067: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2596: failed to query GPU info (VK_ERROR_INITIALIZATION_FAILED)
+
+(gnome-calculator:2): Gdk-WARNING **: 22:08:10.068: Vulkan: Loader Message: setup_loader_term_phys_devs: Call to 'vkEnumeratePhysicalDevices' in ICD /usr/lib/x86_64-linux-gnu/GL/default/lib/libvulkan_radeon.so failed with error code -3
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Función no implementada
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: error: ZINK: failed to choose pdev
+MESA-EGL: warning: egl: failed to create dri2 screen
+
+(gnome-calculator:2): Gtk-WARNING **: 22:08:10.186: Creating a portal monitor failed: GDBus.Error:org.freedesktop.DBus.Error.UnknownMethod: No such interface “org.freedesktop.portal.Inhibit” on object at path /org/freedesktop/portal/desktop
+
+** (gnome-calculator:2): WARNING **: 22:08:11.430: currency-provider.vala:105: Cannot use Banco de Canadá rates as we don't have CAD rate yet, retrying
+
+** (gnome-calculator:2): WARNING **: 22:08:11.431: currency-provider.vala:105: Cannot use Banco Central Europeo rates as we don't have EUR rate yet, retrying
+CAIRN_STEP_229_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_230_"IN"; flatpak kill org.gnome.Calculator; echo CAIRN_STEP_230_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_230_"IN"; flatpak kill org.gnome.Calculator; echo CAIRN_S [KTTEP_230_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_230_IN
+CAIRN_STEP_230_OUT=0
+[1m[7m%[m[1m[0m                                                                                sudo -v; echo AUTH_"OK"
+[0m[m[m[Jcairn$ [K[?1h=[?2004hssudo -v; echo AUTH_"OK"[?1l>[?2004l
+[sudo] contraseña de cairn: 
+AUTH_OK
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_231_"IN"; cairn install com.github.ryanakca.slingshot; echo CAIRN_STEP_231_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_231_"IN"; cairn install com.github.ryanakca.slingshot; ec [Khho CAIRN_STEP_231_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_231_IN
+Consultando com.github.ryanakca.slingshot en Flathub…
+Preparando la compatibilidad con X11 que pide esta app (solo la primera vez)…
+Descarga: 288.1 MB en 148 paquetes · Ocupará: 1.3 GB
+DL% UL%  Dled  Uled  Xfers  Live Total     Current  Left    Speed
+--  --      0     0    16     1                                 0      --  --   413k     0    16     1                              792k      --  --  8445k     0    22    16           00:00:01          8255k      --  --  17.1M     0    41    16           00:00:01          11.2M      --  --  25.7M     0    69    16           00:00:02          12.7M      --  --  36.5M     0    87    16           00:00:02          14.4M      --  --  47.9M     0   113    16           00:00:03          15.8M      --  --  58.6M     0   125    16           00:00:03          16.6M      --  --  71.3M     0   147    16           00:00:04          17.6M       27 --  79.3M     0   148    14  00:00:16 00:00:04 00:00:11 17.5M       31 --  91.4M     0   148    11  00:00:14 00:00:05 00:00:09 20.1M       36 --   103M     0   148     9  00:00:13 00:00:05 00:00:08 21.2M       40 --   117M     0   148     9  00:00:12 00:00:06 00:00:07 22.3M       44 --   129M     0   148     9  00:00:12 00:00:06 00:00:06 22.9M       49 --   141M     0   148     8  00:00:12 00:00:07 00:00:06 23.3M       53 --   154M     0   148     7  00:00:12 00:00:07 00:00:05 23.6M       57 --   166M     0   148     7  00:00:12 00:00:08 00:00:05 23.8M       61 --   175M     0   148     5  00:00:12 00:00:08 00:00:04 23.2M       64 --   185M     0   148     5  00:00:12 00:00:09 00:00:04 23.4M       67 --   195M     0   148     4  00:00:12 00:00:09 00:00:04 23.0M       71 --   205M     0   148     4  00:00:12 00:00:10 00:00:03 22.5M       74 --   214M     0   148     4  00:00:13 00:00:10 00:00:03 21.3M       77 --   224M     0   148     4  00:00:13 00:00:11 00:00:03 21.0M       81 --   233M     0   148     3  00:00:14 00:00:11 00:00:02 20.3M       81 --   233M     0   148     3  00:00:16 00:00:12 00:00:03 17.5M       81 --   233M     0   148     3  00:00:19 00:00:12 00:00:03 14.9M       81 --   234M     0   148     3  00:00:22 00:00:13 00:00:04 12.9M       81 --   234M     0   148     3  00:00:26 00:00:13 00:00:04 10.9M       81 --   235M     0   148     3  00:00:32 00:00:14 00:00:05 9079k       81 --   236M     0   148     3  00:00:42 00:00:14 00:00:07 6924k       82 --   236M     0   148     3  00:00:57 00:00:15 00:00:10 5140k       82 --   237M     0   148     3  00:01:36 00:00:15 00:00:16 3049k       82 --   238M     0   148     3  00:04:06 00:00:16 00:00:42 1198k       83 --   239M     0   148     3  00:03:28 00:00:16 00:00:34 1412k       83 --   240M     0   148     2  00:03:09 00:00:17 00:00:31 1556k       83 --   241M     0   148     2  00:02:54 00:00:17 00:00:27 1693k       84 --   242M     0   148     2  00:02:42 00:00:18 00:00:25 1817k       84 --   244M     0   148     2  00:02:28 00:00:18 00:00:22 1981k       85 --   245M     0   148     1  00:02:23 00:00:19 00:00:21 2056k       85 --   246M     0   148     1  00:02:21 00:00:19 00:00:20 2078k       85 --   247M     0   148     1  00:02:19 00:00:20 00:00:19 2121k       86 --   248M     0   148     1  00:02:14 00:00:20 00:00:18 2191k       86 --   249M     0   148     1  00:02:15 00:00:21 00:00:18 2182k       87 --   250M     0   148     1  00:02:08 00:00:21 00:00:16 2298k       87 --   252M     0   148     1  00:02:06 00:00:22 00:00:15 2339k       88 --   253M     0   148     1  00:02:04 00:00:22 00:00:14 2371k       88 --   254M     0   148     1  00:02:07 00:00:23 00:00:14 2316k       88 --   255M     0   148     1  00:02:08 00:00:23 00:00:14 2287k       89 --   256M     0   148     1  00:02:09 00:00:24 00:00:14 2270k       89 --   257M     0   148     1  00:02:15 00:00:24 00:00:14 2175k       89 --   257M     0   148     1  00:02:24 00:00:25 00:00:15 2034k       89 --   258M     0   148     1  00:02:33 00:00:25 00:00:15 1919k       89 --   258M     0   148     1  00:02:51 00:00:26 00:00:17 1719k       90 --   259M     0   148     1  00:03:08 00:00:26 00:00:18 1564k       90 --   260M     0   148     1  00:03:27 00:00:27 00:00:20 1420k       90 --   260M     0   148     1  00:03:43 00:00:27 00:00:21 1318k       90 --   261M     0   148     1  00:04:04 00:00:28 00:00:22 1204k       90 --   261M     0   148     1  00:04:18 00:00:28 00:00:23 1140k       90 --   262M     0   148     1  00:04:23 00:00:29 00:00:23 1119k       91 --   262M     0   148     1  00:04:27 00:00:29 00:00:23 1101k       91 --   263M     0   148     1  00:04:25 00:00:30 00:00:22 1112k       91 --   263M     0   148     1  00:04:21 00:00:30 00:00:21 1129k       91 --   264M     0   148     1  00:04:17 00:00:31 00:00:21 1147k       92 --   265M     0   148     1  00:04:12 00:00:31 00:00:20 1169k       92 --   265M     0   148     1  00:04:08 00:00:32 00:00:19 1185k       92 --   266M     0   148     1  00:03:57 00:00:32 00:00:17 1240k       92 --   267M     0   148     1  00:03:48 00:00:33 00:00:16 1292k       93 --   268M     0   148     1  00:03:38 00:00:33 00:00:15 1349k       93 --   268M     0   148     1  00:03:30 00:00:34 00:00:14 1401k       93 --   269M     0   148     1  00:03:23 00:00:34 00:00:12 1449k       93 --   270M     0   148     1  00:03:15 00:00:35 00:00:11 1510k       94 --   271M     0   148     1  00:03:07 00:00:35 00:00:10 1575k       94 --   272M     0   148     1  00:02:59 00:00:36 00:00:09 1645k       94 --   273M     0   148     1  00:02:54 00:00:36 00:00:08 1689k       95 --   274M     0   148     1  00:02:52 00:00:37 00:00:08 1710k       95 --   275M     0   148     1  00:02:49 00:00:37 00:00:07 1743k       95 --   275M     0   148     1  00:02:45 00:00:38 00:00:06 1779k       96 --   276M     0   148     1  00:02:42 00:00:38 00:00:06 1819k       96 --   277M     0   148     1  00:02:38 00:00:39 00:00:05 1863k       96 --   279M     0   148     1  00:02:35 00:00:39 00:00:04 1899k       97 --   280M     0   148     1  00:02:33 00:00:40 00:00:04 1926k       97 --   280M     0   148     1  00:02:36 00:00:40 00:00:03 1880k       97 --   281M     0   148     1  00:02:36 00:00:41 00:00:03 1881k       98 --   282M     0   148     1  00:02:34 00:00:41 00:00:02 1905k       98 --   283M     0   148     1  00:02:32 00:00:42 00:00:02 1932k       98 --   284M     0   148     1  00:02:31 00:00:42 00:00:01 1945k       99 --   285M     0   148     1  00:02:31 00:00:43 00:00:01 1952k       99 --   286M     0   148     1  00:02:30 00:00:43          1956k       99 --   287M     0   148     1  00:02:30 00:00:44          1959k      100 --   288M     0   148     0  00:02:30 00:00:44          1954k     
+Comprobando firmas e instalando…
+Descargando desde Flathub…
+
+Tenga en cuenta que las carpetas 
+
+'/var/lib/flatpak/exports/share'
+'/home/cairn/.local/share/flatpak/exports/share'
+
+no se encuentran en la ruta de búsqueda establecida por la variable de entorno
+XDG_DATA_DIRS, por lo que es posible que las aplicaciones instaladas por
+Flatpak no aparezcan en su escritorio hasta que se reinicie la sesión.
+
+Buscando coincidencias…
+Tiempo de ejecución requerido para com.github.ryanakca.slingshot/x86_64/stable (runtime/org.freedesktop.Platform/x86_64/26.08) encontrado en remoto flathub
+
+Permisos de [1mcom.github.ryanakca.slingshot[22m:
+    ipc   network   x11   dri
+
+
+
+[1m        ID                              Rama   Op Remoto  Descarga[22m
+ 1.     org.freedesktop.Platform.Locale 26.08  i  flathub < 385,7 MB (parcial)
+ 2.     org.freedesktop.Platform        26.08  i  flathub < 282,8 MB
+ 3.     com.github.ryanakca.slingshot   stable i  flathub   < 5,3 MB
+
+
+[?25l[6n[6n[6nInstalando 1/3… [2m [22m                      0%  0 bytes/s]9;4;1;0\[6nInstalando 1/3… [2m▍[22m                      2%]9;4;1;2\[6nInstalando 1/3… [2m▊[22m                      4%]9;4;1;4\[6nInstalando 1/3… [2m▊[22m                      4%]9;4;1;4\[6nInstalando 1/3… [2m████████████████████[22m 100%  34,2 kB/s]9;4;1;100\[6n[6n[6nInstalando 2/3… [2m [22m                      0%  0 bytes/s]9;4;1;0\[6nInstalando 2/3… [2m▍[22m                      2%]9;4;1;2\[6nInstalando 2/3… [2m▍[22m                      2%]9;4;1;2\[6nInstalando 2/3… [2m██▍[22m                   12%  5,5 MB/s]9;4;1;12\[6nInstalando 2/3… [2m███▏[22m                  16%  11,4 MB/s]9;4;1;16\[6nInstalando 2/3… [2m█████▍[22m                27%  25,1 MB/s]9;4;1;27\[6nInstalando 2/3… [2m█████▊[22m                29%  14,3 MB/s]9;4;1;29\[6nInstalando 2/3… [2m██████▌[22m               33%  16,5 MB/s]9;4;1;33\[6nInstalando 2/3… [2m██████▊[22m               34%  11,8 MB/s]9;4;1;34\[6nInstalando 2/3… [2m███████ [22m              35%  12,2 MB/s]9;4;1;35\[6nInstalando 2/3… [2m███████▏[22m              36%  12,7 MB/s]9;4;1;36\[6nInstalando 2/3… [2m███████▍[22m              37%  13,1 MB/s]9;4;1;37\[6nInstalando 2/3… [2m███████▌[22m              38%  9,9 MB/s  00:06]9;4;1;38\[6nInstalando 2/3… [2m███████▊[22m              39%  10,4 MB/s  00:06]9;4;1;39\[6nInstalando 2/3… [2m████████ [22m             40%  10,6 MB/s  00:06]9;4;1;40\[6nInstalando 2/3… [2m████████▏[22m             41%  8,8 MB/s  00:07]9;4;1;41\[6nInstalando 2/3… [2m████████▍[22m             42%  9,0 MB/s  00:06]9;4;1;42\[6nInstalando 2/3… [2m████████▌[22m             43%  9,3 MB/s  00:06]9;4;1;43\[6nInstalando 2/3… [2m████████▊[22m             44%  8,0 MB/s  00:07]9;4;1;44\[6nInstalando 2/3… [2m█████████ [22m            45%  8,3 MB/s  00:07]9;4;1;45\[6nInstalando 2/3… [2m█████████▏[22m            46%  7,3 MB/s  00:08]9;4;1;46\[6nInstalando 2/3… [2m█████████▊[22m            49%  7,7 MB/s  00:07]9;4;1;49\[6nInstalando 2/3… [2m██████████▏[22m           51%  8,1 MB/s  00:06]9;4;1;51\[6nInstalando 2/3… [2m██████████▏[22m           51%  7,2 MB/s  00:07]9;4;1;51\[6nInstalando 2/3… [2m██████████▊[22m           54%  7,7 MB/s  00:06]9;4;1;54\[6nInstalando 2/3… [2m███████████▏[22m          56%  8,0 MB/s  00:06]9;4;1;56\[6nInstalando 2/3… [2m███████████▍[22m          57%  7,3 MB/s  00:06]9;4;1;57\[6nInstalando 2/3… [2m███████████▊[22m          59%  7,5 MB/s  00:06]9;4;1;59\[6nInstalando 2/3… [2m████████████ [22m         60%  7,7 MB/s  00:06]9;4;1;60\[6nInstalando 2/3… [2m████████████▏[22m         61%  7,1 MB/s  00:06]9;4;1;61\[6nInstalando 2/3… [2m████████████▌[22m         63%  7,3 MB/s  00:05]9;4;1;63\[6nInstalando 2/3… [2m████████████▊[22m         64%  7,5 MB/s  00:05]9;4;1;64\[6nInstalando 2/3… [2m█████████████ [22m        65%  6,9 MB/s  00:05]9;4;1;65\[6nInstalando 2/3… [2m█████████████▏[22m        66%  7,0 MB/s  00:05]9;4;1;66\[6nInstalando 2/3… [2m█████████████▌[22m        68%  7,2 MB/s  00:05]9;4;1;68\[6nInstalando 2/3… [2m█████████████▊[22m        69%  6,7 MB/s  00:05]9;4;1;69\[6nInstalando 2/3… [2m██████████████ [22m       70%  6,9 MB/s  00:05]9;4;1;70\[6nInstalando 2/3… [2m██████████████▏[22m       71%  7,0 MB/s  00:04]9;4;1;71\[6nInstalando 2/3… [2m██████████████▍[22m       72%  6,6 MB/s  00:05]9;4;1;72\[6nInstalando 2/3… [2m██████████████▌[22m       73%  6,7 MB/s  00:04]9;4;1;73\[6nInstalando 2/3… [2m███████████████ [22m      75%  6,3 MB/s  00:04]9;4;1;75\[6nInstalando 2/3… [2m███████████████▏[22m      76%  6,4 MB/s  00:04]9;4;1;76\[6nInstalando 2/3… [2m███████████████▍[22m      77%  6,5 MB/s  00:04]9;4;1;77\[6nInstalando 2/3… [2m███████████████▌[22m      78%  6,2 MB/s  00:04]9;4;1;78\[6nInstalando 2/3… [2m███████████████▊[22m      79%  6,3 MB/s  00:03]9;4;1;79\[6nInstalando 2/3… [2m████████████████ [22m     80%  6,4 MB/s  00:03]9;4;1;80\[6nInstalando 2/3… [2m█████████████████▍[22m    87%  6,5 MB/s  00:02]9;4;1;87\[6nInstalando 2/3… [2m██████████████████▌[22m   93%  7,0 MB/s  00:01]9;4;1;93\[6nInstalando 2/3… [2m██████████████████▊[22m   94%  7,2 MB/s  00:01]9;4;1;94\[6nInstalando 2/3… [2m███████████████████ [22m  95%  6,8 MB/s  00:00]9;4;1;95\[6nInstalando 2/3… [2m███████████████████▏[22m  96%  6,9 MB/s  00:00]9;4;1;96\[6nInstalando 2/3… [2m███████████████████▍[22m  97%  6,9 MB/s  00:00]9;4;1;97\[6nInstalando 2/3… [2m███████████████████▌[22m  98%  6,6 MB/s  00:00]9;4;1;98\[6nInstalando 2/3… [2m███████████████████▌[22m  98%  6,6 MB/s  00:00]9;4;1;98\[6nInstalando 2/3… [2m███████████████████▊[22m  99%  6,7 MB/s  00:00]9;4;1;99\[6nInstalando 2/3… [2m███████████████████▊[22m  99%  6,7 MB/s  00:00]9;4;1;99\[6nInstalando 2/3… [2m███████████████████▊[22m  99%  6,4 MB/s  00:00]9;4;1;99\[6nInstalando 2/3… [2m███████████████████▊[22m  99%  6,4 MB/s  00:00]9;4;1;99\[6nInstalando 2/3… [2m████████████████████[22m 100%  6,4 MB/s  00:00]9;4;1;100\[6nInstalando 2/3… [2m████████████████████[22m 100%  6,1 MB/s  00:00]9;4;1;100\[6nInstalando 2/3… [2m████████████████████[22m 100%  6,1 MB/s  00:00]9;4;1;100\[6n[6n[6nInstalando 3/3… [2m [22m                      0%  0 bytes/s]9;4;1;0\[6nInstalando 3/3… [2m [22m                      0%]9;4;1;0\[6nInstalando 3/3… [2m█▌[22m                     8%]9;4;1;8\[6nInstalando 3/3… [2m██▏[22m                   11%  191,7 kB/s]9;4;1;11\[6nInstalando 3/3… [2m█████████ [22m            45%  1,9 MB/s]9;4;1;45\[6nInstalando 3/3… [2m██████████▏[22m           51%  2,2 MB/s]9;4;1;51\[6nInstalando 3/3… [2m██████████████████▏[22m   91%  4,2 MB/s]9;4;1;91\[6nInstalando 3/3… [2m████████████████████[22m 100%  2,3 MB/s]9;4;1;100\[6n]9;4;0\[?25h[6n
+✓ com.github.ryanakca.slingshot instalado. Ábrelo desde Aplicaciones o con: cairn run com.github.ryanakca.slingshot
+CAIRN_STEP_231_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_232_"IN"; cairn run com.github.ryanakca.slingshot >/tmp/x11.log 2>&1 &; echo CAIRN_STEP_232_"OUT"=$?
+[0m[m[m[Jcairn$ [K[66C[38m83,7 s[39m[72D[?1h=[?2004heecho CAIRN_STEP_232_"IN"; cairn run com.github.ryanakca.slingshot[K[1C>/tmp/x [K111.log 2>&1 &; echo CAIRN_STEP_232_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_232_IN
+CAIRN_STEP_232_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_233_"IN"; cat /tmp/x11.log; flatpak ps --columns=applicat [Kiion | grep -q com.github.ryanakca.slingshot; echo CAIRN_STEP_233_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_233_IN
+<frozen importlib._bootstrap>:491: RuntimeWarning: Your system is avx2 capable but pygame was not built with support for it. The performance of some of your blits could be adversely affected. Consider enabling compile time detection with environment variables like PYGAME_DETECT_AVX2=1 if you are compiling without cross compilation.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+MESA: info: could not get caps: Function not implemented
+MESA: error: vdrm_device_connect failed
+radv/amdgpu: failed to initialize device.
+CAIRN_STEP_233_OUT=0
+echo CAIRN_STEP_234_"IN"; flatpak kill com.github.ryanakca.slingshot; echo CAIRN_STEP_234_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_234_"IN"; flatpak kill com.github.ryanakca.slingshot; ech [Koo CAIRN_STEP_234_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_234_IN
+CAIRN_STEP_234_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_235_"IN"; cat /proc/[0-9]*/comm | grep -q xwayland-satel; [K  echo CAIRN_STEP_235_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_235_IN
+CAIRN_STEP_235_OUT=1
+echo CAIRN_STEP_236_"IN"; cairn install org.cairnos.NoExiste; echo CAIRN_STEP_236_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_236_"IN"; cairn install org.cairnos.NoExiste; echo CAIRN_ [KSSTEP_236_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_236_IN
+Consultando org.cairnos.NoExiste en Flathub…
+cairn: no se pudo consultar org.cairnos.NoExiste en Flathub: Error al buscar el remoto flathub: No se puede encontrar la referencia org.cairnos.NoExiste
+CAIRN_STEP_236_OUT=1
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_237_"IN"; cairn update; echo CAIRN_STEP_237_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_237_"IN"; cairn update; echo CAIRN_STEP_237_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_237_IN
+Actualizando lo instalado desde Flathub…
+
+Tenga en cuenta que las carpetas 
+
+'/var/lib/flatpak/exports/share'
+'/home/cairn/.local/share/flatpak/exports/share'
+
+no se encuentran en la ruta de búsqueda establecida por la variable de entorno
+XDG_DATA_DIRS, por lo que es posible que las aplicaciones instaladas por
+Flatpak no aparezcan en su escritorio hasta que se reinicie la sesión.
+
+Buscando actualizaciones…
+]9;4;0\[?25h
+Nothing to update.
+CAIRN_STEP_237_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_238_"IN"; du -sm ~/.local/share/flatpak | cut -f1; echo CAIRN_STEP_238_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_238_"IN"; du -sm ~/.local/share/flatpak | cut -f1; echo C [KAAIRN_STEP_238_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_238_IN
+1980
+CAIRN_STEP_238_OUT=0
+echo CAIRN_STEP_239_"IN"; cairn remove calculator com.github.ryanakca.slingshot --datos && cairn clean; echo CAIRN_STEP_239_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_239_"IN"; cairn remove calculator com.github.ryanakca.sli [Knngshot --datos && cairn clean; echo CAIRN_STEP_239_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_239_IN
+
+
+[1m        ID                                  Rama           Op[22m
+ 1.     org.gnome.Calculator                stable         r
+ 2.     org.gnome.Calculator.Locale         stable         r
+
+
+[?25l[6n[6n[6n[6n[6n]9;4;0\[?25h[6n
+
+
+[1m        ID                                    Rama           Op[22m
+ 1.     com.github.ryanakca.slingshot         stable         r
+
+
+[?25l[6n[6n[6n]9;4;0\[?25h[6n
+
+
+[1m        ID                                           Rama              Op[22m
+ 1.     org.freedesktop.Platform.GL.default          26.08             r
+ 2.     org.freedesktop.Platform.GL.default          26.08-extra       r
+ 3.     org.freedesktop.Platform.VAAPI.Intel         26.08             r
+ 4.     org.freedesktop.Platform                     26.08             r
+ 5.     org.freedesktop.Platform.Locale              26.08             r
+ 6.     org.gnome.Platform                           51                r
+ 7.     org.gnome.Platform.Locale                    51                r
+ 8.     org.freedesktop.Platform.codecs-extra        26.08-extra       r
+
+
+[?25l[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n[6n]9;4;0\[?25h[6n
+Paquetes que ya nadie usaba, borrados: 0
+CAIRN_STEP_239_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_240_"IN"; test -z "$(ls ~/.local/share/flatpak/app 2>/dev [K//null)" && test -z "$(ls ~/.local/share/flatpak/runtime 2>/dev/null)"; echo CAIR [KNN_STEP_240_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_240_IN
+CAIRN_STEP_240_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_241_"IN"; tail -n 30 ~/.local/state/cairn/shell.log; cat  [K//tmp/store.log; echo CAIRN_STEP_241_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_241_IN
+{"shell":"glass","available":true}
+{"shell":"privacy","microphone":[],"camera":[],"screen":false}
+{"shell":"app-icons","own":["navegador"]}
+{"shell":"started","surfaces":6}
+{"shell":"notifications","bus":true}
+{"shell":"mapped","output":[1280,800]}
+{"shell":"dock-state","app":"tienda","running":true,"minimized":false,"pinned":true}
+--- app
+{"shell":"dock-state","app":"tienda","running":false,"minimized":false,"pinned":true}
+{"shell":"dock-state","app":"org.gnome.Calculator","running":true,"minimized":false,"pinned":false}
+{"shell":"dock-state","app":"org.gnome.Calculator","running":false,"minimized":false,"pinned":false}
+{"shell":"dock-state","app":"com.github.ryanakca.slingshot","running":true,"minimized":false,"pinned":false}
+{"shell":"dock-state","app":"com.github.ryanakca.slingshot","running":false,"minimized":false,"pinned":false}
+{"shell":"dock-state","app":"com.github.ryanakca.slingshot","running":true,"minimized":false,"pinned":false}
+{"shell":"dock-state","app":"com.github.ryanakca.slingshot","running":false,"minimized":false,"pinned":false}
+CAIRN_STEP_241_OUT=0
