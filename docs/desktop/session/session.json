@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "checks": {
+    "greeter_shown": true,
+    "greeter_by_cairn_session": true,
+    "no_shell_script_for_greeter": true,
+    "desktop_opened_after_password": true,
+    "session_is_elf_not_script": true,
+    "session_environment": true,
+    "bus_and_sound_started": true,
+    "control_socket": true,
+    "reload_shell_answers": true,
+    "shell_reloaded": true,
+    "compositor_and_windows_kept": true,
+    "session_closed": true,
+    "helpers_closed": true,
+    "socket_removed": true,
+    "greeter_back": true
+  }
+}
