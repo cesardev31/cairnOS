@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+mod flathub;
+
 use crate::app_window::{AppUi, Cursor, Key};
 use crate::apps::{AppEntry, normalize};
 use crate::desktop_render::TextPainter;
@@ -195,7 +197,8 @@ impl Task {
 enum Event {
     Loaded(Result<Value, String>),
     Found(String, Value),
-    Icon(String, Option<Canvas>),
+    Listing(String, flathub::Listing, Option<Canvas>),
+    Picture(String, Option<Canvas>),
     Line(String),
     Done(Result<(), String>),
     Inspected(PathBuf, Result<Value, String>),
@@ -235,6 +238,7 @@ impl Job {
 #[derive(Debug, Clone, PartialEq)]
 enum Modal {
     Detail(String),
+    Manage(String),
     Reading(PathBuf),
     Review { path: PathBuf, info: Value, files: bool, network: bool },
     Remove { id: String, data: bool },
@@ -252,6 +256,8 @@ enum Action {
     PickFile,
     UpdateAll,
     Card(String),
+    Manage(String),
+    Picture(usize),
     Install(String),
     Open(String),
     Cancel,
@@ -291,6 +297,11 @@ pub struct Store {
     installed_only: bool,
     scroll: f32,
     max_scroll: f32,
+    listings: HashMap<String, flathub::Listing>,
+    photos: HashMap<String, Option<Canvas>>,
+    picture: usize,
+    detail_scroll: f32,
+    detail_max: f32,
     widgets: Vec<(Rect, Action)>,
     hover: Option<Action>,
     modal: Option<Modal>,
@@ -336,28 +347,6 @@ fn json(cairn: &Path, args: &[&str]) -> Result<Value, String> {
     serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())
 }
 
-/// Icono publicado en Flathub; se guarda para no pedirlo dos veces.
-fn fetch_icon(id: &str) -> Option<Canvas> {
-    let directory = PathBuf::from(std::env::var_os("HOME")?).join(".cache/cairn/tienda");
-    let path = directory.join(format!("{id}.png"));
-    if let Some(icon) = std::fs::read(&path).ok().and_then(|b| crate::app_icons::decode_png(&b)) {
-        return Some(icon);
-    }
-    let out = Command::new("/usr/bin/curl")
-        .args(["--silent", "--fail", "--location", "--proto", "=https", "--max-time", "20", "--max-filesize", "1048576", "--url"])
-        .arg(format!("https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/{id}.png"))
-        .stdin(Stdio::null())
-        .output()
-        .ok()
-        .filter(|o| o.status.success())?;
-    let icon = crate::app_icons::decode_png(&out.stdout)?;
-    let temporary = directory.join(format!(".{id}.{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&directory)
-        .and_then(|_| std::fs::write(&temporary, &out.stdout))
-        .and_then(|_| std::fs::rename(&temporary, path));
-    Some(icon)
-}
-
 impl Store {
     pub fn new(prefs: Desktop, cairn: PathBuf) -> Self {
         let (tx, rx) = channel();
@@ -365,7 +354,7 @@ impl Store {
             prefs, stamp: crate::preferences::stamp(), cairn, rows: Vec::new(), found: Vec::new(), found_for: String::new(),
             searching: false, typed: Instant::now(), loaded: false, online: true, checked: Instant::now(), catalog: Vec::new(),
             icons: HashMap::new(), scaled: HashMap::new(), search: String::new(), category: "all", by_name: false,
-            installed_only: false, scroll: 0., max_scroll: 0., widgets: Vec::new(), hover: None, modal: None, password: None,
+            installed_only: false, scroll: 0., max_scroll: 0., listings: HashMap::new(), photos: HashMap::new(), picture: 0, detail_scroll: 0., detail_max: 0., widgets: Vec::new(), hover: None, modal: None, password: None,
             job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false,
         }
     }
@@ -399,7 +388,8 @@ impl Store {
             let (tx, wanted) = (self.tx.clone(), wanted.clone());
             std::thread::spawn(move || {
                 while let Some((_, id, flathub)) = wanted.lock().ok().and_then(|mut w| w.pop_front()) {
-                    if tx.send(Event::Icon(id, fetch_icon(&flathub))).is_err() {
+                    let (listing, icon) = flathub::listing(&flathub);
+                    if tx.send(Event::Listing(id, listing, icon)).is_err() {
                         break;
                     }
                 }
@@ -571,10 +561,22 @@ impl Store {
                     self.found = found_rows(&v, &self.rows);
                 }
             }
-            Event::Icon(id, Some(icon)) => {
-                self.icons.insert(id, icon);
+            Event::Listing(id, listing, icon) => {
+                if let Some(icon) = icon {
+                    self.scaled.retain(|(key, _), _| key != &id);
+                    self.icons.insert(id.clone(), icon);
+                }
+                self.listings.insert(id, listing);
             }
-            Event::Icon(_, None) => {}
+            Event::Picture(url, picture) => {
+                if picture.is_none() {
+                    self.photos.remove(&url);
+                    for listing in self.listings.values_mut() {
+                        listing.pictures.retain(|src| src != &url);
+                    }
+                }
+                if let Some(slot) = self.photos.get_mut(&url) { *slot = picture; }
+            }
             Event::Line(line) => self.line(&line),
             Event::Done(result) => self.done(result),
             Event::Inspected(path, result) => {
@@ -646,7 +648,7 @@ impl Store {
                 let v = if files { f } else { n };
                 *v = !*v;
             }
-            Some(Modal::Detail(id)) => {
+            Some(Modal::Manage(id)) => {
                 let id = id.clone();
                 let Some(row) = self.rows.iter_mut().find(|r| r.id == id) else { return };
                 let Some(local) = &mut row.local else { return };
@@ -698,7 +700,13 @@ impl Store {
             }
             Action::PickFile => self.pick_file(),
             Action::UpdateAll => self.submit(Task::Update, tr("las apps").into()),
-            Action::Card(id) => self.modal = Some(Modal::Detail(id)),
+            Action::Card(id) => {
+                self.detail_scroll = 0.;
+                self.picture = 0;
+                self.modal = Some(Modal::Detail(id));
+            }
+            Action::Manage(id) => self.modal = Some(Modal::Manage(id)),
+            Action::Picture(i) => self.picture = i,
             Action::Install(id) => {
                 if let Some(row) = self.row(&id) {
                     let (program, title) = (row.program.clone(), row.title.clone());
@@ -804,7 +812,10 @@ impl Store {
         if let Some(image) = self.scaled.get(&key) {
             return p.c.draw_canvas(image, r.x as i32, r.y as i32);
         }
-        tile(p, r, row.hue, &row.glyph);
+        // Una app sin imagen publicada conserva su nombre sin atribuirle un logo inventado.
+        if !row.flathub.is_empty() && !self.listings.contains_key(&row.id) {
+            p.c.fill_rounded(r, r.w * 0.23, p.k.track);
+        }
     }
 
     fn navigation(&mut self, p: &mut P, x: f32, height: f32) {
@@ -866,15 +877,25 @@ impl Store {
         let tint = if self.hover.as_ref() == Some(&action) { 0.62 } else { 0.5 };
         p.c.fill_rounded_with(r, 20., |t| night.mix(hue, tint - t * 0.25));
         hits.push((r, action));
-        self.icon(p, Rect::new(r.x + r.w - 87., r.y + 19., 68., 68.), row);
-        let title = ellipsis(p.t, &row.title, r.w - 119., 20., 700.);
-        p.text(r.x + 18., r.y + 37., &title, 20., 700., Color::WHITE);
-        let summary = ellipsis(p.t, tr(&row.summary), r.w - 119., 13., 500.);
-        p.text(r.x + 18., r.y + 60., &summary, 13., 500., Color::WHITE.with_alpha(0.87));
-        let label = tr("Ver detalles");
-        let width = p.t.measure(label, style(12., 600., Color::WHITE)) + 28.;
-        p.c.fill_rounded(Rect::new(r.x + 18., r.y + 81., width, 30.), 15., Color::WHITE.with_alpha(0.18));
-        p.text(r.x + 32., r.y + 101., label, 12., 600., Color::WHITE);
+        let url = self.listings.get(&row.id).and_then(|l| l.pictures.first()).cloned();
+        if let Some(url) = &url { self.request_photo(url); }
+        let photo = url.as_ref().and_then(|url| self.photos.get(url)).and_then(Option::as_ref);
+        if let Some(photo) = photo {
+            let ratio = ((r.w - 48.) / photo.width as f32).min(154. / photo.height as f32);
+            let (w, h) = (ratio * photo.width as f32, ratio * photo.height as f32);
+            let frame = Rect::new(r.x+(r.w-w)/2., r.y+14.+(154.-h)/2., w, h);
+            p.c.draw_canvas_scaled(photo, frame, 1.);
+        } else {
+            self.icon(p, Rect::new(r.x + (r.w - 104.)/2., r.y + 39., 104., 104.), row);
+        }
+        let by = r.y + 180.;
+        p.c.fill_rounded(Rect::new(r.x + 8., by, r.w - 16., 64.), 14., night.with_alpha(0.72));
+        self.icon(p, Rect::new(r.x + 20., by + 10., 44., 44.), row);
+        let title = ellipsis(p.t, &row.title, r.w - 130., 17., 700.);
+        p.text(r.x + 76., by + 27., &title, 17., 700., Color::WHITE);
+        let summary = ellipsis(p.t, tr(&row.summary), r.w - 130., 12.5, 500.);
+        p.text(r.x + 76., by + 46., &summary, 12.5, 500., Color::WHITE.with_alpha(0.83));
+        crate::icon::draw(p.c, "ChevronRight", Rect::new(r.x+r.w-43., by+22., 20., 20.), 2., Color::WHITE);
     }
 
     fn segments(&mut self, p: &mut P, x: f32, y: f32, options: &[(&str, Action, bool)], right: bool) {
@@ -936,8 +957,8 @@ impl Store {
     fn card(&mut self, p: &mut P, r: Rect, row: &Row, clickable: &mut Vec<(Rect, Action)>) {
         let k = p.k;
         let action = Action::Card(row.id.clone());
-        p.c.fill_rounded(r, 18., if self.hover.as_ref() == Some(&action) { k.card_hover } else { k.card });
-        p.c.stroke_rounded(r, 18., 1., k.line);
+        if self.hover.as_ref() == Some(&action) { p.c.fill_rounded(r, 14., k.card_hover); }
+        p.c.fill_rect(Rect::new(r.x + 76., r.y + r.h - 1., r.w - 90., 1.), k.line);
         clickable.push((r, action));
         let pill = self.pill(p, r.x + r.w - 14., r.y + r.h / 2., row, clickable);
         self.icon(p, Rect::new((r.x + 14.).round(), (r.y + 18.).round(), 48., 48.), row);
@@ -991,13 +1012,13 @@ impl Store {
                     && self.search.is_empty() && group.len() > 2 && group[1].featured {
                     let count = columns.min(2);
                     let width = (area.w - GAP * (count - 1) as f32) / count as f32;
-                    if y + 130. > 0. {
+                    if y + 252. > 0. {
                         for (i, row) in group[..count].iter().enumerate() {
-                            self.spotlight(&mut q, Rect::new(i as f32 * (width + GAP), y, width, 130.), row, &mut clickable);
+                            self.spotlight(&mut q, Rect::new(i as f32 * (width + GAP), y, width, 252.), row, &mut clickable);
                         }
                     }
                     group = &group[count..];
-                    y += 130.;
+                    y += 252.;
                     q.text(2., y + 32., tr("Más para explorar"), 17., 700., k.fg);
                     y += 46.;
                 }
@@ -1106,6 +1127,101 @@ impl Store {
         y
     }
 
+    fn request_photo(&mut self, url: &str) {
+        if self.photos.contains_key(url) { return; }
+        if self.photos.len() >= 8 {
+            let Some(old) = self.photos.iter().find_map(|(k, v)| v.is_some().then(|| k.clone())) else { return };
+            self.photos.remove(&old);
+        }
+        self.photos.insert(url.to_owned(), None);
+        let (tx, url) = (self.tx.clone(), url.to_owned());
+        std::thread::spawn(move || {
+            let image = flathub::screenshot(&url);
+            let _ = tx.send(Event::Picture(url, image));
+        });
+    }
+
+    fn app_page(&mut self, p: &mut P, window: (f32, f32), id: &str) {
+        let Some(row) = self.row(id).cloned() else { self.modal = None; return };
+        let k = p.k;
+        self.widgets.clear();
+        p.c.fill_rect(Rect::new(0., 0., window.0, window.1), k.bg);
+        let width = (window.0 - 80.).min(960.);
+        let x = (window.0 - width) / 2.;
+        let back = Rect::new(x, 14., 112., 34.);
+        secondary(p, back, tr("Volver"), self.hover == Some(Action::Close));
+        self.widgets.push((back, Action::Close));
+        self.icon(p, Rect::new(x, 64., 92., 92.), &row);
+        let title = ellipsis(p.t, &row.title, width - 390., 26., 700.);
+        p.text(x + 112., 95., &title, 26., 700., k.fg);
+        let summary = ellipsis(p.t, tr(&row.summary), width - 390., 14., 500.);
+        p.text(x + 112., 119., &summary, 14., 500., k.muted);
+        let developer = self.listings.get(id).map(|a| a.developer.as_str()).unwrap_or("");
+        let label = ellipsis(p.t, developer, width - 390., 13., 500.);
+        p.text(x + 112., 143., &label, 13., 500., k.accent_text);
+        let mut buttons = Vec::new();
+        self.pill(p, x + width, 102., &row, &mut buttons);
+        self.widgets.extend(buttons);
+        if row.version.is_some() || self.busy(id) {
+            let manage = Rect::new(x + width - 250., 85., 134., 34.);
+            let action = Action::Manage(id.to_owned());
+            secondary(p, manage, tr("Gestionar"), self.hover == Some(action.clone()));
+            self.widgets.push((manage, action));
+        }
+        let urls = self.listings.get(id).map(|a| a.pictures.clone()).unwrap_or_default();
+        let top = 180.;
+        let mut y = -self.detail_scroll;
+        let mut pane = Canvas::new(width as usize, (window.1 - top) as usize);
+        let mut q = P { c: &mut pane, t: p.t, k };
+
+        if self.picture >= urls.len() { self.picture = 0; }
+        if let Some(url) = urls.get(self.picture) {
+            self.request_photo(url);
+            let height = (window.1 - 330.).clamp(200., 380.);
+            q.c.fill_rounded(Rect::new(0., y, width, height), 18., k.track);
+            if let Some(Some(image)) = self.photos.get(url) {
+                let ratio = ((width - 104.) / image.width as f32).min((height - 16.) / image.height as f32);
+                let (w, h) = (ratio * image.width as f32, ratio * image.height as f32);
+                q.c.draw_canvas_scaled(image, Rect::new((width - w)/2., y + (height - h)/2., w, h), 1.);
+            }
+            if urls.len() > 1 {
+                for (left, glyph, next) in [(8., "ChevronLeft", (self.picture + urls.len()-1)%urls.len()),
+                    (width-48., "ChevronRight", (self.picture+1)%urls.len())] {
+                    let cy = y + height/2.;
+                    if cy >= 20. && cy + 20. <= window.1 - top {
+                        q.c.fill_circle(left+20., cy, 18., k.card_solid);
+                        crate::icon::draw(q.c, glyph, Rect::new(left+10., cy-10., 20., 20.), 2., k.fg);
+                        self.widgets.push((Rect::new(x+left, top+cy-20., 40., 40.), Action::Picture(next)));
+                    }
+                }
+                q.text_c(width/2., y + height + 18., &format!("{} / {}", self.picture+1, urls.len()), 12., 600., k.muted);
+                y += 24.;
+            }
+            y += height + 14.;
+        }
+        let mut facts = vec![(tr("Origen"), tr(origin(&row)).to_owned())];
+        if let Some(v) = &row.version { facts.push((tr("Versión"), v.clone())); }
+        if let Some(info) = self.listings.get(id) {
+            if !info.license.is_empty() { facts.push((tr("Licencia en Flathub"), info.license.clone())); }
+            if !info.description.is_empty() {
+                q.text(0., y + 22., tr("Descripción de Flathub"), 17., 700., k.fg);
+                y = q.wrap(0., y + 48., width, &info.description, 14., k.fg, 21.) + 12.;
+            }
+        }
+        y = self.facts(&mut q, 0., y, width, &facts);
+        self.detail_max = (y + 30. + self.detail_scroll - (window.1-top)).max(0.);
+        if self.detail_scroll > self.detail_max {
+            self.detail_scroll = self.detail_max;
+            self.dirty = true;
+        }
+        p.c.draw_canvas(&pane, x as i32, top as i32);
+        if self.detail_max > 0. {
+            let h = window.1 - top;
+            let bar = h*h/(h+self.detail_max);
+            p.c.fill_rounded(Rect::new(window.0-10., top+(h-bar)*self.detail_scroll/self.detail_max, 4., bar), 2., k.line_strong);
+        }
+    }
+
     fn paint_detail(&mut self, p: &mut P, window: (f32, f32), id: &str) {
         let Some(row) = self.row(id).cloned() else { return };
         let k = p.k;
@@ -1171,7 +1287,8 @@ impl Store {
     fn paint_modal(&mut self, p: &mut P, window: (f32, f32), modal: Modal) {
         let k = p.k;
         match modal {
-            Modal::Detail(id) => self.paint_detail(p, window, &id),
+            Modal::Detail(id) => self.app_page(p, window, &id),
+            Modal::Manage(id) => self.paint_detail(p, window, &id),
             Modal::Reading(path) => {
                 let r = self.sheet(p, window, 420., 120., Action::Close);
                 let name = ellipsis(p.t, &path.file_name().unwrap_or_default().to_string_lossy(), 372., 15., 700.);
@@ -1333,6 +1450,7 @@ impl AppUi for Store {
         let mut c = Canvas::new(w as usize, h as usize);
         self.widgets.clear();
         let mut p = P { c: &mut c, t: text, k: &k };
+        p.c.fill_rect(Rect::new(0., 0., wf, hf), k.bg);
         self.navigation(&mut p, 0., hf);
         let width = (wf - 240.).min(1240.);
         let x = 192. + ((wf - 192. - width) / 2.).floor();
@@ -1368,7 +1486,10 @@ impl AppUi for Store {
         }
     }
     fn scroll(&mut self, dy: f32) {
-        if self.modal.is_none() && self.password.is_none() {
+        if matches!(self.modal, Some(Modal::Detail(_))) && self.password.is_none() {
+            self.detail_scroll = (self.detail_scroll + dy).clamp(0., self.detail_max);
+            self.dirty = true;
+        } else if self.modal.is_none() && self.password.is_none() {
             let next = (self.scroll + dy).clamp(0., self.max_scroll);
             if next != self.scroll {
                 self.scroll = next;
@@ -1435,7 +1556,8 @@ impl AppUi for Store {
                 self.online = online;
                 self.dirty = true;
                 // Los iconos que faltaban se piden al volver la red.
-                if online && self.icons.is_empty() {
+                if online {
+                    self.photos.clear();
                     self.loaded = false;
                     self.reload();
                 }
@@ -1480,9 +1602,36 @@ mod tests {
             }).collect();
         s.load(&serde_json::json!({"items":items,"programs":[],"apps":[]}));
         if let Ok(path) = std::env::var("CAIRN_STORE_PREVIEW") {
+            if std::env::var_os("CAIRN_LIVE_LISTINGS").is_some() {
+                for batch in s.rows.clone().chunks(4) {
+                    let workers: Vec<_> = batch.iter().cloned().map(|row| std::thread::spawn(move || {
+                        let listing = flathub::listing(&row.flathub);
+                        (row, listing)
+                    })).collect();
+                    for worker in workers {
+                    let (row, (info, icon)) = worker.join().unwrap();
+                    if matches!(row.id.as_str(), "firefox" | "discord") && let Some(url) = info.pictures.first() {
+                        s.photos.insert(url.clone(), flathub::screenshot(url));
+                    }
+                    s.event(Event::Listing(row.id, info, icon));
+                }
+                }
+                eprintln!("apps={} icons={} descriptions={} galleries={}", s.rows.len(), s.icons.len(),
+                    s.listings.values().filter(|v| !v.description.is_empty()).count(),
+                    s.listings.values().filter(|v| !v.pictures.is_empty()).count());
+                for row in &s.rows {
+                    if !s.icons.contains_key(&row.id) { eprintln!("missing {}", row.flathub); }
+                }
+                assert_eq!(s.icons.len(), s.rows.len());
+                assert!(!s.listings["firefox"].developer.is_empty());
+                assert!(s.photos[&s.listings["firefox"].pictures[0]].is_some());
+            }
             let mut fonts = crate::text::FontText::new().unwrap();
             let canvas = s.paint(1080, 700, &mut fonts);
-            std::fs::write(path, canvas.to_ppm()).unwrap();
+            std::fs::write(&path, canvas.to_ppm()).unwrap();
+            s.act(Action::Card("firefox".into()));
+            std::fs::write(format!("{path}.detail"), s.paint(1080, 700, &mut fonts).to_ppm()).unwrap();
+            s.act(Action::Close);
         }
         s.paint(820, 560, &mut NoText);
         for (id, _) in CATEGORIES {
@@ -1616,6 +1765,7 @@ mod tests {
         for modal in [
             Modal::Detail("app:demo".into()),
             Modal::Detail("gimp".into()),
+            Modal::Manage("app:demo".into()),
             Modal::Remove { id: "app:demo".into(), data: false },
             Modal::Review { path: "/tmp/demo.deb".into(), info, files: true, network: true },
             Modal::Error { heading: "No se pudo".into(), body: "motivo ".repeat(60), extract: Some("/tmp/a.tar".into()) },

@@ -1,13 +1,24 @@
 {
   "command": "cargo test -p cairn-shell --features wayland-layer-shell --lib",
-  "passed": 156, "failed": 0, "ignored": 1,
+  "passed": 156,
+  "failed": 0,
+  "ignored": 1,
   "preview": "store-home.png",
-  "render": "CAIRN_STORE_PREVIEW=/tmp/store.ppm cargo test -p cairn-shell --features wayland-layer-shell --lib browse_catalog",
-  "fixture": "Catálogo local con glifos de reserva y sin descargas",
+  "render": "CAIRN_LIVE_LISTINGS=1 CAIRN_STORE_PREVIEW=/tmp/store.ppm cargo test -p cairn-shell --features wayland-layer-shell --lib -- --nocapture",
+  "fixture": "49 entradas de store.tsv sin instalaciones simuladas en la portada. Imágenes y metadatos de Flathub, salvo el icono de Ghostty del repositorio oficial.",
   "build": "python3 scripts/build_compositor.py",
   "image": "images/cairn-manual.img",
   "binary": "/usr/bin/cairn-store",
-  "sha256": "ff5ce40e40b7a1e6843ddd2b20902f9fe54ef3caccccc2e2f07ed49813bc06d5",
+  "sha256": "6ea1567d3a92ffa96b1cc9627a7017c5df57fd3838fca1d0a590bf401aa02ca7",
   "verification": "sha256sum -c tras montar de nuevo en modo lectura: OK",
-  "scope": "El binario local incluye los cambios de tienda pendientes del espacio de trabajo. La interfaz también pasó las pruebas por separado."
+  "scope": "La prueba comprueba los 49 iconos y los metadatos de galerías, y descarga la portada de Firefox y Discord. El proveedor de instalación sigue siendo cairn.",
+  "detail": "store-detail.png",
+  "icons": 49,
+  "descriptions": 48,
+  "galleries_with_png": 48,
+  "sources": [
+    "https://flathub.org/api/v2/appstream/{id}",
+    "https://dl.flathub.org/media/",
+    "https://raw.githubusercontent.com/ghostty-org/ghostty/main/images/icons/icon_128.png"
+  ]
 }
