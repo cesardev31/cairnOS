@@ -124,7 +124,7 @@ def build(image=IMAGE, installer_payload=None):
         # Paquetes base del repositorio [cairn] registrados en la base local de pacman.
         from package_repo import install_base
         install_base(root)
-    for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'home/cairn', 'etc/zsh', 'etc/cairn'):
+    for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'var/tmp', 'home/cairn', 'etc/zsh', 'etc/cairn'):
         (root / directory).mkdir(parents=True, exist_ok=True)
     (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n'
                                   # pacman descarga sin privilegios con este usuario (DownloadUser).
@@ -168,6 +168,8 @@ def build(image=IMAGE, installer_payload=None):
     (root / 'home/cairn').chmod(0o700)
     (root / 'root').chmod(0o700)
     (root / 'tmp').chmod(0o1777)
+    # Temporales grandes (descargas de Flatpak).
+    (root / 'var/tmp').chmod(0o1777)
     (root / 'var/log/messages').touch(mode=0o640)
     for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
     (root / 'usr/bin/cairn-session').chmod(0o755)

@@ -79,6 +79,19 @@ desktop-packages:
 	python3 scripts/build_desktop.py packages
 
 
+.PHONY: flatpak test-flathub
+ifeq ($(IN_BUILDER),1)
+# Flatpak y OSTree, con los que `cairn` instala las apps de Flathub.
+flatpak: desktop-packages
+	python3 scripts/build_flatpak.py
+else
+flatpak:
+	./scripts/in_builder.sh make IN_BUILDER=1 $@
+endif
+
+test-flathub:
+	python3 scripts/testbed_flathub.py
+
 root-config:
 	python3 scripts/root_image.py --sync-config
 
@@ -103,7 +116,7 @@ graphics-packages: graphics-sources compiler-runtime
 graphics-compositor: graphics-packages
 	python3 scripts/build_compositor.py
 
-graphics-system: graphics-compositor desktop-packages base-packages kernel initramfs package-repo
+graphics-system: graphics-compositor desktop-packages flatpak base-packages kernel initramfs package-repo
 	python3 scripts/root_image.py --output images/cairn-graphics.ext4
 else
 compiler-runtime graphics-packages graphics-compositor graphics-system:
