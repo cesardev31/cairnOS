@@ -1,8 +1,0 @@
-[Desktop Entry]
-# Brave se registra en los portales con esta identidad fija y el portal exige
-# que exista. La entrada visible es org.cairnos.Browser.desktop.
-Type=Application
-Name=Navegador
-Exec=brave %U
-Icon=brave-browser
-NoDisplay=true

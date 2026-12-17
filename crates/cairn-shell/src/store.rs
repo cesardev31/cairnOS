@@ -95,6 +95,39 @@ pub const CATEGORIES: [(&str, &str); 9] = [
     ("education", "Educación"),
 ];
 
+/// App del catálogo de CairnOS que se puede elegir al instalar el sistema. Se
+/// descarga de Flathub en el primer inicio de sesión.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Choice {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub category: &'static str,
+    pub flathub: &'static str,
+    pub hue: u32,
+    pub glyph: &'static str,
+    pub featured: bool,
+    pub summary: &'static str,
+}
+
+/// Navegadores del catálogo (ids de `store.tsv`), en el orden en que se ofrecen.
+pub const BROWSERS: [&str; 7] = ["firefox", "brave", "chrome", "chromium", "librewolf", "vivaldi", "edge"];
+
+/// Las apps del catálogo que hay en Flathub, sin red: salen de `store.tsv`.
+pub fn choices() -> Vec<Choice> {
+    include_str!("../../cairn-programs/data/store.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            let [id, title, _, category, flathub, hue, glyph, featured, summary] = f[..] else { return None };
+            // Ghostty no está en Flathub: solo se instala de Nixpkgs.
+            (!flathub.is_empty() && id != "ghostty").then(|| Choice {
+                id, title, category, flathub, hue: u32::from_str_radix(hue, 16).unwrap_or(0x5b8df5), glyph, featured: featured == "1", summary,
+            })
+        })
+        .collect()
+}
+
 /// Extensiones que se ofrecen en «Instalar archivo».
 const PACKAGES: &str = "glob:*.deb\tglob:*.rpm\tglob:*.AppImage\tglob:*.appimage\tglob:*.tar\tglob:*.tar.*\tglob:*.tgz\tglob:*.txz\tglob:*.tbz\tglob:*.tbz2\tglob:*.tzst";
 
@@ -483,6 +516,9 @@ pub struct Store {
     publisher: Option<(Details, std::sync::mpsc::SyncSender<()>)>,
     progress_bus: Option<Arc<std::sync::atomic::AtomicI32>>,
     started: Instant,
+    /// Apps elegidas al instalar CairnOS que faltan por descargar.
+    pending: Vec<crate::pending_apps::Pending>,
+    pending_queued: bool,
 }
 
 const CARD_H: f32 = 84.;
@@ -525,13 +561,14 @@ impl Store {
             searching: false, typed: Instant::now(), loaded: false, online: true, checked: Instant::now(), catalog: Vec::new(),
             icons: HashMap::new(), scaled: HashMap::new(), search: String::new(), category: "all", by_name: false,
             installed_only: false, scroll: 0., max_scroll: 0., listings: HashMap::new(), described: Value::Null, flathub: Vec::new(), index: PathBuf::new(), popular: HashMap::new(), fetching: false, asked: HashSet::new(), requests: None, photos: HashMap::new(), picture: 0, detail_scroll: 0., detail_max: 0., widgets: Vec::new(), hover: None, modal: None, password: None,
-            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false, publisher: None, progress_bus: None, started: Instant::now(),
+            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false, publisher: None, progress_bus: None, started: Instant::now(), pending: Vec::new(), pending_queued: false,
         }
     }
 
     /// Lee el catálogo y prepara a quienes traen iconos y fichas.
     pub fn start(&mut self) {
         self.online = online();
+        self.pending = crate::pending_apps::load();
         let requests: Requests = Arc::default();
         for _ in 0..4 {
             let (tx, requests) = (self.tx.clone(), requests.clone());
@@ -709,6 +746,41 @@ impl Store {
         });
     }
 
+    /// Pone en cola las apps elegidas al instalar, en cuanto hay red y catálogo.
+    /// Las que ya están instaladas solo se tachan de la lista.
+    fn install_pending(&mut self) {
+        if self.pending_queued || self.pending.is_empty() || !self.loaded || !self.online {
+            return;
+        }
+        self.pending_queued = true;
+        for p in self.pending.clone() {
+            let row = self.rows.iter().find(|r| r.flathub == p.id);
+            if row.is_some_and(|r| r.source == Source::Flathub && r.version.is_some()) {
+                self.pending.retain(|q| q.id != p.id);
+                self.pending_done(&p.id, p.browser);
+                continue;
+            }
+            let (id, title) = row.map_or_else(|| (format!("flathub:{}", p.id), p.id.clone()), |r| (r.id.clone(), r.title.clone()));
+            self.submit(Task::Install { id, program: p.id.clone() }, title);
+        }
+    }
+
+    /// Una app elegida al instalar ya está: fuera de la lista y, si es el
+    /// navegador, queda como predeterminado (el dock lo fija al verlo).
+    fn pending_done(&mut self, id: &str, browser: bool) {
+        if let Err(e) = crate::pending_apps::done(id) {
+            eprintln!("cairn-store: pending-apps: {e}");
+        }
+        if browser {
+            let mut prefs = crate::preferences::load().unwrap_or_default();
+            prefs.browser = id.into();
+            match crate::preferences::save(&prefs) {
+                Ok(()) => self.prefs.browser = id.into(),
+                Err(e) => eprintln!("cairn-store: navegador predeterminado: {e}"),
+            }
+        }
+    }
+
     fn fail(&mut self, title: &str, body: &str, extract: Option<PathBuf>) {
         self.password = None;
         self.modal = Some(Modal::Error { heading: title.to_owned(), body: body.to_owned(), extract });
@@ -761,6 +833,12 @@ impl Store {
         self.password = None;
         match result {
             Ok(()) => {
+                if let Task::Install { program, .. } = &job.task
+                    && let Some(i) = self.pending.iter().position(|p| p.id == *program)
+                {
+                    let p = self.pending.remove(i);
+                    self.pending_done(&p.id, p.browser);
+                }
                 if let (Task::File { files, network, .. }, Some(name)) = (&job.task, &job.ready) {
                     for (what, on) in [("archivos", files), ("internet", network)] {
                         if !on {
@@ -2049,6 +2127,7 @@ impl AppUi for Store {
             }
             self.dirty = true;
         }
+        self.install_pending();
         if self.checked.elapsed() > Duration::from_secs(2) {
             self.checked = Instant::now();
             let online = online();

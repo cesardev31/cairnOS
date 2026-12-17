@@ -3,6 +3,10 @@
 firefox	Firefox	url:https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=es-ES	internet	org.mozilla.firefox	e8763a	Globe	1	Navegador web de Mozilla
 chrome	Google Chrome	url:https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb	internet	com.google.Chrome	1fa971	Globe	0	Navegador web de Google
 vivaldi	Vivaldi	url:https://downloads.vivaldi.com/stable/vivaldi-stable_amd64.deb	internet	com.vivaldi.Vivaldi	e5565f	Globe	0	Navegador muy personalizable
+brave	Brave	apt:https://brave-browser-apt-release.s3.brave.com dists/stable/main/binary-amd64/Packages brave-browser	internet	com.brave.Browser	fb542b	Globe	0	Navegador que bloquea anuncios y rastreadores
+chromium	Chromium	nix:chromium	internet	org.chromium.Chromium	4a86f5	Globe	0	Navegador libre en el que se basa Chrome
+librewolf	LibreWolf	nix:librewolf	internet	io.gitlab.librewolf-community	2f7fd3	Globe	0	Firefox con más privacidad
+edge	Microsoft Edge	apt:https://packages.microsoft.com/repos/edge dists/stable/main/binary-amd64/Packages microsoft-edge-stable	internet	com.microsoft.Edge	0c8ce9	Globe	0	Navegador web de Microsoft
 discord	Discord	url:https://discord.com/api/download?platform=linux&format=deb	internet	com.discordapp.Discord	5865f2	MessageCircle	1	Voz, vídeo y chat en grupo
 telegram	Telegram	url:https://telegram.org/dl/desktop/linux	internet	org.telegram.desktop	3aa0e8	Send	1	Mensajería rápida
 signal	Signal	nix:signal-desktop	internet	org.signal.Signal	4a86f5	MessageCircle	0	Mensajería cifrada
