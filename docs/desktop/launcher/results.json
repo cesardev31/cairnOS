@@ -1,0 +1,27 @@
+{
+  "command": "python3 scripts/testbed_launcher.py",
+  "checks": {
+    "full_view": true,
+    "escape_closes": true,
+    "dragged_out": true,
+    "dragged_in": true,
+    "lands_where_dropped": true,
+    "launcher_stays_open": true,
+    "dropped_elsewhere": true,
+    "super_space_opens": true,
+    "enter_launches": true,
+    "super_space_closes": true,
+    "settings_launcher_view": true,
+    "settings_launcher_icons": true,
+    "settings_dock_bounce": true,
+    "settings_island_hover": true,
+    "settings_notice_secs": true,
+    "settings_speed": true,
+    "compact_view_applies": true,
+    "settings_no_motion": true,
+    "opens_without_motion": true,
+    "shell_alive": true,
+    "no_panics": true
+  },
+  "passed": true
+}

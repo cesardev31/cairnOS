@@ -1,6 +1,6 @@
 {
   "command": "python3 scripts/testbed_dock_ui.py",
-  "image": "images/cairn-dock-test.ext4",
+  "image": "images/cairn-desktop-test.ext4",
   "checks": [
     {
       "iteration": 0,
@@ -94,7 +94,5 @@
     }
   ],
   "mode_events": 18,
-  "spaces_opened": true,
-  "interaction": "Clics QMP en las tres tarjetas de Apariencia, 18 cambios",
-  "visual_review": "Los tres estilos coinciden con la tarjeta seleccionada; panel de escritorios abierto al final"
+  "spaces_opened": true
 }

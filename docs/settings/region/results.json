@@ -16,7 +16,7 @@
   },
   "seen": {
     "antes": "-0500",
-    "buscador": "/usr/share/zoneinfo/Asia/Tokyo\n+0900\n19:53\n04:53",
+    "buscador": "/usr/share/zoneinfo/Asia/Tokyo\n+0900\n04:16\n13:16",
     "navegador_tokio": "Asia/Tokyo 9",
     "mapa": "/usr/share/zoneinfo/Europe/Madrid\n+0100",
     "preferencias": {
