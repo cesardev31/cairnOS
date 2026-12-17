@@ -210,6 +210,17 @@ pub enum Reply {
     Progress { percent: u8, message: String },
     Done { root_uuid: String },
     Error { message: String },
+    /// Descarga estas apps de Flathub en `home` (la carpeta de la cuenta nueva,
+    /// montada donde la persona llega) y responde con [`AppsDone`].
+    Apps { home: String, ids: Vec<String>, lang: String },
+}
+/// Respuesta del asistente a [`Reply::Apps`]: cada id y, si falló, por qué.
+#[derive(Serialize, Deserialize, Debug, Default)]
+pub struct AppsDone {
+    pub results: Vec<(String, Option<String>)>,
+    /// Instaladas que necesitan la compatibilidad con X11, que se prepara al entrar.
+    #[serde(default)]
+    pub x11: Vec<String>,
 }
 
 pub fn crc32(data: &[u8]) -> u32 {
@@ -355,15 +366,31 @@ mod tests {
 }
 
 #[cfg(unix)]
-pub fn exchange(request: &Request, mut receive: impl FnMut(Reply)) -> Result<(), String> {
+pub fn exchange(request: &Request, receive: impl FnMut(Reply)) -> Result<(), String> {
+    exchange_with(request, receive, |_, _, _| AppsDone::default())
+}
+/// Como [`exchange`], y además atiende [`Reply::Apps`] con `apps`.
+#[cfg(unix)]
+pub fn exchange_with(
+    request: &Request,
+    mut receive: impl FnMut(Reply),
+    mut apps: impl FnMut(&str, &[String], &str) -> AppsDone,
+) -> Result<(), String> {
     use std::io::{BufRead, Write};
     let mut stream = std::os::unix::net::UnixStream::connect(SOCKET)
         .map_err(|e| format!("No se puede conectar con el instalador: {e}"))?;
     serde_json::to_writer(&mut stream, request).map_err(|e| e.to_string())?;
     stream.write_all(b"\n").map_err(|e| e.to_string())?;
+    let mut answer = stream.try_clone().map_err(|e| e.to_string())?;
     for line in std::io::BufReader::new(stream).lines() {
         let value: Reply =
             serde_json::from_str(&line.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        if let Reply::Apps { home, ids, lang } = &value {
+            let done = apps(home, ids, lang);
+            serde_json::to_writer(&mut answer, &done).map_err(|e| e.to_string())?;
+            answer.write_all(b"\n").map_err(|e| e.to_string())?;
+            continue;
+        }
         let end = matches!(
             value,
             Reply::Done { .. } | Reply::Error { .. } | Reply::Disks { .. } | Reply::Plan { .. }
@@ -374,4 +401,56 @@ pub fn exchange(request: &Request, mut receive: impl FnMut(Reply)) -> Result<(),
         }
     }
     Err("El instalador cerró la conexión antes de terminar".into())
+}
+/// Descarga de Flathub las apps `ids` con `cairn install`, como la persona que
+/// ejecuta el asistente y con `home` como carpeta personal. `progress` recibe el
+/// avance de cada una (0–1000) y su número.
+#[cfg(unix)]
+pub fn download_apps(home: &str, ids: &[String], lang: &str, mut progress: impl FnMut(usize, u64)) -> AppsDone {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+    let mut done = AppsDone::default();
+    for (k, id) in ids.iter().enumerate() {
+        if !flathub_id(id) {
+            done.results.push((id.clone(), Some("id no válido".into())));
+            continue;
+        }
+        progress(k, 0);
+        let child = Command::new("/usr/bin/cairn")
+            .args(["install", id])
+            .env("HOME", home)
+            .env("LANG", lang)
+            .env("CAIRN_STORE", "1")
+            .env("CAIRN_X11_LATER", "1")
+            .env_remove("XDG_DATA_HOME")
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_CACHE_HOME")
+            .env_remove("XDG_STATE_HOME")
+            .current_dir(home)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn();
+        let result = match child {
+            Ok(mut child) => {
+                let errors = child.stderr.take();
+                let errors = std::thread::spawn(move || errors.and_then(|e| std::io::read_to_string(e).ok()).unwrap_or_default());
+                for line in child.stdout.take().into_iter().flat_map(|o| BufReader::new(o).lines()).map_while(Result::ok) {
+                    if let Some(t) = line.strip_prefix("@avance ").and_then(|v| v.trim().parse::<u64>().ok()) {
+                        progress(k, t.min(1000));
+                    }
+                    if line.trim() == "@x11" && !done.x11.contains(id) {
+                        done.x11.push(id.clone());
+                    }
+                }
+                let ok = child.wait().is_ok_and(|s| s.success());
+                let why = errors.join().unwrap_or_default();
+                let last = why.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("cairn no terminó").trim().to_owned();
+                (!ok).then_some(last)
+            }
+            Err(e) => Some(e.to_string()),
+        };
+        done.results.push((id.clone(), result));
+    }
+    done
 }
