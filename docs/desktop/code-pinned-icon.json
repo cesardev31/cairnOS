@@ -1,0 +1,18 @@
+{
+  "cause": {
+    "pinned_id": "code",
+    "desktop_id": "cairn-code",
+    "icon": "cairn-code",
+    "declared_app_id": "X-Cairn-App=code"
+  },
+  "fix": "El catálogo usa X-Cairn-App como identificador estable del programa",
+  "test": {
+    "command": "cargo test -p cairn-shell --lib",
+    "passed": 117,
+    "failed": 0,
+    "regression": "programa_cairn_conserva_el_id_fijado_y_su_icono"
+  },
+  "build_exit": 0,
+  "deployment": "OK files=1 shell_restarted=1 compositor_next_session=false",
+  "visual_confirmation": "Pendiente"
+}
