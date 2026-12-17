@@ -79,6 +79,8 @@ pub mod settings;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod settings_wayland;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+mod wallpaper;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod app_window;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod file_dialog;

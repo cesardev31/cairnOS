@@ -422,6 +422,7 @@ pub enum Action {
     Mode(Mode),
     Accent(&'static str),
     Avatar(&'static str),
+    ChooseImage,
     Wallpaper(&'static str),
     /// Pulsación en la barra de transparencia: su rectángulo útil.
     Transparency(Rect),
@@ -534,6 +535,7 @@ pub enum Field {
 /// Efecto de una acción para quien aloja la ventana.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Effect {
+    ChooseImage,
     None,
     Save,
     Wifi(wifi::Command),
@@ -557,7 +559,8 @@ pub struct Settings {
     view_h: f32,
     pub message: Option<String>,
     /// Dibujos pequeños ya hechos: hueco, contenido y lienzo.
-    thumbs: Vec<(String, String, Canvas)>,
+    pub(crate) image_error: bool,
+    pub(crate) thumbs: Vec<(String, String, Canvas)>,
     pub region: Region,
     pub wifi: wifi::Picker,
     pub update: update::Panel,
@@ -585,6 +588,7 @@ impl Settings {
             content_h: 0.,
             view_h: 0.,
             message: None,
+            image_error: false,
             thumbs: Vec::new(),
             region: Region::default(),
             wifi: wifi::Picker::default(),
@@ -702,6 +706,7 @@ impl Settings {
                 p.avatar = id.into();
                 Effect::Save
             }
+            Action::ChooseImage => return Effect::ChooseImage,
             Action::Wallpaper(id) => {
                 p.wallpaper = id.into();
                 Effect::Save
@@ -1319,7 +1324,28 @@ impl Settings {
             p.text_c(r.x + tw / 2., r.y + th + 20., tr(label), 12.5, if on { 600. } else { 400. }, if on { k.fg } else { k.muted });
             self.widgets.push((Rect::new(r.x, r.y, tw, th + 26.), Action::Wallpaper(id)));
         }
-        y + th + 34.
+        y += th + 40.;
+        let pick = Rect::new(x0, y, 154., 34.);
+        button(p, pick, tr("Elegir imagen…"), true);
+        self.widgets.push((pick, Action::ChooseImage));
+        if crate::wallpaper::available() {
+            let mut modes = vec![("custom-cover", tr("Rellenar")), ("custom-fit", tr("Ajustar"))];
+            if !self.prefs.reduced_motion && crate::wallpaper::gif() {
+                modes.push(("custom-play", tr("Animar GIF")));
+            }
+            let width = (cw - pick.w) / modes.len() as f32;
+            for (i, (id, label)) in modes.into_iter().enumerate() {
+                let r = Rect::new(x0 + pick.w + width * i as f32 + 8., y, width - 8., 34.);
+                button(p, r, label, true);
+                outline(p, r, self.prefs.wallpaper == id || (self.prefs.wallpaper == "custom-play" && self.prefs.reduced_motion && id == "custom-cover"));
+                self.widgets.push((r, Action::Wallpaper(id)));
+            }
+        }
+        if self.image_error {
+            y += 28.;
+            p.text(x0, y + 26., tr("No se pudo cargar la imagen"), 13., 500., k.fg);
+        }
+        y + 46.
     }
 
     fn paint_dock(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
@@ -1385,7 +1411,7 @@ impl Settings {
         let stage = Rect::new(x0.round(), y0.round(), cw.round(), 92.);
         let wallpaper = self.prefs.wallpaper.clone();
         let back = self.cached("isla", wallpaper.clone(), (stage.w, stage.h), |c| {
-            crate::desktop_render::draw_wallpaper(c, crate::desktop_render::wallpaper(&wallpaper));
+            crate::wallpaper::draw(c, &wallpaper);
         });
         p.c.draw_canvas(back, stage.x as i32, stage.y as i32);
         let now = crate::clock::local_time();
@@ -1909,7 +1935,7 @@ impl Settings {
             (tr("Teclado"), keyboards),
             (tr("Hora"), if p_.clock_24h { tr("24 horas").into() } else { tr("12 horas").into() }),
             (tr("Apariencia"), format!("{} · {}", tr(p_.mode.label()), tr(prefs::label(&prefs::ACCENT_LABELS, &p_.accent)))),
-            (tr("Fondo"), tr(prefs::label(&prefs::WALLPAPERS, &p_.wallpaper)).into()),
+            (tr("Fondo"), (if p_.wallpaper.starts_with("custom-") { tr("Mi imagen") } else { tr(prefs::label(&prefs::WALLPAPERS, &p_.wallpaper)) }).into()),
             (tr("Panel y dock"), prefs::DOCKS.iter().find(|d| d.0 == p_.dock).map_or("", |d| tr(d.1)).into()),
             (tr("Transparencia"), format!("{} %", p_.transparency)),
         ];
@@ -2226,7 +2252,7 @@ impl Mini {
         let u = w / 200.;
         let glass = k.bg.with_alpha(0.86);
         let icon = k.fg.with_alpha(0.5);
-        crate::desktop_render::draw_wallpaper(c, crate::desktop_render::wallpaper(&self.wallpaper));
+        crate::wallpaper::draw(c, &self.wallpaper);
         let icons = |c: &mut Canvas, x: f32, y: f32, (cols, rows): (usize, usize), size: f32, gap: f32| {
             for i in 0..cols * rows {
                 let (dx, dy) = ((i % cols) as f32 * (size + gap), (i / cols) as f32 * (size + gap));

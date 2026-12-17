@@ -261,7 +261,7 @@ pub fn parse(text: &str) -> Desktop {
             "mode" => mode = Mode::ALL.iter().find(|m| m.1 == v).map(|m| m.0),
             "dark" if mode.is_none() => d.mode = if v == "false" { Mode::Light } else { Mode::Dark },
             "accent" if accent_ok(v) => d.accent = v.into(),
-            "wallpaper" if WALLPAPERS.iter().any(|w| w.0 == v) => d.wallpaper = v.into(),
+            "wallpaper" if matches!(v, "custom-cover" | "custom-fit" | "custom-play") || WALLPAPERS.iter().any(|w| w.0 == v) => d.wallpaper = v.into(),
             "transparency" => {
                 if let Ok(t) = v.parse::<u32>() {
                     d.transparency = (t.min(100) / 5 * 5) as u8;

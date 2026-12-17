@@ -10,13 +10,14 @@ default = []
 # Cliente Wayland de capa (wlr-layer-shell) para Linux, desacoplado del compositor.
 # Texto con Fontconfig y FreeType del sistema.
 fonts = []
-wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon", "dep:png", "dep:zbus", "dep:serde_json"]
+wayland-layer-shell = ["dep:image", "fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon", "dep:png", "dep:zbus", "dep:serde_json"]
 
 [dependencies]
 cairn-installer = { path = "../cairn-installer" }
 cairn-settingsd = { path = "../cairn-settingsd" }
 cairn-theme = { path = "../cairn-theme" }
 cairn-wifi = { path = "../cairn-wifi" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 wayland-client = { version = "0.31", optional = true }
