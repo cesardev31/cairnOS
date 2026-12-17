@@ -1,0 +1,18 @@
+# Escritorio de CairnOS: compositor, shell, Ajustes, apps propias y servicio Wi-Fi.
+# package_repo.py copia los binarios de sysroot/usr/bin y usr/libexec y fija pkgver con la fecha
+# de compilación (AAAA.MM.DD.HHMM, UTC): cada construcción nueva es una versión mayor.
+pkgname=cairn-desktop
+pkgver=0
+pkgrel=1
+pkgdesc='Escritorio de CairnOS y sus servicios propios'
+arch=(x86_64)
+license=(GPL-3.0-or-later)
+depends=()
+source=(binaries.tar)
+sha256sums=(SKIP)
+
+package() {
+  for program in usr/bin/* usr/libexec/*; do
+    install -Dm755 "$program" "$pkgdir/$program"
+  done
+}

@@ -26,6 +26,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / 'build/package-manager'
 IMAGES = ROOT / 'images'
+SYSROOT_BIN = ROOT / 'sysroot/usr/bin'
 NATIVE = WORK / 'native'
 SIGNING = WORK / 'signing'
 REPO_NAME = 'cairn'
@@ -35,7 +36,12 @@ DOCS = ROOT / 'docs/packages'
 KEY_NAME = 'Repositorio de CairnOS'
 BOOT = tomllib.loads((ROOT / 'config/resources.toml').read_text())['boot']
 # Paquetes que la imagen trae instalados y registrados en la base local de pacman.
-BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader')
+BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-desktop')
+# Programas propios que se actualizan con `cairn-desktop` (los compila build_compositor.py
+# y build_base.py en el sysroot).
+DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
+           'cairn-settings', 'cairn-monitor', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
+           'cairn-installer', 'cairn-wifi', 'cairn', '../libexec/xdg-desktop-portal-cairn')
 # Fecha fija de los paquetes para que dos construcciones den el mismo archivo.
 SOURCE_DATE_EPOCH = '1767225600'
 
@@ -101,7 +107,7 @@ def environment(home):
             'SOURCE_DATE_EPOCH': SOURCE_DATE_EPOCH, 'LC_ALL': 'C', 'LANG': 'C'}
 
 
-def makepkg(recipe, output, home=SIGNING, fingerprint=None, extra_env=None, files=()):
+def makepkg(recipe, output, home=SIGNING, fingerprint=None, extra_env=None, files=(), version=None):
     """Construye y firma el PKGBUILD de `recipe` y deja paquete y .sig en `output`."""
     fingerprint = fingerprint or signing_key(home)
     with tempfile.TemporaryDirectory(dir=WORK) as temporary:
@@ -109,6 +115,9 @@ def makepkg(recipe, output, home=SIGNING, fingerprint=None, extra_env=None, file
         shutil.copytree(recipe, start)
         for source in files:
             shutil.copy2(source, start / source.name)
+        if version:
+            recipe_file = start / 'PKGBUILD'
+            recipe_file.write_text(recipe_file.read_text().replace('\npkgver=0\n', f'\npkgver={version}\n'))
         output.mkdir(parents=True, exist_ok=True)
         env = {**environment(home), 'MAKEPKG_CONF': str(makepkg_conf(Path(temporary), fingerprint)),
                'PKGDEST': str(output), 'BUILDDIR': str(Path(temporary) / 'build'),
@@ -140,6 +149,33 @@ def keyring_files(directory, home=SIGNING):
     (directory / f'{REPO_NAME}-trusted').write_text(f'{fingerprint}:4:\n')
     (directory / f'{REPO_NAME}-revoked').write_text('')
     return [directory / f'{REPO_NAME}{suffix}' for suffix in ('.gpg', '-trusted', '-revoked')]
+
+
+def desktop_files():
+    """Binarios del escritorio en un tar y la versión: la fecha del más reciente."""
+    import tarfile, time
+    directory = WORK / 'artifacts/cairn-desktop'
+    if directory.exists():
+        shutil.rmtree(directory)
+    directory.mkdir(parents=True)
+    programs = [(SYSROOT_BIN / name).resolve() for name in DESKTOP]
+    missing = [p.name for p in programs if not p.is_file()]
+    if missing:
+        raise RuntimeError('Faltan en el sysroot: ' + ', '.join(missing))
+    newest = max(p.stat().st_mtime for p in programs)
+    copies = []
+    for program in programs:
+        relative = program.relative_to(ROOT / 'sysroot')
+        (directory / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(program, directory / relative)
+        copies.append(relative)
+    # Igual que en la imagen: sin símbolos, con el strip del toolchain propio.
+    subprocess.run([str(ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-strip'), '--strip-unneeded',
+                    *(str(directory / c) for c in copies)], check=True)
+    with tarfile.open(directory / 'binaries.tar', 'w') as archive:
+        for relative in sorted(copies):
+            archive.add(directory / relative, arcname=str(relative))
+    return [directory / 'binaries.tar'], time.strftime('%Y.%m.%d.%H%M', time.gmtime(newest))
 
 
 def boot_files(name):
@@ -174,10 +210,12 @@ def build():
     REPO.mkdir(parents=True)
     packages = []
     for recipe in sorted((ROOT / 'packages').iterdir()):
-        files = boot_files(recipe.name)
+        files, version = boot_files(recipe.name), None
         if recipe.name == 'cairn-keyring':
             files = keyring_files(WORK / 'keyring')
-        packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files)
+        if recipe.name == 'cairn-desktop':
+            files, version = desktop_files()
+        packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files, version=version)
     repo_add(REPO, packages, fingerprint=fingerprint)
     record = {
         'repository': REPO_NAME,
@@ -261,6 +299,9 @@ Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
                    '--gpgdir', str(staging / 'etc/pacman.d/gnupg'),
                    '--noconfirm', '--noscriptlet', '--disable-sandbox', '--noprogressbar']
         env = environment(SIGNING)
+        # La copia del sysroot ya trae los binarios del escritorio: el paquete los hace suyos.
+        for name in DESKTOP:
+            (root / 'usr/bin' / name).unlink(missing_ok=True)  # admite ../libexec/…
         subprocess.run(['fakeroot', *command, '-Sy', *BASE], env=env, check=True)
     trust_keyring(root)
     (database / 'sync').exists() and shutil.rmtree(database / 'sync')

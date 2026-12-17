@@ -6,3 +6,6 @@
 # paquetes con sus firmas. Añade aquí los servidores, del preferido al último:
 #
 #Server = https://servidor.ejemplo/$repo/os/$arch
+#
+# Servidor oficial: la release `cairn-x86_64` del proyecto (scripts/publish_repo.py).
+Server = https://github.com/cesardev31/cairnOS/releases/download/cairn-x86_64

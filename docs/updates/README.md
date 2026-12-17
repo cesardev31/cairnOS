@@ -62,6 +62,39 @@ make test-updates
 
 Resultado del 15 de diciembre de 2026: las 11 comprobaciones pasaron. Las evidencias están en [testbed.json](testbed.json), con el `grubenv` antes y después de cada arranque, y en [testbed.log](testbed.log), con las transcripciones. También volvieron a pasar `make test-base` (directo y UEFI con la ESP generada por `cairn-boot`), `make test-boot` y `make test-packages`.
 
+## Actualizar desde el propio sistema
+
+El repositorio firmado `[cairn]` se publica como la release
+[`cairn-x86_64`](https://github.com/cesardev31/cairnOS/releases/tag/cairn-x86_64)
+del proyecto, y `/etc/pacman.d/mirrorlist` apunta ahí. GitHub solo sirve los
+archivos: pacman exige la firma de la base de datos y de cada paquete con la
+clave de `cairn-keyring`, así que una base alterada o un paquete de otra clave
+se rechazan.
+
+| Pieza | Qué hace |
+| --- | --- |
+| `cairn-desktop` | Paquete con el compositor, el shell, Ajustes, las apps propias, el asistente, el portal, `cairn-wifi` y `cairn`. Su versión es la fecha de compilación (`AAAA.MM.DD.HHMM`, UTC), así que cada construcción nueva es una actualización. La imagen lo instala con pacman, como el resto de la base. |
+| `cairn system` | Ejecuta `sudo pacman -Syu`: actualiza CairnOS sin tocar los programas de la persona (`cairn update`). |
+| Ajustes → Privacidad y seguridad | Muestra la versión instalada y el botón **Actualizar**, que abre la Terminal con `cairn system` para pedir la contraseña. |
+| `scripts/publish_repo.py` | Sube a la release la base de datos, los paquetes y sus firmas, y borra los paquetes que ya no están en la base. |
+
+Para publicar una versión nueva:
+
+```sh
+./scripts/in_builder.sh python3 scripts/build_compositor.py   # o lo que cambie
+./scripts/in_builder.sh python3 scripts/package_repo.py build
+python3 scripts/publish_repo.py
+```
+
+Los cambios del escritorio se ven al volver a entrar en la sesión; los del
+kernel, al reiniciar, con la vuelta atrás de arriba si no arranca.
+
+`scripts/testbed_system_update.py` arranca la imagen con red y la `mirrorlist`
+de serie, descarga la base publicada, comprueba que una base alterada se
+rechaza, actualiza `cairn-desktop` con `cairn system` desde una versión anterior
+y abre el botón de Ajustes. Resultado en [system-update.json](system-update.json)
+y [system-update.log](system-update.log).
+
 ## Límites
 
 - La recuperación del cargador depende de él mismo. `BOOTOLD.EFI` aparece como entrada del menú, pero si el `BOOTX64.EFI` nuevo no llega a leer `cairn.cfg`, el firmware no tiene otra entrada a la que pasar. Para cubrirlo hace falta registrar una segunda entrada UEFI (`efibootmgr`), que aún no se construye.
@@ -69,3 +102,4 @@ Resultado del 15 de diciembre de 2026: las 11 comprobaciones pasaron. Las eviden
 - Tras volver a `previous`, la versión rota sigue instalada para pacman. La siguiente actualización la reemplaza; mientras tanto el sistema arranca la buena (`state=stable`).
 - No hay instantáneas de la raíz: si un paquete de usuario rompe el sistema, se revierte con `pacman -U` desde la caché (ver `docs/packages/`), no desde el cargador.
 - Probado con discos virtuales y OVMF; falta repetirlo en el equipo físico.
+- El resto de la base (bibliotecas, Mesa, utilidades) aún va dentro de la imagen y no como paquetes: se actualiza con una imagen nueva, no con pacman.
