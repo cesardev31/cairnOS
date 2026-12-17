@@ -34,6 +34,8 @@ pub struct App {
     /// De dónde salió: nombre en la tienda, o vacío si fue un archivo.
     pub origin: String,
     pub size: u64,
+    /// Lleva programas de 32 bits.
+    pub lib32: bool,
 }
 
 impl App {
@@ -42,7 +44,7 @@ impl App {
                "command": self.command, "window": self.window, "chromium": self.chromium, "x11": self.x11, "appdir": self.appdir,
                "files": self.files, "network": self.network, "entry": self.entry, "icon": self.icon,
                "outside": self.outside.iter().map(|p| p.to_string_lossy()).collect::<Vec<_>>(),
-               "missing": self.missing, "origin": self.origin, "size": self.size})
+               "missing": self.missing, "origin": self.origin, "size": self.size, "lib32": self.lib32})
     }
 
     fn parse(v: &Value) -> Option<Self> {
@@ -68,6 +70,7 @@ impl App {
             missing: list("missing"),
             origin: text("origin").unwrap_or_default(),
             size: v["size"].as_u64().unwrap_or(0),
+            lib32: flag("lib32"),
         })
     }
 }
@@ -156,7 +159,7 @@ impl Apps {
 
     /// Instala el paquete ya reconocido. Si algo falla no queda nada a medias y
     /// la versión anterior, si la había, sigue en su sitio.
-    pub fn install(&self, file: &Path, info: &Info, base: &Base, work: &Path, origin: &str) -> Result<App, String> {
+    pub fn install(&self, file: &Path, info: &Info, base: &mut Base, work: &Path, origin: &str, lib32: impl Fn() -> Result<PathBuf, String>) -> Result<App, String> {
         let next = work.join("programa");
         let tree = next.join("tree");
         fs::create_dir_all(&next).map_err(failed)?;
@@ -171,7 +174,11 @@ impl Apps {
         }
         let size = weigh(&tree);
         let old = self.get(&info.name);
-        sandbox::merge(&tree, &base.rootfs)?;
+        let needs32 = wants_32(&tree, info);
+        if needs32 && base.lib32.is_none() {
+            base.lib32 = Some(lib32()?);
+        }
+        sandbox::merge(&tree, base, needs32)?;
         sandbox::index(base, &tree, &next)?;
 
         let survey = Survey::of(&tree);
@@ -230,6 +237,7 @@ impl Apps {
             missing,
             origin: origin.into(),
             size,
+            lib32: needs32,
         };
 
         // Lo de fuera se prepara entero antes de tocar lo que ya había.
@@ -337,11 +345,19 @@ impl Apps {
     pub fn relink(&self, base: &Base) -> Result<(), String> {
         for app in self.list() {
             let directory = self.directory(&app.name);
-            sandbox::merge(&directory.join("tree"), &base.rootfs)?;
+            sandbox::merge(&directory.join("tree"), base, app.lib32 && base.lib32.is_some())?;
             sandbox::index(base, &directory.join("tree"), &directory)?;
         }
         Ok(())
     }
+}
+
+/// Programas de 32 bits, o Steam, que trae dentro su cliente de 32 bits comprimido.
+fn wants_32(tree: &Path, info: &Info) -> bool {
+    info.name == "steam"
+        || files(tree).iter().any(|(path, meta)| {
+            meta.is_file() && (path.contains("ubuntu12_32") || (meta.len() > 64 && elf::is_32(&tree.join(&path[1..]))))
+        })
 }
 
 /// Tamaños de icono que busca el escritorio.
@@ -735,7 +751,7 @@ mod tests {
     fn entries_open_inside_their_sandbox() {
         let app = App {
             name: "discord".into(), title: "Discord".into(), version: "1".into(), summary: String::new(), kind: "deb".into(),
-            command: vec!["/usr/share/discord/Discord".into()], window: true, chromium: true, x11: false, appdir: None, files: true,
+            command: vec!["/usr/share/discord/Discord".into()], window: true, chromium: true, x11: false, appdir: None, files: true, lib32: false,
             network: true, entry: "discord".into(), icon: "cairn-discord".into(), outside: vec!["/a b".into()], missing: vec![], origin: String::new(), size: 1,
         };
         assert_eq!(App::parse(&app.json()), Some(app.clone()));

@@ -14,6 +14,12 @@ fn number(b: &[u8], at: usize, n: usize) -> Option<u64> {
     Some(b.get(at..at.checked_add(n)?)?.iter().rev().fold(0, |v, x| v << 8 | u64::from(*x)))
 }
 
+/// ¿Programa o biblioteca de 32 bits para x86?
+pub fn is_32(path: &Path) -> bool {
+    let mut head = [0; 20];
+    File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok() && &head[..6] == b"\x7fELF\x01\x01" && head[18] == 3
+}
+
 /// `None` si no es un ELF de 64 bits para x86_64 bien formado.
 pub fn read(path: &Path) -> Option<Elf> {
     let mut file = File::open(path).ok()?;
