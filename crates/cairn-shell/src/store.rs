@@ -1,12 +1,13 @@
 //! Tienda e instalador de archivos. Todo lo hace `cairn`: aquí solo se muestra el
 //! catálogo, se sigue su avance (líneas `@…`) y se le pasa la contraseña.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -23,7 +24,7 @@ use crate::preferences::Desktop;
 use crate::settings::{Kit, P, ellipsis, field, fmt_bytes, style, toggle};
 
 /// Categorías de `data/store.tsv`, con su nombre visible.
-pub const CATEGORIES: [(&str, &str); 8] = [
+pub const CATEGORIES: [(&str, &str); 9] = [
     ("all", "Todas"),
     ("internet", "Internet"),
     ("office", "Oficina"),
@@ -32,6 +33,7 @@ pub const CATEGORIES: [(&str, &str); 8] = [
     ("dev", "Desarrollo"),
     ("util", "Utilidades"),
     ("games", "Juegos"),
+    ("education", "Educación"),
 ];
 
 /// Extensiones que se ofrecen en «Instalar archivo».
@@ -39,6 +41,7 @@ const PACKAGES: &str = "glob:*.deb\tglob:*.rpm\tglob:*.AppImage\tglob:*.appimage
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Source {
+    Flathub,
     Nix,
     Official,
     File,
@@ -71,6 +74,16 @@ struct Row {
     /// Entradas de escritorio con las que se abre.
     entries: Vec<String>,
     local: Option<Local>,
+    /// Texto por el que se busca, sin tildes ni mayúsculas.
+    key: String,
+    /// Puesto entre las más instaladas de Flathub.
+    rank: usize,
+}
+
+impl Row {
+    fn index(&mut self) {
+        self.key = normalize(&format!("{} {} {}", self.title, tr(&self.summary), self.program));
+    }
 }
 
 fn text(v: &Value, key: &str) -> String {
@@ -108,6 +121,8 @@ fn rows(v: &Value) -> Vec<Row> {
                 local: None,
                 program,
                 id,
+                key: String::new(),
+                rank: usize::MAX,
             };
             if let Some(a) = list("apps").find(|a| !nix && a["name"] == row.program.as_str()) {
                 row.version = Some(text(a, "version"));
@@ -116,6 +131,14 @@ fn rows(v: &Value) -> Vec<Row> {
             } else if let Some(p) = list("programs").find(|p| nix && p["name"] == row.program.as_str()) {
                 row.version = Some(text(p, "version"));
                 row.entries = entries(p);
+            } else if i["flatpak"] == true {
+                // Lo que no está ya instalado de otra fuente viene de Flathub.
+                row.source = Source::Flathub;
+                row.program = row.flathub.clone();
+                if let Some(f) = list("flatpaks").find(|f| f["id"] == row.flathub.as_str()) {
+                    row.version = Some(text(f, "version"));
+                    row.entries = entries(f);
+                }
             }
             row
         })
@@ -123,8 +146,18 @@ fn rows(v: &Value) -> Vec<Row> {
     let extra = |id: String, title: String, summary: String, source, program: String| Row {
         id, title, summary, source, program,
         category: String::new(), hue: 0x7d83a8, glyph: "Package".into(), flathub: String::new(), featured: false,
-        version: None, entries: Vec::new(), local: None,
+        version: None, entries: Vec::new(), local: None, key: String::new(), rank: usize::MAX,
     };
+    for f in list("flatpaks") {
+        let id = text(f, "id");
+        if !out.iter().any(|r| r.source == Source::Flathub && r.program == id) {
+            let mut row = extra(format!("flathub:{id}"), text(f, "title"), text(f, "summary"), Source::Flathub, id.clone());
+            row.flathub = id;
+            row.version = Some(text(f, "version"));
+            row.entries = entries(f);
+            out.push(row);
+        }
+    }
     for a in list("apps") {
         let name = text(a, "name");
         if !out.iter().any(|r| r.source != Source::Nix && r.program == name) {
@@ -153,6 +186,20 @@ fn rows(v: &Value) -> Vec<Row> {
     out
 }
 
+/// Apps del índice de Flathub que entrega `cairn __flathub`.
+fn flathub_rows(v: &Value) -> Vec<Row> {
+    let mut out: Vec<Row> = v["apps"].as_array().into_iter().flatten().map(|a| {
+        let id = text(a, "id");
+        Row {
+            id: format!("flathub:{id}"), title: text(a, "title"), summary: text(a, "summary"), category: text(a, "category"),
+            hue: 0x5b60d8, glyph: "Package".into(), flathub: id.clone(), featured: false, source: Source::Flathub,
+            program: id, version: None, entries: Vec::new(), local: None, key: String::new(), rank: usize::MAX,
+        }
+    }).collect();
+    out.iter_mut().for_each(Row::index);
+    out
+}
+
 /// Programas de `cairn __find` que la tienda no lista ya.
 fn found_rows(v: &Value, known: &[Row]) -> Vec<Row> {
     v.as_array()
@@ -160,10 +207,10 @@ fn found_rows(v: &Value, known: &[Row]) -> Vec<Row> {
         .flatten()
         .filter_map(|p| {
             let name = text(p, "name");
-            (!name.is_empty() && !known.iter().any(|r| r.source == Source::Nix && r.program == name)).then(|| Row {
+            (!name.is_empty() && !known.iter().any(|r| r.id == name || (r.source == Source::Nix && r.program == name))).then(|| Row {
                 id: format!("nix:{name}"), title: name.clone(), summary: text(p, "summary"), category: String::new(),
                 hue: 0x7d83a8, glyph: "Package".into(), flathub: String::new(), featured: false, source: Source::Nix,
-                program: name, version: None, entries: Vec::new(), local: None,
+                program: name, version: None, entries: Vec::new(), local: None, key: String::new(), rank: usize::MAX,
             })
         })
         .collect()
@@ -197,7 +244,10 @@ impl Task {
 enum Event {
     Loaded(Result<Value, String>),
     Found(String, Value),
-    Listing(String, flathub::Listing, Option<Canvas>),
+    Catalog(Result<Value, String>),
+    Popular(Vec<String>),
+    Icon(String, Option<Canvas>),
+    Listing(String, flathub::Listing),
     Picture(String, Option<Canvas>),
     Line(String),
     Done(Result<(), String>),
@@ -206,12 +256,24 @@ enum Event {
     Extracted(Result<PathBuf, String>),
 }
 
+/// Algo que hace falta para lo que se ve ahora.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum Want {
+    Icon { id: String, flathub: String },
+    Listing { id: String, flathub: String },
+}
+
+/// Peticiones pendientes; se atiende antes la última, que es lo que está a la vista.
+type Requests = Arc<(Mutex<VecDeque<(Want, PathBuf)>>, Condvar)>;
+
 /// Trabajo en marcha: `cairn` hace uno a la vez.
 struct Job {
     task: Task,
     title: String,
     step: String,
     progress: Option<(u64, u64)>,
+    /// Avance de Flatpak, que no da cifras de descarga.
+    advance: Option<f32>,
     input: Option<ChildStdin>,
     pid: u32,
     /// Nombre de lo instalado, cuando `cairn` lo dice.
@@ -231,7 +293,7 @@ impl Job {
         }
     }
     fn fraction(&self) -> Option<f32> {
-        self.progress.filter(|p| p.1 > 0).map(|(done, total)| (done as f32 / total as f32).clamp(0., 1.))
+        self.progress.filter(|p| p.1 > 0).map(|(done, total)| (done as f32 / total as f32).clamp(0., 1.)).or(self.advance)
     }
 }
 
@@ -240,6 +302,8 @@ enum Modal {
     Detail(String),
     Manage(String),
     Reading(PathBuf),
+    /// Instalando un archivo: el avance, hasta que termina.
+    Working,
     Review { path: PathBuf, info: Value, files: bool, network: bool },
     Remove { id: String, data: bool },
     Error { heading: String, body: String, extract: Option<PathBuf> },
@@ -298,6 +362,16 @@ pub struct Store {
     scroll: f32,
     max_scroll: f32,
     listings: HashMap<String, flathub::Listing>,
+    /// Último `__describe`, para rehacer la lista cuando llega el catálogo.
+    described: Value,
+    /// Todas las apps de Flathub y la carpeta con sus iconos.
+    flathub: Vec<Row>,
+    index: PathBuf,
+    popular: HashMap<String, usize>,
+    fetching: bool,
+    /// Ya pedido, o pedido sin éxito.
+    asked: HashSet<Want>,
+    requests: Option<Requests>,
     photos: HashMap<String, Option<Canvas>>,
     picture: usize,
     detail_scroll: f32,
@@ -313,6 +387,7 @@ pub struct Store {
     rx: Receiver<Event>,
     dirty: bool,
     finished: bool,
+    started: Instant,
 }
 
 const CARD_H: f32 = 84.;
@@ -340,7 +415,7 @@ fn reason(stderr: &str) -> String {
 }
 
 fn json(cairn: &Path, args: &[&str]) -> Result<Value, String> {
-    let out = Command::new(cairn).args(args).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
+    let out = crate::launch::localized(cairn).args(args).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
     if !out.status.success() {
         return Err(reason(&String::from_utf8_lossy(&out.stderr)));
     }
@@ -354,15 +429,67 @@ impl Store {
             prefs, stamp: crate::preferences::stamp(), cairn, rows: Vec::new(), found: Vec::new(), found_for: String::new(),
             searching: false, typed: Instant::now(), loaded: false, online: true, checked: Instant::now(), catalog: Vec::new(),
             icons: HashMap::new(), scaled: HashMap::new(), search: String::new(), category: "all", by_name: false,
-            installed_only: false, scroll: 0., max_scroll: 0., listings: HashMap::new(), photos: HashMap::new(), picture: 0, detail_scroll: 0., detail_max: 0., widgets: Vec::new(), hover: None, modal: None, password: None,
-            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false,
+            installed_only: false, scroll: 0., max_scroll: 0., listings: HashMap::new(), described: Value::Null, flathub: Vec::new(), index: PathBuf::new(), popular: HashMap::new(), fetching: false, asked: HashSet::new(), requests: None, photos: HashMap::new(), picture: 0, detail_scroll: 0., detail_max: 0., widgets: Vec::new(), hover: None, modal: None, password: None,
+            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false, started: Instant::now(),
         }
     }
 
-    /// Lee el catálogo y empieza a traer los iconos.
+    /// Lee el catálogo y prepara a quienes traen iconos y fichas.
     pub fn start(&mut self) {
         self.online = online();
+        let requests: Requests = Arc::default();
+        for _ in 0..4 {
+            let (tx, requests) = (self.tx.clone(), requests.clone());
+            std::thread::spawn(move || {
+                loop {
+                    let (want, index) = {
+                        let Ok(mut queue) = requests.0.lock() else { return };
+                        loop {
+                            if let Some(next) = queue.pop_front() { break next; }
+                            let Ok(woken) = requests.1.wait(queue) else { return };
+                            queue = woken;
+                        }
+                    };
+                    let event = match want {
+                        Want::Icon { id, flathub } => Event::Icon(id, flathub::icon(&flathub, &index)),
+                        Want::Listing { id, flathub } => Event::Listing(id, flathub::listing(&flathub)),
+                    };
+                    if tx.send(event).is_err() { return; }
+                }
+            });
+        }
+        self.requests = Some(requests);
         self.reload();
+        self.fetch();
+    }
+
+    /// Pide el catálogo completo de Flathub y el orden de popularidad.
+    fn fetch(&mut self) {
+        if self.fetching || !self.flathub.is_empty() { return; }
+        self.fetching = true;
+        let (tx, cairn) = (self.tx.clone(), self.cairn.clone());
+        std::thread::spawn(move || tx.send(Event::Catalog(json(&cairn, &["__flathub"]))));
+        let tx = self.tx.clone();
+        std::thread::spawn(move || tx.send(Event::Popular(flathub::popular())));
+    }
+
+    fn ask(&mut self, want: Want) {
+        let Some(requests) = self.requests.clone() else { return };
+        if !self.asked.insert(want.clone()) { return; }
+        if let Ok(mut queue) = requests.0.lock() {
+            queue.push_front((want, self.index.clone()));
+            // Lo que ya pasó de largo se volverá a pedir si vuelve a verse.
+            while queue.len() > 64 {
+                if let Some((old, _)) = queue.pop_back() { self.asked.remove(&old); }
+            }
+        }
+        requests.1.notify_one();
+    }
+
+    fn need_listing(&mut self, row: &Row) {
+        if self.online && !row.flathub.is_empty() && !self.listings.contains_key(&row.id) {
+            self.ask(Want::Listing { id: row.id.clone(), flathub: row.flathub.clone() });
+        }
     }
 
     fn reload(&mut self) {
@@ -373,28 +500,46 @@ impl Store {
     }
 
     fn load(&mut self, v: &Value) {
-        let first = !self.loaded;
-        self.rows = rows(v);
-        self.found.retain(|f| !self.rows.iter().any(|r| r.id == f.id));
+        self.described = v.clone();
         self.loaded = true;
-        if !first {
-            return;
-        }
-        let mut wanted: Vec<(bool, String, String)> =
-            self.rows.iter().filter(|r| !r.flathub.is_empty()).map(|r| (!r.featured, r.id.clone(), r.flathub.clone())).collect();
-        wanted.sort();
-        let wanted = std::sync::Arc::new(std::sync::Mutex::new(VecDeque::from(wanted)));
-        for _ in 0..4 {
-            let (tx, wanted) = (self.tx.clone(), wanted.clone());
-            std::thread::spawn(move || {
-                while let Some((_, id, flathub)) = wanted.lock().ok().and_then(|mut w| w.pop_front()) {
-                    let (listing, icon) = flathub::listing(&flathub);
-                    if tx.send(Event::Listing(id, listing, icon)).is_err() {
-                        break;
-                    }
+        self.combine();
+    }
+
+    /// Une la selección de CairnOS, lo instalado y el catálogo de Flathub, sin repetir.
+    fn combine(&mut self) {
+        let mut all = rows(&self.described);
+        let known: HashMap<String, usize> = all.iter().enumerate().filter(|(_, r)| !r.flathub.is_empty()).map(|(i, r)| (r.flathub.clone(), i)).collect();
+        for row in &self.flathub {
+            match known.get(&row.flathub) {
+                Some(i) if all[*i].category.is_empty() => {
+                    all[*i].category = row.category.clone();
+                    all[*i].summary = row.summary.clone();
                 }
-            });
+                Some(_) => {}
+                None => all.push(row.clone()),
+            }
         }
+        for row in &mut all {
+            if row.key.is_empty() { row.index(); }
+            row.rank = self.popular.get(&row.flathub).copied().unwrap_or(usize::MAX);
+        }
+        self.rows = all;
+        self.found.retain(|f| !self.rows.iter().any(|r| r.id == f.id));
+    }
+
+    /// Recibe los archivos que se abren con la tienda ya abierta: una sola ventana.
+    pub fn listen(&self, listener: std::os::unix::net::UnixListener) {
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().map_while(Result::ok) {
+                let mut text = String::new();
+                let _ = std::io::Read::read_to_string(&mut std::io::Read::take(stream, 8192), &mut text);
+                let path = Some(PathBuf::from(text.trim_end_matches('\n'))).filter(|p| p.is_absolute());
+                if tx.send(Event::Picked(path)).is_err() {
+                    break;
+                }
+            }
+        });
     }
 
     /// Abre la hoja de un archivo descargado.
@@ -451,7 +596,7 @@ impl Store {
         };
         let (out, err) = (child.stdout.take(), child.stderr.take());
         self.job = Some(Job {
-            task, title, step: String::new(), progress: None, input: child.stdin.take(), pid: child.id(), ready: None, cancelled: false,
+            task, title, step: String::new(), progress: None, advance: None, input: child.stdin.take(), pid: child.id(), ready: None, cancelled: false,
         });
         let tx = self.tx.clone();
         std::thread::spawn(move || {
@@ -482,7 +627,9 @@ impl Store {
             "@paso" => {
                 job.step = words.next().unwrap_or_default().into();
                 job.progress = None;
+                job.advance = None;
             }
+            "@avance" => job.advance = words.next().and_then(|w| w.parse::<f32>().ok()).map(|v| (v / 1000.).clamp(0., 1.)),
             "@descarga" => {
                 let mut number = || words.next().and_then(|w| w.parse().ok()).unwrap_or(0);
                 job.progress = Some((number(), number()));
@@ -524,10 +671,18 @@ impl Store {
                             let _ = Command::new(&self.cairn).args(["permit", name, what, "no"]).status();
                         }
                     }
-                    self.modal = Some(Modal::Detail(format!("app:{name}")));
+                    // Si es una app del catálogo, su ficha es la del catálogo.
+                    let id = self.rows.iter().find(|r| r.source == Source::Official && r.program == *name).map_or_else(|| format!("app:{name}"), |r| r.id.clone());
+                    self.modal = Some(Modal::Detail(id));
+                } else if self.modal == Some(Modal::Working) {
+                    self.modal = None;
                 }
             }
-            Err(_) if job.cancelled => {}
+            Err(_) if job.cancelled => {
+                if self.modal == Some(Modal::Working) {
+                    self.modal = None;
+                }
+            }
             Err(why) => {
                 let extract = match &job.task {
                     Task::File { path, .. } if is_tar(path) => Some(path.clone()),
@@ -561,11 +716,33 @@ impl Store {
                     self.found = found_rows(&v, &self.rows);
                 }
             }
-            Event::Listing(id, listing, icon) => {
-                if let Some(icon) = icon {
-                    self.scaled.retain(|(key, _), _| key != &id);
-                    self.icons.insert(id.clone(), icon);
+            Event::Catalog(result) => {
+                self.fetching = false;
+                match result {
+                    Ok(v) => {
+                        self.flathub = flathub_rows(&v);
+                        self.index = text(&v, "icons").into();
+                        // Con el índice en el equipo aparecen iconos que antes faltaban.
+                        self.asked.clear();
+                        self.combine();
+                    }
+                    Err(e) => eprintln!("cairn-store: catálogo de Flathub: {e}"),
                 }
+            }
+            Event::Popular(ids) => {
+                self.popular = ids.into_iter().enumerate().map(|(i, id)| (id, i)).collect();
+                self.combine();
+            }
+            Event::Icon(id, icon) => {
+                if let Some(icon) = icon {
+                    self.asked.retain(|w| !matches!(w, Want::Icon { id: i, .. } if *i == id));
+                    // Un lienzo de 128 puntos ocupa 256 KB: solo se guardan los recientes.
+                    if self.icons.len() >= 96 { self.icons.clear(); }
+                    if self.scaled.len() >= 600 { self.scaled.clear(); }
+                    self.icons.insert(id, icon);
+                }
+            }
+            Event::Listing(id, listing) => {
                 self.listings.insert(id, listing);
             }
             Event::Picture(url, picture) => {
@@ -741,6 +918,7 @@ impl Store {
             Action::ConfirmFile => {
                 if let Some(Modal::Review { path, info, files, network }) = self.modal.take() {
                     self.submit(Task::File { path, files, network }, text(&info, "title"));
+                    self.modal = Some(Modal::Working);
                 }
             }
             Action::Extract => {
@@ -754,7 +932,10 @@ impl Store {
                 }
             }
             Action::Deny => self.answer(false),
-            Action::Close => self.modal = None,
+            Action::Close => {
+                // Lo que se instala sigue aunque se cierre la hoja.
+                self.modal = None;
+            }
         }
     }
 
@@ -767,21 +948,27 @@ impl Store {
         self.searching = false;
     }
 
-    /// Índices de las filas que se ven con los filtros actuales.
-    fn visible(&self) -> Vec<&Row> {
+    /// Índices de las filas que se ven con los filtros actuales, en orden.
+    fn visible(&self) -> Vec<usize> {
         let query = normalize(self.search.trim());
-        let mut list: Vec<&Row> = self
-            .rows
-            .iter()
-            .filter(|r| self.category == "all" || r.category == self.category)
-            .filter(|r| !self.installed_only || r.version.is_some())
-            .filter(|r| self.online || r.version.is_some())
-            .filter(|r| normalize(&format!("{} {} {}", r.title, tr(&r.summary), r.program)).contains(&query))
+        let mut list: Vec<usize> = (0..self.rows.len())
+            .filter(|i| {
+                let r = &self.rows[*i];
+                (self.category == "all" || r.category == self.category)
+                    && (!self.installed_only || r.version.is_some())
+                    && (self.online || r.version.is_some())
+                    && r.key.contains(&query)
+            })
             .collect();
         if self.by_name {
-            list.sort_by_key(|r| normalize(&r.title));
+            list.sort_by(|a, b| self.rows[*a].key.cmp(&self.rows[*b].key));
         } else {
-            list.sort_by_key(|r| !r.featured);
+            // Al buscar, primero las que se llaman así.
+            let place = |r: &Row| if query.is_empty() { 0 } else if r.key.starts_with(&query) { 0 } else if normalize(&r.title).contains(&query) { 1 } else { 2 };
+            list.sort_by_cached_key(|i| {
+                let r = &self.rows[*i];
+                (place(r), !r.featured, r.rank, *i)
+            });
         }
         list
     }
@@ -797,12 +984,7 @@ impl Store {
     // ── Dibujo ───────────────────────────────────────────────────────────────
 
     fn icon(&mut self, p: &mut P, r: Rect, row: &Row) {
-        // La app instalada lleva el suyo; si no, el publicado.
         let side = r.w as u32;
-        let own = row.entries.iter().find_map(|e| self.catalog.iter().find(|a| a.desktop_id == *e)).and_then(|a| crate::app_icons::image(&a.id, side));
-        if let Some(image) = own.filter(|_| !self.icons.contains_key(&row.id)) {
-            return p.c.draw_canvas(&image, r.x as i32, r.y as i32);
-        }
         let key = (row.id.clone(), side);
         if !self.scaled.contains_key(&key)
             && let Some(icon) = self.icons.get(&row.id)
@@ -812,10 +994,13 @@ impl Store {
         if let Some(image) = self.scaled.get(&key) {
             return p.c.draw_canvas(image, r.x as i32, r.y as i32);
         }
-        // Una app sin imagen publicada conserva su nombre sin atribuirle un logo inventado.
-        if !row.flathub.is_empty() && !self.listings.contains_key(&row.id) {
-            p.c.fill_rounded(r, r.w * 0.23, p.k.track);
+        if !row.flathub.is_empty() { self.ask(Want::Icon { id: row.id.clone(), flathub: row.flathub.clone() }); }
+        let own = row.entries.iter().find_map(|e| self.catalog.iter().find(|a| a.desktop_id == *e)).and_then(|a| crate::app_icons::image(&a.id, side));
+        if let Some(image) = own {
+            return p.c.draw_canvas(&image, r.x as i32, r.y as i32);
         }
+        // Una app sin imagen publicada conserva su nombre sin atribuirle un logo inventado.
+        p.c.fill_rounded(r, r.w * 0.23, p.k.track);
     }
 
     fn navigation(&mut self, p: &mut P, x: f32, height: f32) {
@@ -836,7 +1021,7 @@ impl Store {
         };
         link(70., "Grid2x2", tr("Explorar"), Action::Category("all"), self.category == "all" && !self.installed_only);
         link(110., "Download", tr("Mis apps"), Action::Installed(true), self.installed_only);
-        let icons = ["Globe", "Briefcase", "PenTool", "Film", "Code", "Settings", "Gamepad2"];
+        let icons = ["Globe", "Briefcase", "PenTool", "Film", "Code", "Settings", "Gamepad2", "BookOpen"];
         for (i, ((id, label), glyph)) in CATEGORIES.into_iter().skip(1).zip(icons).enumerate() {
             link(186. + i as f32 * 39., glyph, tr(label), Action::Category(id), self.category == id);
         }
@@ -857,7 +1042,12 @@ impl Store {
         let title = if self.installed_only { tr("Mis apps") }
             else if self.category == "all" { tr("Explorar") }
             else { tr(CATEGORIES.iter().find(|c| c.0 == self.category).unwrap().1) };
-        p.text(x, 99., title, 24., 700., k.fg);
+        let end = p.text(x, 99., title, 24., 700., k.fg);
+        if self.loaded && self.search.is_empty() {
+            let count = if self.fetching { tr("Cargando Flathub…").to_owned() }
+                else { trf("{} apps", &[&self.visible().len()]) };
+            p.text(end + 12., 98., &count, 13., 500., k.muted);
+        }
         if self.installed_only && self.installed() > 0 && self.online {
             let busy = self.job.as_ref().is_some_and(|j| j.task == Task::Update) || self.queue.iter().any(|q| q.0 == Task::Update);
             let label = if busy { tr("Actualizando…") } else { tr("Actualizar todo") };
@@ -877,6 +1067,7 @@ impl Store {
         let tint = if self.hover.as_ref() == Some(&action) { 0.62 } else { 0.5 };
         p.c.fill_rounded_with(r, 20., |t| night.mix(hue, tint - t * 0.25));
         hits.push((r, action));
+        self.need_listing(row);
         let url = self.listings.get(&row.id).and_then(|l| l.pictures.first()).cloned();
         if let Some(url) = &url { self.request_photo(url); }
         let photo = url.as_ref().and_then(|url| self.photos.get(url)).and_then(Option::as_ref);
@@ -993,10 +1184,11 @@ impl Store {
                 q.c.fill_rounded(r, 18., k.card);
             }
         } else {
-            let groups: [Vec<Row>; 2] = [
-                self.visible().into_iter().cloned().collect(),
-                if self.installed_only || self.category != "all" { Vec::new() } else { self.found.clone() },
-            ];
+            // Posiciones en `rows` y, tras ellas, en `found`: solo se copia lo que se dibuja.
+            let total = self.rows.len();
+            let more = if self.installed_only || self.category != "all" { 0 } else { self.found.len() };
+            let groups: [Vec<usize>; 2] = [self.visible(), (total..total + more).collect()];
+            let pick = |s: &Self, i: usize| if i < total { s.rows[i].clone() } else { s.found[i - total].clone() };
             let nothing = groups.iter().all(Vec::is_empty);
             for (n, group) in groups.into_iter().enumerate() {
                 if group.is_empty() {
@@ -1009,12 +1201,13 @@ impl Store {
                 }
                 let mut group = group.as_slice();
                 if n == 0 && !self.installed_only && !self.by_name && self.category == "all"
-                    && self.search.is_empty() && group.len() > 2 && group[1].featured {
+                    && self.search.is_empty() && group.len() > 2 && self.rows[group[1]].featured {
                     let count = columns.min(2);
                     let width = (area.w - GAP * (count - 1) as f32) / count as f32;
                     if y + 252. > 0. {
-                        for (i, row) in group[..count].iter().enumerate() {
-                            self.spotlight(&mut q, Rect::new(i as f32 * (width + GAP), y, width, 252.), row, &mut clickable);
+                        for (i, at) in group[..count].iter().enumerate() {
+                            let row = pick(self, *at);
+                            self.spotlight(&mut q, Rect::new(i as f32 * (width + GAP), y, width, 252.), &row, &mut clickable);
                         }
                     }
                     group = &group[count..];
@@ -1023,10 +1216,11 @@ impl Store {
                     y += 46.;
                 }
                 let lines = group.len().div_ceil(columns);
-                for (i, row) in group.iter().enumerate() {
+                for (i, at) in group.iter().enumerate() {
                     let r = Rect::new((i % columns) as f32 * (cw + GAP), y + (i / columns) as f32 * (CARD_H + GAP), cw, CARD_H);
                     if r.y + r.h > 0. && r.y < area.h {
-                        self.card(&mut q, r, row, &mut clickable);
+                        let row = pick(self, *at);
+                        self.card(&mut q, r, &row, &mut clickable);
                     }
                 }
                 y += lines as f32 * (CARD_H + GAP);
@@ -1143,6 +1337,7 @@ impl Store {
 
     fn app_page(&mut self, p: &mut P, window: (f32, f32), id: &str) {
         let Some(row) = self.row(id).cloned() else { self.modal = None; return };
+        self.need_listing(&row);
         let k = p.k;
         self.widgets.clear();
         p.c.fill_rect(Rect::new(0., 0., window.0, window.1), k.bg);
@@ -1202,6 +1397,12 @@ impl Store {
         let mut facts = vec![(tr("Origen"), tr(origin(&row)).to_owned())];
         if let Some(v) = &row.version { facts.push((tr("Versión"), v.clone())); }
         if let Some(info) = self.listings.get(id) {
+            if row.source == Source::Flathub {
+                if info.size > 0 { facts.push((tr("Descarga"), fmt_bytes(info.size))); }
+                if !info.permissions.is_empty() {
+                    facts.push((tr("Podrá usar"), info.permissions.iter().map(|t| tr(t)).collect::<Vec<_>>().join(", ")));
+                }
+            }
             if !info.license.is_empty() { facts.push((tr("Licencia en Flathub"), info.license.clone())); }
             if !info.description.is_empty() {
                 q.text(0., y + 22., tr("Descripción de Flathub"), 17., 700., k.fg);
@@ -1239,7 +1440,7 @@ impl Store {
         let r = self.sheet(p, window, w, h, Action::Close);
         let x = r.x + 24.;
         self.icon(p, Rect::new(x, r.y + 24., 72., 72.), &row);
-        let title = ellipsis(p.t, &row.title, w - 144., 20., 700.);
+        let title = ellipsis(p.t, &row.title, w - if row.version.is_some() { 230. } else { 144. }, 20., 700.);
         p.text(x + 90., r.y + 52., &title, 20., 700., k.fg);
         p.wrap(x + 90., r.y + 74., w - 138., &clip(tr(&row.summary), 110), 13., k.muted, 18.);
         let mut y = self.facts(p, x, r.y + 112., w - 48., &facts);
@@ -1248,6 +1449,7 @@ impl Store {
             y = self.permissions(p, x, y + 28., w - 48., l.files, l.network);
         } else {
             let note = match (row.source, row.version.is_some()) {
+                (Source::Flathub, _) => tr("Viene de Flathub y se abre aislada, con los permisos que indica su ficha."),
                 (Source::Nix, _) => tr("Programa libre, compilado y firmado por Nixpkgs."),
                 _ => tr("Se descarga de la página de su fabricante y se abre aislada del sistema."),
             };
@@ -1275,11 +1477,22 @@ impl Store {
         } else if row.version.is_none() {
             self.pair(p, r, close, (tr("Instalar"), Action::Install(row.id)), true, false);
         } else {
-            let remove = (tr("Quitar…"), Action::AskRemove(row.id.clone()));
+            // Quitar no es lo habitual: va aparte, arriba a la derecha.
+            let label = tr("Quitar…");
+            let lw = p.t.measure(label, style(12.5, 600., k.fg)) + 20.;
+            let link = Rect::new(r.x + r.w - 16. - lw, r.y + 14., lw, 28.);
+            let hover = self.hover.as_ref().is_some_and(|h| *h == Action::AskRemove(row.id.clone()));
+            if hover {
+                p.c.fill_rounded(link, 9., Color::hex(0xe5565f).with_alpha(0.15));
+            }
+            p.text_c(link.x + lw / 2., link.y + 19., label, 12.5, 600., Color::hex(0xe5565f));
+            self.widgets.push((link, Action::AskRemove(row.id.clone())));
             if row.entries.is_empty() {
-                self.pair(p, r, remove, close, true, false);
+                let b = Rect::new(r.x + r.w - 154., r.y + r.h - 62., 130., 38.);
+                secondary(p, b, tr("Cerrar"), self.hover == Some(Action::Close));
+                self.widgets.push((b, Action::Close));
             } else {
-                self.pair(p, r, remove, (tr("Abrir"), Action::Open(row.id)), true, false);
+                self.pair(p, r, close, (tr("Abrir"), Action::Open(row.id)), true, false);
             }
         }
     }
@@ -1289,6 +1502,31 @@ impl Store {
         match modal {
             Modal::Detail(id) => self.app_page(p, window, &id),
             Modal::Manage(id) => self.paint_detail(p, window, &id),
+            Modal::Working => {
+                let r = self.sheet(p, window, 440., 196., Action::Nothing);
+                let x = r.x + 24.;
+                let Some(job) = &self.job else { return };
+                let title = ellipsis(p.t, &trf("Instalando {}", &[&job.title]), 392., 17., 700.);
+                p.text(x, r.y + 46., &title, 17., 700., k.fg);
+                p.text(x, r.y + 74., job.text(), 13., 500., k.muted);
+                if let Some((done, total)) = job.progress.filter(|p| p.1 > 0) {
+                    p.text_r(x + 392., r.y + 74., &trf("{} de {}", &[&fmt_bytes(done), &fmt_bytes(total)]), 12.5, 500., k.muted);
+                }
+                let bar = Rect::new(x, r.y + 90., 392., 6.);
+                p.c.fill_rounded(bar, 3., k.track);
+                match job.fraction() {
+                    Some(f) => p.c.fill_rounded(Rect::new(bar.x, bar.y, (bar.w * f).max(6.), 6.), 3., k.accent),
+                    None => {
+                        // Sin cifras: una franja que va y viene, para que se note que trabaja.
+                        let t = (self.started.elapsed().as_secs_f32() * 0.7).fract();
+                        let at = bar.x + (bar.w - 110.) * (1. - (t * std::f32::consts::TAU).cos()) / 2.;
+                        p.c.fill_rounded(Rect::new(at, bar.y, 110., 6.), 3., k.accent);
+                    }
+                }
+                let b = Rect::new(r.x + r.w - 154., r.y + r.h - 62., 130., 38.);
+                secondary(p, b, tr("Ocultar"), self.hover == Some(Action::Close));
+                self.widgets.push((b, Action::Close));
+            }
             Modal::Reading(path) => {
                 let r = self.sheet(p, window, 420., 120., Action::Close);
                 let name = ellipsis(p.t, &path.file_name().unwrap_or_default().to_string_lossy(), 372., 15., 700.);
@@ -1325,7 +1563,8 @@ impl Store {
             }
             Modal::Remove { id, data } => {
                 let Some(row) = self.row(&id).cloned() else { return };
-                let local = row.local.is_some();
+                // Las aisladas guardan sus datos aparte y se pueden borrar con ellas.
+                let local = row.local.is_some() || row.source == Source::Flathub;
                 let r = self.sheet(p, window, 440., if local { 262. } else { 190. }, Action::Nothing);
                 let x = r.x + 24.;
                 self.icon(p, Rect::new(x, r.y + 24., 48., 48.), &row);
@@ -1381,6 +1620,7 @@ impl Store {
 
 fn origin(row: &Row) -> &'static str {
     match (row.source, &row.local) {
+        (Source::Flathub, _) => "Flathub",
         (Source::Nix, _) => "Colección de Nixpkgs",
         (Source::Official, _) => "Página del fabricante",
         (Source::File, Some(l)) => kind_name(&l.kind),
@@ -1549,6 +1789,10 @@ impl AppUi for Store {
                 tx.send(Event::Found(query, found))
             });
         }
+        // La franja de avance se mueve mientras no hay cifras.
+        if self.job.as_ref().is_some_and(|j| j.fraction().is_none()) && (self.modal == Some(Modal::Working) || self.job.is_some()) {
+            self.dirty = true;
+        }
         if self.checked.elapsed() > Duration::from_secs(2) {
             self.checked = Instant::now();
             let online = online();
@@ -1558,6 +1802,8 @@ impl AppUi for Store {
                 // Los iconos que faltaban se piden al volver la red.
                 if online {
                     self.photos.clear();
+                    self.asked.clear();
+                    self.fetch();
                     self.loaded = false;
                     self.reload();
                 }
@@ -1605,7 +1851,7 @@ mod tests {
             if std::env::var_os("CAIRN_LIVE_LISTINGS").is_some() {
                 for batch in s.rows.clone().chunks(4) {
                     let workers: Vec<_> = batch.iter().cloned().map(|row| std::thread::spawn(move || {
-                        let listing = flathub::listing(&row.flathub);
+                        let listing = (flathub::listing(&row.flathub), flathub::icon(&row.flathub, Path::new("/nonexistent")));
                         (row, listing)
                     })).collect();
                     for worker in workers {
@@ -1613,7 +1859,8 @@ mod tests {
                     if matches!(row.id.as_str(), "firefox" | "discord") && let Some(url) = info.pictures.first() {
                         s.photos.insert(url.clone(), flathub::screenshot(url));
                     }
-                    s.event(Event::Listing(row.id, info, icon));
+                    s.event(Event::Listing(row.id.clone(), info));
+                    s.event(Event::Icon(row.id, icon));
                 }
                 }
                 eprintln!("apps={} icons={} descriptions={} galleries={}", s.rows.len(), s.icons.len(),
@@ -1698,6 +1945,100 @@ mod tests {
         assert_eq!(found_rows(&found, &s.rows).len(), 1);
     }
 
+    /// El catálogo completo no pesa. Capturas con el catálogo real: `CAIRN_FLATHUB` es la salida de `cairn __flathub`.
+    #[test]
+    fn whole_catalog_stays_light() {
+        let mut s = store("/nonexistent");
+        let real = std::env::var("CAIRN_FLATHUB").ok().map(|p| serde_json::from_slice::<Value>(&std::fs::read(p).unwrap()).unwrap());
+        let shots = real.is_some();
+        s.requests = Some(Requests::default());
+        if shots {
+            let items: Vec<_> = include_str!("../../cairn-programs/data/store.tsv").lines().filter(|l| !l.starts_with('#')).map(|line| {
+                let f: Vec<_> = line.split('\t').collect();
+                serde_json::json!({"id": f[0], "title": f[1], "source": "official", "category": f[3], "flathub": f[4], "flatpak": f[0] != "ghostty",
+                    "hue": f[5], "glyph": f[6], "featured": f[7] == "1", "summary": f[8]})
+            }).collect();
+            s.load(&serde_json::json!({"items": items}));
+            s.event(Event::Popular(flathub::popular()));
+        }
+        let apps = real.unwrap_or_else(|| {
+            let apps: Vec<_> = (0..3500).map(|i| serde_json::json!({"id": format!("org.test.App{i}"), "title": format!("App {i}"), "summary": "Una app de prueba", "category": "games"})).collect();
+            serde_json::json!({"icons": "/x", "apps": apps})
+        });
+        s.event(Event::Catalog(Ok(apps)));
+        assert!(s.rows.len() > 3000);
+        let mut fonts = crate::text::FontText::new();
+        let mut shot = |s: &mut Store, name: &str| {
+            let Some(fonts) = fonts.as_mut().ok().filter(|_| shots) else { return s.paint(1080, 700, &mut NoText).width };
+            s.paint(1080, 700, fonts);
+            let wanted: Vec<Want> = s.asked.drain().collect();
+            for want in wanted {
+                let event = match want {
+                    Want::Icon { id, flathub } => Event::Icon(id, flathub::icon(&flathub, &s.index)),
+                    Want::Listing { id, flathub } => Event::Listing(id, flathub::listing(&flathub)),
+                };
+                s.event(event);
+            }
+            let urls: Vec<String> = s.listings.values().filter_map(|l| l.pictures.first().cloned()).take(3).collect();
+            for url in urls { s.photos.insert(url.clone(), flathub::screenshot(&url)); }
+            let started = Instant::now();
+            let canvas = s.paint(1080, 700, fonts);
+            eprintln!("{name}: {:?}", started.elapsed());
+            std::fs::write(format!("/tmp/tienda-{name}.ppm"), canvas.to_ppm()).unwrap();
+            canvas.width
+        };
+        shot(&mut s, "inicio");
+        s.act(Action::Category("games"));
+        shot(&mut s, "juegos");
+        s.scroll(9000.);
+        shot(&mut s, "juegos-abajo");
+        assert!(s.max_scroll > 10000.);
+        s.act(Action::Category("all"));
+        s.key(Key::Text("ajedrez".into()));
+        shot(&mut s, "busqueda");
+        let card = s.rows.iter().rfind(|r| r.category == "games").unwrap().id.clone();
+        s.act(Action::Card(if shots { "flathub:com.valvesoftware.Steam".into() } else { card }));
+        shot(&mut s, "ficha");
+        assert!(matches!(s.modal, Some(Modal::Detail(_))));
+    }
+
+    #[test]
+    fn flathub_fills_the_store_without_repeating_apps() {
+        let mut s = store("/nonexistent");
+        s.load(&serde_json::json!({
+            "items": [{"id": "gimp", "title": "GIMP", "source": "nix", "program": "gimp", "category": "create", "flathub": "org.gimp.GIMP", "flatpak": true, "featured": true, "summary": "Retoque"}],
+            "flatpaks": [{"id": "org.test.Mine", "title": "Mine", "summary": "", "version": "2", "entries": ["org.test.Mine"]}]}));
+        s.event(Event::Catalog(Ok(serde_json::json!({"icons": "/x", "apps": [
+            {"id": "org.gimp.GIMP", "title": "GNU Image", "summary": "Edit", "category": "create"},
+            {"id": "org.test.Mine", "title": "Mine", "summary": "Own", "category": "util"},
+            {"id": "org.test.Rare", "title": "Rare", "summary": "Chess", "category": "games"},
+            {"id": "org.test.Known", "title": "Known", "summary": "Chess", "category": "games"}]}))));
+        s.event(Event::Popular(vec!["org.test.Known".into()]));
+        assert_eq!(s.rows.len(), 4);
+        // La selección de CairnOS conserva sus textos, pero se instala desde Flathub.
+        let gimp = s.row("gimp").unwrap();
+        assert_eq!((gimp.title.as_str(), gimp.program.as_str(), gimp.source), ("GIMP", "org.gimp.GIMP", Source::Flathub));
+        let mine = s.row("flathub:org.test.Mine").unwrap();
+        assert_eq!((mine.version.as_deref(), mine.category.as_str()), (Some("2"), "util"));
+        click(&mut s, Action::Category("games"));
+        let order: Vec<_> = s.visible().into_iter().map(|i| s.rows[i].title.clone()).collect();
+        assert_eq!(order, ["Known", "Rare"], "primero la más instalada");
+        // Al recargar tras instalar, el catálogo sigue ahí.
+        let described = s.described.clone();
+        s.load(&described);
+        assert_eq!(s.rows.len(), 4);
+    }
+
+    #[test]
+    fn flatpak_progress_moves_the_bar() {
+        let cairn = fake("echo '@paso descargar'; echo '@avance 420'; sleep 1");
+        let mut s = store(cairn.to_str().unwrap());
+        click(&mut s, Action::Install("discord".into()));
+        settle(&mut s, |s| s.job.as_ref().is_some_and(|j| j.fraction() == Some(0.42)));
+        settle(&mut s, |s| s.job.is_none());
+        std::fs::remove_file(cairn).unwrap();
+    }
+
     #[test]
     fn filters_and_search() {
         let mut s = store("/nonexistent");
@@ -1710,7 +2051,7 @@ mod tests {
         assert!(s.visible().is_empty());
         s.paint(980, 660, &mut NoText);
         click(&mut s, Action::Reset);
-        assert_eq!(s.visible()[0].id, "discord");
+        assert_eq!(s.rows[s.visible()[0]].id, "discord");
     }
 
     #[test]
@@ -1766,6 +2107,7 @@ mod tests {
             Modal::Detail("app:demo".into()),
             Modal::Detail("gimp".into()),
             Modal::Manage("app:demo".into()),
+            Modal::Working,
             Modal::Remove { id: "app:demo".into(), data: false },
             Modal::Review { path: "/tmp/demo.deb".into(), info, files: true, network: true },
             Modal::Error { heading: "No se pudo".into(), body: "motivo ".repeat(60), extract: Some("/tmp/a.tar".into()) },
@@ -1789,7 +2131,7 @@ mod tests {
         let missing: Vec<&str> = summaries
             .chain(CATEGORIES.iter().map(|c| c.1))
             .chain(kinds)
-            .chain(["Colección de Nixpkgs", "Página del fabricante"])
+            .chain(["Colección de Nixpkgs", "Página del fabricante", "Internet", "Todos tus archivos", "Algunas carpetas", "Cámara y mandos", "Sonido"])
             .filter(|t| !map.contains(t))
             .collect();
         assert!(missing.is_empty(), "{missing:#?}");

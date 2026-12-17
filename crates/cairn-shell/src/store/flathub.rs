@@ -8,6 +8,9 @@ pub(super) struct Listing {
     pub description: String,
     pub license: String,
     pub pictures: Vec<String>,
+    /// Bytes que se descargan, sin las bibliotecas que comparte con otras apps.
+    pub size: u64,
+    pub permissions: Vec<&'static str>,
 }
 
 fn plain(html: &str) -> String {
@@ -96,15 +99,35 @@ fn media(url: &str) -> bool {
     url.starts_with("https://dl.flathub.org/media/") && url.ends_with(".png")
 }
 
-pub(super) fn listing(id: &str) -> (Listing, Option<Canvas>) {
-    if id.is_empty()
-        || !id
+fn valid(id: &str) -> bool {
+    !id.is_empty()
+        && id
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
-    {
-        return Default::default();
+}
+
+/// Icono publicado: del índice que ya descargó `cairn` o, si falta, de la red.
+pub(super) fn icon(id: &str, index: &Path) -> Option<Canvas> {
+    if !valid(id) {
+        return None;
     }
-    let data = cached(
+    let local = std::fs::read(index.join(format!("{id}.png"))).ok().and_then(|b| png(&b));
+    // Ghostty publica su icono en el proyecto, sin ficha en Flathub.
+    local.or_else(|| match id {
+        "com.mitchellh.ghostty" => cached(
+            "ghostty-upstream.png",
+            "https://raw.githubusercontent.com/ghostty-org/ghostty/main/images/icons/icon_128.png",
+            png,
+        ),
+        _ => cached(&format!("{id}.png"), &format!("https://dl.flathub.org/media/icons/128x128/{id}.png"), png).or_else(|| {
+            let data = appstream(id)?;
+            cached(&format!("{id}.png"), data["icon"].as_str().filter(|url| media(url))?, png)
+        }),
+    })
+}
+
+fn appstream(id: &str) -> Option<Value> {
+    cached(
         &format!("{id}.json"),
         &format!("https://flathub.org/api/v2/appstream/{id}"),
         |bytes| {
@@ -112,18 +135,62 @@ pub(super) fn listing(id: &str) -> (Listing, Option<Canvas>) {
             (v["id"] == id).then_some(v)
         },
     )
+}
+
+/// Orden de popularidad: las más instaladas el último mes, de mayor a menor.
+pub(super) fn popular() -> Vec<String> {
+    (1..=4)
+        .filter_map(|page| {
+            cached(
+                &format!("populares-{page}.json"),
+                &format!("https://flathub.org/api/v2/collection/popular?page={page}&per_page=250"),
+                |bytes| {
+                    let v: Value = serde_json::from_slice(bytes).ok()?;
+                    let hits = v["hits"].as_array()?;
+                    Some(hits.iter().filter_map(|h| h["app_id"].as_str()).map(str::to_owned).collect::<Vec<_>>())
+                },
+            )
+        })
+        .flatten()
+        .collect()
+}
+
+/// Permisos con los que se instala, en palabras de quien la va a usar.
+fn permissions(v: &Value) -> Vec<&'static str> {
+    let has = |group: &str, test: &dyn Fn(&str) -> bool| {
+        v[group].as_array().into_iter().flatten().filter_map(|x| x.as_str()).any(test)
+    };
+    let mut out = Vec::new();
+    if has("shared", &|x| x == "network") {
+        out.push("Internet");
+    }
+    if has("filesystems", &|x| matches!(x.split(':').next(), Some("host" | "home"))) {
+        out.push("Todos tus archivos");
+    } else if has("filesystems", &|x| {
+        x.strip_prefix("xdg-").is_some_and(|d| !["run", "config", "cache", "data"].iter().any(|p| d.starts_with(p)))
+    }) {
+        out.push("Algunas carpetas");
+    }
+    if has("devices", &|x| x == "all") {
+        out.push("Cámara y mandos");
+    }
+    if has("sockets", &|x| x == "pulseaudio") {
+        out.push("Sonido");
+    }
+    out
+}
+
+pub(super) fn listing(id: &str) -> Listing {
+    if !valid(id) {
+        return Default::default();
+    }
+    let data = appstream(id).unwrap_or_default();
+    let summary = cached(
+        &format!("{id}.resumen.json"),
+        &format!("https://flathub.org/api/v2/summary/{id}"),
+        |bytes| serde_json::from_slice::<Value>(bytes).ok().filter(Value::is_object),
+    )
     .unwrap_or_default();
-    let url = data["icon"]
-        .as_str()
-        .filter(|url| media(url))
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("https://dl.flathub.org/media/icons/128x128/{id}.png"));
-    // Ghostty publica su icono en el proyecto, sin ficha en Flathub.
-    let icon = cached(&format!("{id}.png"), &url, png).or_else(|| {
-        if id == "com.mitchellh.ghostty" {
-            cached("ghostty-upstream.png", "https://raw.githubusercontent.com/ghostty-org/ghostty/main/images/icons/icon_128.png", png)
-        } else { None }
-    });
     let pictures = data["screenshots"]
         .as_array()
         .into_iter()
@@ -145,20 +212,19 @@ pub(super) fn listing(id: &str) -> (Listing, Option<Canvas>) {
         })
         .take(6)
         .collect();
-    (
-        Listing {
-            developer: plain(data["developer_name"].as_str().unwrap_or_default()),
-            description: plain(
-                data["description"]
-                    .as_str()
-                    .or_else(|| data["summary"].as_str())
-                    .unwrap_or_default(),
-            ),
-            license: plain(data["project_license"].as_str().unwrap_or_default()),
-            pictures,
-        },
-        icon,
-    )
+    Listing {
+        developer: plain(data["developer_name"].as_str().unwrap_or_default()),
+        description: plain(
+            data["description"]
+                .as_str()
+                .or_else(|| data["summary"].as_str())
+                .unwrap_or_default(),
+        ),
+        license: plain(data["project_license"].as_str().unwrap_or_default()),
+        pictures,
+        size: summary["download_size"].as_u64().unwrap_or(0),
+        permissions: permissions(&summary["metadata"]["permissions"]),
+    }
 }
 
 pub(super) fn screenshot(url: &str) -> Option<Canvas> {
