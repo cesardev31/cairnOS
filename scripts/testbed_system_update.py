@@ -86,6 +86,9 @@ def image_client():
             checks['session_is_link_to_program'] = run(
                 'test "$(readlink /usr/bin/cairn-session)" = /usr/lib/cairn/cairn-session && '
                 'head -c 4 /usr/lib/cairn/cairn-session | grep -q ELF')[0] == 0
+            checks['login_is_link_to_program'] = run(
+                'test "$(readlink /usr/bin/cairn-login)" = /usr/lib/cairn/cairn-login && '
+                'cmp -s /usr/bin/cairn-login /usr/lib/cairn/cairn-login')[0] == 0
             checks['files_from_packages'] = run('pacman -Qk cairn-desktop cairn-kernel')[0] == 0
             log.append(f'Antes:\n{before}\nDespués:\n{after}\n')
         except Exception as e:  # noqa: BLE001
