@@ -1659,45 +1659,127 @@ impl Settings {
         y + 30.
     }
 
-    /// Ventana sobre Ajustes que pide la contraseña para instalar la actualización.
+    /// Ventana sobre Ajustes que pide la contraseña para instalar la actualización:
+    /// qué se va a instalar, la contraseña y los botones.
     fn paint_update_password(&mut self, p: &mut P, w: f32, h: f32) {
         use update::Press as U;
         let k = p.k;
         let Some(typed) = self.update.password.as_ref() else { return };
-        let red = Color::hex(0xe5484d);
-        p.c.fill_rect(Rect::new(0., 0., w, h), Color::hex(0x000000).with_alpha(0.35));
-        // Todo lo de debajo queda tapado: los clics fuera de la ventana no hacen nada.
+        let (wrong, reveal) = (self.update.wrong, self.update.reveal);
+        let red = Color::hex(0xd63a45);
+        let white = Color::hex(0xffffff);
+        // Velo del prototipo: todo lo de debajo queda tapado y no recibe clics.
+        p.c.fill_rect(Rect::new(0., 0., w, h), Color::hex(0x080a22).with_alpha(0.5));
         self.widgets.push((Rect::new(0., 0., w, h), Action::Focus(Field::UpdatePassword)));
-        let cw = 400_f32.min(w - 48.);
-        let (message, ink) = if self.update.wrong {
+
+        let offer: Vec<(String, String, String)> = self.update.offer.iter().take(4).cloned().collect();
+        let reboot = offer.iter().any(|o| o.0 == "cairn-kernel" || o.0 == "cairn-bootloader");
+        let main = offer.iter().find(|o| o.0 == "cairn-desktop").or(offer.first()).cloned();
+        let cw = 460_f32.min(w - 32.);
+        let sub = if reboot {
+            tr("El escritorio se actualiza al momento; el núcleo, al reiniciar.")
+        } else {
+            tr("Se aplica al momento, sin cerrar la sesión.")
+        };
+        let hero_h = if p.t.measure(sub, style(12.5, 400., k.muted)) > cw - 40. - 72. { 64. } else { 56. };
+        let list_h = if offer.is_empty() { 0. } else { offer.len() as f32 * 34. + 8. + 16. };
+        let note_h = if reboot { 22. } else { 0. };
+        let ch = 52. + 20. + hero_h + 16. + list_h + note_h + 22. + 42. + 26. + 16. + 64.;
+        let r = Rect::new(((w - cw) / 2.).round(), ((h - ch) / 2.).max(16.).round(), cw, ch);
+        p.c.drop_shadow(r, 18., crate::paint::Shadow { offset_x: 0., offset_y: 24., blur: 48., spread: -12., color: Color::hex(0x000000).with_alpha(0.5) });
+        p.c.fill_rounded(r, 18., k.menu);
+        p.c.stroke_rounded(r, 18., 1., k.line_strong);
+        self.widgets.push((r, Action::Focus(Field::UpdatePassword)));
+
+        // Cabecera con su botón de cerrar.
+        let (x, inner) = (r.x + 20., cw - 40.);
+        p.text(x, r.y + 32., tr("Actualizar CairnOS"), 14., 600., k.fg);
+        let close = Rect::new(r.x + cw - 12. - 32., r.y + 10., 32., 32.);
+        if self.hover.and_then(|i| self.widgets.get(i)).is_some_and(|(b, a)| *a == Action::Update(U::Cancel) && *b == close) {
+            p.c.fill_rounded(close, 9., k.card_hover);
+        }
+        crate::icon::draw(p.c, "X", Rect::new(close.x + 7., close.y + 7., 18., 18.), 1.8, k.muted);
+        self.widgets.push((close, Action::Update(U::Cancel)));
+        p.c.fill_rect(Rect::new(r.x, r.y + 52., cw, 1.), k.line);
+
+        // Qué se instala.
+        let mut y = r.y + 52. + 20.;
+        let tile = Rect::new(x, y, 56., 56.);
+        let (top, bottom) = (k.accent.mix(white, 0.18), k.accent.mix(Color::hex(0x080a22), 0.35));
+        p.c.fill_rounded_with(tile, 15., |t| top.mix(bottom, t));
+        crate::topbar::draw_cairn_mark(p.c, Rect::new(tile.x + 13., tile.y + 13., 30., 30.), 1.);
+        let new = main.as_ref().map_or(String::new(), |o| o.2.clone());
+        let title = if new.is_empty() { tr("Versión nueva").to_owned() } else { trf("Versión {}", &[&new]) };
+        let title = ellipsis(p.t, &title, inner - 72., 17., 700.);
+        p.text(x + 72., y + if hero_h > 56. { 21. } else { 25. }, &title, 17., 700., k.fg);
+        p.wrap(x + 72., y + if hero_h > 56. { 41. } else { 45. }, inner - 72., sub, 12.5, k.muted, 16.);
+        y += hero_h + 16.;
+        if !offer.is_empty() {
+            let list = Rect::new(x, y, inner, offer.len() as f32 * 34. + 8.);
+            p.c.fill_rounded(list, 12., k.card);
+            for (i, (name, old, new)) in offer.iter().enumerate() {
+                let ry = list.y + 4. + i as f32 * 34.;
+                if i > 0 {
+                    p.c.fill_rect(Rect::new(list.x + 12., ry, list.w - 24., 1.), k.line);
+                }
+                let (icon, label) = match name.as_str() {
+                    "cairn-desktop" => ("Monitor", tr("Escritorio")),
+                    "cairn-kernel" => ("Cpu", tr("Núcleo")),
+                    "cairn-boot" | "cairn-bootloader" => ("HardDrive", tr("Arranque")),
+                    "cairn-keyring" => ("ShieldCheck", tr("Claves de firma")),
+                    other => ("Box", other),
+                };
+                crate::icon::draw(p.c, icon, Rect::new(list.x + 12., ry + 9., 16., 16.), 1.8, k.accent_text);
+                p.text(list.x + 38., ry + 22., label, 13., 500., k.fg);
+                let change = if old.is_empty() { new.clone() } else { format!("{old}  →  {new}") };
+                let change = ellipsis(p.t, &change, list.w * 0.62, 12., 500.);
+                p.text_r(list.x + list.w - 12., ry + 22., &change, 12., 500., k.muted);
+            }
+            y += list.h + 16.;
+        }
+        if reboot {
+            crate::icon::draw(p.c, "Info", Rect::new(x, y - 10., 14., 14.), 1.8, k.muted);
+            p.text(x + 20., y + 1., tr("Si el núcleo nuevo no arranca, el equipo vuelve solo al anterior."), 12., 400., k.muted);
+            y += note_h;
+        }
+
+        // Contraseña.
+        p.text(x, y + 12., tr("Contraseña de administrador"), 12., 600., k.muted);
+        y += 22.;
+        let field_r = Rect::new(x, y, inner, 42.);
+        let shown = if reveal { typed.clone() } else { "•".repeat(typed.chars().count()) };
+        field(p, field_r, "Lock", &shown, tr("Escribe tu contraseña"), self.focus == Some(Field::UpdatePassword));
+        if wrong {
+            p.c.stroke_rounded(field_r, 10., 2., red);
+        }
+        let eye = Rect::new(field_r.x + field_r.w - 40., field_r.y + 5., 32., 32.);
+        crate::icon::draw(p.c, if reveal { "EyeOff" } else { "Eye" }, Rect::new(eye.x + 8., eye.y + 8., 16., 16.), 1.8, k.muted);
+        self.widgets.push((field_r, Action::Focus(Field::UpdatePassword)));
+        self.widgets.push((eye, Action::Update(U::Reveal)));
+        y += 42.;
+        let (hint, ink) = if wrong {
             (tr("Contraseña incorrecta. Inténtalo de nuevo."), red)
         } else {
-            (tr("Escribe tu contraseña para instalar la actualización."), k.muted)
+            (tr("Se usa solo para esta actualización y no se guarda."), k.muted)
         };
-        let lines = if p.t.measure(message, style(13., 400., ink)) > cw - 48. { 2. } else { 1. };
-        let ch = 156. + lines * 18.;
-        let r = Rect::new((w - cw) / 2., ((h - ch) / 2.).max(24.), cw, ch);
-        p.c.drop_shadow(r, 16., crate::paint::Shadow { offset_x: 0., offset_y: 18., blur: 40., spread: -10., color: Color::hex(0x000000).with_alpha(0.45) });
-        p.c.fill_rounded(r, 16., k.menu);
-        p.c.stroke_rounded(r, 16., 1., k.line_strong);
-        self.widgets.push((r, Action::Focus(Field::UpdatePassword)));
-        let (x, inner) = (r.x + 24., cw - 48.);
-        crate::icon::draw(p.c, "RefreshCw", Rect::new(x, r.y + 24., 20., 20.), 1.8, k.accent);
-        p.text(x + 30., r.y + 40., tr("Actualizar CairnOS"), 16., 700., k.fg);
-        let mut y = p.wrap(x, r.y + 70., inner, message, 13., ink, 18.) + 4.;
-        let field_r = Rect::new(x, y, inner, 38.);
-        let dots = "•".repeat(typed.chars().count());
+        p.text(x, y + 19., hint, 12., 500., ink);
+
+        // Pie con los botones.
+        let foot = r.y + ch - 64.;
+        p.c.fill_rect(Rect::new(r.x, foot, cw, 1.), k.line);
         let ready = !typed.is_empty();
-        field(p, field_r, "KeyRound", &dots, tr("Contraseña de administrador"), self.focus == Some(Field::UpdatePassword));
-        y += 52.;
-        let ok_w = p.t.measure(tr("Actualizar"), style(13., 600., k.fg)) + 32.;
-        let no_w = p.t.measure(tr("Cancelar"), style(13., 600., k.fg)) + 32.;
-        let ok = Rect::new(x + inner - ok_w, y, ok_w, 36.);
-        let no = Rect::new(ok.x - 8. - no_w, y, no_w, 36.);
+        let ok_w = p.t.measure(tr("Instalar"), style(13., 600., k.fg)) + 56.;
+        let no_w = p.t.measure(tr("Cancelar"), style(13., 600., k.fg)) + 36.;
+        let ok = Rect::new(r.x + cw - 20. - ok_w, foot + 14., ok_w, 36.);
+        let no = Rect::new(ok.x - 10. - no_w, foot + 14., no_w, 36.);
         button(p, no, tr("Cancelar"), true);
         self.widgets.push((no, Action::Update(U::Cancel)));
-        p.c.fill_rounded(ok, 8., if ready { k.accent } else { k.track });
-        p.text_c(ok.x + ok.w / 2., ok.y + 23., tr("Actualizar"), 13., 600., if ready { Color::hex(0xffffff) } else { k.muted });
+        p.c.fill_rounded(ok, 9., if ready { k.accent } else { k.track });
+        let ink = if ready { white } else { k.muted };
+        let label_w = p.t.measure(tr("Instalar"), style(13., 600., ink));
+        let lx = ok.x + (ok.w - label_w - 22.) / 2.;
+        crate::icon::draw(p.c, "Download", Rect::new(lx, ok.y + 10., 16., 16.), 2., ink);
+        p.text(lx + 22., ok.y + 23., tr("Instalar"), 13., 600., ink);
         if ready {
             self.widgets.push((ok, Action::Update(U::Answer)));
         }
@@ -1761,7 +1843,7 @@ impl Settings {
         let working = matches!(u.state, State::Working { .. });
         let extra = if working && u.password.is_none() { 22. } else { 0. };
         p.c.fill_rounded(Rect::new(x0, y0, cw, head + extra), RADIUS, k.card);
-        row_colored(p, Rect::new(x0, y0, cw, head), tr("Actualizaciones"), &desc, aside, if problem { red } else { k.muted });
+        row_colored(p, Rect::new(x0, y0, cw, head), "CairnOS", &desc, aside, if problem { red } else { k.muted });
         if let Some((label, action, accent)) = action {
             let b = Rect::new(x0 + cw - 16. - aside, y0 + head / 2. - 18., aside, 36.);
             if accent {
@@ -2348,6 +2430,10 @@ mod tests {
         s.input("clave");
         s.paint(900, 700, &mut NoText);
         assert!(s.widgets.iter().any(|(_, a)| *a == Action::Update(update::Press::Answer)));
+        // El ojo enseña lo escrito; la cruz de la cabecera también cancela.
+        click(&mut s, &Action::Update(update::Press::Reveal));
+        assert!(s.update.reveal);
+        s.paint(900, 700, &mut NoText);
         // «Cancelar» la cierra y le responde a sudo con una contraseña vacía.
         assert_eq!(click(&mut s, &Action::Update(update::Press::Cancel)), Effect::Update(update::Order::Answer(String::new())));
         assert!(s.update.password.is_none());
