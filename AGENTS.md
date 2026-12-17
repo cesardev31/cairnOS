@@ -23,7 +23,7 @@ CairnOS es una distribución Linux propia que se construye desde fuentes upstrea
 ## Construcción
 
 - Todo se compila desde fuentes verificadas (firma o hash) y con manifiesto y licencias. Nunca se copian binarios del anfitrión.
-  - Única excepción aprobada: el navegador Brave, que se instala desde su binario oficial con la firma PGP verificada (ver `docs/apps/README.md`).
+  - El sistema no trae navegador: cada persona elige el suyo al instalar y se descarga de Flathub (ver `docs/apps/README.md`).
   - Esta regla es para el sistema. Los programas que el usuario instala con `cairn` no forman parte de él.
 - En macOS la compilación se hace dentro de un contenedor Linux (colima). En Linux se hace igual o de forma nativa. Las recetas tienen que dar el mismo resultado en ambos.
 - Respeta "Control del espacio" de `PLAN.md`.

@@ -67,7 +67,8 @@ def install(mode):
     next_step(1,(673,541))
     # Teclado de EE. UU.: QMP escribe con códigos de esa distribución.
     click(s,559,327);vm.pump(.4);click(s,559,461);next_step(2)
-    click(s,420,238);click(s,470,330);click(s,564,418);next_step(3)
+    # Claro, acento azul, fondo «Noche clara» y movimiento reducido.
+    click(s,423,238);click(s,470,322);click(s,617,414);click(s,564,583);next_step(3)
     click(s,768,309)
     if mode=='advanced':
      click(s,553,404);vm.pump(1);click(s,445,468);vm.pump(1);click(s,793,468);vm.pump(1)
@@ -78,19 +79,22 @@ def install(mode):
     click(s,643,315)
     for _ in range(5):key(s,'backspace');time.sleep(.06)
     text(s,'cairnuser');click(s,643,417);text(s,password);click(s,643,497);text(s,password)
-    next_step(5);next_step(6);next_step(7);next_step(8)
+    next_step(5);next_step(6)
+    # Sin navegador no se avanza; con Firefox y Discord, sí.
+    click(s,*NEXT);vm.pump(.6);checks['browser_required']=b'CAIRN_ONBOARDING_STEP=7'not in vm.data
+    click(s,414,275);click(s,561,464);vm.pump(.4);screenshot(s,mode+'-apps');next_step(7)
     with target.open('rb')as f:checks['no_writes_before_confirmation']=not any(f.read(1024*1024))
-    screenshot(s,mode+'-review');click(s,768,593);vm.pump(.4)
+    screenshot(s,mode+'-review');click(s,768,631);vm.pump(.4)
     with target.open('rb')as f:checks['install_requires_confirmation']=not any(f.read(1024*1024))
-    pos=len(vm.data);click(s,768,472)
+    pos=len(vm.data);click(s,768,548)
     try:vm.wait('CAIRN_ONBOARDING_CONFIRM=true',10,start=pos)
     except RuntimeError:
-     click(s,768,472);vm.wait('CAIRN_ONBOARDING_CONFIRM=true',10,start=pos)
-    vm.pump(.3);click(s,768,593);pos=len(vm.data)
+     click(s,768,548);vm.wait('CAIRN_ONBOARDING_CONFIRM=true',10,start=pos)
+    vm.pump(.3);click(s,768,631);pos=len(vm.data)
     try:vm.wait('CAIRN_INSTALL_PROGRESS=2',20,start=pos)
     except RuntimeError:
-     click(s,768,593);vm.wait('CAIRN_INSTALL_PROGRESS=2',20,start=pos)
-    vm.wait('CAIRN_INSTALLATION_COMPLETE',180);vm.pump(2);screenshot(s,mode+'-complete')
+     click(s,768,631);vm.wait('CAIRN_INSTALL_PROGRESS=2',20,start=pos)
+    vm.wait('CAIRN_INSTALLATION_COMPLETE',2400);vm.pump(2);screenshot(s,mode+'-complete')
     for line in vm.clean().splitlines():
      if line.startswith('CAIRN_INSTALLATION_COMPLETE root_uuid='):root_uuid=line.split('root_uuid=')[1].strip()
     checks['installation_complete']=bool(root_uuid)
@@ -120,9 +124,9 @@ def boot_installed(target,password,root_uuid,mode):
     text(s,'incorrecta');key(s,'ret');vm.wait('CAIRN_GREETER_LOGIN_FAILED',30);vm.pump(2.7);screenshot(s,mode+'-greeter-error');vm.pump(.5)
     text(s,password);key(s,'ret');vm.wait('CAIRN_GREETER_LOGIN user=cairnuser',30);vm.pump(12);screenshot(s,mode+'-desktop-after-greeter')
   vm.wait('login:',90);vm.p.stdin.write(b'cairnuser\n');vm.p.stdin.flush();vm.wait('Password:',20);vm.p.stdin.write((password+'\n').encode());vm.p.stdin.flush();vm.wait('cairnuser$ ',20)
-  cmd="id; test \"$HOME\" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f /etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairnos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/installed; cat $HOME/.config/cairn/desktop.conf; n=0; while ! grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do n=$((n+1)); test $n -lt 120 || break; sleep 0.5; done; grep -q mapped $HOME/.local/state/cairn/shell.log; echo CAIRN_INSTALLED_DESKTOP_RC=$?; cat $HOME/.local/state/cairn/shell.log; sleep 2; echo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; exit\n"
+  cmd="id; test \"$HOME\" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f /etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairnos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/installed; cat $HOME/.config/cairn/desktop.conf; test -d $HOME/.local/share/flatpak/app/org.mozilla.firefox && echo CAIRN_BROWSER_INSTALLED; test -d $HOME/.local/share/flatpak/app/com.discordapp.Discord && echo CAIRN_APP_INSTALLED; test ! -e $HOME/.config/cairn/pending-apps && echo CAIRN_NOTHING_PENDING; test ! -e /opt/brave && echo CAIRN_NO_BUILTIN_BROWSER; n=0; while ! grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; do n=$((n+1)); test $n -lt 120 || break; sleep 0.5; done; grep -q mapped $HOME/.local/state/cairn/shell.log; echo CAIRN_INSTALLED_DESKTOP_RC=$?; cat $HOME/.local/state/cairn/shell.log; sleep 2; echo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; exit\n"
   vm.p.stdin.write(cmd.encode());vm.p.stdin.flush();vm.wait('CAIRN_POWEROFF',90);vm.p.wait(timeout=15)
-  transcript=vm.clean();checks={k:m in transcript for k,m in {'uefi_root_boot':'CAIRN_PERSISTENT_ROOT_READY','new_account_login':'CAIRN_ACCOUNT_OK','installed_root':'CAIRN_INSTALLED_ROOT_OK','installer_media_removed':'CAIRN_INSTALL_MEDIA_ABSENT','uuid_matches':'root_uuid='+str(root_uuid),'preferences_persisted':'accent=azul','greeter_shown':'CAIRN_GREETER_READY','greeter_rejects_wrong_password':'CAIRN_GREETER_LOGIN_FAILED','greeter_login':'CAIRN_GREETER_LOGIN user=cairnuser','installed_desktop':'CAIRN_INSTALLED_DESKTOP_RC=0','desktop_mapped':'"shell":"mapped"','clean_shutdown':'CAIRN_ROOT_READONLY'}.items()};checks['boot_without_source_media']=not any(v in args for v in ['-kernel','-initrd','-append'])and vm.p.returncode==0
+  transcript=vm.clean();checks={k:m in transcript for k,m in {'uefi_root_boot':'CAIRN_PERSISTENT_ROOT_READY','new_account_login':'CAIRN_ACCOUNT_OK','installed_root':'CAIRN_INSTALLED_ROOT_OK','installer_media_removed':'CAIRN_INSTALL_MEDIA_ABSENT','uuid_matches':'root_uuid='+str(root_uuid),'preferences_persisted':'accent=azul','mode_persisted':'mode=light','wallpaper_persisted':'wallpaper=noche','browser_default':'browser=org.mozilla.firefox','browser_installed':'CAIRN_BROWSER_INSTALLED','app_installed':'CAIRN_APP_INSTALLED','nothing_pending':'CAIRN_NOTHING_PENDING','no_builtin_browser':'CAIRN_NO_BUILTIN_BROWSER','greeter_shown':'CAIRN_GREETER_READY','greeter_rejects_wrong_password':'CAIRN_GREETER_LOGIN_FAILED','greeter_login':'CAIRN_GREETER_LOGIN user=cairnuser','installed_desktop':'CAIRN_INSTALLED_DESKTOP_RC=0','desktop_mapped':'"shell":"mapped"','clean_shutdown':'CAIRN_ROOT_READONLY'}.items()};checks['boot_without_source_media']=not any(v in args for v in ['-kernel','-initrd','-append'])and vm.p.returncode==0
  finally:vm.stop(mode+'-installed-uefi.log')
  return {'checks':checks,'command':vm.args}
 def inspect_disk(target,mode):

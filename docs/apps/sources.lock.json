@@ -1069,30 +1069,5 @@
       "LICENSE"
     ],
     "upstream_sha512_verified": false
-  },
-  "brave": {
-    "name": "brave",
-    "version": "1.101.63",
-    "kind": "prebuilt",
-    "archive": "brave-browser-1.101.63-linux-amd64.zip",
-    "url": "https://github.com/brave/brave-browser/releases/download/v1.101.63/brave-browser-1.101.63-linux-amd64.zip",
-    "license": "MPL-2.0",
-    "verification": "pgp-signed-sha256-file",
-    "sha256": "4c0803ed1ef38a8a15d5bf06e2cace6ef27d4eb0456968910e20266b0e6509f4",
-    "sha512": "cf2c21d5e5a19e11aa45a286062a676218c0410420bf35230f81636a4989a2a58c389ab57fed81ef400463f6668d6c0ba8e2bc8bb9c2294e0a8c69cb9a5f57ec",
-    "sha256_file_url": "https://github.com/brave/brave-browser/releases/download/v1.101.63/brave-browser-1.101.63-linux-amd64.zip.sha256",
-    "signature_url": "https://github.com/brave/brave-browser/releases/download/v1.101.63/brave-browser-1.101.63-linux-amd64.zip.sha256.asc",
-    "signature": ".sha256.asc",
-    "signs": "sha256_file",
-    "signing_key": "brave-github-checksums-release.asc",
-    "signing_key_url": "https://brave-browser-downloads.s3.brave.com/keys/github-checksums-release.asc",
-    "signer_fingerprint": "B840107020F8BED83CF7696DEDC0814C91A8144D",
-    "exception": "Binario oficial firmado: compilar Brave exige el árbol de Chromium (~100 GiB) y toolchains precompilados.",
-    "size_bytes": 222340104,
-    "verified": true,
-    "pgp_verified": true,
-    "license_files": [
-      "LICENSE"
-    ]
   }
 }
