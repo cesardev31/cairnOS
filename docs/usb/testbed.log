@@ -1,0 +1,35 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU QEMU USB HARDDRIVE 1-0000:00:01.0-1" from PciRoot(0x0)/Pci(0x1,0x0)/USB(0x0,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU QEMU USB HARDDRIVE 1-0000:00:01.0-1" from PciRoot(0x0)/Pci(0x1,0x0)/USB(0x0,0x0)
+[0m[30m[40m[2J[001;001H[0m[37m[40m[H[J[1;1H    Booting `CairnOS'Booting `CairnOS'
+
+
+
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED installer
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED wifi
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+{"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
+cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
+{"window":"fullscreen","x":0,"y":0,"w":1280,"h":800}
+{"window":"map","title":"Instalar CairnOS","app_id":"org.cairnos.Onboarding"}
+CAIRN_ONBOARDING_READY
+{"cursor":"pointer"}
+libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-113ms), your system is too slow
+{"cursor":"default"}
+{"cursor":"pointer"}
+libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-248ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event4: scheduled expiry is in the past (-262ms), your system is too slow
+{"cursor":"default"}
+{"cursor":"pointer"}
+{"window":"map","title":"","app_id":"org.cairnos.Terminal"}
