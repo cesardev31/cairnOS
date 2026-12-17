@@ -6,7 +6,7 @@ El kernel, el initramfs y el cargador UEFI se actualizan con pacman como cualqui
 
 | Pieza | Qué hace |
 | --- | --- |
-| `cairn-kernel` | Kernel e initramfs versionados en `/usr/lib/cairn/boot` (`kernel-release` da el nombre de la versión). |
+| `cairn-kernel` | Kernel e initramfs versionados en `/usr/lib/cairn/boot` (`kernel-release` da el nombre de la versión). Su `pkgrel` es el número de compilación de `config/boot/kernel-package.json`: `package_repo.py` lo sube solo cuando cambia la suma del kernel y el initramfs, que se construyen de forma reproducible, y cada compilación es una entrada de arranque propia (`7.3.8-cairn`, `7.3.8-cairn-2`…), de modo que la anterior queda de respaldo. Así un cambio en `cairn-init` llega por pacman. |
 | `cairn-bootloader` | GRUB 2.14 UEFI (`BOOTX64.EFI`) construido desde fuentes verificadas. Su `grub.cfg` interno (`config/boot/loader.cfg`) solo busca y carga la configuración de la ESP. |
 | `cairn-boot` | Herramienta en Rust (`crates/cairn-boot`, binario estático), plantilla `cairn.cfg.in` y hook de pacman. |
 | Hook `cairn-boot.hook` | Tras instalar o actualizar `cairn-kernel` o `cairn-bootloader` ejecuta `cairn-boot sync`. |

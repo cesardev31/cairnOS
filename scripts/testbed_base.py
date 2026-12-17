@@ -88,7 +88,7 @@ def boot_test(image, password, stage, uefi=False):
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(transcript)
     markers = ['CAIRN_PRIVILEGED_OK', 'Login incorrect', 'CAIRN_USER_SECURITY_OK', 'CAIRN_USER_RC=0',
-               'CAIRN_DNS_RESOLUTION_OK', 'CAIRN_NTP_SYNC_OK', 'CAIRN_TCP_CONNECT_OK',
+               'CAIRN_LOOPBACK_OK', 'CAIRN_DNS_RESOLUTION_OK', 'CAIRN_NTP_SYNC_OK', 'CAIRN_TCP_CONNECT_OK',
                'CAIRN_ROOT_READONLY', 'CAIRN_POWEROFF', 'CAIRN_SUDO_RC=0', 'CAIRN_SUDO_ROOT',
                'CAIRN_SUDO_CACHED', 'CAIRN_CLEAR_OK']
     if stage == 'verify':
@@ -102,6 +102,7 @@ def boot_test(image, password, stage, uefi=False):
               'timeout': timeout, 'missing': missing, 'failures': failures,
               'checks': {'dns_resolution_as_user': 'CAIRN_DNS_RESOLUTION_OK' in transcript,
                          'clock_sync_visible_to_user': 'CAIRN_NTP_SYNC_OK' in transcript,
+                         'loopback_as_user': 'CAIRN_LOOPBACK_OK' in transcript,
                          'tcp_connection_as_user': 'CAIRN_TCP_CONNECT_OK' in transcript,
                          'sudo_as_wheel_member': 'CAIRN_SUDO_ROOT' in transcript,
                          'sudo_grace_period': 'CAIRN_SUDO_CACHED' in transcript,
