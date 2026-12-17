@@ -23,7 +23,9 @@ use crate::paint::{Canvas, Color, Rect, Shadow};
 use crate::preferences::Desktop;
 use crate::settings::{Kit, P, ellipsis, field, fmt_bytes, style, toggle};
 
+type Details = Arc<Mutex<String>>;
 struct DownloadBus {
+    details: Details,
     progress: Arc<std::sync::atomic::AtomicI32>,
     tx: Sender<Event>,
 }
@@ -32,6 +34,7 @@ struct DownloadBus {
 impl DownloadBus {
     #[zbus(property)]
     fn progress(&self) -> i32 { self.progress.load(std::sync::atomic::Ordering::Relaxed) }
+    fn snapshot(&self) -> String { self.details.lock().unwrap().clone() }
     fn activate(&self) { let _ = self.tx.send(Event::Present(None)); }
 }
 
@@ -40,11 +43,25 @@ impl Store {
     pub fn run(mut self) -> Result<(), String> {
         let progress = Arc::new(std::sync::atomic::AtomicI32::new(-3));
         self.progress_bus = Some(progress.clone());
-        let service = DownloadBus { progress, tx: self.tx.clone() };
+        let details = Details::default();
+        let (wake, events) = std::sync::mpsc::sync_channel(1);
+        self.publisher = Some((details.clone(), wake));
+        let service = DownloadBus { details, progress, tx: self.tx.clone() };
         let _bus = zbus::block_on(async {
             zbus::connection::Builder::session().name("org.cairnos.Downloads")
                 .serve_at("/org/cairnos/Downloads", service).build().await
         }).ok();
+        if let Some(c) = _bus {
+            std::thread::spawn(move || {
+                while events.recv().is_ok() {
+                    zbus::block_on(async {
+                        if let Ok(p) = zbus::Proxy::new(&c, "org.cairnos.Indicators", "/org/cairnos/Indicators", "org.cairnos.Indicators").await {
+                            let _ = p.call::<_, _, ()>("Refresh", &()).await;
+                        }
+                    });
+                }
+            });
+        }
         loop {
             self = crate::app_window::run(self)?;
             while self.finished && self.job.is_some() {
@@ -461,6 +478,7 @@ pub struct Store {
     rx: Receiver<Event>,
     dirty: bool,
     finished: bool,
+    publisher: Option<(Details, std::sync::mpsc::SyncSender<()>)>,
     progress_bus: Option<Arc<std::sync::atomic::AtomicI32>>,
     started: Instant,
 }
@@ -505,7 +523,7 @@ impl Store {
             searching: false, typed: Instant::now(), loaded: false, online: true, checked: Instant::now(), catalog: Vec::new(),
             icons: HashMap::new(), scaled: HashMap::new(), search: String::new(), category: "all", by_name: false,
             installed_only: false, scroll: 0., max_scroll: 0., listings: HashMap::new(), described: Value::Null, flathub: Vec::new(), index: PathBuf::new(), popular: HashMap::new(), fetching: false, asked: HashSet::new(), requests: None, photos: HashMap::new(), picture: 0, detail_scroll: 0., detail_max: 0., widgets: Vec::new(), hover: None, modal: None, password: None,
-            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false, progress_bus: None, started: Instant::now(),
+            job: None, queue: VecDeque::new(), tx, rx, dirty: true, finished: false, publisher: None, progress_bus: None, started: Instant::now(),
         }
     }
 
@@ -1983,6 +2001,19 @@ impl AppUi for Store {
                 Some(j) => j.fraction().map_or(-1, |f| (f * 100.) as i32),
             };
             bus.store(value, std::sync::atomic::Ordering::Relaxed);
+            if let Some((details, wake)) = &self.publisher {
+                let snapshot = self.job.as_ref().map(|j| serde_json::json!({
+                    "progress": value, "title": j.title, "step": j.text(),
+                    "percent": j.fraction().map(|f| (f*100.) as u32),
+                    "bytes": j.progress.filter(|(_,total)| *total > 0).map(|_| j.amount()),
+                    "queue": self.queue.len(), "next": self.queue.front().map(|v| &v.1)
+                }).to_string()).unwrap_or_default();
+                let mut old = details.lock().unwrap();
+                if *old != snapshot {
+                    *old = snapshot;
+                    let _ = wake.try_send(());
+                }
+            }
         }
         let query = self.search.trim();
         if query.chars().count() > 1 && query != self.found_for && self.online && self.typed.elapsed() > Duration::from_millis(350) {
@@ -2249,7 +2280,8 @@ mod tests {
     fn downloads_indicator_opens_store() {
         let mut s = store("/nonexistent");
         let progress = Arc::new(std::sync::atomic::AtomicI32::new(47));
-        let service = DownloadBus { progress: progress.clone(), tx: s.tx.clone() };
+        let details = Details::default();
+        let service = DownloadBus { details: details.clone(), progress: progress.clone(), tx: s.tx.clone() };
         let _bus = zbus::block_on(zbus::connection::Builder::session().name("org.cairnos.Downloads")
             .serve_at("/org/cairnos/Downloads", service).build()).unwrap();
         let mut monitor = crate::indicators::Monitor::spawn();
@@ -2259,6 +2291,23 @@ mod tests {
             std::thread::sleep(Duration::from_millis(30));
         }
         assert_eq!(monitor.items.len(), 1);
+        *details.lock().unwrap() = serde_json::json!({"title":"Steam","percent":47,"queue":2,"next":"GIMP"}).to_string();
+        let start = Instant::now();
+        zbus::block_on(async {
+            let p = zbus::Proxy::new(&_bus,"org.cairnos.Indicators","/org/cairnos/Indicators","org.cairnos.Indicators").await.unwrap();
+            p.call::<_,_,()>("Refresh",&()).await.unwrap();
+        });
+        let wake = monitor.wake.as_ref().unwrap();
+        let mut fds = [rustix::event::PollFd::new(wake,rustix::event::PollFlags::IN)];
+        let wait = rustix::event::Timespec { tv_sec: 0, tv_nsec: 700_000_000 };
+        assert_eq!(rustix::event::poll(&mut fds, Some(&wait)).unwrap(), 1);
+        assert!(monitor.poll());
+        eprintln!("indicator_refresh_ms={}",start.elapsed().as_millis());
+        assert_eq!(monitor.items[0].details["title"],"Steam");
+        let mut canvas = Canvas::new(1280,236);
+        monitor.preview.hover(Some(0),true);
+        monitor.preview(&mut canvas,&[Rect::new(1100.,8.,32.,26.)], &mut NoText,&crate::preferences::theme(&s.prefs),true);
+        assert!(canvas.data.iter().any(|p|p[3]>0.9));
         s.close();
         monitor.activate(0, 20., 20.);
         settle(&mut s, |s| !s.finished());

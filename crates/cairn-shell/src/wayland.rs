@@ -822,6 +822,7 @@ impl App {
         for (item, slot) in self.indicators.items.iter().zip(&self.topbar_layout.indicators) {
             item.draw(canvas, *slot, &self.catalog);
         }
+        self.indicators.preview(canvas, &self.topbar_layout.indicators, self.text.as_mut(), &self.shell.theme, reduced);
     }
 
     /// Centro de control, energía o privacidad; devuelve su vidrio.
@@ -2140,6 +2141,7 @@ impl App {
                 Some(TopbarHit::Privacy) => Some(crate::topbar::PRIVACY_SLOT),
                 _ => None,
             };
+            self.indicators.preview.hover(match hit { Some(TopbarHit::Indicator(i)) => Some(i), _ => None }, reduced);
             let before = self.topbar.hover_state();
             self.topbar.set_tray_hover(slot, &self.topbar_layout, reduced);
             self.topbar
@@ -2965,7 +2967,7 @@ impl App {
             self.surfaces[Kind::Launcher as usize].dirty = true;
             animating = true;
         }
-        if self.topbar.tick(dt, reduced) {
+        if self.topbar.tick(dt, reduced) | self.indicators.preview.tick(dt, reduced) {
             self.surfaces[Kind::Island as usize].dirty = true;
             animating = true;
         }
@@ -3256,6 +3258,9 @@ pub fn run(
                 &fd,
                 rustix::event::PollFlags::IN,
             )];
+            if let Some(wake) = &app.indicators.wake {
+                fds.push(rustix::event::PollFd::new(wake, rustix::event::PollFlags::IN));
+            }
             if let Some((_, wake)) = &app.notices {
                 fds.push(rustix::event::PollFd::new(wake, rustix::event::PollFlags::IN));
             }
@@ -3534,6 +3539,7 @@ impl Dispatch<WlPointer, ()> for App {
                 if app.pointer_on == Some(Kind::Island) {
                     let reduced = app.shell.reduced_motion;
                     let open = app.panel.open;
+                    app.indicators.preview.hover(None, reduced);
                     app.topbar.set_tray_hover(None, &app.topbar_layout, reduced);
                     app.topbar.set_switcher_hover(false, open, reduced);
                     app.surfaces[Kind::Island as usize].dirty = true;
