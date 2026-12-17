@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "mirror": "release cairn-x86_64 de GitHub",
+  "checks": {
+    "image_has_desktop_package": true,
+    "signed_database_downloaded": true,
+    "published_version_listed": true,
+    "tampered_database_rejected": true,
+    "updated_to_published": true,
+    "update_was_newer": true,
+    "files_from_package": true,
+    "button_opens_terminal": true
+  }
+}

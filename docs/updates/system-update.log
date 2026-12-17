@@ -1,0 +1,91 @@
+$ pacman -Q cairn-desktop
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+[?25lcairn-desktop 2026.12.17.0514-1
+[?25h(código 0)
+
+$ cat /tmp/CAIRN_SUDO_17.log
+:: Synchronizing package databases...
+ cairn downloading...
+(código 0)
+
+# sudo pacman -Sy → 0
+
+$ pacman -Si cairn-desktop | grep -i "^Versi"
+Version         : 2026.12.17.0549-1
+(código 0)
+
+$ cat /tmp/CAIRN_SUDO_20.log
+(código 0)
+
+# sudo cp /var/lib/pacman/sync/cairn.db /tmp/db && printf x >> /var/lib/pacman/sync/cairn.db && pacman -Si cairn-desktop >/dev/null 2>&1; rc=$?; cp /tmp/db /var/lib/pacman/sync/cairn.db; pacman -Ss cairn-desktop >/dev/null 2>&1 || exit 9; exit $rc → 1
+
+$ pacman -Q cairn-desktop
+[?25lcairn-desktop 2026.12.17.0549-1
+[?25h(código 0)
+
+$ pacman -Qk cairn-desktop
+[?25lcairn-desktop: 18 total files, 0 missing files
+[?25h(código 0)
+
+Versión de la imagen: 2026.12.17.0514-1; publicada: 2026.12.17.0549-1; tras actualizar: 2026.12.17.0549-1
+
+$ printf privacidad > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &
+(código 0)
+
+$ cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -q "cairn syste[m]"
+(código 0)
+
+1m[0m                                                                                cairn system
+[0m[m[m[Jcairn$ [K[?1h=[?2004hccairn system[?1l>[?2004l
+Buscando actualizaciones de CairnOS…
+[?25l:: Synchronizing package databases...
+ cairn
+[1F cairn is up to date[K[1E:: Starting full system upgrade...
+resolving dependencies...
+looking for conflicting packages...
+
+Packages (1) cairn-desktop-2026.12.17.0549-1
+
+Total Download Size:    4.67 MiB
+Total Installed Size:  20.76 MiB
+Net Upgrade Size:       0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ cairn-desktop-2026.12.17.0549-1-x86_64
+[1F cairn-desktop-20...    16.0 KiB   549   B/s --:-- [----------------------]   0% cairn-desktop-20...     3.8 MiB  6.29 MiB/s 00:00 [#################-----]  81% cairn-desktop-20...     4.7 MiB  8.70 MiB/s 00:01 [######################] 100%[1E(0/1) checking keys in keyring                     [----------------------]   0%(1/1) checking keys in keyring                     [######################] 100%
+(0/1) checking package integrity                   [----------------------]   0%(1/1) checking package integrity                   [######################] 100%
+(0/1) loading package files                        [----------------------]   0%(1/1) loading package files                        [######################] 100%
+(0/1) checking for file conflicts                  [----------------------]   0%(1/1) checking for file conflicts                  [######################] 100%
+(0/1) checking available disk space                [----------------------]   0%(1/1) checking available disk space                [######################] 100%
+:: Processing package changes...
+(1/1) upgrading cairn-desktop                      [----------------------]   0%(1/1) upgrading cairn-desktop                      [######################] 100%
+[?25h✓ CairnOS está al día. Los cambios del escritorio se ven al volver a entrar; los del kernel, al reiniciar.
+echo CAIRN_STEP_22_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_22_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_22_"OUT [K""=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+[?25lcairn-desktop 2026.12.17.0549-1
+[?25hCAIRN_STEP_22_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; pacman -Qk cairn-desktop; echo CAIRN_STEP_23_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+[?25lcairn-desktop: 18 total files, 0 missing files
+[?25hCAIRN_STEP_23_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DI [KSSPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BU [KSS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; ech [Koo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_24_IN
+CAIRN_STEP_24_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRE [KSSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_25_IN
+CAIRN_STEP_25_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_26_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; e [Kccho CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; printf privacidad > $XDG_RUNTIME_DIR/cairn-setti [Knngs.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_28_"OUT"= [K$$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -q [K  "cairn syste[m]"; echo CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=0
