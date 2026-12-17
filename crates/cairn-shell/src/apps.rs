@@ -109,7 +109,9 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
     if get("Terminal").as_deref() == Some("true") {
         exec.insert(0, "cairn-terminal".into());
     }
-    let id = system_id(desktop_id).map(str::to_string).unwrap_or_else(|| desktop_id.to_string());
+    let id = system_id(desktop_id).map(str::to_string)
+        .or_else(|| get("X-Cairn-App").filter(|id| !id.is_empty()))
+        .unwrap_or_else(|| desktop_id.to_string());
     Some(AppEntry {
         id,
         desktop_id: desktop_id.to_string(),
@@ -201,7 +203,7 @@ pub fn dock_id_for(app_id: &str, catalog: &[AppEntry]) -> String {
     catalog
         .iter()
         .find(|a| {
-            a.desktop_id.to_lowercase() == lower
+            a.id.to_lowercase() == lower || a.desktop_id.to_lowercase() == lower
                 || a.wm_class.as_deref().is_some_and(|c| c.to_lowercase() == lower)
                 || a.name.to_lowercase() == lower
                 || a.exec.first().and_then(|e| Path::new(e).file_name())
@@ -268,6 +270,14 @@ mod tests {
     fn la_huella_de_la_carpeta_no_cuenta() {
         assert_eq!(dock_id_for("org.telegram.desktop._023d4009d7ff6bfa2363e883ec2f16df", &[]), "org.telegram.desktop");
         assert_eq!(dock_id_for("org.ejemplo._corto", &[]), "org.ejemplo._corto");
+    }
+
+    #[test]
+    fn programa_cairn_conserva_el_id_fijado_y_su_icono() {
+        let app = parse("cairn-code", "[Desktop Entry]\nType=Application\nName=Code\nExec=/usr/bin/cairn run code -- /opt/code/code\nIcon=cairn-code\nX-Cairn-App=code\n", "es").unwrap();
+        assert_eq!(app.id, "code");
+        assert_eq!(app.icon.as_deref(), Some("cairn-code"));
+        assert_eq!(dock_id_for("code", &[app]), "code");
     }
 
     #[test]
