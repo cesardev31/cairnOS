@@ -1,0 +1,7 @@
+{
+  "test": "python3 scripts/testbed_greeter_input.py [binario]",
+  "what": "Tras borrar tres caracteres, la franja de la contraseña a los ~150 ms coincide con la de tres caracteres escritos",
+  "before_fix": {"binary": "cairn-greeter anterior", "differing_pixels": 200, "passed": false},
+  "after_fix": {"binary": "cairn-greeter", "differing_pixels": 0, "passed": true},
+  "passed": true
+}
