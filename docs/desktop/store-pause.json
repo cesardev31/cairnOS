@@ -1,0 +1,10 @@
+{
+  "command": "cargo test -p cairn-shell --features wayland-layer-shell --lib",
+  "scope": "Proceso local de prueba con el protocolo de progreso de cairn",
+  "results": [
+    "test store::tests::cancel_while_paused ... ok",
+    "test store::tests::flatpak_progress_updates_the_ring ... ok",
+    "test store::tests::pause_and_resume_the_same_download ... ok",
+    "test result: ok. 190 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.92s"
+  ]
+}
