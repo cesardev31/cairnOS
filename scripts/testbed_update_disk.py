@@ -38,7 +38,6 @@ FILES['usr/bin/cairn-session'] = SYSROOT / 'usr/lib/cairn/cairn-session'
 FILES['usr/bin/cairn-timezone'] = SYSROOT / 'usr/bin/cairn-timezone'
 # Idiomas y regiones: locales y los textos traducidos del sistema, por carpetas.
 TREES = ('usr/share/zoneinfo', 'usr/lib/locale', 'usr/share/locale')
-FILES['usr/bin/brave'] = ROOT / 'config/base/usr/bin/brave'
 for name in ('Settings', 'Terminal', 'Monitor', 'Browser', 'Files'):
     path = f'usr/share/applications/org.cairnos.{name}.desktop'
     FILES[path] = ROOT / 'config/base' / path

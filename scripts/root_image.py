@@ -56,7 +56,7 @@ def sync_configuration(image):
     run_linux(['debugfs', '-w', '-f', commands, image], cwd=ROOT, check=True)
 
 
-# Idiomas del escritorio (los de `i18n.rs`): traducciones, locales de Brave y páginas de ayuda.
+# Idiomas del escritorio (los de `i18n.rs`): traducciones y páginas de ayuda.
 LANGUAGES = ('es', 'en', 'pt', 'fr', 'de', 'it')
 STRIP = ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-strip'
 
@@ -74,11 +74,6 @@ def trim(root):
         for entry in locale.iterdir():
             if entry.is_dir() and entry.name.split('_')[0].split('@')[0] not in LANGUAGES:
                 shutil.rmtree(entry)
-    brave = root / 'opt/brave/locales'
-    if brave.exists():
-        for pak in brave.iterdir():
-            if pak.name.split('.')[0].split('-')[0] not in LANGUAGES:
-                pak.unlink()
     elf = []
     for path in (root / 'usr').rglob('*'):
         if path.is_file() and not path.is_symlink() and path.stat().st_mode & 0o111 or path.name.endswith('.so') or '.so.' in path.name:
