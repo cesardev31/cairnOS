@@ -21,3 +21,7 @@ La prueba `indicator_lifecycle` en `crates/cairn-shell/src/indicators.rs` muestr
 La Tienda publica el nombre, el estado, el porcentaje, los bytes disponibles y la siguiente tarea mediante Snapshot en org.cairnos.Downloads. Cuando cambia, llama a Refresh en org.cairnos.Indicators y el shell despierta mediante un socket local. La consulta periódica queda como respaldo.
 
 La tarjeta aparece bajo el icono con transición de escala, opacidad y un muelle para el progreso. Respeta Reducir movimiento. Los indicadores de terceros pueden publicar ToolTip con título y descripción. Las descripciones se convierten a texto plano.
+
+## Controles de la tarjeta de descarga
+
+La tarjeta conserva su región de entrada al mover el puntero desde el icono hasta los botones. Pausar, Reanudar y Cancelar llaman a Control en org.cairnos.Downloads con el identificador del proceso y la orden. La Tienda comprueba que sigue siendo la tarea activa antes de actuar. Estas órdenes no presentan la ventana. Los botones solo aparecen mientras la operación admite pausa o cancelación.

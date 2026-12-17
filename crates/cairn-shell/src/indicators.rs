@@ -243,12 +243,17 @@ impl Monitor {
                         if let Ok(p) = Proxy::new(
                             &c,
                             a.bus.as_str(),
-                            a.path.as_str(),
+                            if a.path.starts_with("control/"){STORE_PATH}else{a.path.as_str()},
                             if store { STORE } else { ITEM },
                         )
                         .await
                         {
-                            if store {
+                            if store && a.path.starts_with("control/") {
+                                let parts:Vec<_>=a.path.split('/').collect();
+                                if parts.len()==3 && let Ok(pid)=parts[1].parse::<u32>() {
+                                    let _=p.call::<_,_,()>("Control",&(pid,parts[2])).await;
+                                }
+                            } else if store {
                                 let _ = p.call::<_, _, ()>("Activate", &()).await;
                             } else if p.call::<_, _, ()>("Activate", &(x, y)).await.is_err() {
                                 let _ = p.call::<_, _, ()>("ContextMenu", &(x, y)).await;
@@ -278,6 +283,14 @@ impl Monitor {
         } else {
             false
         }
+    }
+    pub fn control_at(&self,x:f32,y:f32)->bool {
+        if let Some((_,pid,command))=self.preview.buttons.iter().find(|(r,_,_)|x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h){
+            let a=Address{bus:STORE.into(),path:format!("control/{pid}/{command}")};
+            let _=self.click.send(Some((a,0,0)));
+            return true
+        }
+        self.preview.contains(x,y)
     }
     pub fn activate(&self, i: usize, x: f32, y: f32) {
         if let Some(item) = self.items.get(i) {
@@ -424,6 +437,8 @@ pub struct Preview {
     percent: SpringIntegrator,
     time: f32,
     spin: bool,
+    pub region:Option<Rect>,
+    buttons:Vec<(Rect,u32,String)>,
 }
 impl Preview {
     fn new() -> Self {
@@ -432,7 +447,7 @@ impl Preview {
             reveal: SpringIntegrator::new(0., MotionSpec::DESKTOP_PANEL),
             percent: SpringIntegrator::new(0., MotionSpec::TOGGLE),
             time: 0.,
-            spin: false,
+            spin: false,region:None,buttons:vec![],
         }
     }
     pub fn hover(&mut self, index: Option<usize>, reduced: bool) {
@@ -441,6 +456,9 @@ impl Preview {
         }
         self.reveal
             .set_target(if index.is_some() { 1. } else { 0. }, reduced);
+    }
+    pub fn contains(&self,x:f32,y:f32)->bool {
+        self.region.is_some_and(|r|x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)
     }
     pub fn tick(&mut self, dt: f32, reduced: bool) -> bool {
         let old = self.reveal.value;
@@ -464,6 +482,7 @@ impl Monitor {
         use crate::i18n::tr;
         use crate::settings::{Kit, P, ellipsis};
         let anim = &mut self.preview;
+        anim.region=None;anim.buttons.clear();
         anim.spin = false;
         let Some(i) = anim.at else { return };
         let Some((item, slot)) = self.items.get(i).zip(slots.get(i)) else {
@@ -515,6 +534,9 @@ impl Monitor {
         } else {
             92.
         };
+        let controls=download && data["controllable"]==true;
+        let h=h+if controls{42.}else{0.};
+        let mut local_buttons=Vec::new();
         let mut layer = Canvas::new(w as usize + 40, h as usize + 40);
         let area = Rect::new(20., 12., w, h);
         layer.fill_rounded(area, 20., Color::hex(0x10112a).with_alpha(0.84));
@@ -587,6 +609,15 @@ impl Monitor {
                 p.text(36., 65., &detail, 12., 500., muted);
             }
         }
+        if controls && let Some(pid)=data["pid"].as_u64().and_then(|v|u32::try_from(v).ok()){
+            let paused=data["paused"]==true;
+            for (i,label,command) in [(0,if paused{tr("Reanudar")}else{tr("Pausar")},if paused{"resume"}else{"pause"}),(1,tr("Cancelar"),"cancel")]{
+                let r=Rect::new(36.+i as f32*144.,h-26.,136.,30.);
+                p.c.fill_rounded(r,9.,k.accent_soft);
+                p.text_c(r.x+r.w/2.,r.y+20.,label,12.,600.,white);
+                local_buttons.push((r,pid,command.to_owned()));
+            }
+        }
         let scale = 0.91 + 0.09 * anim.reveal.value.min(1.06);
         let anchor = slot.x + slot.w / 2.;
         let x = (anchor - w / 2.)
@@ -599,5 +630,9 @@ impl Monitor {
             (h + 40.) * scale,
         );
         canvas.draw_canvas_scaled(&layer, dest, open);
+        anim.region=Some(Rect::new(dest.x+20.*scale,30.,w*scale,(h+18.)*scale));
+        if open>0.9 {
+            anim.buttons=local_buttons.into_iter().map(|(r,pid,cmd)|(Rect::new(dest.x+r.x*scale,dest.y+r.y*scale,r.w*scale,r.h*scale),pid,cmd)).collect();
+        }
     }
 }
