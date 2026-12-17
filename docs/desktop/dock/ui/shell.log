@@ -1,6 +1,7 @@
 {"shell":"glass","available":true}
-{"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
-{"shell":"started","surfaces":6}
+{"shell":"privacy","microphone":[],"camera":[],"screen":false}
+{"shell":"app-icons","own":["navegador"]}
+{"shell":"started","surfaces":7}
 {"shell":"notifications","bus":true}
 {"shell":"mapped","output":[1280,800]}
 {"shell":"dock-state","app":"ajustes","running":true,"minimized":false,"pinned":true}

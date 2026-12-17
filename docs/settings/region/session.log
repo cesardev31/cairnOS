@@ -7,20 +7,12 @@ CAIRN_SERVICE_STARTED kernel-log
 CAIRN_SERVICE_STARTED dhcp
 CAIRN_SERVICE_STARTED timesync
 CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
 CAIRN_SERVICE_STARTED seat
 CAIRN_BASE_READY
 
 cairn login: cairn
-Password: udevd[102]: specified group 'dialout' unknown
-udevd[102]: specified group 'kmem' unknown
-
-udevd[102]: specified group 'sgx' unknown
-udevd[102]: specified group 'lp' unknown
-udevd[102]: specified group 'disk' unknown
-udevd[102]: specified group 'cdrom' unknown
-udevd[102]: specified group 'tape' unknown
-udevd[102]: specified group 'kvm' unknown
-udevd[102]: specified group 'dialout' unknown
+Password: 
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_1_IN
 CAIRN_STEP_1_OUT=0
@@ -45,13 +37,14 @@ CAIRN_STEP_6_OUT=0
 CAIRN_STEP_7_IN
 /usr/share/zoneinfo/Asia/Tokyo
 +0900
-19:53
-04:53
+04:16
+13:16
 CAIRN_STEP_7_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; printf '%s' '<script>console.log("ZONA "+Intl.Dat [KeeTimeFormat().resolvedOptions().timeZone+" "+(-new Date().getTimezoneOffset()/60 [K))+" FIN")</script>' > /tmp/p.html; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_8_IN
 CAIRN_STEP_8_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-defaul [Ktt-browser-check --enable-logging=stderr file:///tmp/p.html >/tmp/brave.log 2>&1  [K&& echo $! >/tmp/brave.pid; echo CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_9_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-default-browser-check --enable-logging=stderr file:///tmp/p.html >/tmp/brave.log 2>&1 & echo $! >/tmp/brave.pid; echo CAIRN_STEP_9_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; LANG=es_CO.UTF-8 brave --no-first-run --no-defaul [Ktt-browser-check --enable-logging=stderr file:///tmp/p.html >/tmp/brave.log 2>&1  [K&& echo $! >/tmp/brave.pid; echo CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_9_IN
 CAIRN_STEP_9_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; grep -q "ZONA .* FIN" /tmp/brave.log; echo CAIRN [K__STEP_10_"OUT"=$?[?1l>[?2004l
@@ -60,12 +53,12 @@ CAIRN_STEP_10_OUT=1
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; grep -q "ZONA .* FIN" /tmp/brave.log; echo CAIRN [K__STEP_11_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_11_IN
 CAIRN_STEP_11_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_12_"IN"; grep ZONA /tmp/brave.log; echo CAIRN_STEP_12_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep ZONA /tmp/brave.log; echo CAIRN_STEP_12_"OU [KTT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep ZONA /tmp/brave.log; echo CAIRN_STEP_12_"OU [KTT"=$?[?1l>[?2004l
 CAIRN_STEP_12_IN
-[254:254:1217/045312.296605:INFO:CONSOLE:1] "ZONA Asia/Tokyo 9 FIN", source: file:///tmp/p.html (1)
+[258:258:1217/131605.764972:INFO:CONSOLE:1] "ZONA Asia/Tokyo 9 FIN", source: file:///tmp/p.html (1)
 CAIRN_STEP_12_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; kill $(cat /tmp/brave.pid); echo CAIRN_STEP_13_" [KOOUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_13_"IN"; kill $(cat /tmp/brave.pid); echo CAIRN_STEP_13_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; kill $(cat /tmp/brave.pid); echo CAIRN_STEP_13_" [KOOUT"=$?[?1l>[?2004l
 CAIRN_STEP_13_IN
 CAIRN_STEP_13_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; readlink /etc/localtime; date +%z; echo CAIRN_ST [KEEP_14_"OUT"=$?[?1l>[?2004l
@@ -88,6 +81,17 @@ keyboard=latam
 language=en
 region=en_GB
 clock=24h
+launcher=completa
+launcher_icons=64
+dock_size=48
+dock_magnify=true
+dock_hide=false
+dock_bounce=true
+island_hover=true
+island_date=true
+island_media=true
+notice_secs=5
+speed=normal
 CAIRN_STEP_15_OUT=0
 [1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_16_"IN"; cat ~/.config/cairn/desktop.conf; echo CAIRN_STEP_16_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; cat ~/.config/cairn/desktop.conf; echo CAIRN_STE [KPP_16_"OUT"=$?[?1l>[?2004l
@@ -105,18 +109,30 @@ keyboard=latam
 language=en
 region=en_GB
 clock=24h
+launcher=completa
+launcher_icons=64
+dock_size=48
+dock_magnify=true
+dock_hide=false
+dock_bounce=true
+island_hover=true
+island_date=true
+island_media=true
+notice_secs=5
+speed=normal
 CAIRN_STEP_16_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_17_"IN"; grep -q '"shell":"language","language":"en"' ~/.local/sta[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; grep -q '"shell":"language","language":"en"' ~/. [Kllocal/state/cairn/shell.log; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_17_"IN"; grep -q '"shell":"language","language":"en"' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_17_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; grep -q '"shell":"language","language":"en"' ~/. [Kllocal/state/cairn/shell.log; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_17_IN
 CAIRN_STEP_17_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; LC_ALL=en_GB.UTF-8 date +%x; echo CAIRN_STEP_18_ [K""OUT"=$?[?1l>[?2004l
 CAIRN_STEP_18_IN
-16/12/26
+17/12/26
 CAIRN_STEP_18_OUT=0
 [1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_19_"IN"; LC_ALL=en_US.UTF-8 date +%x; echo CAIRN_STEP_19_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; LC_ALL=en_US.UTF-8 date +%x; echo CAIRN_STEP_19_ [K""OUT"=$?[?1l>[?2004l
 CAIRN_STEP_19_IN
-12/16/2026
+12/17/2026
 CAIRN_STEP_19_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; cat ~/.config/cairn/desktop.conf; echo CAIRN_STE [KPP_20_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_20_IN
@@ -133,6 +149,17 @@ keyboard=latam,ru
 language=en
 region=en_GB
 clock=24h
+launcher=completa
+launcher_icons=64
+dock_size=48
+dock_magnify=true
+dock_hide=false
+dock_bounce=true
+island_hover=true
+island_date=true
+island_media=true
+notice_secs=5
+speed=normal
 CAIRN_STEP_20_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; grep -q '"layouts":"latam,ru"' /tmp/session.log; [K  echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_21_IN
@@ -143,10 +170,10 @@ CAIRN_STEP_22_IN
 CAIRN_STEP_22_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; for p in /proc/[0-9]*; do grep -qx foot $p/comm  [K22>/dev/null && echo ${p#/proc/}; done | sort -n | tail -1; echo CAIRN_STEP_23_"O [KUUT"=$?[?1l>[?2004l
 CAIRN_STEP_23_IN
-635
+640
 CAIRN_STEP_23_OUT=0
-echo CAIRN_STEP_24_"IN"; tr '\0' '\n' </proc/635/environ | grep -E '^(LANG|LC_TIME|TZ)='; echo CAIRN_STEP_24_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; tr '\0' '\n' </proc/635/environ | grep -E '^(LAN [KGG|LC_TIME|TZ)='; echo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_24_"IN"; tr '\0' '\n' </proc/640/environ | grep -E '^(LANG|LC_TIME|TZ)='; echo CAIRN_STEP_24_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; tr '\0' '\n' </proc/640/environ | grep -E '^(LAN [KGG|LC_TIME|TZ)='; echo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_24_IN
 LANG=en_GB.UTF-8
 LC_TIME=en_GB.UTF-8
@@ -158,8 +185,9 @@ CAIRN_STEP_25_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; cat ~/.local/state/cairn/shell.log; echo CAIRN_S [KTTEP_26_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_26_IN
 {"shell":"glass","available":true}
-{"shell":"app-icons","own":["thunar-bulk-rename", "navegador", "thunar-settings"]}
-{"shell":"started","surfaces":6}
+{"shell":"privacy","microphone":[],"camera":[],"screen":false}
+{"shell":"app-icons","own":["navegador"]}
+{"shell":"started","surfaces":7}
 {"shell":"notifications","bus":true}
 {"shell":"mapped","output":[1280,800]}
 {"shell":"dock-state","app":"ajustes","running":true,"minimized":false,"pinned":true}
@@ -170,47 +198,39 @@ CAIRN_STEP_26_IN
 {"shell":"keyboard","layout":"latam"}
 {"shell":"keyboard","layout":"ru"}
 {"shell":"keyboard","layout":"latam"}
-{"shell":"launch","app":"terminal","pid":635}
-warn: wayland.c:1871: compositor does not implement the primary selection interface
+{"shell":"launch","app":"terminal","pid":640}
 warn: wayland.c:1874: compositor does not implement XDG activation, bell.urgent will fall back to coloring the window margins red
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
 {"shell":"dock-state","app":"terminal","running":true,"minimized":false,"pinned":true}
-{"shell":"launch","app":"navegador","pid":692}
-[692:715:1216/205350.278412:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+{"shell":"launch","app":"navegador","pid":698}
+[698:721:1217/051643.675616:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
 Fontconfig warning: We will not regenerate the cache because some cache files were generated by a newer version (0x2012004) of Fontconfig. Please regenerate the cache with the latest version of Fontconfig to avoid any unexpected behavior. (current version: 0x2012003)
-[692:715:1216/205350.463616:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
-[692:715:1216/205350.463699:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
-[692:715:1216/205350.463715:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
-[734:734:1216/205350.516575:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[734:734:1216/205350.516762:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[734:734:1216/205350.517993:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[734:734:1216/205350.518041:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[734:734:1216/205350.518075:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[734:734:1216/205350.518098:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[734:734:1216/205350.518124:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[734:734:1216/205350.519434:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
-[692:715:1216/205350.589712:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
-[692:715:1216/205350.589777:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
-[692:692:1216/205350.600774:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
-[692:692:1216/205350.616596:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.GlobalShortcuts”
-[692:692:1216/205350.616631:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.Inhibit”
-[801:801:1216/205350.652212:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[801:801:1216/205350.652330:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[801:801:1216/205350.653364:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[801:801:1216/205350.653429:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[801:801:1216/205350.653466:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[801:801:1216/205350.653494:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[801:801:1216/205350.653522:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[801:801:1216/205350.655165:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
-[823:823:1216/205350.737975:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[823:823:1216/205350.738107:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
-[823:823:1216/205350.739039:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
-[823:823:1216/205350.739080:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
-[823:823:1216/205350.739102:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
-[823:823:1216/205350.739116:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
-[823:823:1216/205350.739132:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
-[823:823:1216/205350.743573:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[698:721:1217/051643.811250:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[698:721:1217/051643.811346:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[698:721:1217/051643.811364:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[739:739:1217/051643.862711:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[739:739:1217/051643.862852:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[739:739:1217/051643.863866:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[739:739:1217/051643.865153:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[739:739:1217/051643.865209:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[739:739:1217/051643.865236:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[739:739:1217/051643.865266:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[739:739:1217/051643.867484:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[698:721:1217/051643.954761:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[698:721:1217/051643.954817:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[698:698:1217/051643.966417:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[698:698:1217/051643.979916:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.GlobalShortcuts”
+[698:698:1217/051643.979965:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.Inhibit”
+[803:803:1217/051644.036143:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[803:803:1217/051644.036412:ERROR:ui/gl/gl_context_egl.cc:371] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE
+[803:803:1217/051644.037458:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Error) eglCreateContext: Requested version is not supported
+[803:803:1217/051644.037512:ERROR:ui/gl/gl_context_egl.cc:360] eglCreateContext ES 3.0 failed with error EGL_BAD_ATTRIBUTE. ES version fallback is disabled.
+[803:803:1217/051644.037534:ERROR:gpu/config/gpu_info_collector.cc:100] gl::init::CreateGLContext failed
+[803:803:1217/051644.037552:ERROR:gpu/config/gpu_info_collector.cc:666] Could not create context for info collection.
+[803:803:1217/051644.037575:ERROR:gpu/ipc/service/gpu_init.cc:124] CollectGraphicsInfo failed.
+[803:803:1217/051644.039951:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
 {"shell":"dock-state","app":"navegador","running":true,"minimized":false,"pinned":true}
 CAIRN_STEP_26_OUT=0
+[1m[7m%[m[1m[0m        

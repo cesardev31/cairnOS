@@ -56,12 +56,12 @@ def main():
         s.desktop()
         s.run('cairn-settings >/tmp/settings.log 2>&1 &')
         time.sleep(4)
-        at(150, 283)
+        at(150, 375)
         s.shot(DOCS / 'inicio.png')
 
         # Zona con el buscador.
         seen['antes'] = out('date +%z')
-        choose(855, 376, 'toki')
+        choose(855, 364, 'toki')
         seen['buscador'] = out('readlink /etc/localtime; date +%z; date -u +%H:%M; date +%H:%M')
         checks['zona_con_buscador'] = 'Asia/Tokyo' in seen['buscador'] and '+0900' in seen['buscador']
         s.shot(DOCS / 'tokio.png')
@@ -69,37 +69,37 @@ def main():
         checks['navegador_en_la_zona'] = seen['navegador_tokio'] == 'Asia/Tokyo 9'
 
         # Zona con un clic en el mapa.
-        s.move(X + 601, Y + 166)
+        s.move(X + 601, Y + 154)
         time.sleep(1)
         s.shot(DOCS / 'mapa.png')
-        at(601, 166, pause=2)
+        at(601, 154, pause=2)
         seen['mapa'] = out('readlink /etc/localtime; date +%z')
         checks['zona_en_el_mapa'] = 'Europe/Madrid' in seen['mapa'] and '+0100' in seen['mapa']
 
         # Idioma y región: el escritorio cambia en el acto y lo nuevo nace traducido.
-        choose(870, 491, 'engl')
+        choose(870, 479, 'engl')
         s.shot(DOCS / 'ingles.png')
-        choose(870, 555, 'united k')
+        choose(870, 543, 'united k')
         seen['preferencias'] = {k: prefs().get(k) for k in ('language', 'region')}
         checks['idioma_y_region_guardados'] = seen['preferencias'] == {'language': 'en', 'region': 'en_GB'}
         checks['escritorio_en_ingles'] = s.run('grep -q \'"shell":"language","language":"en"\' ~/.local/state/cairn/shell.log')[0] == 0
         s.shot(DOCS / 'reino-unido.png')
         checks['formatos'] = out('LC_ALL=en_GB.UTF-8 date +%x') != out('LC_ALL=en_US.UTF-8 date +%x')
 
-        # Teclados: se añade el ruso, se cambia con Super + Espacio y se escribe.
+        # Teclados: se añade el ruso, se cambia con Super + Mayús + Espacio y se escribe.
         s.key('pgdn', pause=.5)
         s.key('pgdn', pause=1)
-        s.click(518, 659)
+        s.click(518, 644)
         s.type('russ')
         time.sleep(.5)
         s.key('ret', pause=2)
         seen['teclados'] = prefs().get('keyboard')
         s.key('pgdn', pause=1)
-        s.click(560, 689, pause=.5)
+        s.click(560, 674, pause=.5)
         # La misma tecla a la derecha de la L: ñ en latinoamericano, ж en ruso.
         s.key('semicolon')
         s.key('spc')
-        s.key('meta_l', 'spc', pause=.8)
+        s.key('meta_l', 'shift', 'spc', pause=.8)
         s.shot(DOCS / 'aviso-teclado.png')
         for key in 'ghbdtn':
             s.key(key, pause=.15)
@@ -108,7 +108,7 @@ def main():
         checks['teclado_anadido'] = seen['teclados'] == 'latam,ru'
         checks['teclado_sin_cerrar_sesion'] = s.run('grep -q \'"layouts":"latam,ru"\' /tmp/session.log')[0] == 0
         checks['super_espacio'] = s.run('grep -q \'"shell":"keyboard","layout":"ru"\' ~/.local/state/cairn/shell.log')[0] == 0
-        s.key('meta_l', 'spc')
+        s.key('meta_l', 'shift', 'spc')
 
         # Lo que se abre desde el Dock nace con el idioma y la región nuevos.
         s.click(634, 755, pause=4)

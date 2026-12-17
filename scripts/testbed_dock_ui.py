@@ -5,13 +5,14 @@ import testbed_session as t
 t.IMAGE=t.ROOT/'images/cairn-desktop-test.ext4'
 docs=t.ROOT/'docs/desktop/dock/ui';docs.mkdir(parents=True,exist_ok=True)
 checks=[]
-with t.Session('dock-modes') as s:
+files={f'/usr/bin/{n}':t.ROOT/'sysroot/usr/bin'/n for n in ('cairn-shell','cairn-settings','cairn-compositor')}
+with t.Session('dock-modes',files) as s:
  s.desktop()
  s.run('cairn-settings >/tmp/settings.log 2>&1 &')
  time.sleep(4)
- s.move(900,500);s.key('pgdn');s.key('pgdn');time.sleep(2)
+ s.click(130,333,pause=2)  # sección Dock
  for i,mode in enumerate(['lateral','barra','flotante']*6):
-  s.click({'flotante':450,'barra':680,'lateral':900}[mode],600,pause=.3)
+  s.click({'flotante':455,'barra':676,'lateral':903}[mode],306,pause=.3)
   s.wait("test $(grep -c dock-mode ~/.local/state/cairn/shell.log) -ge " + str(i+1), 15)
   time.sleep(3)
   assert s.run('grep -qx dock='+mode+' ~/.config/cairn/desktop.conf')[0] == 0

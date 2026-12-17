@@ -162,19 +162,24 @@ El dock tiene tres secciones, como en macOS:
 Se gestionan con el ratón:
 
 - **Reordenar:** se mantiene pulsado un icono y se arrastra (a partir de 6 px). Los demás dejan un hueco donde caerá. Soltar una app abierta sin fijar entre las fijadas la fija.
-- **Quitar:** se arrastra el icono más de 48 px por encima del dock. Se vuelve translúcido y aparece «Quitar del Dock»; al soltarlo, la isla avisa con «… quitado del Dock». Una app abierta no desaparece: pasa a la sección de abiertas.
+- **Quitar:** se arrastra el icono más de 48 px por encima del dock y aparece «Quitar del Dock»; al soltarlo se desvanece, los demás cierran el hueco y la isla avisa con «… quitado del Dock». Una app abierta no desaparece: pasa a la sección de abiertas.
+- **Añadir:** se arrastra una app desde la caja de apps. El dock le abre sitio donde esté el puntero y el icono cae en él. Si se suelta en otro lado, vuelve a su casilla.
 - **Menú contextual del icono:** «Mantener en el Dock» o «Quitar del Dock», además de elegir una ventana o abrir una nueva.
+
+El icono que se arrastra (`ghost.rs`) va en su propia superficie, pequeña, por encima de todo y sin recibir el puntero: recorre la pantalla entera en vez de cortarse en el borde del dock.
 
 Las fijadas se guardan en `~/.config/cairn/dock.conf` (`pinned=id,id,…`) y se leen al arrancar y al cambiar el tamaño de la salida.
 
 El id de dock de una ventana sale de su `app_id` Wayland. Si es una app del sistema (`org.cairnos.*`), se usa su nombre corto (`terminal`, `archivos`…). Si no, se busca la entrada de escritorio con ese id o con ese `StartupWMClass`. Si nada coincide, se usa el propio `app_id`.
 
-El **lanzador** (`launcher.rs`) es una capa a pantalla completa con vidrio y teclado exclusivo:
+La **caja de apps** (`launcher.rs`) es una capa con vidrio y teclado exclusivo. Tiene tres vistas, a elegir en Ajustes: pantalla completa, compacta (un panel junto al dock) y solo buscador. Super + Espacio abre o cierra el buscador con cualquiera de ellas: el compositor toca `$XDG_RUNTIME_DIR/cairn-launcher` y el escritorio, que vigila esa carpeta, responde. Entra y sale con un muelle sin rebote. El contenido se dibuja una vez y se reescala, y el fundido lo hace el compositor con `wp_alpha_modifier_v1`, así el vidrio aparece a la vez; sin ese protocolo, lo hace el propio dibujo.
 
 - **Catálogo** (`apps.rs`): las entradas de `~/.local/share/applications` y de `$XDG_DATA_DIRS/applications`, con el nombre localizado (`Name[es_CO]`, `Name[es]`, `Name`). Se ocultan las que llevan `NoDisplay` o `Hidden`, las de foot y Thunar (ya representadas por `org.cairnos.Terminal` y `org.cairnos.Files`) y el instalador fuera del medio live.
 - **Búsqueda al escribir:** no distingue tildes ni mayúsculas, busca en el nombre, el nombre genérico y las palabras clave, y pone primero las que empiezan por el texto.
-- **Navegación:** cuadrícula de 7×5 a 1080p (7×4 a 1280×800) con páginas y puntos de página. Se navega con flechas, RePág y AvPág o la rueda; Intro abre la selección. Escape borra la búsqueda y, con la búsqueda vacía, cierra el lanzador.
-- **Ratón:** un clic fuera de los iconos lo cierra. El clic derecho sobre una app ofrece «Abrir» y «Añadir al Dock» o «Quitar del Dock». Un punto marca las fijadas.
+- **Navegación:** cuadrícula según el tamaño de los iconos, de hasta 7×5, con páginas y puntos de página. Se navega con flechas, RePág y AvPág o la rueda; Intro abre la selección. Escape borra la búsqueda y, con la búsqueda vacía, cierra el lanzador.
+- **Ratón:** un clic fuera de los iconos lo cierra. El clic derecho sobre una app ofrece «Abrir» y «Añadir al Dock» o «Quitar del Dock».
+
+Prueba en una sesión real: `python3 scripts/testbed_launcher.py` (`launcher/results.json` y capturas). Abre las vistas, saca una app del dock, la devuelve desde la caja, usa el buscador y cambia los ajustes. El coste de CPU por cuadro lo mide `cargo run --release -p cairn-shell --all-features --example frame_cost`.
 
 ### Iconos de las apps de terceros
 
@@ -185,7 +190,7 @@ Las apps propias de Cairn (Archivos, Terminal, Fotos, Código, Notas, Calculador
 - El PNG se decodifica una vez con el crate `png` (licencias en las evidencias de Cargo) y se reescala para cada tamaño: media por área al reducir y bilineal al ampliar, como exige la magnificación del dock.
 - Un icono que solo existe en SVG cae al mosaico con la inicial.
 
-`dock-running.png` y `launcher.png` muestran el león de Brave en el Navegador y el icono de Thunar en sus herramientas.
+`dock-running.png` y `launcher/completa.png` muestran el león de Brave en el Navegador.
 
 ### Vistas previas de ventanas
 
@@ -252,7 +257,7 @@ cairn-shell --render-ppm abiertas.ppm --dock-running ID --dock-hover 2
 cairn-shell --render-ppm vistas.ppm --previews 3 --dock-hover 4
 ```
 
-- `launcher.png`: el lanzador con las entradas de escritorio del sistema.
+- `launcher/`: la caja de apps en sus tres vistas, el arrastre desde y hacia el dock y los ajustes del escritorio, con el resultado de la prueba.
 - `dock-running.png`: una app abierta sin fijar tras el separador.
 - `window-previews.png`: tres ventanas de la Terminal. La segunda está minimizada y la tercera aún no tiene miniatura, así que muestra el icono de la app mientras llega la captura.
 
