@@ -430,6 +430,7 @@ struct App {
     quick_hold: Option<Instant>,
     do_not_disturb: bool,
     /// Geometría del último cuadro dibujado (entrada, vidrio y clics).
+    indicators: crate::indicators::Monitor,
     topbar_layout: crate::topbar::TopbarLayout,
     island_hovering: bool,
     /// App y título que muestra la isla izquierda.
@@ -815,7 +816,12 @@ impl App {
         let reduced = self.shell.reduced_motion;
         self.topbar.sync(&model, ow, center_w, self.text.as_mut(), reduced);
         let accent = self.shell.theme.accent.into();
-        self.topbar_layout = crate::topbar::draw(canvas, &self.topbar, &model, ow, accent, self.text.as_mut());
+        let room = ((ow - center_w) * 0.5 - 174.).max(0.);
+        let count = self.indicators.items.len().min((room / 32.) as usize);
+        self.topbar_layout = crate::topbar::draw_with_indicators(canvas, &self.topbar, &model, ow, accent, self.text.as_mut(), count);
+        for (item, slot) in self.indicators.items.iter().zip(&self.topbar_layout.indicators) {
+            item.draw(canvas, *slot, &self.catalog);
+        }
     }
 
     /// Centro de control, energía o privacidad; devuelve su vidrio.
@@ -2130,6 +2136,7 @@ impl App {
             let slot = match hit {
                 Some(TopbarHit::Control) => Some(0),
                 Some(TopbarHit::Power) => Some(1),
+                Some(TopbarHit::Indicator(i)) => Some(crate::topbar::PRIVACY_SLOT + 1 + i),
                 Some(TopbarHit::Privacy) => Some(crate::topbar::PRIVACY_SLOT),
                 _ => None,
             };
@@ -2195,6 +2202,7 @@ impl App {
             }
             Some(TopbarHit::Control) => return self.toggle_quick(Panel::Control),
             Some(TopbarHit::Power) => return self.toggle_quick(Panel::Power),
+            Some(TopbarHit::Indicator(i)) => return self.indicators.activate(i, x, y),
             Some(TopbarHit::Privacy) => return self.toggle_quick(Panel::Privacy),
             Some(TopbarHit::Left) => return,
             None => {}
@@ -3179,6 +3187,7 @@ pub fn run(
         workspace_previews: HashMap::new(),
         mini_wallpaper: None,
         topbar: crate::topbar::TopbarState::new(),
+        indicators: crate::indicators::Monitor::spawn(),
         topbar_layout: crate::topbar::layout(1920.0, 220.0, 1, 0.0),
         controls: crate::controls::spawn().map_err(|e| eprintln!("cairn-shell: controles: {e}")).ok(),
         status: Default::default(),
@@ -3314,6 +3323,7 @@ pub fn run(
         if crate::wallpaper::delay().is_some_and(|d| d.is_zero()) {
             app.surfaces[Kind::Wallpaper as usize].dirty = true;
         }
+        if app.indicators.poll() { app.surfaces[Kind::Island as usize].dirty = true; }
         app.drain_notices();
         app.drain_controls();
         app.reload_preferences();

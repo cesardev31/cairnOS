@@ -1,0 +1,15 @@
+{
+  "command": "dbus-run-session -- cargo test -p cairn-shell --features wayland-layer-shell --lib -- --include-ignored --test-threads=1",
+  "results": [
+    "test indicators::tests::indicator_lifecycle ... ok",
+    "test store::tests::background_queue_survives_window_close ... ok",
+    "test store::tests::downloads_indicator_opens_store ... ok",
+    "test topbar::tests::indicators_keep_power_in_place ... ok",
+    "test result: ok. 196 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.85s"
+  ],
+  "build": "python3 scripts/build_compositor.py",
+  "cairn-manual.img": {
+    "cairn-shell": "88045b3c5ce814a2b57059ccc9a7726174b47c3cf8df2c63f0d9ff1cfd11bf02",
+    "cairn-store": "f1a67ef8a721df60ccc5cf3027dfc538ac69c198c00ee094d495e10584dd8dc3"
+  }
+}
