@@ -29,8 +29,9 @@ def main():
     marker = WORK / 'installed'
     marker.write_text('')
     files = {'/etc/cairn/installed': marker,
-             '/usr/bin/cairn-session': SYSROOT / 'cairn-session',
-             '/usr/bin/cairn-login': SYSROOT / 'cairn-login'}
+             '/usr/bin/cairn-session': SYSROOT.parent / 'lib/cairn/cairn-session',
+             '/usr/bin/cairn-login': SYSROOT / 'cairn-login',
+             **{f'/usr/bin/{name}': SYSROOT / name for name in ('cairn-compositor', 'cairn-shell', 'cairn-greeter')}}
     checks, log, error = {}, [], None
     with Session('graphical-session', files, file_modes={'/etc/cairn/installed': 0o100644}, screen_console=True) as s:
         def run(command, timeout=60):
