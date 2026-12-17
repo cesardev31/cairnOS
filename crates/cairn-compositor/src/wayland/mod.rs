@@ -167,6 +167,8 @@ impl CairnState {
         // Recorte y escalado de superficies: lo exige el puente de las apps X11. El
         // objeto global vive en el `Display`; no hace falta guardar su estado.
         smithay::wayland::viewporter::ViewporterState::new::<Self>(&dh);
+        // Opacidad por superficie: el fundido de la caja de apps con su vidrio.
+        smithay::wayland::alpha_modifier::AlphaModifierState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
         let cursor_shape_state =
             smithay::wayland::cursor_shape::CursorShapeManagerState::new::<Self>(&dh);
@@ -845,7 +847,7 @@ impl CairnState {
         let Some((started, direction)) = self.workspace_transition else {
             return (0, 0);
         };
-        let progress = (started.elapsed().as_secs_f64() / (animation::SPACE_MS as f64 / 1000.0))
+        let progress = (started.elapsed().as_secs_f64() * animation::pace() / (animation::SPACE_MS as f64 / 1000.0))
             .clamp(0.0, 1.0);
         let remaining = 1.0 - animation::spring_progress(progress);
         ((-direction * 16.0 * remaining * scale).round() as i32, 0)
@@ -1221,6 +1223,7 @@ impl smithay::wayland::dmabuf::DmabufHandler for CairnState {
 }
 smithay::delegate_dmabuf!(CairnState);
 smithay::delegate_viewporter!(CairnState);
+smithay::delegate_alpha_modifier!(CairnState);
 
 impl GlobalDispatch<WorkspaceManager, ()> for CairnState {
     fn bind(

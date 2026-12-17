@@ -42,6 +42,7 @@ impl CairnState {
         let mut cycle_focus = false;
         let mut quit_requested = false;
         let mut next_keyboard = false;
+        let mut find_apps = false;
         let allow_vt_switch = self.allow_vt_switch;
         let mut requested_vt = None;
         let mut workspace_action = None;
@@ -88,7 +89,12 @@ impl CairnState {
                 }
                 if modifiers.logo && key_state == smithay::backend::input::KeyState::Pressed {
                     if sym == Keysym::space {
-                        next_keyboard = true;
+                        // Con Mayús cambia el teclado; sin ella, el buscador.
+                        if modifiers.shift {
+                            next_keyboard = true;
+                        } else {
+                            find_apps = true;
+                        }
                         return FilterResult::Intercept(());
                     }
                     // Con un teclado no latino la tecla sigue siendo la misma.
@@ -117,6 +123,11 @@ impl CairnState {
         }
         if next_keyboard {
             self.next_keyboard();
+        }
+        if find_apps {
+            // El escritorio vigila esa carpeta y abre o cierra el buscador.
+            let asked = cairn_shell::launcher::request_path().is_some_and(|path| std::fs::write(path, "").is_ok());
+            eprintln!("{{\"input\":\"find-apps\",\"sent\":{asked}}}");
         }
         if quit_requested {
             self.shutdown_requested = true;

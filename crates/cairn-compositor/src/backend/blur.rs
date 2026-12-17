@@ -97,6 +97,9 @@ void main() {
 /// Contorno (x, y, ancho, alto) en la salida y radio de sus esquinas.
 pub type GlassShape = ((i32, i32, i32, i32), f32);
 
+/// Contorno con la opacidad de su superficie.
+pub type FadedShape = (GlassShape, f32);
+
 pub struct Blur {
     down: GlesTexProgram,
     up: GlesTexProgram,
@@ -200,18 +203,18 @@ impl Blur {
     }
 
     /// Elementos de vidrio para las formas dadas (coordenadas de la salida).
-    pub fn elements(&mut self, renderer: &GlowRenderer, shapes: &[GlassShape]) -> Vec<GlassElement> {
+    pub fn elements(&mut self, renderer: &GlowRenderer, shapes: &[FadedShape]) -> Vec<GlassElement> {
         let texture = &self.levels[0];
         let tex_size = texture.size();
         let scale_x = tex_size.w as f64 / self.size.w.max(1) as f64;
         let scale_y = tex_size.h as f64 / self.size.h.max(1) as f64;
         let first = self.next;
-        let shapes: Vec<_> = shapes.iter().filter(|(r, _)| r.2 > 0 && r.3 > 0).collect();
+        let shapes: Vec<_> = shapes.iter().filter(|((r, _), alpha)| r.2 > 0 && r.3 > 0 && *alpha > 0.0).collect();
         self.next += shapes.len();
         shapes
             .into_iter()
             .enumerate()
-            .map(|(index, &((x, y, w, h), radius))| {
+            .map(|(index, &(((x, y, w, h), radius), alpha))| {
                 let rect: Rectangle<i32, Logical> = Rectangle::new((x, y).into(), (w, h).into());
                 let index = first + index;
                 if self.ids.len() <= index {
@@ -228,7 +231,7 @@ impl Blur {
                     texture.clone(),
                     1,
                     Transform::Normal,
-                    None,
+                    Some(alpha),
                     Some(src),
                     Some(rect.size),
                     None,

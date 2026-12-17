@@ -21,7 +21,10 @@ use std::cell::{Cell, RefCell};
 use std::time::Instant;
 
 use super::clip::{self, ClippedSurface};
-use super::blur::{Blur, GlassElement, GlassShape};
+use smithay::wayland::alpha_modifier::AlphaModifierSurfaceCachedState;
+use smithay::wayland::compositor::with_states;
+
+use super::blur::{Blur, FadedShape, GlassElement, GlassShape};
 use crate::wayland::animation::frame_of;
 use crate::wayland::background_effect;
 
@@ -92,7 +95,7 @@ fn layer_elements(
 
 /// Formas de vidrio de las capas superiores, en coordenadas de la salida. Los
 /// clientes las mandan como franjas; se dibujan como un rectángulo redondeado.
-fn glass_shapes(state: &CairnState) -> Vec<GlassShape> {
+fn glass_shapes(state: &CairnState) -> Vec<FadedShape> {
     let map = layer_map_for_output(&state.output);
     let mut shapes = Vec::new();
     for layer in [Layer::Overlay, Layer::Top] {
@@ -105,7 +108,11 @@ fn glass_shapes(state: &CairnState) -> Vec<GlassShape> {
                 .filter_map(|r| Rectangle::new(r.loc + geometry.loc, r.size).intersection(geometry))
                 .map(|r| (r.loc.x, r.loc.y, r.size.w, r.size.h))
                 .collect();
-            shapes.extend(cairn_shell::paint::shapes_from_bands(&bands));
+            // El vidrio se funde a la vez que la superficie que lo pide.
+            let alpha = with_states(surface.wl_surface(), |states| {
+                states.cached_state.get::<AlphaModifierSurfaceCachedState>().current().multiplier_f32().unwrap_or(1.0)
+            });
+            shapes.extend(cairn_shell::paint::shapes_from_bands(&bands).into_iter().map(|shape| (shape, alpha)));
         }
     }
     shapes
@@ -261,7 +268,7 @@ fn window_elements(
                 out.extend(elements.into_iter().map(SceneWindowElement::Plain));
                 if framed && let Some(blur) = glass.as_deref_mut() {
                     let shape = window_shape(window, content);
-                    out.extend(blur.elements(renderer, &[shape]).into_iter().map(SceneWindowElement::Glass));
+                    out.extend(blur.elements(renderer, &[(shape, 1.0)]).into_iter().map(SceneWindowElement::Glass));
                 }
             }
         }

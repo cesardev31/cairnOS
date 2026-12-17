@@ -19,6 +19,11 @@ pub const RESTORE_MS: u64 = 280;
 pub const RESIZE_MS: u64 = 220;
 pub const SPACE_MS: u64 = 320;
 
+/// Velocidad elegida en Ajustes: cuántas veces más rápido van las animaciones.
+pub fn pace() -> f64 {
+    cairn_shell::preferences::cached().1.map_or(1.0, |p| p.pace() as f64)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnimationKind {
     /// La ventana ya no está en el espacio: se dibuja encogiendo hacia el dock.
@@ -194,6 +199,7 @@ impl CairnState {
                 }
             }
         };
+        let ms = if reduced { ms } else { (ms as f64 / pace()).round() as u64 };
         eprintln!("{{\"window\":\"animate\",\"kind\":\"{kind:?}\",\"ms\":{ms}}}");
         self.animations.push(WindowAnimation {
             window: window.clone(),
