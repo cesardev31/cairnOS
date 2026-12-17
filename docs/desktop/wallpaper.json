@@ -1,0 +1,11 @@
+{
+  "cargo test -p cairn-shell --features wayland-layer-shell --lib": [
+    "test wallpaper::tests::gif_static_and_animated ... ok",
+    "test wallpaper::tests::personal_modes_roundtrip ... ok",
+    "test wallpaper::tests::rejects_broken ... ok",
+    "test wallpaper::tests::scales_without_distortion ... ok",
+    "test result: ok. 181 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.01s"
+  ],
+  "python3 scripts/build_compositor.py": "release, exit 0",
+  "python3 scripts/testbed_hot_update.py cairn-settings cairn-shell": "OK files=2 shell_restarted=1 compositor_next_session=false"
+}

@@ -44,6 +44,7 @@ struct App {
     width: u32,
     height: u32,
     configured: bool,
+    picker: Option<std::thread::JoinHandle<Option<bool>>>,
     dirty: bool,
     pending: bool,
     generation: u64,
@@ -64,7 +65,11 @@ impl App {
         self.apply(effect);
     }
     fn apply(&mut self, effect: Effect) {
-        if let Effect::Wifi(order) = effect {
+        if effect == Effect::ChooseImage {
+            if self.picker.is_none() {
+                self.picker = Some(std::thread::spawn(crate::wallpaper::choose));
+            }
+        } else if let Effect::Wifi(order) = effect {
             self.wifi.send(order);
         } else if let Effect::Update(order) = effect {
             eprintln!("{{\"settings\":\"update\",\"order\":\"{order:?}\"}}");
@@ -200,6 +205,7 @@ pub fn run() -> Result<(), String> {
         width: 980,
         height: 660,
         configured: false,
+        picker: None,
         dirty: true,
         pending: false,
         generation: 0,
@@ -241,6 +247,16 @@ pub fn run() -> Result<(), String> {
     }
     while !app.close {
         app.reload();
+        if app.picker.as_ref().is_some_and(|p| p.is_finished())
+            && let Some(ok) = app.picker.take().unwrap().join().unwrap_or(Some(false))
+        {
+            app.ui.image_error = !ok;
+            app.dirty = true;
+            if ok {
+                app.ui.thumbs.clear();
+                app.action(Action::Wallpaper("custom-cover"));
+            }
+        }
         let minute = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64 / 60);
         if minute != app.minute {
             app.minute = minute;

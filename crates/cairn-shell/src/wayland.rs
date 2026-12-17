@@ -594,7 +594,7 @@ impl App {
         let (ox, oy) = self.origin(kind);
         match kind {
             Kind::Wallpaper => {
-                desktop_render::draw_wallpaper(canvas, desktop_render::current_wallpaper());
+                crate::wallpaper::desktop(canvas);
                 (None, None)
             }
             Kind::Previews => {
@@ -859,7 +859,7 @@ impl App {
             Some(c) if (c.width, c.height) == size => c,
             _ => {
                 let mut c = Canvas::new(size.0.max(1), size.1.max(1));
-                desktop_render::draw_wallpaper(&mut c, desktop_render::current_wallpaper());
+                crate::wallpaper::draw(&mut c, &crate::preferences::cached().1.unwrap_or_default().wallpaper);
                 c
             }
         };
@@ -2759,6 +2759,8 @@ impl App {
         if stamp == self.prefs_stamp && !auto_flip {
             return;
         }
+        self.mini_wallpaper = None;
+        crate::wallpaper::reset();
         self.prefs_stamp = stamp;
         let Some(p) = prefs else {
             return;
@@ -3270,6 +3272,11 @@ pub fn run(
                     tv_nsec: 0,
                 }
             };
+            let timeout = match crate::wallpaper::delay() {
+                Some(d) if d.as_secs() == 0 && (timeout.tv_sec > 0 || i64::from(d.subsec_nanos()) < timeout.tv_nsec) =>
+                    rustix::event::Timespec { tv_sec: 0, tv_nsec: i64::from(d.subsec_nanos()).max(5_000_000) },
+                _ => timeout,
+            };
             let ready = rustix::event::poll(&mut fds, Some(&timeout)).unwrap_or(0);
             let wayland_ready = !fds[0].revents().is_empty();
             drop(fds);
@@ -3303,6 +3310,9 @@ pub fn run(
                 app.shell.island.player = selected;
                 app.surfaces[Kind::Island as usize].dirty = true;
             }
+        }
+        if crate::wallpaper::delay().is_some_and(|d| d.is_zero()) {
+            app.surfaces[Kind::Wallpaper as usize].dirty = true;
         }
         app.drain_notices();
         app.drain_controls();
