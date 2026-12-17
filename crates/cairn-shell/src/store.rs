@@ -281,10 +281,30 @@ struct Job {
     /// Nombre de lo instalado, cuando `cairn` lo dice.
     ready: Option<String>,
     cancelled: bool,
+    paused: bool,
 }
 
 impl Job {
+    fn can_pause(&self) -> bool {
+        self.paused || (self.step == "descargar" && !self.cancelled && self.ready.is_none()
+            && !matches!(self.task, Task::Remove { .. }) && self.fraction().is_none_or(|v| v < 1.))
+    }
+
+    fn signal(&self, signal: rustix::process::Signal) -> bool {
+        rustix::process::Pid::from_raw(self.pid as i32)
+            .is_some_and(|group| rustix::process::kill_process_group(group, signal).is_ok())
+    }
+
+    fn set_paused(&mut self, pause: bool) {
+        use rustix::process::Signal;
+        if self.paused != pause && self.can_pause() && self.signal(if pause { Signal::STOP } else { Signal::CONT }) {
+            self.paused = pause;
+            self.last_frame = Instant::now();
+        }
+    }
+
     fn text(&self) -> &'static str {
+        if self.paused { return tr("En pausa"); }
         match self.step.as_str() {
             "descargar" => tr("Descargando…"),
             "comprobar" => tr("Comprobando firmas…"),
@@ -334,6 +354,7 @@ enum Action {
     Install(String),
     Open(String),
     Cancel,
+    ToggleDownload(u32),
     AskRemove(String),
     RemoveData,
     ConfirmRemove,
@@ -605,7 +626,7 @@ impl Store {
         };
         let (out, err) = (child.stdout.take(), child.stderr.take());
         self.job = Some(Job {
-            task, title, step: String::new(), progress: None, advance: None, displayed: None, last_frame: Instant::now(), input: child.stdin.take(), pid: child.id(), ready: None, cancelled: false,
+            task, title, step: String::new(), progress: None, advance: None, displayed: None, last_frame: Instant::now(), input: child.stdin.take(), pid: child.id(), ready: None, cancelled: false, paused: false,
         });
         let tx = self.tx.clone();
         std::thread::spawn(move || {
@@ -901,12 +922,17 @@ impl Store {
                 }
             }
             Action::Open(id) => self.launch(&id),
+            Action::ToggleDownload(pid) => {
+                if let Some(job) = self.job.as_mut().filter(|j| j.pid == pid) {
+                    job.set_paused(!job.paused);
+                }
+            }
             Action::Cancel => {
                 if let Some(job) = &mut self.job {
                     job.cancelled = true;
-                    if let Some(group) = rustix::process::Pid::from_raw(job.pid as i32) {
-                        let _ = rustix::process::kill_process_group(group, rustix::process::Signal::TERM);
-                    }
+                    job.signal(rustix::process::Signal::TERM);
+                    // TERM queda pendiente si el grupo está suspendido.
+                    job.set_paused(false);
                 }
             }
             Action::AskRemove(id) => self.modal = Some(Modal::Remove { id, data: false }),
@@ -1041,11 +1067,24 @@ impl Store {
 
     fn header(&mut self, p: &mut P, x: f32, w: f32) {
         let k = p.k;
-        let search = Rect::new(x, 18., w, 40.);
+        let mut search = Rect::new(x, 18., w, 40.);
+        if let Some(job) = self.job.as_ref().filter(|j| j.can_pause()) {
+            search.w -= 188.;
+            let r = Rect::new(x + w - 178., 18., 178., 40.);
+            let action = Action::ToggleDownload(job.pid);
+            let hover = self.hover.as_ref() == Some(&action);
+            p.c.fill_rounded(r, 12., if hover { k.accent_soft } else { k.card });
+            self.draw_progress(p, r.x + 21., 38., 13., job.fraction());
+            let title = ellipsis(p.t, &job.title, 126., 12., 600.);
+            p.text(r.x + 43., 34., &title, 12., 600., k.fg);
+            let label = if !hover { job.text() } else if job.paused { tr("Reanudar") } else { tr("Pausar") };
+            p.text(r.x + 43., 49., label, 11., 500., k.accent_text);
+            self.widgets.push((r, action));
+        }
         field(p, search, "Search", &self.search, tr("Buscar aplicaciones"), self.modal.is_none() && self.password.is_none());
         self.widgets.push((search, Action::Search));
         if !self.search.is_empty() {
-            let r = Rect::new(x + w - 38., 22., 32., 32.);
+            let r = Rect::new(x + search.w - 38., 22., 32., 32.);
             crate::icon::draw(p.c, "X", Rect::new(r.x + 8., r.y + 8., 16., 16.), 2., k.muted);
             self.widgets.push((r, Action::ClearSearch));
         }
@@ -1064,7 +1103,7 @@ impl Store {
             let uw = p.t.measure(label, style(13.5, 600., k.fg)) + 32.;
             let r = Rect::new(x + w - uw, 72., uw, 36.);
             secondary(p, r, label, !busy && self.hover == Some(Action::UpdateAll));
-            if let Some(job) = self.job.as_ref().filter(|j| j.task == Task::Update) {
+            if let Some(job) = self.job.as_ref().filter(|j| j.task == Task::Update && !j.can_pause()) {
                 self.draw_progress(p, r.x - 23., 90., 12., job.fraction());
             }
             if !busy { self.widgets.push((r, Action::UpdateAll)); }
@@ -1121,11 +1160,17 @@ impl Store {
     }
 
     fn draw_progress(&self, p: &mut P, x: f32, y: f32, radius: f32, f: Option<f32>) {
-        let t = if self.prefs.reduced_motion { 0. } else { self.started.elapsed().as_secs_f32() };
+        let paused = self.job.as_ref().is_some_and(|j| j.paused);
+        let t = if paused || self.prefs.reduced_motion { 0. } else { self.started.elapsed().as_secs_f32() };
         let arc = if self.prefs.reduced_motion { f } else {
             self.job.as_ref().and_then(|j| j.displayed).or(f)
         };
         p.ring(x, y, radius, arc, t);
+        if let Some(job) = self.job.as_ref().filter(|j| j.can_pause()) {
+            let side = radius * 1.07;
+            let rect = Rect::new(x - side / 2., y - side / 2., side, side);
+            crate::icon::draw(p.c, if job.paused { "Play" } else { "Pause" }, rect, 2.7, p.k.accent_text);
+        }
     }
 
     /// Botón de una fila: instalar, avance, abrir o instalado. Devuelve su ancho.
@@ -1134,6 +1179,9 @@ impl Store {
         let (label, action, strong) = if self.busy(&row.id) {
             let f = self.job.as_ref().and_then(Job::fraction);
             self.draw_progress(p, right - 18., cy, 13., f);
+            if let Some(job) = self.job.as_ref().filter(|j| j.can_pause()) {
+                clickable.push((Rect::new(right - 36., cy - 18., 36., 36.), Action::ToggleDownload(job.pid)));
+            }
             if let Some(v) = f {
                 p.text_r(right - 42., cy + 4., &format!("{} %", (v * 100.).floor() as u32), 12., 600., k.muted);
             }
@@ -1476,6 +1524,9 @@ impl Store {
         }
         if busy && let Some(job) = &self.job {
             self.draw_progress(p, x + 16., y + 15., 13., job.fraction());
+            if job.can_pause() {
+                self.widgets.push((Rect::new(x - 2., y - 3., 36., 36.), Action::ToggleDownload(job.pid)));
+            }
             p.text(x + 44., y + 13., job.text(), 12.5, 500., k.fg);
             p.text(x + 44., y + 30., &job.amount(), 12., 500., k.muted);
         }
@@ -1519,13 +1570,15 @@ impl Store {
                 let x = r.x + 24.;
                 let Some(job) = &self.job else { return };
                 self.draw_progress(p, x + 34., r.y + 68., 28., job.fraction());
-                if let Some(f) = job.fraction() {
+                if job.can_pause() {
+                    self.widgets.push((Rect::new(x + 2., r.y + 36., 64., 64.), Action::ToggleDownload(job.pid)));
+                } else if let Some(f) = job.fraction() {
                     p.text_c(x + 34., r.y + 73., &format!("{}%", (f * 100.).floor() as u32), 12., 700., k.fg);
                 }
                 let title = ellipsis(p.t, &trf("Instalando {}", &[&job.title]), 310., 17., 700.);
                 p.text(x + 82., r.y + 48., &title, 17., 700., k.fg);
                 p.text(x + 82., r.y + 74., job.text(), 13., 500., k.muted);
-                if job.progress.is_some_and(|(_, total)| total > 0) {
+                if job.can_pause() || job.progress.is_some_and(|(_, total)| total > 0) {
                     p.text(x + 82., r.y + 96., &job.amount(), 12.5, 500., k.muted);
                 }
                 let b = Rect::new(r.x + r.w - 154., r.y + r.h - 62., 130., 38.);
@@ -1780,7 +1833,7 @@ impl AppUi for Store {
         }
     }
     fn animating(&self) -> bool {
-        !self.prefs.reduced_motion && self.job.as_ref().is_some_and(|j| j.fraction().is_none() || j.displayed != j.fraction())
+        !self.prefs.reduced_motion && self.job.as_ref().is_some_and(|j| !j.paused && (j.fraction().is_none() || j.displayed != j.fraction()))
     }
 
     fn tick(&mut self) {
@@ -1845,6 +1898,8 @@ impl AppUi for Store {
         if self.password.is_some() {
             self.answer(false);
         }
+        // No dejar una descarga suspendida sin una ventana para reanudarla.
+        if let Some(job) = &mut self.job { job.set_paused(false); }
         self.finished = true;
     }
 }
@@ -2044,6 +2099,44 @@ mod tests {
         let described = s.described.clone();
         s.load(&described);
         assert_eq!(s.rows.len(), 4);
+    }
+
+    #[test]
+    fn pause_and_resume_the_same_download() {
+        let cairn = fake("echo '@paso descargar'; echo '@avance 420'; sleep 0.6; echo '@paso comprobar'; sleep 0.5");
+        let mut s = store(cairn.to_str().unwrap());
+        click(&mut s, Action::Install("discord".into()));
+        settle(&mut s, |s| s.job.as_ref().is_some_and(|j| j.fraction() == Some(0.42)));
+        let pid = s.job.as_ref().unwrap().pid;
+        s.modal = Some(Modal::Detail("discord".into()));
+        click(&mut s, Action::ToggleDownload(pid));
+        std::thread::sleep(Duration::from_millis(750));
+        s.tick();
+        assert!(s.job.as_ref().unwrap().paused);
+        assert!(!s.animating());
+        assert_eq!(s.job.as_ref().unwrap().fraction(), Some(0.42));
+        s.modal = None;
+        click(&mut s, Action::ToggleDownload(pid));
+        settle(&mut s, |s| s.job.as_ref().is_some_and(|j| j.step == "comprobar"));
+        s.act(Action::ToggleDownload(pid));
+        assert!(!s.job.as_ref().unwrap().paused);
+        settle(&mut s, |s| s.job.is_none());
+        std::fs::remove_file(cairn).unwrap();
+    }
+
+    #[test]
+    fn cancel_while_paused() {
+        let cairn = fake("echo '@paso descargar'; sleep 15");
+        let mut s = store(cairn.to_str().unwrap());
+        click(&mut s, Action::Install("discord".into()));
+        settle(&mut s, |s| s.job.as_ref().is_some_and(Job::can_pause));
+        let pid = s.job.as_ref().unwrap().pid;
+        s.modal = Some(Modal::Manage("discord".into()));
+        click(&mut s, Action::ToggleDownload(pid));
+        assert!(s.job.as_ref().unwrap().paused);
+        click(&mut s, Action::Cancel);
+        settle(&mut s, |s| s.job.is_none());
+        std::fs::remove_file(cairn).unwrap();
     }
 
     #[test]
