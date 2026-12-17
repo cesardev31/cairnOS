@@ -204,6 +204,12 @@ pub struct DynamicIslandState {
     pub notices: Vec<Notice>,
     /// Notificaciones que llegaron sin que se abriera la pestaña Avisos.
     pub unread: usize,
+    /// Elegido en Ajustes: abrir al pasar el puntero, fecha en reposo, música
+    /// en la isla y segundos que se ve una notificación.
+    pub open_on_hover: bool,
+    pub show_date: bool,
+    pub show_media: bool,
+    pub notice_secs: f32,
     /// Cambio de `hover` pendiente y segundos que faltan para aplicarlo.
     pending_hover: Option<(bool, f32)>,
     flash_left: f32,
@@ -234,6 +240,10 @@ impl DynamicIslandState {
             player: None,
             notices: Vec::new(),
             unread: 0,
+            open_on_hover: true,
+            show_date: true,
+            show_media: true,
+            notice_secs: NOTICE_SECS,
             pending_hover: None,
             flash_left: 0.0,
         }
@@ -252,7 +262,11 @@ impl DynamicIslandState {
         match &self.mode {
             // El contador de avisos sin leer ocupa 22 px más.
             IslandMode::Idle => {
-                let base = if self.wide_clock { ISLAND_IDLE_WIDE_WIDTH } else { ISLAND_IDLE_WIDTH };
+                let base = match (self.show_date, self.wide_clock) {
+                    (true, false) => ISLAND_IDLE_WIDTH,
+                    (true, true) => ISLAND_IDLE_WIDE_WIDTH,
+                    (false, wide) => if wide { 124.0 } else { 88.0 },
+                };
                 base + if self.unread > 0 { 22.0 } else { 0.0 }
             }
             IslandMode::Flash { text } => (96.0 + (text.chars().count() as f32) * 7.4).min(360.0),
@@ -299,10 +313,23 @@ impl DynamicIslandState {
         }
         match mode {
             IslandMode::Flash { .. } => self.flash_left = FLASH_SECS,
-            IslandMode::Notice(_) => self.flash_left = NOTICE_SECS,
+            IslandMode::Notice(_) => self.flash_left = self.notice_secs,
             _ => {}
         }
         self.mode = mode;
+        self.sync_targets(reduced_motion);
+    }
+
+    /// Lo que suena, si se quiere ver en la isla cerrada.
+    pub fn shown_player(&self) -> Option<&crate::media::Player> {
+        self.player.as_ref().filter(|_| self.show_media)
+    }
+
+    /// Aplica lo elegido en Ajustes.
+    pub fn configure(&mut self, hover: bool, date: bool, media: bool, notice_secs: u8, reduced_motion: bool) {
+        (self.open_on_hover, self.show_date, self.show_media) = (hover, date, media);
+        self.notice_secs = notice_secs as f32;
+        self.refresh_mode(reduced_motion);
         self.sync_targets(reduced_motion);
     }
 
@@ -318,7 +345,7 @@ impl DynamicIslandState {
                 done: self.timer.done,
             }
         } else {
-            if let Some(p) = &self.player {
+            if let Some(p) = self.shown_player() {
                 IslandMode::Media { title: p.title.clone(), playing: p.playing }
             } else { IslandMode::Idle }
         };
@@ -408,7 +435,7 @@ impl DynamicIslandState {
 
     /// El puntero entra en la isla: se abre tras 120 ms si sigue dentro.
     pub fn pointer_enter(&mut self) {
-        self.pending_hover = (!self.hover).then_some((true, HOVER_OPEN_SECS));
+        self.pending_hover = (!self.hover && (self.open_on_hover || self.pinned)).then_some((true, HOVER_OPEN_SECS));
     }
 
     /// El puntero sale: se cierra tras 240 ms. El shell no ve los clics dentro
@@ -669,6 +696,25 @@ mod tests {
         island.notify(Notice { id: 8, app: String::new(), title: "a".into(), body: String::new(), icon: None }, true);
         island.apply(&IslandAction::ClearNotices, true);
         assert!(island.notices.is_empty() && island.unread == 0);
+    }
+
+    #[test]
+    fn ajustes_de_la_isla() {
+        let mut island = DynamicIslandState::new();
+        island.configure(false, false, true, 8, true);
+        assert!(island.width.value < 100.0, "sin fecha se queda en la hora");
+        // Solo con clic: pasar el puntero no la abre, pulsar sí.
+        island.pointer_enter();
+        island.advance(1.0, true);
+        assert!(!island.is_open());
+        island.click_open(true);
+        assert!(island.is_open());
+        island.escape_close(true);
+        island.notify(Notice { id: 1, app: String::new(), title: "a".into(), body: String::new(), icon: None }, true);
+        island.advance(6.0, true);
+        assert!(island.banner().is_some());
+        island.advance(2.5, true);
+        assert!(island.banner().is_none());
     }
 
     #[test]

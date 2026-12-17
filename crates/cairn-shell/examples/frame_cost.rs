@@ -55,4 +55,32 @@ fn main() {
         }
         println!("panel {w}x{h}: dibujo {draw_ms:.2} conversión {write_ms:.2} total {:.2}", draw_ms + write_ms);
     }
+    use cairn_shell::launcher::{self, LauncherState, Place, View};
+    let catalog = cairn_shell::apps::catalog();
+    let theme = cairn_shell::preferences::theme(&cairn_shell::preferences::Desktop::default());
+    for (w, h) in [(1280usize, 800usize), (1920, 1080)] {
+        for view in [View::Full, View::Compact, View::Search] {
+            let dock = Rect::new(w as f32 * 0.3, h as f32 - 76., w as f32 * 0.4, 64.);
+            let place = Place { dock, mode: cairn_shell::dock::DockMode::Floating, button: (w as f32 * 0.65, h as f32 - 44.) };
+            let mut state = LauncherState::default();
+            state.open(view, &catalog, false);
+            let mut out = vec![0u8; w * h * 4];
+            let (mut first, mut draw_ms, mut write_ms) = (0f64, 0f64, 0f64);
+            for i in 0..21 {
+                state.tick(1. / 60., false);
+                let a = Instant::now();
+                let mut c = Canvas::new(w, h);
+                launcher::draw(&mut c, &mut state, &catalog, &theme, &place, true, &mut text);
+                let b = Instant::now();
+                c.write_argb8888(&mut out);
+                if i == 0 {
+                    first = a.elapsed().as_secs_f64() * 1000.;
+                    continue;
+                }
+                draw_ms += (b - a).as_secs_f64() * 50.;
+                write_ms += b.elapsed().as_secs_f64() * 50.;
+            }
+            println!("caja {view:?} {w}x{h}: primero {first:.2} dibujo {draw_ms:.2} conversión {write_ms:.2} total {:.2}", draw_ms + write_ms);
+        }
+    }
 }
