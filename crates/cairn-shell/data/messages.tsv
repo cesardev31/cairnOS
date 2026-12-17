@@ -612,7 +612,6 @@ Aplicación desinstalada	App uninstalled	Aplicativo desinstalado	Application dé
 Información de instalación incompleta	Incomplete installation information	Informações de instalação incompletas	Informations d’installation incomplètes	Unvollständige Installationsdaten	Informazioni di installazione incomplete
 Procesando…	Working…	Processando…	Traitement…	In Bearbeitung…	Elaborazione…
 Se borrarán solo los archivos temporales.	Only temporary files will be deleted.	Apenas os arquivos temporários serão apagados.	Seuls les fichiers temporaires seront supprimés.	Nur temporäre Dateien werden gelöscht.	Verranno eliminati solo i file temporanei.
-Se desinstalará la aplicación y se conservarán sus datos.	The app will be removed and its data kept.	O aplicativo será removido e os dados mantidos.	L’application sera supprimée et ses données conservées.	Die App wird entfernt, ihre Daten bleiben erhalten.	L’app verrà rimossa e i dati conservati.
 Borrar caché	Clear cache	Limpar cache	Vider le cache	Cache leeren	Svuota cache
 Desinstalar	Uninstall	Desinstalar	Désinstaller	Deinstallieren	Disinstalla
 Caché	Cache	Cache	Cache	Cache	Cache
@@ -627,3 +626,5 @@ Usuario	User	Usuário	Utilisateur	Benutzer	Utente
 Predeterminadas	Defaults	Padrão	Par défaut	Standard	Predefinite
 Sin aplicaciones	No apps found	Nenhum aplicativo	Aucune application	Keine Apps gefunden	Nessuna app
 Predeterminada	Default	Padrão	Par défaut	Standard	Predefinita
+Se eliminarán la aplicación, sus datos privados, ajustes y caché. Esta acción es irreversible.	The app, private data, settings and cache will be permanently deleted.	O aplicativo, os dados privados, as configurações e o cache serão excluídos permanentemente.	L’application, ses données privées, ses réglages et son cache seront définitivement supprimés.	App, private Daten, Einstellungen und Cache werden endgültig gelöscht.	L’app, i dati privati, le impostazioni e la cache verranno eliminati definitivamente.
+Se desinstalará la aplicación. Nix no identifica sus datos personales.	The app will be removed. Nix cannot identify its personal data.	O aplicativo será removido. O Nix não identifica os dados pessoais dele.	L’application sera supprimée. Nix ne peut pas identifier ses données personnelles.	Die App wird entfernt. Nix kann ihre persönlichen Daten nicht zuordnen.	L’app verrà rimossa. Nix non identifica i suoi dati personali.

@@ -1,0 +1,17 @@
+{
+  "command": "cargo test -p cairn-shell --features wayland-layer-shell --lib",
+  "log": [
+    "test settings::installed::tests::clear_only_the_selected_cache ... ok",
+    "test settings::installed::tests::matches_launchers_and_protects_system_apps ... ok",
+    "test settings::installed::tests::permissions_ignore_revocations_and_unrelated_keys ... ok",
+    "test settings::installed::tests::uninstall_requests_private_data_removal ... ok",
+    "test settings::installed::tests::browse_filter_and_cancel_uninstall ... ok",
+    "test result: ok. 186 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.84s"
+  ],
+  "argv": [
+    "/usr/bin/cairn",
+    "remove",
+    "org.demo.App",
+    "--datos"
+  ]
+}
