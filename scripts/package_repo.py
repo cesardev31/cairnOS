@@ -15,6 +15,7 @@ Al sistema llega la clave pública dentro del paquete `cairn-keyring`, que
 - `build`: construye y firma los paquetes y la base de datos del repositorio.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -107,7 +108,7 @@ def environment(home):
             'SOURCE_DATE_EPOCH': SOURCE_DATE_EPOCH, 'LC_ALL': 'C', 'LANG': 'C'}
 
 
-def makepkg(recipe, output, home=SIGNING, fingerprint=None, extra_env=None, files=(), version=None):
+def makepkg(recipe, output, home=SIGNING, fingerprint=None, extra_env=None, files=(), version=None, release=None):
     """Construye y firma el PKGBUILD de `recipe` y deja paquete y .sig en `output`."""
     fingerprint = fingerprint or signing_key(home)
     with tempfile.TemporaryDirectory(dir=WORK) as temporary:
@@ -118,6 +119,9 @@ def makepkg(recipe, output, home=SIGNING, fingerprint=None, extra_env=None, file
         if version:
             recipe_file = start / 'PKGBUILD'
             recipe_file.write_text(recipe_file.read_text().replace('\npkgver=0\n', f'\npkgver={version}\n'))
+        if release:
+            recipe_file = start / 'PKGBUILD'
+            recipe_file.write_text(recipe_file.read_text().replace('\npkgrel=1\n', f'\npkgrel={release}\n'))
         output.mkdir(parents=True, exist_ok=True)
         env = {**environment(home), 'MAKEPKG_CONF': str(makepkg_conf(Path(temporary), fingerprint)),
                'PKGDEST': str(output), 'BUILDDIR': str(Path(temporary) / 'build'),
@@ -178,6 +182,28 @@ def desktop_files():
     return [directory / 'binaries.tar'], time.strftime('%Y.%m.%d.%H%M', time.gmtime(newest))
 
 
+KERNEL_BUILD = ROOT / 'config/boot/kernel-package.json'
+
+
+def kernel_build():
+    """Número de compilación de `cairn-kernel` (su pkgrel). Sube solo cuando cambian el
+    kernel o el initramfs, que se construyen de forma reproducible: así las personas
+    reciben el arranque nuevo cuando de verdad cambia, y no en cada publicación."""
+    digest = hashlib.sha256()
+    for path in (IMAGES / f"vmlinuz-{BOOT['kernel_release']}", IMAGES / 'initramfs.cpio.gz'):
+        digest.update(path.read_bytes())
+    known = json.loads(KERNEL_BUILD.read_text()) if KERNEL_BUILD.exists() else {'build': 1, 'sha256': None}
+    if known['sha256'] != digest.hexdigest():
+        known = {'build': known['build'] + (known['sha256'] is not None), 'sha256': digest.hexdigest()}
+        KERNEL_BUILD.write_text(json.dumps(known, indent=2) + '\n')
+    return known['build']
+
+
+def kernel_entry(build):
+    """Nombre de la entrada de arranque: la primera compilación conserva el nombre de siempre."""
+    return BOOT['kernel_release'] if build == 1 else f"{BOOT['kernel_release']}-{build}"
+
+
 def boot_files(name):
     """Artefactos construidos que makepkg necesita dentro de la receta."""
     if name not in ('cairn-boot', 'cairn-kernel', 'cairn-bootloader'):
@@ -192,7 +218,8 @@ def boot_files(name):
     elif name == 'cairn-kernel':
         shutil.copy2(IMAGES / f"vmlinuz-{BOOT['kernel_release']}", directory / 'vmlinuz')
         shutil.copy2(IMAGES / 'initramfs.cpio.gz', directory / 'initramfs.cpio.gz')
-        (directory / 'kernel-release').write_text(BOOT['kernel_release'] + '\n')
+        # Cada compilación es una entrada de arranque propia: así la anterior queda de respaldo.
+        (directory / 'kernel-release').write_text(kernel_entry(kernel_build()) + '\n')
     else:
         shutil.copy2(IMAGES / 'BOOTX64.EFI', directory / 'BOOTX64.EFI')
         (directory / 'loader-release').write_text(BOOT['loader_release'] + '\n')
@@ -215,7 +242,8 @@ def build():
             files = keyring_files(WORK / 'keyring')
         if recipe.name == 'cairn-desktop':
             files, version = desktop_files()
-        packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files, version=version)
+        release = kernel_build() if recipe.name == 'cairn-kernel' else None
+        packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files, version=version, release=release)
     repo_add(REPO, packages, fingerprint=fingerprint)
     record = {
         'repository': REPO_NAME,
