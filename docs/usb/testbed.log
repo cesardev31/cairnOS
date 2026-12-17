@@ -26,10 +26,11 @@ cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
 {"window":"map","title":"Instalar CairnOS","app_id":"org.cairnos.Onboarding"}
 CAIRN_ONBOARDING_READY
 {"cursor":"pointer"}
+libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-117ms), your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
-libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-251ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event4: scheduled expiry is in the past (-265ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-257ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event4: scheduled expiry is in the past (-271ms), your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
 {"window":"map","title":"","app_id":"org.cairnos.Terminal"}
