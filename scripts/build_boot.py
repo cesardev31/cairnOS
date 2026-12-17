@@ -317,6 +317,13 @@ def login():
             continue
         shutil.copy2(binary, ROOT / 'sysroot/usr/bin' / binary_name)
         (ROOT / 'sysroot/usr/bin' / binary_name).chmod(0o755)
+        if binary_name == 'cairn-login':
+            # Copia que actualiza cairn-desktop; su script de instalación cambia
+            # /usr/bin/cairn-login, que no es de ningún paquete, por un enlace a ella.
+            target = ROOT / 'sysroot/usr/lib/cairn/cairn-login'
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(binary, target)
+            target.chmod(0o755)
 
 
 def tool():
