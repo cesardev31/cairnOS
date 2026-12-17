@@ -5,8 +5,12 @@ Arranca la imagen del sistema con la red de la VM y la `mirrorlist` tal como
 viene (la release `cairn-x86_64` de GitHub). Comprueba que pacman descarga y
 verifica la base de datos firmada, que `cairn system` instala la versión
 publicada de `cairn-desktop` cuando la imagen tiene una anterior, que una base
-de datos alterada se rechaza y que el botón «Actualizar» de Ajustes abre la
-Terminal con `cairn system`.
+de datos alterada se rechaza y que todo se hace desde Ajustes → Privacidad:
+mira solo si hay versión nueva, pide la contraseña en la propia ventana
+(rechaza una equivocada), enseña el avance y al final ofrece cerrar sesión.
+
+La imagen lleva `cairn` y `cairn-settings` recién compilados; la versión
+publicada (más nueva) los trae también.
 """
 import json
 from pathlib import Path
@@ -17,7 +21,8 @@ from testbed_session import Session
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs/updates'
-# Botón «Actualizar» de Ajustes → Privacidad y seguridad, a 1280x800.
+SYSROOT = ROOT / 'sysroot/usr/bin'
+# Botón de la tarjeta de Actualizaciones (Ajustes → Privacidad), a 1280x800.
 UPDATE_BUTTON = (948, 252)
 
 
@@ -27,11 +32,32 @@ def version(text):
     return match.group(1) if match else ''
 
 
+def live(files, checks, log):
+    """Arrancada como la sesión live del USB (raíz en solo lectura con overlay en RAM): no se actualiza."""
+    with Session('system-update-live', files=files, append='cairn.live=1') as s:
+        def run(command, timeout=120):
+            code, out = s.run(command, timeout)
+            log.append(f'$ {command}\n{out}(código {code})\n')
+            return code, out
+
+        checks['live_session_booted'] = run('grep -q " / overlay " /proc/mounts')[0] == 0
+        code, out = run('cairn system --check')
+        checks['live_check_refuses'] = code != 0 and 'sesión live' in out
+        code, out = run('cairn system')
+        checks['live_update_refuses_without_password'] = code != 0 and 'sesión live' in out and 'ontraseña' not in out
+        s.desktop()
+        run('printf privacidad > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &')
+        time.sleep(10)
+        s.shot(DOCS / 'ajustes-sesion-live.png')
+        checks['live_settings_says_so'] = '"@en-vivo"' in run('cat /tmp/settings.log')[1]
+
+
 def main():
     checks = {}
     log = []
     error = None
-    with Session('system-update') as s:
+    files = {f'/usr/bin/{n}': SYSROOT / n for n in ('cairn', 'cairn-settings')}
+    with Session('system-update', files=files) as s:
         def run(command, timeout=120):
             code, out = s.run(command, timeout)
             log.append(f'$ {command}\n{out}(código {code})\n')
@@ -63,28 +89,64 @@ def main():
                            'pacman -Si cairn-desktop >/dev/null 2>&1; rc=$?; cp /tmp/db /var/lib/pacman/sync/cairn.db; '
                            'pacman -Ss cairn-desktop >/dev/null 2>&1 || exit 9; exit $rc')
             checks['tampered_database_rejected'] = code != 0 and code != 9
-            s.send('cairn system')
-            match = s.expect(r'[Cc]ontraseña|[Pp]assword|está al día|no se completó', 60)
-            if re.search(rb'[Cc]ontrase|[Pp]assword', match.group(0)):
-                s.send(s.password)
-                s.expect(r'está al día|no se completó', 600)
+            code, out = run('cairn system --check')
+            checks['check_without_password_finds_new_version'] = code == 0 and published in out
+            s.desktop()
+            run('printf privacidad > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &')
+            time.sleep(10)
+            s.shot(DOCS / 'ajustes-version-nueva.png')
+            settings = lambda: run('cat /tmp/settings.log')[1]
+            checks['settings_checked_by_itself'] = 'Check' in settings()
+            s.click(*UPDATE_BUTTON, pause=4)
+            s.shot(DOCS / 'ajustes-contrasena.png')
+            checks['password_asked_in_settings'] = '"@clave"' in settings()
+            s.type('equivocada')
+            s.key('ret', pause=8)
+            checks['wrong_password_asked_again'] = '"@clave-mal"' in settings()
+            s.shot(DOCS / 'ajustes-contrasena-mal.png')
+            for c in s.password:  # teclado español: «-» y «_» en la tecla de la barra
+                keys = ('shift', c.lower()) if c.isupper() else ('slash',) if c == '-' else ('shift', 'slash') if c == '_' else (c,)
+                s.key(*keys, pause=.15)
+            s.key('ret', pause=.2)
+            shot = False
+            for _ in range(600):
+                text = settings()
+                if '@listo' in text or '"Err' in text:
+                    break
+                if not shot and '@paso descargar' in text:
+                    s.shot(DOCS / 'ajustes-actualizando.png')
+                    shot = True
+                time.sleep(.5)
+            time.sleep(3)
+            s.shot(DOCS / 'ajustes-actualizado.png')
+            text = settings()
+            log.append('Registro de Ajustes:\n' + text)
+            steps = re.findall(r'@paso (\w+)', text)
+            checks['steps_reported'] = {'buscar', 'descargar', 'instalar'} <= set(steps)
+            checks['finished_asking_to_log_out'] = '@listo sesion' in text
+            checks['no_terminal_opened'] = run('cat /proc/[0-9]*/cmdline | tr "\\0" " " | grep -q "cairn-termina[l]"')[0] != 0
             now = version(run('pacman -Q cairn-desktop')[1])
             checks['updated_to_published'] = now == published
             checks['update_was_newer'] = bool(installed) and installed < published
             checks['files_from_package'] = run('pacman -Qk cairn-desktop')[0] == 0
+            code, out = run('cairn system --check')
+            checks['up_to_date_afterwards'] = code == 0 and 'al día' in out
             log.append(f'Versión de la imagen: {installed}; publicada: {published}; tras actualizar: {now}\n')
-            s.desktop()
-            run('printf privacidad > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &')
-            time.sleep(8)
-            s.shot(DOCS / 'ajustes-actualizar.png')
-            if UPDATE_BUTTON != (0, 0):
-                s.click(*UPDATE_BUTTON, pause=6)
-                s.shot(DOCS / 'terminal-actualizar.png')
-                checks['button_opens_terminal'] = run('cat /proc/[0-9]*/cmdline | tr "\\0" " " | grep -q "cairn syste[m]"')[0] == 0
+            compositor = 'grep -lx cairn-composito /proc/[0-9]*/comm'  # comm se corta en 15 letras
+            before = run(compositor)[1]
+            s.click(*UPDATE_BUTTON, pause=8)
+            s.shot(DOCS / 'tras-cerrar-sesion.png')
+            checks['log_out_button_ends_session'] = bool(before.strip()) and run(compositor)[1] != before
         except Exception as e:  # noqa: BLE001 - se informa al final con lo ya comprobado
             error = e
             checks['finished'] = False
         log.append(s.transcript[-5000:])
+    if error is None:
+        try:
+            live(files, checks, log)
+        except Exception as e:  # noqa: BLE001
+            error = e
+            checks['live_finished'] = False
     (DOCS / 'system-update.log').write_text('\n'.join(log))
     passed = bool(checks) and all(checks.values())
     (DOCS / 'system-update.json').write_text(json.dumps({'passed': passed, 'mirror': 'release cairn-x86_64 de GitHub',

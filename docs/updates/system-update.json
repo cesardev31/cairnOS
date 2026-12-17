@@ -6,9 +6,21 @@
     "signed_database_downloaded": true,
     "published_version_listed": true,
     "tampered_database_rejected": true,
+    "check_without_password_finds_new_version": true,
+    "settings_checked_by_itself": true,
+    "password_asked_in_settings": true,
+    "wrong_password_asked_again": true,
+    "steps_reported": true,
+    "finished_asking_to_log_out": true,
+    "no_terminal_opened": true,
     "updated_to_published": true,
     "update_was_newer": true,
     "files_from_package": true,
-    "button_opens_terminal": true
+    "up_to_date_afterwards": true,
+    "log_out_button_ends_session": true,
+    "live_session_booted": true,
+    "live_check_refuses": true,
+    "live_update_refuses_without_password": true,
+    "live_settings_says_so": true
   }
 }
