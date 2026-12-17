@@ -1,6 +1,6 @@
 //! Ajustes de CairnOS: escritorio, cuenta, idioma y sistema.
 //!
-//! `cairn-settings --render-ppm RUTA [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|actualizaciones|seguridad|atajos|acerca]
+//! `cairn-settings --render-ppm RUTA [--update-password [--wrong]] [--section cuenta|red|apariencia|dock|caja|isla|animaciones|idioma|apps|almacenamiento|actualizaciones|seguridad|atajos|acerca]
 //!  [--light] [--size AxB] [--pick zona|idioma|region|teclado [--query TEXTO]]
 //!  [--language es|en|pt|fr|de|it] [--region es_CO] [--keyboard latam,us-intl] [--search TEXTO] [--scroll PX]
 //!  [--wifi-password] [--zoneinfo DIR] [--xkb-rules ARCHIVO] [--locales DIR]`
@@ -92,6 +92,15 @@ fn main() {
                 use cairn_shell::{settings::Action, wifi::Press};
                 ui.activate(Action::Wifi(Press::Choose("Casa".into())), (0., 0.));
                 ui.input("clave segura");
+            }
+            if args.iter().any(|a| a == "--update-password") {
+                ui.update.offer = vec![
+                    ("cairn-desktop".into(), "2026.12.17.1623-1".into(), "2026.12.17.2049-1".into()),
+                    ("cairn-kernel".into(), "7.3.8-3".into(), "7.3.8-4".into()),
+                ];
+                ui.update.password = Some("clave".into());
+                ui.update.wrong = args.iter().any(|a| a == "--wrong");
+                ui.focus = Some(cairn_shell::settings::Field::UpdatePassword);
             }
             let kind = match value("--pick").as_deref() {
                 Some("zona") => Some(Pick::Zone),

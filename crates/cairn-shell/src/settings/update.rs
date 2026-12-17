@@ -70,6 +70,8 @@ pub enum Press {
     Start,
     Answer,
     Cancel,
+    /// Ver u ocultar lo escrito.
+    Reveal,
 }
 
 #[derive(Debug)]
@@ -81,13 +83,15 @@ pub struct Panel {
     pub password: Option<String>,
     /// La anterior no era correcta.
     pub wrong: bool,
+    /// Lo escrito se ve en claro.
+    pub reveal: bool,
     finish: Finish,
     cancelled: bool,
 }
 
 impl Default for Panel {
     fn default() -> Self {
-        Self { state: State::Unknown, offer: Vec::new(), password: None, wrong: false, finish: Finish::Nothing, cancelled: false }
+        Self { state: State::Unknown, offer: Vec::new(), password: None, wrong: false, reveal: false, finish: Finish::Nothing, cancelled: false }
     }
 }
 
@@ -108,11 +112,17 @@ impl Panel {
                 (self.finish, self.cancelled, self.wrong) = (Finish::Nothing, false, false);
                 Some(Order::Start)
             }
+            Press::Reveal => {
+                self.reveal = !self.reveal;
+                None
+            }
             Press::Answer => {
+                self.reveal = false;
                 let typed = self.password.take_if(|p| !p.is_empty())?;
                 Some(Order::Answer(typed))
             }
             Press::Cancel => {
+                self.reveal = false;
                 let mut typed = self.password.take()?;
                 zero(&mut typed);
                 self.cancelled = true;
