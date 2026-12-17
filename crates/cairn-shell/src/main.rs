@@ -15,7 +15,7 @@ fn main() -> ExitCode {
                --reduced-motion   Activa el modo de movimiento reducido\n\
                --frames N         Termina tras N cuadros confirmados (pruebas)\n\
                --render-ppm RUTA  Compone fondo, dock e isla en CPU y guarda un PPM 1920x1080\n\
-               --island ESTADO    Con --render-ppm: reposo, temporizador, aviso, notificacion, avisos, sin-leer, ahora,\n\
+               --island ESTADO    Con --render-ppm: reposo, temporizador, aviso, notificacion, avisos, sin-leer, calendario, ahora,\n\
                                   reloj (pestaña Temporizador) o bandeja\n\
                --dock ESTILO      Con --render-ppm: flotante, barra o lateral\n\
                --dock-hover N     Con --render-ppm: puntero sobre el icono N del dock\n\
@@ -226,7 +226,7 @@ fn stage_render(
                 _ => {}
             }
         }
-        "ahora" | "reloj" | "bandeja" => {
+        "calendario" | "ahora" | "reloj" | "bandeja" => {
             state.apply(&IslandAction::TimerPreset(1500), reduced);
             state.advance(312.0, reduced);
             state.recent = ["informe-trimestral.odt", "cima-al-amanecer.png", "notas.txt", "build.rs"]
@@ -238,6 +238,7 @@ fn stage_render(
                 .collect();
             state.click_open(reduced);
             state.tab = match island {
+                Some("calendario") => IslandTab::Calendar,
                 Some("reloj") => IslandTab::Timer,
                 Some("bandeja") => IslandTab::Bandeja,
                 _ => IslandTab::Ahora,

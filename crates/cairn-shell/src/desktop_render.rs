@@ -709,6 +709,43 @@ fn draw_island_compact(
     }
 }
 
+fn draw_calendar(canvas: &mut Canvas, offset: i32, x: f32, width: f32, y: f32,
+                 text: &mut dyn TextPainter, hits: &mut Vec<IslandHit>) {
+    let today = crate::clock::local_time();
+    let (month, year, first, days) = crate::clock::calendar_month(today, offset);
+    let title = format!("{month} {year}");
+    text.draw(canvas, x + 12., y + 17., &title, style(15., 650., false, Color::WHITE));
+    for (dx, name, delta) in [(108., "ChevronLeft", -1), (28., "ChevronRight", 1)] {
+        let left = x + width - dx;
+        icon(canvas, name, left + 6., y + 4., 16., island_ink::accent());
+        hits.push((Rect::new(left, y, 28., 24.), IslandAction::Month(delta)));
+    }
+    let button = Rect::new(x + width - 80., y, 52., 24.);
+    canvas.fill_rounded(button, 12., island_ink::card());
+    let mut center = |cx: f32, baseline: f32, label: &str, s: TextStyle, canvas: &mut Canvas| {
+        let left = cx - text.measure(label, s) * 0.5;
+        text.draw(canvas, left, baseline, label, s);
+    };
+    center(button.x + 26., y + 16., tr("Hoy"), style(11., 600., false, island_ink::accent()), canvas);
+    hits.push((button, IslandAction::Today));
+    let column = |n: u32| x + (n as f32 + 0.5) * width / 7.;
+    for n in 0..7 {
+        center(column(n), y + 39., crate::clock::calendar_day(n as usize),
+               style(11., 600., false, island_ink::muted()), canvas);
+    }
+    let row_height = 108. / (first + days).div_ceil(7) as f32;
+    for day in 1..=days {
+        let cell = first + day - 1;
+        let cx = column(cell % 7);
+        let cy = y + 44. + ((cell / 7) as f32 + 0.5) * row_height;
+        let color = if offset == 0 && day == today.day {
+            canvas.fill_rounded(Rect::new(cx - 12., cy - 9., 24., 18.), 9., island_ink::accent());
+            Color::from(cairn_theme::colors::BRAND.night)
+        } else if cell % 7 >= 5 { island_ink::accent() } else { Color::WHITE };
+        center(cx, cy + 4., &day.to_string(), style(12., 600., false, color), canvas);
+    }
+}
+
 /// Vista abierta: pestañas y su contenido en una caja de 448 px centrada.
 fn draw_island_open(
     canvas: &mut Canvas,
@@ -724,20 +761,28 @@ fn draw_island_open(
 
     // Pestañas.
     let mut x = x0;
-    for tab in IslandTab::ALL {
+    let tab_style = style(12., 600., false, Color::WHITE);
+    let widths = IslandTab::ALL.map(|tab| text.measure(tab.label(), tab_style)
+        + if tab == IslandTab::Timer && island.timer.active() { 12. } else { 0. });
+    let total = widths.iter().sum::<f32>();
+    let available = inner - 4. * (widths.len() - 1) as f32;
+    let padding = ((available - total) / widths.len() as f32).max(6.);
+    let scale = ((available - padding * widths.len() as f32) / total.max(1.)).min(1.);
+    for (tab, width) in IslandTab::ALL.into_iter().zip(widths) {
         let selected = island.tab == tab;
         let s = style(12.0, 600.0, false, if selected { Color::WHITE } else { island_ink::muted() });
         let dot = tab == IslandTab::Timer && island.timer.active();
-        let w = 10.0 + 13.0 + 6.0 + text.measure(tab.label(), s) + if dot { 12.0 } else { 0.0 } + 10.0;
+        let w = width * scale + padding;
+        let label = fit(tab.label(), w - if dot { 16.0 } else { 6.0 }, s, text);
         let r = Rect::new(x, top, w, 28.0);
         if selected {
             canvas.fill_rounded(r, 14.0, Color::WHITE.with_alpha(0.14));
         }
-        icon(canvas, tab.icon(), x + 10.0, top + 7.5, 13.0, s.color);
-        let after = text.draw(canvas, x + 29.0, top + 18.5, tab.label(), s);
+        let left = x + (w - text.measure(&label, s)) * 0.5 - if dot { 5.0 } else { 0.0 };
+        text.draw(canvas, left, top + 18.5, &label, s);
         if dot {
             let color = if island.timer.done { island_ink::ok() } else { island_ink::accent() };
-            canvas.fill_circle(x + 29.0 + after + 9.0, top + 14.0, 3.0, color);
+            canvas.fill_circle(x + w - 7.0, top + 14.0, 3.0, color);
         }
         hits.push((r, IslandAction::Tab(tab)));
         x += w + 4.0;
@@ -751,6 +796,7 @@ fn draw_island_open(
 
     let body = top + 38.0;
     match island.tab {
+        IslandTab::Calendar => draw_calendar(canvas, island.month_offset, x0, inner, body, text, hits),
         IslandTab::Ahora => draw_island_now(canvas, island, x0, inner, body, text, hits),
         IslandTab::Timer => draw_island_timer(canvas, island, x0, inner, body, text, hits),
         IslandTab::Avisos => draw_island_notices(canvas, island, x0, inner, body, text, hits),

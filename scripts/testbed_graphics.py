@@ -266,7 +266,7 @@ def boot_pass(mode):
                             # salir se cierra (240 ms) dejando la cuenta atrás compacta.
                             pointer(OUTPUT[0] // 2, 24)
                             time.sleep(.8)
-                            pointer(OUTPUT[0] // 2 - 70, 31)
+                            pointer(OUTPUT[0] // 2, 31)
                             button(True)
                             button(False)
                             time.sleep(.4)
