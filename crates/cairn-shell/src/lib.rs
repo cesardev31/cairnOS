@@ -45,6 +45,7 @@ pub mod launcher;
 pub mod lucide;
 pub mod notifications;
 pub mod paint;
+pub mod pending_apps;
 pub mod preferences;
 pub mod previews;
 pub mod recent;

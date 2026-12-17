@@ -132,6 +132,8 @@ pub struct Desktop {
     pub critical: String,
     /// Con poca batería, perfil de ahorro hasta volver a enchufar.
     pub auto_saver: bool,
+    /// Navegador predeterminado: id de Flathub (`org.mozilla.firefox`); vacío si no hay.
+    pub browser: String,
 }
 
 impl Default for Desktop {
@@ -169,6 +171,7 @@ impl Default for Desktop {
             power_key: "ask".into(),
             critical: "suspend".into(),
             auto_saver: true,
+            browser: String::new(),
         }
     }
 }
@@ -243,7 +246,7 @@ pub fn render(d: &Desktop) -> String {
          launcher={}\nlauncher_icons={}\ndock_size={}\ndock_magnify={}\ndock_hide={}\ndock_bounce={}\n\
          island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n\
          screen_off_ac={}\nscreen_off_battery={}\nsuspend_ac={}\nsuspend_battery={}\nlid_ac={}\nlid_battery={}\n\
-         power_key={}\ncritical={}\nauto_saver={}\n",
+         power_key={}\ncritical={}\nauto_saver={}\nbrowser={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -277,6 +280,7 @@ pub fn render(d: &Desktop) -> String {
         d.power_key,
         d.critical,
         d.auto_saver,
+        d.browser,
     )
 }
 
@@ -355,6 +359,7 @@ pub fn parse(text: &str) -> Desktop {
             "power_key" if POWER_KEY_ACTIONS.iter().any(|x| x.0 == v) => d.power_key = v.into(),
             "critical" if CRITICAL_ACTIONS.iter().any(|x| x.0 == v) => d.critical = v.into(),
             "auto_saver" => d.auto_saver = v != "false",
+            "browser" if v.is_empty() || app_id(v) => d.browser = v.into(),
             _ => {}
         }
     }
@@ -362,6 +367,13 @@ pub fn parse(text: &str) -> Desktop {
         d.mode = m;
     }
     d
+}
+
+/// ¿Es un id de aplicación con forma de nombre inverso (`org.mozilla.firefox`)?
+pub fn app_id(v: &str) -> bool {
+    v.len() <= 255
+        && v.split('.').count() >= 3
+        && v.split('.').all(|p| !p.is_empty() && !p.starts_with('-') && p.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)))
 }
 
 pub fn theme(d: &Desktop) -> ThemeTokens {
@@ -412,6 +424,7 @@ mod tests {
             power_key: "poweroff".into(),
             critical: "poweroff".into(),
             auto_saver: false,
+            browser: "org.mozilla.firefox".into(),
         };
         assert_eq!(parse(&render(&d)), d);
     }
@@ -430,5 +443,10 @@ mod tests {
         let d = parse("screen_off_ac=7\nsuspend_battery=abc\nlid_ac=hibernar\npower_key=\ncritical=nada\n");
         let base = Desktop::default();
         assert_eq!((d.screen_off_ac, d.suspend_battery, d.lid_ac, d.power_key, d.critical), (base.screen_off_ac, base.suspend_battery, base.lid_ac, base.power_key, base.critical));
+        // El navegador solo se acepta como id de aplicación: nada que se pueda ejecutar.
+        for bad in ["$(rm -rf ~)", "--version", "firefox", "org..x", "org.x./y"] {
+            assert_eq!(parse(&format!("browser={bad}\n")).browser, "", "{bad}");
+        }
+        assert_eq!(parse("browser=com.brave.Browser\n").browser, "com.brave.Browser");
     }
 }
