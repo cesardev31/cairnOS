@@ -7,7 +7,8 @@ verifica la base de datos firmada, que `cairn system` instala la versión
 publicada de `cairn-desktop` cuando la imagen tiene una anterior, que una base
 de datos alterada se rechaza y que todo se hace desde Ajustes → Privacidad:
 mira solo si hay versión nueva, pide la contraseña en la propia ventana
-(rechaza una equivocada), enseña el avance y al final ofrece cerrar sesión.
+(rechaza una equivocada), enseña el avance y al final recarga el escritorio
+sin cerrar sesión: el shell es otro proceso y el compositor, con sus ventanas, sigue.
 
 La imagen lleva `cairn` y `cairn-settings` recién compilados; la versión
 publicada (más nueva) los trae también.
@@ -97,6 +98,8 @@ def main():
             s.shot(DOCS / 'ajustes-version-nueva.png')
             settings = lambda: run('cat /tmp/settings.log')[1]
             checks['settings_checked_by_itself'] = 'Check' in settings()
+            pids = lambda comm: run(f'grep -lx {comm} /proc/[0-9]*/comm')[1].split()  # comm: 15 letras como mucho
+            shell_before, compositor_before = pids('cairn-shell'), pids('cairn-composito')
             s.click(*UPDATE_BUTTON, pause=4)
             s.shot(DOCS / 'ajustes-contrasena.png')
             checks['password_asked_in_settings'] = '"@clave"' in settings()
@@ -123,7 +126,7 @@ def main():
             log.append('Registro de Ajustes:\n' + text)
             steps = re.findall(r'@paso (\w+)', text)
             checks['steps_reported'] = {'buscar', 'descargar', 'instalar'} <= set(steps)
-            checks['finished_asking_to_log_out'] = '@listo sesion' in text
+            checks['finished_without_log_out'] = '@listo escritorio' in text
             checks['no_terminal_opened'] = run('cat /proc/[0-9]*/cmdline | tr "\\0" " " | grep -q "cairn-termina[l]"')[0] != 0
             now = version(run('pacman -Q cairn-desktop')[1])
             checks['updated_to_published'] = now == published
@@ -132,11 +135,11 @@ def main():
             code, out = run('cairn system --check')
             checks['up_to_date_afterwards'] = code == 0 and 'al día' in out
             log.append(f'Versión de la imagen: {installed}; publicada: {published}; tras actualizar: {now}\n')
-            compositor = 'grep -lx cairn-composito /proc/[0-9]*/comm'  # comm se corta en 15 letras
-            before = run(compositor)[1]
-            s.click(*UPDATE_BUTTON, pause=8)
-            s.shot(DOCS / 'tras-cerrar-sesion.png')
-            checks['log_out_button_ends_session'] = bool(before.strip()) and run(compositor)[1] != before
+            time.sleep(3)
+            checks['shell_reloaded'] = bool(shell_before) and bool(pids('cairn-shell')) and pids('cairn-shell') != shell_before
+            checks['session_kept'] = bool(compositor_before) and pids('cairn-composito') == compositor_before
+            checks['settings_still_open'] = bool(pids('cairn-settings'))
+            s.shot(DOCS / 'escritorio-recargado.png')
         except Exception as e:  # noqa: BLE001 - se informa al final con lo ya comprobado
             error = e
             checks['finished'] = False
