@@ -1984,6 +1984,31 @@ pub(crate) fn style(size: f32, weight: f32, color: Color) -> TextStyle {
 }
 
 impl P<'_> {
+    /// Arco con extremos redondos. Con cifras parte de las doce, sin ellas gira.
+    pub(crate) fn ring(&mut self, x: f32, y: f32, radius: f32, fraction: Option<f32>, seconds: f32) {
+        use std::f32::consts::TAU;
+        let start = if fraction.is_some() { 0. } else { (seconds * 0.85).fract() * TAU };
+        let sweep = fraction.unwrap_or(0.26).clamp(0., 1.) * TAU;
+        let half = (radius * 0.105).clamp(1.45, 2.4);
+        let extent = radius + half + 1.;
+        let end = start + sweep;
+        let caps = [start, end].map(|a| (radius * a.sin(), -radius * a.cos()));
+        for py in (y - extent).max(0.) as usize..((y + extent).ceil() as usize).min(self.c.height) {
+            for px in (x - extent).max(0.) as usize..((x + extent).ceil() as usize).min(self.c.width) {
+                let (dx, dy) = (px as f32 + 0.5 - x, py as f32 + 0.5 - y);
+                let d = (dx.hypot(dy) - radius).abs();
+                let coverage = half + 0.5 - d;
+                if coverage <= 0. { continue }
+                self.c.blend(px, py, self.k.accent.with_alpha(0.18), coverage);
+                if sweep == 0. { continue }
+                let dist = if (dx.atan2(-dy) - start).rem_euclid(TAU) <= sweep { d } else {
+                    caps.map(|(a,b)| (dx-a).hypot(dy-b)).into_iter().fold(f32::INFINITY, f32::min)
+                };
+                self.c.blend(px, py, self.k.accent, half + 0.5 - dist);
+            }
+        }
+    }
+
     pub(crate) fn text(&mut self, x: f32, y: f32, s: &str, size: f32, weight: f32, color: Color) -> f32 {
         x + self.t.draw(self.c, x, y, s, style(size, weight, color))
     }

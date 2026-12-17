@@ -40,6 +40,9 @@ pub struct Panel {
     active: bool,
     confirm: Option<Press>,
     worker: Option<JoinHandle<Report>>,
+    started: Option<std::time::Instant>,
+    operation: Option<Press>,
+    subject: String,
     message: Option<&'static str>,
     previous: f32,
 }
@@ -253,10 +256,51 @@ fn uninstall(name: &str) -> Command {
     cmd
 }
 
+fn verify(home: &Path, op: Press, app: &App, data: &Value, rows: &[App]) -> &'static str {
+    if op == Press::Clear {
+        return match app.cache.as_ref().map(|p| cache(home, p, false)) {
+            Some(Ok(0)) => "Caché borrada",
+            Some(Ok(_)) => "Aún hay archivos en la caché",
+            _ => "No se pudo verificar el resultado",
+        };
+    }
+    let (group, key) = match app.source {
+        "Flathub" => ("flatpaks", "id"),
+        "Cairn" => ("apps", "name"),
+        "Nix" => ("programs", "name"),
+        _ => return "No se pudo verificar el resultado",
+    };
+    let (Some(list), Some(name)) = (data[group].as_array(), app.program.as_deref()) else {
+        return "No se pudo verificar el resultado";
+    };
+    if list.iter().any(|r| r[key] == name)
+        || rows
+            .iter()
+            .any(|r| r.entry.desktop_id == app.entry.desktop_id)
+    {
+        return "La aplicación sigue en la lista";
+    }
+    if let Some(parent) = app.cache.as_deref().and_then(Path::parent) {
+        match fs::read_dir(home.join(parent)) {
+            Ok(mut dir) => {
+                if dir.next().is_some() {
+                    return "Aplicación desinstalada con datos pendientes";
+                }
+            }
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                return "No se pudo verificar el resultado";
+            }
+            _ => {}
+        }
+    }
+    "Aplicación desinstalada"
+}
+
 fn scan(home: PathBuf, version: String, task: Option<(Press, App)>) -> Report {
     let mut keep = None;
     let mut message = None;
-    if let Some((op, app)) = task {
+    if let Some((op, app)) = task.as_ref() {
+        let op = *op;
         let ok = match op {
             Press::Clear => app
                 .cache
@@ -271,15 +315,11 @@ fn scan(home: PathBuf, version: String, task: Option<(Press, App)>) -> Report {
             _ => false,
         };
         if !ok || op == Press::Clear {
-            keep = Some(app.entry.desktop_id)
+            keep = Some(app.entry.desktop_id.clone())
         }
-        message = Some(if !ok {
-            "No se pudo completar la acción"
-        } else if op == Press::Clear {
-            "Caché borrada"
-        } else {
-            "Aplicación desinstalada"
-        });
+        if !ok {
+            message = Some("No se pudo completar la acción");
+        }
     }
     let data = Command::new("/usr/bin/cairn")
         .arg("__describe")
@@ -288,14 +328,19 @@ fn scan(home: PathBuf, version: String, task: Option<(Press, App)>) -> Report {
         .filter(|o| o.status.success())
         .and_then(|o| serde_json::from_slice(&o.stdout).ok())
         .unwrap_or(Value::Null);
-    if data.is_null() && message.is_none() {
+    if data.is_null() && task.is_none() {
         message = Some("Información de instalación incompleta")
     }
     let defaults = associations(&home);
-    let rows = crate::apps::catalog()
+    let rows: Vec<App> = crate::apps::catalog()
         .into_iter()
         .map(|a| record(a, &data, &home, &defaults, &version))
         .collect();
+    if let Some((op, app)) = task
+        && message.is_none()
+    {
+        message = Some(verify(&home, op, &app, &data, &rows));
+    }
     Report {
         rows,
         message,
@@ -312,6 +357,13 @@ impl Settings {
             .iter()
             .find(|p| p.name == "cairn-desktop")
             .map(|p| p.version.clone())
+            .unwrap_or_default();
+        self.scroll = 0.;
+        self.installed.started = Some(std::time::Instant::now());
+        self.installed.operation = task.as_ref().map(|(op, _)| *op);
+        self.installed.subject = task
+            .as_ref()
+            .map(|(_, a)| a.entry.name.clone())
             .unwrap_or_default();
         self.installed.message = None;
         self.installed.worker = Some(std::thread::spawn(move || scan(home, version, task)));
@@ -343,7 +395,12 @@ impl Settings {
             self.refresh_apps(None);
             return true;
         }
-        false
+        self.apps_animating()
+    }
+    pub(crate) fn apps_animating(&self) -> bool {
+        self.section == Section::Apps
+            && self.installed.worker.is_some()
+            && !self.prefs.reduced_motion
     }
     pub(super) fn app_press(&mut self, press: Press) {
         let a = &mut self.installed;
@@ -434,12 +491,57 @@ impl Settings {
         let panel = &self.installed;
         let widgets = &mut self.widgets;
         if panel.worker.is_some() {
-            p.text_c(x + w / 2., y + 45., tr("Procesando…"), 14., 500., k.muted);
-            return y + 100.;
+            let label = match panel.operation {
+                Some(Press::Clear) => tr("Borrando caché…"),
+                Some(Press::Remove) => tr("Desinstalando…"),
+                _ => tr("Cargando aplicaciones…"),
+            };
+            let t = if self.prefs.reduced_motion {
+                0.
+            } else {
+                panel.started.map_or(0., |at| at.elapsed().as_secs_f32())
+            };
+            p.c.fill_rounded(Rect::new(x, y, w, 96.), 16., k.card);
+            p.ring(x + 43., y + 48., 19., None, t);
+            let named = !panel.subject.is_empty();
+            p.text(
+                x + 84.,
+                y + if named { 42. } else { 53. },
+                label,
+                15.,
+                600.,
+                k.fg,
+            );
+            if named {
+                let title = ellipsis(p.t, &panel.subject, w - 104., 13., 500.);
+                p.text(x + 84., y + 65., &title, 13., 500., k.muted);
+            }
+            return y + 110.;
         }
         if let Some(msg) = panel.message {
-            p.text(x, y + 16., tr(msg), 13., 500., k.fg);
-            y += 30.;
+            let ok = matches!(msg, "Caché borrada" | "Aplicación desinstalada");
+            let color = if ok { k.accent_text } else { k.fg };
+            let text = if panel.subject.is_empty() {
+                tr(msg).to_owned()
+            } else {
+                format!("{} · {}", tr(msg), panel.subject)
+            };
+            let label = ellipsis(p.t, &text, w - 60., 13., 600.);
+            p.c.fill_rounded(
+                Rect::new(x, y, w, 44.),
+                12.,
+                if ok { k.accent_soft } else { k.card },
+            );
+            p.text(
+                x + 16.,
+                y + 28.,
+                if ok { "✓" } else { "!" },
+                16.,
+                700.,
+                color,
+            );
+            p.text(x + 40., y + 27., &label, 13., 600., color);
+            y += 58.;
         }
         if let Some(a) = panel.selected.and_then(|i| panel.rows.get(i)) {
             choice(
@@ -481,7 +583,9 @@ impl Settings {
                 } else if a.source == "Nix" {
                     tr("Se desinstalará la aplicación. Nix no identifica sus datos personales.")
                 } else {
-                    tr("Se eliminarán la aplicación, sus datos privados, ajustes y caché. Esta acción es irreversible.")
+                    tr(
+                        "Se eliminarán la aplicación, sus datos privados, ajustes y caché. Esta acción es irreversible.",
+                    )
                 };
                 y = p.wrap(x, y + 14., w, question, 13., k.fg, 19.) + 6.;
                 choice(
@@ -778,6 +882,59 @@ mod tests {
         );
     }
     #[test]
+    fn verifies_removal_against_registry_launcher_and_files() {
+        let app = sample("demo.cairn.test");
+        let home = std::env::temp_dir().join(format!("cairn-verify-{}", std::process::id()));
+        fs::create_dir(&home).unwrap();
+        let check = |data: &Value, rows: &[App]| verify(&home, Press::Remove, &app, data, rows);
+        let empty = json!({"apps":[]});
+        assert_eq!(
+            check(&Value::Null, &[]),
+            "No se pudo verificar el resultado"
+        );
+        assert_eq!(
+            check(&json!({"apps":[{"name":"demo"}]}), &[]),
+            "La aplicación sigue en la lista"
+        );
+        assert_eq!(
+            check(&empty, std::slice::from_ref(&app)),
+            "La aplicación sigue en la lista"
+        );
+        assert_eq!(check(&empty, &[]), "Aplicación desinstalada");
+        let cache = home.join(app.cache.as_ref().unwrap());
+        fs::create_dir_all(&cache).unwrap();
+        fs::write(cache.join("data"), b"test").unwrap();
+        assert_eq!(
+            check(&empty, &[]),
+            "Aplicación desinstalada con datos pendientes"
+        );
+        assert_eq!(
+            verify(&home, Press::Clear, &app, &empty, &[]),
+            "Aún hay archivos en la caché"
+        );
+        fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn ring_follows_real_progress_and_rotates_only_when_unknown() {
+        let k = Kit::new(&prefs::theme(&Desktop::default()));
+        let render = |fraction, t| {
+            let mut c = Canvas::new(48, 48);
+            P {
+                c: &mut c,
+                t: &mut NoText,
+                k: &k,
+            }
+            .ring(24., 24., 18., fraction, t);
+            c.data
+        };
+        let ink = |f| render(Some(f), 0.).iter().map(|p| p[3]).sum::<f32>();
+        assert!(ink(0.) < ink(0.5) && ink(0.5) < ink(1.));
+        assert_eq!(render(Some(0.42), 0.), render(Some(0.42), 0.5));
+        assert_ne!(render(None, 0.), render(None, 0.5));
+    }
+
+    #[test]
     fn clear_only_the_selected_cache() {
         let home = std::env::temp_dir().join(format!("cairn-app-cache-{}", std::process::id()));
         fs::create_dir(&home).unwrap();
@@ -798,7 +955,10 @@ mod tests {
     #[test]
     fn uninstall_requests_private_data_removal() {
         let cmd = uninstall("org.demo.App");
-        assert_eq!(cmd.get_args().collect::<Vec<_>>(), ["remove", "org.demo.App", "--datos"]);
+        assert_eq!(
+            cmd.get_args().collect::<Vec<_>>(),
+            ["remove", "org.demo.App", "--datos"]
+        );
     }
 
     #[test]

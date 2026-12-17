@@ -274,6 +274,8 @@ struct Job {
     progress: Option<(u64, u64)>,
     /// Avance de Flatpak, que no da cifras de descarga.
     advance: Option<f32>,
+    displayed: Option<f32>,
+    last_frame: Instant,
     input: Option<ChildStdin>,
     pid: u32,
     /// Nombre de lo instalado, cuando `cairn` lo dice.
@@ -290,6 +292,13 @@ impl Job {
             "organizar" => tr("Organizando la app…"),
             _ if matches!(self.task, Task::Remove { .. }) => tr("Quitando…"),
             _ => tr("Preparando…"),
+        }
+    }
+    fn amount(&self) -> String {
+        if let Some((done,total)) = self.progress.filter(|p| p.1 > 0) {
+            trf("{} de {}", &[&fmt_bytes(done), &fmt_bytes(total)])
+        } else {
+            self.fraction().map(|f| format!("{} %", (100. * f).floor() as u32)).unwrap_or_default()
         }
     }
     fn fraction(&self) -> Option<f32> {
@@ -596,7 +605,7 @@ impl Store {
         };
         let (out, err) = (child.stdout.take(), child.stderr.take());
         self.job = Some(Job {
-            task, title, step: String::new(), progress: None, advance: None, input: child.stdin.take(), pid: child.id(), ready: None, cancelled: false,
+            task, title, step: String::new(), progress: None, advance: None, displayed: None, last_frame: Instant::now(), input: child.stdin.take(), pid: child.id(), ready: None, cancelled: false,
         });
         let tx = self.tx.clone();
         std::thread::spawn(move || {
@@ -628,6 +637,7 @@ impl Store {
                 job.step = words.next().unwrap_or_default().into();
                 job.progress = None;
                 job.advance = None;
+                job.displayed = None;
             }
             "@avance" => job.advance = words.next().and_then(|w| w.parse::<f32>().ok()).map(|v| (v / 1000.).clamp(0., 1.)),
             "@descarga" => {
@@ -1054,6 +1064,9 @@ impl Store {
             let uw = p.t.measure(label, style(13.5, 600., k.fg)) + 32.;
             let r = Rect::new(x + w - uw, 72., uw, 36.);
             secondary(p, r, label, !busy && self.hover == Some(Action::UpdateAll));
+            if let Some(job) = self.job.as_ref().filter(|j| j.task == Task::Update) {
+                self.draw_progress(p, r.x - 23., 90., 12., job.fraction());
+            }
             if !busy { self.widgets.push((r, Action::UpdateAll)); }
         } else if !self.installed_only {
             self.segments(p, x + w, 72., &[(tr("Destacadas"), Action::ByName(false), !self.by_name), (tr("A–Z"), Action::ByName(true), self.by_name)], true);
@@ -1107,19 +1120,24 @@ impl Store {
         }
     }
 
+    fn draw_progress(&self, p: &mut P, x: f32, y: f32, radius: f32, f: Option<f32>) {
+        let t = if self.prefs.reduced_motion { 0. } else { self.started.elapsed().as_secs_f32() };
+        let arc = if self.prefs.reduced_motion { f } else {
+            self.job.as_ref().and_then(|j| j.displayed).or(f)
+        };
+        p.ring(x, y, radius, arc, t);
+    }
+
     /// Botón de una fila: instalar, avance, abrir o instalado. Devuelve su ancho.
     fn pill(&mut self, p: &mut P, right: f32, cy: f32, row: &Row, clickable: &mut Vec<(Rect, Action)>) -> f32 {
         let k = p.k;
         let (label, action, strong) = if self.busy(&row.id) {
-            let job = self.job.as_ref().and_then(Job::fraction);
-            let r = Rect::new(right - 84., cy - 15., 84., 30.);
-            p.c.fill_rounded(r, 15., k.track);
-            if let Some(f) = job {
-                p.c.fill_rounded(Rect::new(r.x, r.y, (r.w * f).max(r.h), r.h), 15., k.accent.with_alpha(0.45));
+            let f = self.job.as_ref().and_then(Job::fraction);
+            self.draw_progress(p, right - 18., cy, 13., f);
+            if let Some(v) = f {
+                p.text_r(right - 42., cy + 4., &format!("{} %", (v * 100.).floor() as u32), 12., 600., k.muted);
             }
-            let label = job.map_or_else(|| "···".to_owned(), |f| format!("{:.0} %", f * 100.));
-            p.text_c(r.x + r.w / 2., r.y + 20., &label, 12.5, 600., k.fg);
-            return r.w;
+            return 88.;
         } else if self.queued(&row.id) {
             (tr("En cola"), None, false)
         } else if row.version.is_none() {
@@ -1457,15 +1475,9 @@ impl Store {
             y += 44.;
         }
         if busy && let Some(job) = &self.job {
-            p.text(x, y + 14., job.text(), 12.5, 500., k.fg);
-            if let Some((done, total)) = job.progress.filter(|p| p.1 > 0) {
-                p.text_r(x + w - 48., y + 14., &trf("{} de {}", &[&fmt_bytes(done), &fmt_bytes(total)]), 12.5, 500., k.muted);
-            }
-            let bar = Rect::new(x, y + 24., w - 48., 6.);
-            p.c.fill_rounded(bar, 3., k.track);
-            if let Some(f) = job.fraction() {
-                p.c.fill_rounded(Rect::new(bar.x, bar.y, (bar.w * f).max(6.), 6.), 3., k.accent);
-            }
+            self.draw_progress(p, x + 16., y + 15., 13., job.fraction());
+            p.text(x + 44., y + 13., job.text(), 12.5, 500., k.fg);
+            p.text(x + 44., y + 30., &job.amount(), 12., 500., k.muted);
         }
         let close = (tr("Cerrar"), Action::Close);
         if busy {
@@ -1506,22 +1518,15 @@ impl Store {
                 let r = self.sheet(p, window, 440., 196., Action::Nothing);
                 let x = r.x + 24.;
                 let Some(job) = &self.job else { return };
-                let title = ellipsis(p.t, &trf("Instalando {}", &[&job.title]), 392., 17., 700.);
-                p.text(x, r.y + 46., &title, 17., 700., k.fg);
-                p.text(x, r.y + 74., job.text(), 13., 500., k.muted);
-                if let Some((done, total)) = job.progress.filter(|p| p.1 > 0) {
-                    p.text_r(x + 392., r.y + 74., &trf("{} de {}", &[&fmt_bytes(done), &fmt_bytes(total)]), 12.5, 500., k.muted);
+                self.draw_progress(p, x + 34., r.y + 68., 28., job.fraction());
+                if let Some(f) = job.fraction() {
+                    p.text_c(x + 34., r.y + 73., &format!("{}%", (f * 100.).floor() as u32), 12., 700., k.fg);
                 }
-                let bar = Rect::new(x, r.y + 90., 392., 6.);
-                p.c.fill_rounded(bar, 3., k.track);
-                match job.fraction() {
-                    Some(f) => p.c.fill_rounded(Rect::new(bar.x, bar.y, (bar.w * f).max(6.), 6.), 3., k.accent),
-                    None => {
-                        // Sin cifras: una franja que va y viene, para que se note que trabaja.
-                        let t = (self.started.elapsed().as_secs_f32() * 0.7).fract();
-                        let at = bar.x + (bar.w - 110.) * (1. - (t * std::f32::consts::TAU).cos()) / 2.;
-                        p.c.fill_rounded(Rect::new(at, bar.y, 110., 6.), 3., k.accent);
-                    }
+                let title = ellipsis(p.t, &trf("Instalando {}", &[&job.title]), 310., 17., 700.);
+                p.text(x + 82., r.y + 48., &title, 17., 700., k.fg);
+                p.text(x + 82., r.y + 74., job.text(), 13., 500., k.muted);
+                if job.progress.is_some_and(|(_, total)| total > 0) {
+                    p.text(x + 82., r.y + 96., &job.amount(), 12.5, 500., k.muted);
                 }
                 let b = Rect::new(r.x + r.w - 154., r.y + r.h - 62., 130., 38.);
                 secondary(p, b, tr("Ocultar"), self.hover == Some(Action::Close));
@@ -1774,6 +1779,10 @@ impl AppUi for Store {
             _ => {}
         }
     }
+    fn animating(&self) -> bool {
+        !self.prefs.reduced_motion && self.job.as_ref().is_some_and(|j| j.fraction().is_none() || j.displayed != j.fraction())
+    }
+
     fn tick(&mut self) {
         while let Ok(event) = self.rx.try_recv() {
             self.event(event);
@@ -1789,8 +1798,16 @@ impl AppUi for Store {
                 tx.send(Event::Found(query, found))
             });
         }
-        // La franja de avance se mueve mientras no hay cifras.
-        if self.job.as_ref().is_some_and(|j| j.fraction().is_none()) && (self.modal == Some(Modal::Working) || self.job.is_some()) {
+        if self.animating() {
+            // Suaviza los saltos entre informes sin adelantar el porcentaje real.
+            if let Some(job) = &mut self.job {
+                let dt = job.last_frame.elapsed().as_secs_f32().min(0.05);
+                job.last_frame = Instant::now();
+                job.displayed = job.fraction().map(|target| {
+                    let from = job.displayed.unwrap_or(0.);
+                    if target - from < 0.002 { target } else { target - (target - from) * (-18. * dt).exp() }
+                });
+            }
             self.dirty = true;
         }
         if self.checked.elapsed() > Duration::from_secs(2) {
@@ -2030,7 +2047,7 @@ mod tests {
     }
 
     #[test]
-    fn flatpak_progress_moves_the_bar() {
+    fn flatpak_progress_updates_the_ring() {
         let cairn = fake("echo '@paso descargar'; echo '@avance 420'; sleep 1");
         let mut s = store(cairn.to_str().unwrap());
         click(&mut s, Action::Install("discord".into()));

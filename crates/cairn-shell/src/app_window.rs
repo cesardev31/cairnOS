@@ -65,6 +65,7 @@ pub trait AppUi {
     fn key(&mut self, key: Key);
     /// Cada ~100 ms: trabajo de fondo.
     fn tick(&mut self) {}
+    fn animating(&self) -> bool { false }
     /// ¿Hay algo nuevo que dibujar? Se consulta una vez y se limpia.
     fn take_dirty(&mut self) -> bool;
     fn finished(&self) -> bool;
@@ -279,6 +280,7 @@ pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
             let wait = app.held.filter(|_| app.repeat.0 > 0 && app.asking.is_none()).map_or(Duration::from_millis(100), |(_, at)| {
                 at.saturating_duration_since(Instant::now()).min(Duration::from_millis(100))
             });
+            let wait = if app.ui.animating() { wait.min(Duration::from_millis(32)) } else { wait };
             let fd = guard.connection_fd();
             let mut fds = [rustix::event::PollFd::new(&fd, rustix::event::PollFlags::IN)];
             let timeout = rustix::event::Timespec { tv_sec: 0, tv_nsec: i64::from(wait.subsec_nanos()) };

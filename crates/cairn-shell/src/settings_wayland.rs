@@ -319,7 +319,7 @@ pub fn run() -> Result<(), String> {
             )];
             let timeout = rustix::event::Timespec {
                 tv_sec: 0,
-                tv_nsec: 100_000_000,
+                tv_nsec: if app.ui.apps_animating() { 32_000_000 } else { 100_000_000 },
             };
             let n = rustix::event::poll(&mut fds, Some(&timeout)).map_err(|e| e.to_string())?;
             if n > 0 {
