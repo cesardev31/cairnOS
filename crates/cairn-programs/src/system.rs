@@ -173,6 +173,9 @@ pub fn update() -> Result<(), String> {
 }
 
 const SHELL: &str = "/usr/bin/cairn-shell";
+/// Antes eran scripts de la imagen, fuera de todo paquete; ahora los trae
+/// `cairn-desktop` y pacman los puede reemplazar.
+const ADOPTED: &[&str] = &["/usr/bin/cairn-session"];
 
 /// Identidad del archivo: pacman instala la versión nueva en otro inodo.
 fn stamp(path: &str) -> Option<(u64, i64)> {
@@ -180,15 +183,31 @@ fn stamp(path: &str) -> Option<(u64, i64)> {
     fs::metadata(path).ok().map(|m| (m.ino(), m.mtime()))
 }
 
-/// Termina el shell (fondo, dock, barra) de esta cuenta para que `cairn-session`
-/// lo vuelva a abrir con el programa nuevo. El compositor sigue, y con él todas
-/// las ventanas abiertas. Si nadie lo vigila no se toca: no volvería.
+/// Pide a `cairn-session` que vuelva a abrir el shell (fondo, dock, barra) con el
+/// programa nuevo. El compositor sigue, y con él todas las ventanas abiertas.
 fn reload_shell() {
-    use std::os::unix::fs::MetadataExt;
     let uid = unsafe { libc::geteuid() };
-    if uid == 0 || !Path::new(&format!("/run/user/{uid}/cairn-shell-supervisor")).is_file() {
+    if uid == 0 {
         return;
     }
+    let runtime = format!("/run/user/{uid}");
+    let asked = std::os::unix::net::UnixStream::connect(format!("{runtime}/cairn-session.sock")).and_then(|mut s| {
+        use std::io::{Read, Write};
+        s.set_read_timeout(Some(Duration::from_secs(2)))?;
+        s.write_all(b"reload-shell\n")?;
+        let mut reply = String::new();
+        s.read_to_string(&mut reply)?;
+        Ok(reply.starts_with("ok"))
+    });
+    if asked.is_ok() {
+        return;
+    }
+    // Sesiones abiertas con la versión anterior de `cairn-session`, sin canal: su
+    // vigilante reabre el shell si termina. Si nadie lo vigila no se toca.
+    if !Path::new(&format!("{runtime}/cairn-shell-supervisor")).is_file() {
+        return;
+    }
+    use std::os::unix::fs::MetadataExt;
     for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
         let Some(pid) = entry.file_name().to_str().and_then(|p| p.parse::<i32>().ok()) else { continue };
         let mine = entry.metadata().is_ok_and(|m| m.uid() == uid);
@@ -256,6 +275,10 @@ pub fn run_as_root(store: bool) -> Result<(), String> {
     let before = installed();
     let mut command = Command::new("/usr/bin/pacman");
     command.args(["-Syu", "--noconfirm"]).env("LC_ALL", "C");
+    // Archivos que la imagen traía sueltos y ahora vienen en un paquete.
+    for path in ADOPTED {
+        command.args(["--overwrite", path]);
+    }
     let ok = if store { pacman_counting(command)? } else {
         println!("Buscando actualizaciones de CairnOS…");
         command.status().map_err(|e| format!("pacman: {e}"))?.success()
