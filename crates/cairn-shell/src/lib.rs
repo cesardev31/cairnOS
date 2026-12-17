@@ -56,6 +56,7 @@ pub mod timezones;
 pub mod topbar;
 pub mod tray;
 pub mod welcome;
+pub mod wifi;
 pub mod window;
 
 #[cfg(all(target_os = "linux", feature = "fonts"))]

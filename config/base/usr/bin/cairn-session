@@ -142,9 +142,19 @@ if test "$installer" -eq 1 && test "${CAIRN_ONBOARDING:-1}" != 0; then
     # Al cerrar el asistente termina la sesión: sin escritorio detrás quedaría la
     # pantalla en negro. Si CairnOS quedó instalado, la sesión sale con 0 y el
     # equipo se apaga; si no, el inicio de sesión vuelve a abrir el asistente.
+    # «Probar sin instalar» deja la marca cairn-try: se abre el escritorio y el
+    # asistente vuelve desde el menú del fondo («Instalar CairnOS»).
+    rm -f "$XDG_RUNTIME_DIR/cairn-try"
     (
         if WAYLAND_DISPLAY=$socket /usr/bin/cairn-onboarding 2>>"$HOME/.local/state/cairn/onboarding.log"; then
             : > "$XDG_RUNTIME_DIR/cairn-installed"
+        elif test -f "$XDG_RUNTIME_DIR/cairn-try" && test -x /usr/bin/cairn-shell; then
+            rm -f "$XDG_RUNTIME_DIR/cairn-try"
+            while kill -0 "$compositor" 2>/dev/null; do
+                WAYLAND_DISPLAY=$socket /usr/bin/cairn-shell 2>>"$HOME/.local/state/cairn/shell.log" || true
+                sleep 0.3
+            done
+            exit 0
         fi
         kill "$compositor" 2>/dev/null
     ) &

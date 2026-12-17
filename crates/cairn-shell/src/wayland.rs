@@ -2463,6 +2463,19 @@ impl App {
                 self.control(Command::Profile(profile));
             }
             Hit::StopSharing => self.control(Command::StopSharing),
+            Hit::Wifi => {
+                if let Some(wifi) = &mut self.status.wifi {
+                    wifi.enabled = !wifi.enabled;
+                    wifi.link = cairn_wifi::Link::Idle;
+                    let on = wifi.enabled;
+                    self.control(Command::Wifi(on));
+                }
+            }
+            Hit::OpenNetwork => {
+                self.set_quick(None);
+                crate::settings::request_section("red");
+                self.activate_or_launch("ajustes", false);
+            }
             Hit::OpenMonitor => {
                 self.set_quick(None);
                 self.activate_or_launch("monitor", false);

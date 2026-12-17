@@ -16,6 +16,7 @@ wayland-layer-shell = ["fonts", "dep:wayland-client", "dep:wayland-protocols", "
 cairn-installer = { path = "../cairn-installer" }
 cairn-settingsd = { path = "../cairn-settingsd" }
 cairn-theme = { path = "../cairn-theme" }
+cairn-wifi = { path = "../cairn-wifi" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 wayland-client = { version = "0.31", optional = true }

@@ -64,7 +64,7 @@ def install(mode):
     NEXT=(1105,724)
     def next_step(i,at=NEXT):
      pos=len(vm.data);click(s,*at);vm.wait('CAIRN_ONBOARDING_STEP='+str(i),30,start=pos);vm.pump(.4)
-    next_step(1,(768,541))
+    next_step(1,(673,541))
     # Teclado de EE. UU.: QMP escribe con códigos de esa distribución.
     click(s,559,327);vm.pump(.4);click(s,559,461);next_step(2)
     click(s,420,238);click(s,470,330);click(s,564,418);next_step(3)

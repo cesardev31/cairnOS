@@ -4,13 +4,14 @@
 //!
 //! Cada control actúa de verdad: las preferencias se guardan al momento en
 //! `~/.config/cairn/desktop.conf` (ver [`crate::preferences`]) y el shell y el
-//! compositor las aplican solos. Lo que el sistema aún no sabe cambiar
-//! (contraseña, Wi-Fi) se muestra como estado real, sin
+//! compositor las aplican solos; el Wi-Fi lo cambia `cairn-wifi`. Lo que el
+//! sistema aún no sabe cambiar (contraseña) se muestra como estado real, sin
 //! interruptores de adorno.
 use crate::desktop_render::{TextPainter, TextStyle};
 use crate::paint::{Canvas, Color, Rect};
 use crate::preferences::{self as prefs, Desktop, Mode};
 use crate::i18n::{tr, trf};
+use crate::wifi::{self, Press};
 use cairn_theme::colors::{Accent, ThemeTokens};
 use std::path::{Path, PathBuf};
 
@@ -38,6 +39,49 @@ pub enum Section {
     Privacy,
     Shortcuts,
     About,
+}
+
+impl Section {
+    /// Nombre con el que otro programa pide abrir esta sección.
+    pub fn named(id: &str) -> Option<Self> {
+        Some(match id {
+            "cuenta" => Self::Account,
+            "red" => Self::Network,
+            "apariencia" => Self::Appearance,
+            "dock" => Self::Dock,
+            "caja" => Self::Launcher,
+            "isla" => Self::Island,
+            "animaciones" => Self::Motion,
+            "idioma" => Self::Language,
+            "apps" => Self::Apps,
+            "almacenamiento" => Self::Storage,
+            "privacidad" => Self::Privacy,
+            "atajos" => Self::Shortcuts,
+            "acerca" => Self::About,
+            _ => return None,
+        })
+    }
+}
+
+fn section_request() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-settings.section"))
+}
+
+/// Pide a Ajustes, abierto o por abrir, que enseñe una sección.
+pub fn request_section(id: &str) {
+    if let Some(path) = section_request()
+        && let Err(e) = std::fs::write(path, id)
+    {
+        eprintln!("cairn-settings: {e}");
+    }
+}
+
+/// Sección pedida desde fuera; cada petición vale una vez.
+pub fn requested_section() -> Option<Section> {
+    let path = section_request()?;
+    let id = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(path);
+    Section::named(id.trim())
 }
 
 pub struct SectionInfo {
@@ -218,7 +262,7 @@ impl System {
 }
 
 /// Interfaces de `/sys/class/net` con sus IPv4 (de `ip -4 -o addr`).
-fn interfaces() -> Vec<Interface> {
+pub(crate) fn interfaces() -> Vec<Interface> {
     let addrs = std::process::Command::new("ip")
         .args(["-4", "-o", "addr", "show"])
         .output()
@@ -235,7 +279,7 @@ fn interfaces() -> Vec<Interface> {
             }
             let p = e.path();
             Some(Interface {
-                wireless: p.join("wireless").exists() || p.join("phy80211").exists(),
+                wireless: p.join("phy80211").exists(),
                 up: read(p.join("operstate")) == "up",
                 ipv4: addrs
                     .lines()
@@ -399,6 +443,9 @@ pub enum Action {
     FirstKeyboard(usize),
     RemoveKeyboard(usize),
     EmptyTrash,
+    Wifi(Press),
+    /// Actualiza CairnOS con `cairn system`, en una Terminal para la contraseña.
+    UpdateSystem,
 }
 
 /// Preferencias de sí o no.
@@ -476,6 +523,7 @@ pub enum Field {
     Picker,
     /// Campo para probar el teclado.
     Try,
+    WifiPassword,
 }
 
 /// Efecto de una acción para quien aloja la ventana.
@@ -483,6 +531,8 @@ pub enum Field {
 pub enum Effect {
     None,
     Save,
+    Wifi(wifi::Command),
+    UpdateSystem,
 }
 
 pub struct Settings {
@@ -503,6 +553,7 @@ pub struct Settings {
     /// Dibujos pequeños ya hechos: hueco, contenido y lienzo.
     thumbs: Vec<(String, String, Canvas)>,
     pub region: Region,
+    pub wifi: wifi::Picker,
     /// Cambia la zona del sistema (sustituible en las pruebas).
     pub set_zone: fn(&str) -> Result<(), String>,
     pub zoneinfo: PathBuf,
@@ -529,6 +580,7 @@ impl Settings {
             message: None,
             thumbs: Vec::new(),
             region: Region::default(),
+            wifi: wifi::Picker::default(),
             set_zone: crate::timezones::set_system,
             zoneinfo: PathBuf::from(crate::timezones::ZONEINFO),
             xkb_rules: PathBuf::from(crate::keyboards::RULES),
@@ -547,6 +599,9 @@ impl Settings {
     pub fn enter(&mut self) -> Effect {
         if let Some((kind, id)) = self.first_match() {
             return self.activate(Action::Pick(kind, id), (0., 0.));
+        }
+        if self.focus == Some(Field::WifiPassword) {
+            return self.activate(Action::Wifi(Press::Join), (0., 0.));
         }
         if self.region.picker.is_none() {
             self.focus = None;
@@ -696,6 +751,13 @@ impl Settings {
                 self.sys.disk.system = self.sys.packages.iter().map(|p| p.bytes).sum();
                 return Effect::None;
             }
+            Action::UpdateSystem => return Effect::UpdateSystem,
+            Action::Wifi(press) => {
+                let order = self.wifi.press(press);
+                // Al pedir una contraseña se puede escribir sin otro clic.
+                self.focus = self.wifi.chosen.is_some().then_some(Field::WifiPassword);
+                return order.map_or(Effect::None, Effect::Wifi);
+            }
         };
         self.focus = None;
         effect
@@ -721,6 +783,12 @@ impl Settings {
             }
             Field::Try => {
                 self.typed().push_str(&text);
+                Effect::None
+            }
+            Field::WifiPassword => {
+                if self.wifi.password.len() + text.len() <= 63 {
+                    self.wifi.password.push_str(&text);
+                }
                 Effect::None
             }
             Field::Packages => {
@@ -756,6 +824,10 @@ impl Settings {
                 self.typed().pop();
                 Effect::None
             }
+            Field::WifiPassword => {
+                self.wifi.password.pop();
+                Effect::None
+            }
             Field::Packages => {
                 self.package_query.pop();
                 Effect::None
@@ -771,6 +843,9 @@ impl Settings {
     pub fn escape(&mut self) -> bool {
         if self.region.picker.is_some() {
             self.close_menus();
+        } else if let Some(ssid) = self.wifi.chosen.clone() {
+            self.wifi.press(Press::Choose(ssid));
+            self.focus = None;
         } else if self.focus == Some(Field::Search) && !self.search.is_empty() {
             self.search.clear();
         } else if self.focus.is_some() {
@@ -1026,23 +1101,19 @@ impl Settings {
             None => "WifiOff",
         };
         crate::icon::draw(p.c, icon, Rect::new(card.x + 18., card.y + 25., 22., 22.), 1.8, if online.is_some() { k.fg } else { k.muted });
+        let ssid = cairn_wifi::name(&self.wifi.report.ssid);
         let (title, sub) = match online {
             Some(i) => (
-                trf(if i.wireless { "Conectado por Wi-Fi ({})" } else { "Conectado por cable ({})" }, &[&i.name]),
+                trf(if i.wireless { "Conectado por Wi-Fi ({})" } else { "Conectado por cable ({})" }, &[if i.wireless && !ssid.is_empty() { &ssid } else { &i.name }]),
                 trf("Dirección {}", &[&i.ipv4.join(", ")]),
             ),
+            None if self.wifi.report.adapter => (tr("Sin conexión a internet").to_string(), tr("Elige una red Wi-Fi o conecta un cable.").to_string()),
             None => (tr("Sin conexión a internet").to_string(), tr("Conecta un cable de red: la configuración es automática (DHCP).").to_string()),
         };
         p.text(card.x + 56., card.y + 32., &title, 14.5, 600., k.fg);
         let fitted = ellipsis(p.t, &sub, cw - 86., 12.5, 400.);
         p.text(card.x + 56., card.y + 51., &fitted, 12.5, 400., k.muted);
-        let mut y = y0 + 86.;
-        let wifi = self.sys.interfaces.iter().any(|i| i.wireless);
-        let r = Rect::new(x0, y, cw, 72.);
-        let desc = if wifi { tr("Adaptador detectado. Conectar a redes inalámbricas llegará con el servicio de Wi-Fi.") } else { tr("Este equipo no tiene adaptador Wi-Fi.") };
-        p.c.fill_rounded(r, RADIUS, k.card);
-        row(p, r, "Wi-Fi", desc, 16.);
-        y += 86.;
+        let mut y = self.paint_wifi(p, x0, y0 + 86., cw) + 14.;
         p.label(x0, y + 12., tr("Interfaces"));
         y += 24.;
         let n = self.sys.interfaces.len().max(1);
@@ -1071,6 +1142,100 @@ impl Settings {
             p.text_r(x0 + cw - 16., ry + 34., &state, 13., 500., if iface.up { k.fg } else { k.muted });
         }
         y + list.h + 12.
+    }
+
+    /// Interruptor del Wi-Fi y redes a la vista. La que pide contraseña se abre en su sitio.
+    fn paint_wifi(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let k = p.k;
+        let red = Color::hex(0xe5484d);
+        let r = Rect::new(x0, y0, cw, 60.);
+        p.c.fill_rounded(r, RADIUS, k.card);
+        let usable = self.wifi.report.adapter && !self.wifi.report.blocked;
+        let (desc, failed) = match &self.wifi.error {
+            Some(e) => (e.as_str(), true),
+            None => (self.wifi.summary(), false),
+        };
+        p.text(x0 + 16., y0 + 26., "Wi-Fi", 13.5, 500., k.fg);
+        let fitted = ellipsis(p.t, desc, cw - 100., 12.5, 400.);
+        p.text(x0 + 16., y0 + 44., &fitted, 12.5, 400., if failed { red } else { k.muted });
+        if usable {
+            toggle(p.c, Rect::new(x0 + cw - 56., y0 + 19., 40., 22.), self.wifi.report.enabled, k);
+            self.widgets.push((r, Action::Wifi(Press::Toggle)));
+        }
+        let mut y = y0 + 60.;
+        let networks = self.wifi.report.networks.clone();
+        if !usable || networks.is_empty() {
+            return y;
+        }
+        y += 14.;
+        p.label(x0, y + 12., tr("Redes"));
+        y += 24.;
+        const ROW: f32 = 54.;
+        const FORM: f32 = 52.;
+        let open = |ssid: &[u8]| self.wifi.chosen.as_deref() == Some(ssid);
+        let height: f32 = networks.iter().map(|n| ROW + if open(&n.ssid) { FORM } else { 0. }).sum();
+        p.c.fill_rounded(Rect::new(x0, y, cw, height), RADIUS, k.card);
+        for (i, n) in networks.iter().enumerate() {
+            let chosen = open(&n.ssid);
+            if i > 0 {
+                p.c.fill_rect(Rect::new(x0 + 16., y, cw - 32., 1.), k.line);
+            }
+            let supported = n.security != cairn_wifi::Security::Unsupported;
+            if supported {
+                self.widgets.push((Rect::new(x0, y, cw, ROW), Action::Wifi(Press::Choose(n.ssid.clone()))));
+            }
+            let ink = if supported { k.fg } else { k.muted };
+            // La señal completa, atenuada, detrás de la que hay.
+            let signal = Rect::new(x0 + 16., y + 17., 20., 20.);
+            crate::icon::draw(p.c, "Wifi", signal, 1.9, ink.with_alpha(0.22));
+            crate::icon::draw(p.c, wifi::signal_icon(n.signal), signal, 1.9, if n.active { k.accent } else { ink });
+            // Botones a la derecha: solo lo que se puede hacer con esta red.
+            let mut right = x0 + cw - 16.;
+            let mut buttons = Vec::new();
+            if n.saved {
+                buttons.push((tr("Olvidar"), Press::Forget(n.ssid.clone())));
+            }
+            if n.active {
+                buttons.push((tr("Desconectar"), Press::Disconnect));
+            }
+            for (label, press) in buttons {
+                let w = p.t.measure(label, style(13., 600., k.fg)) + 24.;
+                let b = Rect::new(right - w, y + 12., w, 30.);
+                button(p, b, label, true);
+                self.widgets.push((b, Action::Wifi(press)));
+                right = b.x - 8.;
+            }
+            if n.security != cairn_wifi::Security::Open {
+                crate::icon::draw(p.c, "Lock", Rect::new(right - 15., y + 20., 14., 14.), 1.9, k.muted);
+                right -= 23.;
+            }
+            let name = ellipsis(p.t, &n.name(), right - x0 - 56., 13.5, 500.);
+            p.text(x0 + 48., y + 24., &name, 13.5, if n.active { 600. } else { 500. }, ink);
+            let (detail, problem) = self.wifi.detail(n);
+            let detail = ellipsis(p.t, detail, right - x0 - 56., 12.5, 400.);
+            p.text(x0 + 48., y + 42., &detail, 12.5, 400., if problem { red } else { k.muted });
+            y += ROW;
+            if !chosen {
+                continue;
+            }
+            let join = p.t.measure(tr("Conectar"), style(13., 600., k.fg)) + 32.;
+            let field_r = Rect::new(x0 + 48., y, cw - 48. - 16. - join - 10., 36.);
+            let focused = self.focus == Some(Field::WifiPassword);
+            field(p, field_r, "KeyRound", &self.wifi.shown_password(), tr("Contraseña de la red"), focused);
+            self.widgets.push((field_r, Action::Focus(Field::WifiPassword)));
+            let eye = Rect::new(field_r.x + field_r.w - 34., field_r.y, 34., field_r.h);
+            crate::icon::draw(p.c, if self.wifi.reveal { "EyeOff" } else { "Eye" }, Rect::new(eye.x + 9., eye.y + 10., 16., 16.), 1.8, k.muted);
+            self.widgets.push((eye, Action::Wifi(Press::Reveal)));
+            let b = Rect::new(x0 + cw - 16. - join, y, join, 36.);
+            let ready = self.wifi.can_join();
+            p.c.fill_rounded(b, 8., if ready { k.accent } else { k.track });
+            p.text_c(b.x + b.w / 2., b.y + 23., tr("Conectar"), 13., 600., if ready { Color::hex(0xffffff) } else { k.muted });
+            if ready {
+                self.widgets.push((b, Action::Wifi(Press::Join)));
+            }
+            y += FORM;
+        }
+        y
     }
 
     fn paint_appearance(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
@@ -1489,7 +1654,10 @@ impl Settings {
         let rows: [(&str, String, bool); 4] = [
             (
                 tr("Actualizaciones"),
-                tr("Del repositorio [cairn] con «pacman -Syu». Núcleo con arranque A/B y vuelta atrás si falla.").into(),
+                match self.sys.packages.iter().find(|p| p.name == "cairn-desktop") {
+                    Some(p) => trf("Versión {}. Del repositorio firmado [cairn]; el núcleo vuelve atrás solo si falla.", &[&p.version]),
+                    None => tr("Del repositorio firmado [cairn]; el núcleo vuelve atrás solo si falla.").into(),
+                },
                 true,
             ),
             (
@@ -1516,8 +1684,14 @@ impl Settings {
                 p.c.fill_rect(Rect::new(x0 + 16., y, cw - 32., 1.), k.line);
             }
             row(p, r, title, &desc, 100.);
-            let label = if on { tr("Activo") } else { tr("No") };
-            p.text_r(x0 + cw - 16., y + height / 2. + 5., label, 13., 500., if on { k.fg } else { k.muted });
+            if i == 0 {
+                let b = Rect::new(x0 + cw - 108., y + height / 2. - 18., 92., 36.);
+                button(p, b, tr("Actualizar"), true);
+                self.widgets.push((b, Action::UpdateSystem));
+            } else {
+                let label = if on { tr("Activo") } else { tr("No") };
+                p.text_r(x0 + cw - 16., y + height / 2. + 5., label, 13., 500., if on { k.fg } else { k.muted });
+            }
             y += height;
         }
         y += 14.;
@@ -2095,6 +2269,29 @@ mod tests {
         s.paint(980, 660, &mut NoText);
         assert_eq!(click(&mut s, &Action::Clock(true)), Effect::Save);
         assert!(s.prefs.clock_24h);
+    }
+
+    #[test]
+    fn a_wifi_password_is_typed_hidden_and_sent_with_enter() {
+        let mut s = ui();
+        s.section = Section::Network;
+        s.wifi.receive(Ok(crate::wifi::tests::sample()));
+        s.paint(980, 660, &mut NoText);
+        assert_eq!(click(&mut s, &Action::Wifi(Press::Choose("Vecina".into()))), Effect::None);
+        assert_eq!(s.focus, Some(Field::WifiPassword));
+        s.input("clave segurx");
+        s.backspace();
+        s.input("a");
+        assert!(s.wifi.shown_password().chars().all(|c| c == '•'));
+        s.paint(980, 660, &mut NoText);
+        click(&mut s, &Action::Wifi(Press::Reveal));
+        assert_eq!(s.wifi.shown_password(), "clave segura");
+        assert_eq!(s.focus, Some(Field::WifiPassword), "enseñarla no quita el foco");
+        assert_eq!(s.enter(), Effect::Wifi(wifi::Command::Connect("Vecina".into(), Some("clave segura".into()))));
+        assert!(s.wifi.password.is_empty() && s.focus.is_none());
+        s.paint(980, 660, &mut NoText);
+        assert_eq!(click(&mut s, &Action::Wifi(Press::Forget("Trabajo".into()))), Effect::Wifi(wifi::Command::Forget("Trabajo".into())));
+        assert_eq!(click(&mut s, &Action::Wifi(Press::Toggle)), Effect::Wifi(wifi::Command::Enable(false)));
     }
 
     #[test]

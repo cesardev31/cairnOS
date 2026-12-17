@@ -195,7 +195,26 @@ Conectado por cable ({})	Connected by cable ({})	Conectado por cabo ({})	Connect
 Dirección {}	Address {}	Endereço {}	Adresse {}	Adresse {}	Indirizzo {}
 Sin conexión a internet	No internet connection	Sem conexão com a internet	Pas de connexion Internet	Keine Internetverbindung	Nessuna connessione a Internet
 Conecta un cable de red: la configuración es automática (DHCP).	Plug in a network cable: setup is automatic (DHCP).	Conecte um cabo de rede: a configuração é automática (DHCP).	Branchez un câble réseau : la configuration est automatique (DHCP).	Netzwerkkabel anschließen: Die Einrichtung erfolgt automatisch (DHCP).	Collega un cavo di rete: la configurazione è automatica (DHCP).
-Adaptador detectado. Conectar a redes inalámbricas llegará con el servicio de Wi-Fi.	Adapter detected. Joining wireless networks will arrive with the Wi-Fi service.	Adaptador detectado. A conexão a redes sem fio chegará com o serviço de Wi-Fi.	Adaptateur détecté. La connexion aux réseaux sans fil arrivera avec le service Wi-Fi.	Adapter erkannt. Drahtlose Verbindungen kommen mit dem WLAN-Dienst.	Adattatore rilevato. La connessione alle reti wireless arriverà con il servizio Wi-Fi.
+Elige una red Wi-Fi o conecta un cable.	Choose a Wi-Fi network or plug in a cable.	Escolha uma rede Wi-Fi ou conecte um cabo.	Choisissez un réseau Wi-Fi ou branchez un câble.	Wähle ein WLAN oder schließe ein Kabel an.	Scegli una rete Wi-Fi o collega un cavo.
+Redes	Networks	Redes	Réseaux	Netzwerke	Reti
+Olvidar	Forget	Esquecer	Oublier	Entfernen	Dimentica
+Desconectar	Disconnect	Desconectar	Déconnecter	Trennen	Disconnetti
+Conectar	Connect	Conectar	Connecter	Verbinden	Connetti
+Contraseña de la red	Network password	Senha da rede	Mot de passe du réseau	Netzwerkpasswort	Password della rete
+Conectando…	Connecting…	Conectando…	Connexion…	Verbindung wird hergestellt…	Connessione…
+La contraseña no es correcta	The password is incorrect	A senha está incorreta	Le mot de passe est incorrect	Das Passwort ist falsch	La password non è corretta
+No respondió; acércate e inténtalo de nuevo	No answer; move closer and try again	Sem resposta; aproxime-se e tente de novo	Pas de réponse ; rapprochez-vous et réessayez	Keine Antwort; geh näher heran und versuche es erneut	Nessuna risposta; avvicinati e riprova
+Usa una seguridad que no se admite	Uses unsupported security	Usa uma segurança não suportada	Utilise une sécurité non prise en charge	Verwendet nicht unterstützte Sicherheit	Usa una sicurezza non supportata
+Redes Wi-Fi	Wi-Fi networks	Redes Wi-Fi	Réseaux Wi-Fi	WLAN-Netzwerke	Reti Wi-Fi
+Elegir red	Choose network	Escolher rede	Choisir un réseau	Netzwerk wählen	Scegli rete
+Guardada	Saved	Salva	Enregistrée	Gespeichert	Salvata
+Abierta: lo que envíes puede verse	Open: others can see what you send	Aberta: o que você enviar pode ser visto	Ouvert : ce que vous envoyez peut être vu	Offen: Andere können sehen, was du sendest	Aperta: ciò che invii può essere visto
+Protegida con contraseña	Password protected	Protegida com senha	Protégé par mot de passe	Passwortgeschützt	Protetta da password
+Buscando el adaptador…	Looking for the adapter…	Procurando o adaptador…	Recherche de l’adaptateur…	Adapter wird gesucht…	Ricerca dell’adattatore…
+Apagado con la tecla o el interruptor del equipo.	Turned off with the computer’s key or switch.	Desligado com a tecla ou o interruptor do computador.	Désactivé avec la touche ou l’interrupteur de l’ordinateur.	Über die Taste oder den Schalter des Geräts ausgeschaltet.	Disattivato con il tasto o l’interruttore del computer.
+Apagado	Off	Desligado	Désactivé	Aus	Disattivato
+Buscando redes…	Looking for networks…	Procurando redes…	Recherche de réseaux…	Netzwerke werden gesucht…	Ricerca delle reti…
+Elige una red para conectarte. Las guardadas se conectan solas.	Choose a network to connect. Saved ones connect by themselves.	Escolha uma rede para se conectar. As salvas se conectam sozinhas.	Choisissez un réseau. Les réseaux enregistrés se connectent tout seuls.	Wähle ein Netzwerk. Gespeicherte verbinden sich von selbst.	Scegli una rete per connetterti. Quelle salvate si connettono da sole.
 Este equipo no tiene adaptador Wi-Fi.	This computer has no Wi-Fi adapter.	Este computador não tem adaptador Wi-Fi.	Cet ordinateur n’a pas d’adaptateur Wi-Fi.	Dieser Computer hat keinen WLAN-Adapter.	Questo computer non ha un adattatore Wi-Fi.
 Interfaces	Interfaces	Interfaces	Interfaces	Schnittstellen	Interfacce
 No se encontraron interfaces de red.	No network interfaces found.	Nenhuma interface de rede encontrada.	Aucune interface réseau trouvée.	Keine Netzwerkschnittstellen gefunden.	Nessuna interfaccia di rete trovata.
@@ -276,7 +295,6 @@ No se pudo vaciar la papelera: {}	The trash couldn’t be emptied: {}	Não foi p
 Cifras reales del disco raíz. «Sistema y aplicaciones» suma los paquetes instalados con pacman.	Actual figures for the root disk. “System and apps” adds up the packages installed with pacman.	Valores reais do disco raiz. “Sistema e aplicativos” soma os pacotes instalados com o pacman.	Chiffres réels du disque racine. « Système et applications » additionne les paquets installés avec pacman.	Echte Werte des Systemlaufwerks. „System und Apps“ summiert die mit pacman installierten Pakete.	Dati reali del disco di sistema. «Sistema e app» somma i pacchetti installati con pacman.
 # Ajustes: privacidad
 Actualizaciones	Updates	Atualizações	Mises à jour	Updates	Aggiornamenti
-Del repositorio [cairn] con «pacman -Syu». Núcleo con arranque A/B y vuelta atrás si falla.	From the [cairn] repository with “pacman -Syu”. A/B kernel boot, with rollback if it fails.	Do repositório [cairn] com “pacman -Syu”. Kernel com inicialização A/B e reversão em caso de falha.	Depuis le dépôt [cairn] avec « pacman -Syu ». Noyau à démarrage A/B, avec retour arrière en cas d’échec.	Aus dem Repository [cairn] mit „pacman -Syu“. Kernel mit A/B-Start und Rückkehr bei Fehlern.	Dal repository [cairn] con «pacman -Syu». Kernel con avvio A/B e ripristino in caso di errore.
 Paquetes firmados	Signed packages	Pacotes assinados	Paquets signés	Signierte Pakete	Pacchetti firmati
 pacman exige la firma de cada paquete y de la base de datos.	pacman requires a signature on every package and on the database.	O pacman exige a assinatura de cada pacote e do banco de dados.	pacman exige la signature de chaque paquet et de la base de données.	pacman verlangt Signaturen für jedes Paket und die Datenbank.	pacman richiede la firma di ogni pacchetto e del database.
 pacman no exige firmas: revisa /etc/pacman.conf.	pacman doesn’t require signatures: check /etc/pacman.conf.	O pacman não exige assinaturas: verifique /etc/pacman.conf.	pacman n’exige pas de signatures : vérifiez /etc/pacman.conf.	pacman verlangt keine Signaturen: /etc/pacman.conf prüfen.	pacman non richiede firme: controlla /etc/pacman.conf.
@@ -559,3 +577,6 @@ Normal	Normal	Normal	Normale	Normal	Normale
 Rápida	Fast	Rápida	Rapide	Schnell	Veloce
 Super + Mayús + Espacio cambia de un teclado a otro.	Super + Shift + Space switches keyboards.	Super + Shift + Espaço alterna entre os teclados.	Super + Maj + Espace change de clavier.	Super + Umschalt + Leertaste wechselt die Tastatur.	Super + Maiusc + Spazio cambia tastiera.
 Dock	Dock	Dock	Dock	Dock	Dock
+Versión {}. Del repositorio firmado [cairn]; el núcleo vuelve atrás solo si falla.	Version {}. From the signed [cairn] repository; the kernel rolls back by itself if it fails.	Versão {}. Do repositório assinado [cairn]; o kernel volta atrás sozinho se falhar.	Version {}. Depuis le dépôt signé [cairn] ; le noyau revient en arrière seul en cas d’échec.	Version {}. Aus dem signierten Repository [cairn]; der Kernel kehrt bei Fehlern selbst zurück.	Versione {}. Dal repository firmato [cairn]; il kernel torna indietro da solo se fallisce.
+Del repositorio firmado [cairn]; el núcleo vuelve atrás solo si falla.	From the signed [cairn] repository; the kernel rolls back by itself if it fails.	Do repositório assinado [cairn]; o kernel volta atrás sozinho se falhar.	Depuis le dépôt signé [cairn] ; le noyau revient en arrière seul en cas d’échec.	Aus dem signierten Repository [cairn]; der Kernel kehrt bei Fehlern selbst zurück.	Dal repository firmato [cairn]; il kernel torna indietro da solo se fallisce.
+Actualizar	Update	Atualizar	Mettre à jour	Aktualisieren	Aggiorna
