@@ -60,6 +60,9 @@ pub struct Power {
     suspended_at: Option<Instant>,
     /// Órdenes pendientes para el bucle del compositor.
     pending: Vec<Act>,
+    /// Sesión del USB live: mientras se instala nadie toca el equipo y no
+    /// puede suspenderse a mitad de la copia.
+    live: bool,
 }
 
 impl Default for Power {
@@ -78,6 +81,7 @@ impl Default for Power {
             critical_done: false,
             suspended_at: None,
             pending: Vec::new(),
+            live: std::fs::read_to_string("/proc/cmdline").is_ok_and(|c| c.split_whitespace().any(|w| w == "cairn.live=1")),
         }
     }
 }
@@ -165,7 +169,8 @@ impl Power {
                     eprintln!("{{\"power\":\"screen-off\",\"idle_secs\":{}}}", idle.as_secs());
                     self.blanked = true;
                 }
-                Decision::Suspend => acts.push(Act::Suspend),
+                Decision::Suspend if !self.live => acts.push(Act::Suspend),
+                Decision::Suspend if !self.blanked => self.blanked = true,
                 _ => {}
             }
         }
