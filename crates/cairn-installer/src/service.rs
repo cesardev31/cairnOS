@@ -291,20 +291,34 @@ fn configure(root: &Path, a: &Account, hash: &str, root_uuid: &str) -> Result<()
     fs::write(
         config.join("desktop.conf"),
         format!(
-            "name={}\ndark={}\naccent={}\nreduced_motion={}\nkeyboard={}\n",
+            "name={}\nmode={}\ndark={}\naccent={}\nreduced_motion={}\nkeyboard={}\nlanguage={}\nregion={}\nclock={}\nwallpaper={}\ndock={}\n",
             a.display_name.replace(['\n', '\r'], " "),
-            a.dark,
+            a.mode,
+            a.mode != "light",
             a.accent,
             a.reduced_motion,
-            a.keyboard
+            a.keyboard,
+            a.language,
+            a.region,
+            if a.clock_24h { "24h" } else { "12h" },
+            a.wallpaper,
+            a.dock,
         ),
     )?;
+    // La Tienda descarga estas apps de Flathub en el primer inicio de sesión.
+    let mut pending = format!("browser={}\n", a.browser);
+    for app in a.apps.iter().filter(|x| **x != a.browser) {
+        pending += &format!("app={app}\n");
+    }
+    fs::write(config.join("pending-apps"), pending)?;
+    copy_wifi(root)?;
     // La pantalla de inicio usa la distribución de teclado elegida al instalar.
     fs::write(root.join("etc/cairn/keyboard"), format!("{}\n", a.keyboard))?;
     for p in [
         home.join(".config"),
         config.clone(),
         config.join("desktop.conf"),
+        config.join("pending-apps"),
     ] {
         let c = std::ffi::CString::new(p.as_os_str().as_encoded_bytes())?;
         if unsafe { libc::chown(c.as_ptr(), 1000, 1000) } < 0 {
@@ -330,6 +344,117 @@ fn configure(root: &Path, a: &Account, hash: &str, root_uuid: &str) -> Result<()
     )?;
     Ok(())
 }
+/// Las redes Wi-Fi guardadas en el medio live pasan al sistema instalado, que
+/// entra en ellas solo. Son de root, como en el medio.
+fn copy_wifi(root: &Path) -> Result<()> {
+    let from = Path::new("/var/lib/cairn/wifi");
+    let Ok(entries) = fs::read_dir(from) else { return Ok(()) };
+    let to = root.join("var/lib/cairn/wifi");
+    fs::create_dir_all(&to)?;
+    fs::set_permissions(&to, fs::Permissions::from_mode(0o700))?;
+    for entry in entries.flatten() {
+        if entry.file_type()?.is_file() {
+            let target = to.join(entry.file_name());
+            fs::copy(entry.path(), &target)?;
+            fs::set_permissions(&target, fs::Permissions::from_mode(0o600))?;
+        }
+    }
+    Ok(())
+}
+/// ¿Hay una ruta de salida? Sin ella no se intenta descargar nada.
+fn online() -> bool {
+    let v4 = fs::read_to_string("/proc/net/route").unwrap_or_default();
+    let v6 = fs::read_to_string("/proc/net/ipv6_route").unwrap_or_default();
+    v4.lines().skip(1).any(|l| l.split_whitespace().nth(1) == Some("00000000"))
+        || v6.lines().any(|l| l.starts_with(&format!("{} 00 ", "0".repeat(32))) && !l.trim_end().ends_with(" lo"))
+}
+fn chown_person(path: &Path) -> Result<()> {
+    let c = std::ffi::CString::new(path.as_os_str().as_encoded_bytes())?;
+    if unsafe { libc::chown(c.as_ptr(), 1000, 1000) } < 0 {
+        return Err(io::Error::last_os_error().into());
+    }
+    Ok(())
+}
+/// Descarga de Flathub, en la cuenta nueva, el navegador y las apps elegidas.
+/// `cairn` corre como esa persona con su carpeta del disco de destino, igual que
+/// si las instalara desde la Tienda. Lo que no se pueda (sin red, un fallo)
+/// queda en `pending-apps` y la Tienda lo instala al entrar.
+fn install_apps(out: &mut UnixStream, base: &Path, root: &Path, a: &Account) -> Result<()> {
+    use std::os::unix::process::CommandExt;
+    let home = root.join("home").join(&a.username);
+    let config = home.join(".config/cairn");
+    let mut wanted = vec![a.browser.clone()];
+    wanted.extend(a.apps.iter().filter(|x| **x != a.browser).cloned());
+    if !online() {
+        progress(out, 96, "Sin internet: tus aplicaciones se instalarán la primera vez que entres")?;
+        return Ok(());
+    }
+    // La persona tiene que poder llegar a su carpeta dentro del montaje.
+    fs::set_permissions(base, fs::Permissions::from_mode(0o711))?;
+    let lang = format!("{}.UTF-8", if a.region.starts_with(&format!("{}_", a.language)) { a.region.clone() } else { format!("{}_{}", a.language, a.language.to_uppercase()) });
+    let (n, mut missing) = (wanted.len(), Vec::new());
+    for (k, id) in wanted.iter().enumerate() {
+        let message = format!("Descargando tus aplicaciones de Flathub ({} de {n})", k + 1);
+        let start = 86 + (k * 12 / n) as u8;
+        progress(out, start, &message)?;
+        let child = Command::new("/usr/bin/cairn")
+            .args(["install", id])
+            .env_clear()
+            .env("HOME", &home)
+            .env("PATH", "/usr/bin:/usr/sbin")
+            .env("LANG", &lang)
+            .env("CAIRN_STORE", "1")
+            .current_dir(&home)
+            .uid(1000)
+            .gid(1000)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn();
+        let ok = match child {
+            Ok(mut child) => {
+                let errors = child.stderr.take();
+                let errors = std::thread::spawn(move || errors.and_then(|e| io::read_to_string(e).ok()).unwrap_or_default());
+                // `@avance N` (milésimas) mueve la barra dentro del tramo de esta app.
+                for line in child.stdout.take().into_iter().flat_map(|o| BufReader::new(o).lines()).map_while(|l| l.ok()) {
+                    if let Some(t) = line.strip_prefix("@avance ").and_then(|v| v.trim().parse::<u64>().ok()) {
+                        let span = (12 / n).max(1) as u64;
+                        progress(out, start + (t.min(1000) * span / 1000) as u8, &message)?;
+                    }
+                }
+                let status = child.wait()?;
+                let why = errors.join().unwrap_or_default();
+                if !status.success() {
+                    eprintln!("cairn-installer: {id}: {}", why.lines().last().unwrap_or(""));
+                }
+                status.success()
+            }
+            Err(e) => {
+                eprintln!("cairn-installer: cairn install {id}: {e}");
+                false
+            }
+        };
+        if !ok {
+            missing.push(id.clone());
+        }
+    }
+    fs::set_permissions(base, fs::Permissions::from_mode(0o700))?;
+    let pending = config.join("pending-apps");
+    if missing.is_empty() {
+        let _ = fs::remove_file(&pending);
+    } else {
+        let text: String = missing.iter().map(|id| format!("{}={id}\n", if *id == a.browser { "browser" } else { "app" })).collect();
+        fs::write(&pending, text)?;
+        chown_person(&pending)?;
+    }
+    // El navegador ya instalado queda como predeterminado desde la primera sesión.
+    if !missing.contains(&a.browser) {
+        let conf = config.join("desktop.conf");
+        let text = fs::read_to_string(&conf)? + &format!("browser={}\n", a.browser);
+        fs::write(&conf, text)?;
+    }
+    Ok(())
+}
 fn install(
     out: &mut UnixStream,
     p: Plan,
@@ -338,6 +463,7 @@ fn install(
     confirmation: String,
 ) -> Result<()> {
     a.validate(&password)?;
+    a.validate_apps()?;
     let disk = disks()?
         .into_iter()
         .find(|d| d.id == p.disk_id)
@@ -450,6 +576,7 @@ fn install(
         )?;
         let un = unmount(&mountesp);
         un?;
+        install_apps(out, base, &mountroot, &a)?;
         Ok(())
     })();
     let un = unmount(&mountroot);

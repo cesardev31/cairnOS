@@ -75,6 +75,43 @@ pub struct Account {
     pub accent: String,
     pub reduced_motion: bool,
     pub keyboard: String,
+    /// Modo claro, oscuro o automático (`light`, `dark`, `auto`); manda sobre `dark`.
+    #[serde(default = "default_mode")]
+    pub mode: String,
+    /// Idioma del escritorio (`es`, `en`…) y región de los formatos (`es_CO`).
+    #[serde(default = "default_language")]
+    pub language: String,
+    #[serde(default = "default_region")]
+    pub region: String,
+    #[serde(default = "default_true")]
+    pub clock_24h: bool,
+    #[serde(default = "default_wallpaper")]
+    pub wallpaper: String,
+    #[serde(default = "default_dock")]
+    pub dock: String,
+    /// Navegador elegido (id de Flathub): obligatorio, el sistema no trae uno.
+    #[serde(default)]
+    pub browser: String,
+    /// Más apps de Flathub para instalar en el primer inicio de sesión.
+    #[serde(default)]
+    pub apps: Vec<String>,
+}
+fn default_mode() -> String { "dark".into() }
+fn default_language() -> String { "es".into() }
+fn default_region() -> String { "es_CO".into() }
+fn default_true() -> bool { true }
+fn default_wallpaper() -> String { "lago".into() }
+fn default_dock() -> String { "flotante".into() }
+/// Idiomas del escritorio y valores que entiende `desktop.conf`.
+pub const LANGUAGES: [&str; 6] = ["es", "en", "pt", "fr", "de", "it"];
+pub const MODES: [&str; 3] = ["light", "dark", "auto"];
+pub const WALLPAPERS: [&str; 4] = ["lago", "alba", "noche", "bruma"];
+pub const DOCKS: [&str; 3] = ["flotante", "barra", "lateral"];
+/// ¿Es un id de Flathub (`org.mozilla.firefox`)? Va a un archivo que lee la Tienda.
+pub fn flathub_id(v: &str) -> bool {
+    v.len() <= 255
+        && v.split('.').count() >= 3
+        && v.split('.').all(|p| !p.is_empty() && !p.starts_with('-') && p.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)))
 }
 impl Default for Account {
     fn default() -> Self {
@@ -85,6 +122,14 @@ impl Default for Account {
             accent: "indigo".into(),
             reduced_motion: false,
             keyboard: "latam".into(),
+            mode: default_mode(),
+            language: default_language(),
+            region: default_region(),
+            clock_24h: true,
+            wallpaper: default_wallpaper(),
+            dock: default_dock(),
+            browser: String::new(),
+            apps: Vec::new(),
         }
     }
 }
@@ -120,8 +165,23 @@ impl Account {
         if !["indigo", "violeta", "azul", "turquesa", "rosa", "cobre"]
             .contains(&self.accent.as_str())
             || !["latam", "us", "es"].contains(&self.keyboard.as_str())
+            || !MODES.contains(&self.mode.as_str())
+            || !LANGUAGES.contains(&self.language.as_str())
+            || !WALLPAPERS.contains(&self.wallpaper.as_str())
+            || !DOCKS.contains(&self.dock.as_str())
+            || !matches!(self.region.split_once('_'), Some((l, c)) if l.len() == 2 && c.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase()) && c.bytes().all(|b| b.is_ascii_uppercase()))
         {
             return Err("Preferencia inválida".into());
+        }
+        Ok(())
+    }
+    /// El navegador es obligatorio; las demás apps, opcionales.
+    pub fn validate_apps(&self) -> Result<(), String> {
+        if self.browser.is_empty() {
+            return Err("Elige un navegador".into());
+        }
+        if !flathub_id(&self.browser) || self.apps.len() > 64 || !self.apps.iter().all(|a| flathub_id(a)) {
+            return Err("Aplicación inválida".into());
         }
         Ok(())
     }
@@ -279,6 +339,18 @@ mod tests {
         assert!(a.validate("corta").is_err());
         a.display_name = "Eva:root".into();
         assert!(a.validate("una frase privada larga").is_err());
+    }
+    #[test]
+    fn a_browser_is_required() {
+        let mut a = Account::default();
+        assert_eq!(a.validate_apps(), Err("Elige un navegador".into()));
+        a.browser = "org.mozilla.firefox".into();
+        assert!(a.validate_apps().is_ok());
+        a.apps = vec!["org.gimp.GIMP".into(), "../../etc/passwd".into()];
+        assert!(a.validate_apps().is_err());
+        a.apps.pop();
+        a.browser = "firefox; rm -rf /".into();
+        assert!(a.validate_apps().is_err());
     }
 }
 
