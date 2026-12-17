@@ -5,6 +5,7 @@ members = [
     "crates/cairn-login",
     "crates/cairn-programs",
     "crates/cairn-power",
+    "crates/cairn-wifi",
     "crates/cairn-logd",
     "crates/cairn-timesync",
     "crates/cairn-timezone",

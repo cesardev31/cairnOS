@@ -117,6 +117,20 @@ pub(crate) const UNITS: &[Unit] = &[
     },
     Unit {
         group: 0,
+        name: b"wifi",
+        pid_file: c"/run/cairn/wifi.pid",
+        program: c"/usr/bin/cairn-wifi",
+        condition: Some(c"/usr/bin/cairn-wifi"),
+        args: &[c"cairn-wifi"],
+        // Las hereda `wpa_supplicant`: configurar la radio y negociar las claves.
+        capabilities: CAP_NET_ADMIN | CAP_NET_RAW,
+        file_limit: 1024 * 1024,
+        restart_limit: 5,
+        restart_delay_ms: 500,
+        writable_sysfs: false,
+    },
+    Unit {
+        group: 0,
         name: b"timesync",
         pid_file: c"/run/cairn/timesync.pid",
         program: c"/usr/bin/cairn-timesync",
