@@ -1,0 +1,14 @@
+{
+  "tests": {
+    "command": "dbus-run-session -- cargo test -p cairn-shell --features wayland-layer-shell --lib -- --include-ignored --test-threads=1",
+    "passed": 198,
+    "failed": 0,
+    "log": "test settings::portrait::centered_private_copy_survives_original_and_bad_replacement ... ok"
+  },
+  "preview": {
+    "command": "cairn-settings --render-ppm /tmp/profile.ppm --section cuenta --size 760x520",
+    "result": "Perfil con iniciales, selector de foto, nombre editable y las dos filas de acceso visibles."
+  },
+  "deployment": {"command": "python3 scripts/testbed_hot_update.py cairn-settings", "log": "OK files=1 shell_restarted=0 compositor_next_session=false"},
+  "scope": "Tu cuenta y barra lateral de Ajustes. Copia PNG de 256 por 256 con modo 0600."
+}

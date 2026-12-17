@@ -59,7 +59,15 @@ fn read(file: PathBuf) -> Option<Vec<u8>> {
     (bytes.len() as u64 <= LIMIT).then_some(bytes)
 }
 
+pub(crate) fn load_image(source: PathBuf) -> Option<RgbaImage> {
+    decode(&read(source)?)
+}
+
 pub fn choose() -> Option<bool> {
+    Some(import(choose_file()?).is_some())
+}
+
+pub(crate) fn choose_file() -> Option<PathBuf> {
     let out = crate::launch::localized("cairn-dialog")
         .args([
             "open",
@@ -78,7 +86,7 @@ pub fn choose() -> Option<bool> {
         .split(|b| *b == 0)
         .nth(1)
         .filter(|v| !v.is_empty())?;
-    Some(import(PathBuf::from(std::ffi::OsStr::from_bytes(name))).is_some())
+    Some(PathBuf::from(std::ffi::OsStr::from_bytes(name)))
 }
 
 fn import(source: PathBuf) -> Option<()> {

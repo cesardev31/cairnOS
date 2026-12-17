@@ -19,6 +19,7 @@ pub mod region;
 pub mod update;
 pub mod installed;
 pub mod account;
+mod portrait;
 use region::{Pick, Region};
 
 /// Radio de las tarjetas y alto de la cabecera.
@@ -550,6 +551,7 @@ pub enum Effect {
 
 pub struct Settings {
     account: account::Panel,
+    portrait: portrait::Portrait,
     pub prefs: Desktop,
     pub sys: System,
     pub home: PathBuf,
@@ -583,6 +585,7 @@ impl Settings {
         Self {
             prefs,
             sys,
+            portrait: portrait::Portrait::new(&home),
             home,
             section: Section::Appearance,
             focus: None,
@@ -1047,7 +1050,7 @@ impl Settings {
         // Tarjeta de la cuenta.
         if self.search.trim().is_empty() {
             let card = Rect::new(x, y, iw, 52.);
-            avatar(p, &self.prefs, card.x + 26., card.y + 26., 17.);
+            avatar(p, &self.prefs, &self.portrait, card.x + 26., card.y + 26., 17.);
             let name = if self.prefs.name.trim().is_empty() { tr("Tu cuenta") } else { self.prefs.name.trim() };
             let fitted = ellipsis(p.t, name, iw - 62., 13.5, 600.);
             p.text(card.x + 52., card.y + 23., &fitted, 13.5, 600., k.fg);
@@ -2041,9 +2044,10 @@ fn clip_top(c: &mut Canvas, rows: usize) {
 }
 
 /// Avatar con iniciales y el color elegido.
-fn avatar(p: &mut P, d: &Desktop, cx: f32, cy: f32, r: f32) {
+fn avatar(p: &mut P, d: &Desktop, photo: &portrait::Portrait, cx: f32, cy: f32, r: f32) {
     let base: Color = Accent::ALL.iter().find(|a| a.id() == d.avatar).map_or(Accent::Violeta, |a| *a).rgb().into();
     p.c.fill_circle(cx, cy, r, base);
+    if photo.draw(p.c, cx, cy, r) { return; }
     let initials: String = d
         .name
         .split_whitespace()
