@@ -1,0 +1,7 @@
+{
+  "suite": "dbus-run-session -- cargo test -p cairn-shell --features wayland-layer-shell --lib -- --include-ignored --test-threads=1 --nocapture",
+  "results": "195 passed, 1 missing translation from concurrent Steam catalog edit",
+  "followup": "cargo test -p cairn-shell --features wayland-layer-shell --lib store_texts_are_translated: passed after adding translation",
+  "isolated_refresh_ms": 5,
+  "scope": "local D-Bus test, not end-to-end frame latency"
+}

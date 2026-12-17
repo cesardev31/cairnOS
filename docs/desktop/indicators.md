@@ -15,3 +15,9 @@ Cairn reconoce un subconjunto de [StatusNotifierItem](https://specifications.fre
 El escritorio consulta los cambios aproximadamente cada segundo y limita los iconos al espacio disponible. No interpreta árboles de menú DBusMenu ni carga código de terceros dentro del shell. Una aplicación aislada necesita acceso al servicio en el bus de sesión.
 
 La prueba `indicator_lifecycle` en `crates/cairn-shell/src/indicators.rs` muestra el registro, la activación y la retirada con un cliente Rust y zbus.
+
+## Tarjeta al señalar el indicador
+
+La Tienda publica el nombre, el estado, el porcentaje, los bytes disponibles y la siguiente tarea mediante Snapshot en org.cairnos.Downloads. Cuando cambia, llama a Refresh en org.cairnos.Indicators y el shell despierta mediante un socket local. La consulta periódica queda como respaldo.
+
+La tarjeta aparece bajo el icono con transición de escala, opacidad y un muelle para el progreso. Respeta Reducir movimiento. Los indicadores de terceros pueden publicar ToolTip con título y descripción. Las descripciones se convierten a texto plano.

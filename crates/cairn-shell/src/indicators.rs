@@ -1,5 +1,7 @@
 //! Indicadores del bus de sesión. Ninguna llamada D-Bus bloquea el dibujo.
 use crate::paint::{Canvas, Color, Rect};
+use std::io::{Read, Write};
+use std::os::unix::net::UnixStream;
 use std::{
     sync::{Arc, Mutex, mpsc},
     time::Duration,
@@ -18,6 +20,13 @@ struct Address {
 }
 type Registry = Arc<Mutex<Vec<Address>>>;
 struct Watcher(Registry);
+struct Refresh(mpsc::Sender<Option<(Address, i32, i32)>>);
+#[zbus::interface(name = "org.cairnos.Indicators")]
+impl Refresh {
+    fn refresh(&self) {
+        let _ = self.0.send(None);
+    }
+}
 
 #[zbus::interface(name = "org.kde.StatusNotifierWatcher")]
 impl Watcher {
@@ -71,6 +80,7 @@ pub struct Item {
     name: String,
     app_id: String,
     pixels: Option<Pixmap>,
+    pub(crate) details: serde_json::Value,
     progress: Option<i32>,
     attention: bool,
 }
@@ -101,17 +111,29 @@ async fn read(c: &Connection, a: &Address) -> Option<Item> {
             .await
             .unwrap_or_default(),
     );
+    let (_, _, mut title, description) = p
+        .get_property::<(String, Vec<Pixmap>, String, String)>("ToolTip")
+        .await
+        .unwrap_or_default();
+    if title.is_empty() {
+        title = p.get_property::<String>("Title").await.unwrap_or_default();
+    }
     Some(Item {
         app_id: p.get_property::<String>("Id").await.unwrap_or_default(),
         address: a.clone(),
         name,
         pixels,
+        details: serde_json::json!({"title":crate::notify_server::plain(&title),"description":crate::notify_server::plain(&description)}),
         progress: None,
         attention: status == "NeedsAttention",
     })
 }
 
-async fn collect(c: &Connection, registry: &Registry) -> zbus::Result<Vec<Item>> {
+async fn collect(
+    c: &Connection,
+    registry: &Registry,
+    cached: Option<&[Item]>,
+) -> zbus::Result<Vec<Item>> {
     let dbus = Proxy::new(
         c,
         "org.freedesktop.DBus",
@@ -133,9 +155,19 @@ async fn collect(c: &Connection, registry: &Registry) -> zbus::Result<Vec<Item>>
             app_id: String::new(),
             name: String::new(),
             pixels: None,
+            details: store
+                .call::<_, _, String>("Snapshot", &())
+                .await
+                .ok()
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_default(),
             progress: Some(value),
             attention: false,
         });
+    }
+    if let Some(previous) = cached {
+        items.extend(previous.iter().filter(|v| v.progress.is_none()).cloned());
+        return Ok(items);
     }
     let addresses = {
         let mut list = registry.lock().unwrap();
@@ -153,66 +185,93 @@ async fn collect(c: &Connection, registry: &Registry) -> zbus::Result<Vec<Item>>
 pub struct Monitor {
     pub items: Vec<Item>,
     updates: mpsc::Receiver<Vec<Item>>,
-    click: mpsc::Sender<(Address, i32, i32)>,
+    click: mpsc::Sender<Option<(Address, i32, i32)>>,
+    pub wake: Option<UnixStream>,
+    pub preview: Preview,
 }
 impl Monitor {
     pub fn spawn() -> Self {
         let (tx, updates) = mpsc::channel();
-        let (click, rx) = mpsc::channel::<(Address, i32, i32)>();
+        let (click, rx) = mpsc::channel::<Option<(Address, i32, i32)>>();
+        let refresh = Refresh(click.clone());
+        let (wake, mut notify) = UnixStream::pair()
+            .ok()
+            .and_then(|(r, w)| {
+                r.set_nonblocking(true).ok()?;
+                w.set_nonblocking(true).ok()?;
+                Some((Some(r), Some(w)))
+            })
+            .unwrap_or_default();
         std::thread::spawn(move || {
-            zbus::block_on(async move {
-                let registry = Registry::default();
-                let builder =
-                    zbus::connection::Builder::session().method_timeout(Duration::from_millis(650));
-                let Ok(c) = builder
+            let registry = Registry::default();
+            let builder =
+                zbus::connection::Builder::session().method_timeout(Duration::from_millis(650));
+            let Ok(c) = zbus::block_on(
+                builder
                     .serve_at("/StatusNotifierWatcher", Watcher(registry.clone()))
-                    .build()
-                    .await
-                else {
-                    return;
+                    .serve_at("/org/cairnos/Indicators", refresh)
+                    .build(),
+            ) else {
+                return;
+            };
+            let _ = zbus::block_on(c.request_name(WATCHER));
+            let _ = zbus::block_on(c.request_name("org.cairnos.Indicators"));
+            let mut prev = Vec::new();
+            let mut last_scan = None::<std::time::Instant>;
+            loop {
+                let cache = if last_scan.is_some_and(|t| t.elapsed() < Duration::from_millis(850)) {
+                    Some(prev.as_slice())
+                } else {
+                    last_scan = Some(std::time::Instant::now());
+                    None
                 };
-                let _ = c.request_name(WATCHER).await;
-                let mut prev = Vec::new();
-                loop {
-                    if let Ok(items) = collect(&c, &registry).await
-                        && items != prev
-                    {
-                        if tx.send(items.clone()).is_err() {
-                            break;
-                        }
-                        prev = items;
+                if let Ok(items) = zbus::block_on(collect(&c, &registry, cache))
+                    && items != prev
+                {
+                    if tx.send(items.clone()).is_err() {
+                        break;
                     }
-                    match rx.recv_timeout(Duration::from_millis(900)) {
-                        Ok((a, x, y)) => {
-                            let store = a.bus == STORE;
-                            if let Ok(p) = Proxy::new(
-                                &c,
-                                a.bus.as_str(),
-                                a.path.as_str(),
-                                if store { STORE } else { ITEM },
-                            )
-                            .await
-                            {
-                                if store {
-                                    let _ = p.call::<_, _, ()>("Activate", &()).await;
-                                } else if p.call::<_, _, ()>("Activate", &(x, y)).await.is_err() {
-                                    let _ = p.call::<_, _, ()>("ContextMenu", &(x, y)).await;
-                                }
+                    if let Some(w) = &mut notify {
+                        let _ = w.write(&[1]);
+                    }
+                    prev = items;
+                }
+                match rx.recv_timeout(Duration::from_millis(900)) {
+                    Ok(None) => continue,
+                    Ok(Some((a, x, y))) => zbus::block_on(async {
+                        let store = a.bus == STORE;
+                        if let Ok(p) = Proxy::new(
+                            &c,
+                            a.bus.as_str(),
+                            a.path.as_str(),
+                            if store { STORE } else { ITEM },
+                        )
+                        .await
+                        {
+                            if store {
+                                let _ = p.call::<_, _, ()>("Activate", &()).await;
+                            } else if p.call::<_, _, ()>("Activate", &(x, y)).await.is_err() {
+                                let _ = p.call::<_, _, ()>("ContextMenu", &(x, y)).await;
                             }
                         }
-                        Err(mpsc::RecvTimeoutError::Disconnected) => break,
-                        _ => {}
-                    }
+                    }),
+                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                    _ => {}
                 }
-            })
+            }
         });
         Self {
             items: vec![],
             updates,
             click,
+            wake,
+            preview: Preview::new(),
         }
     }
     pub fn poll(&mut self) -> bool {
+        if let Some(r) = &mut self.wake {
+            let _ = r.read(&mut [0; 128]);
+        }
         if let Some(items) = self.updates.try_iter().last() {
             self.items = items;
             true
@@ -222,7 +281,9 @@ impl Monitor {
     }
     pub fn activate(&self, i: usize, x: f32, y: f32) {
         if let Some(item) = self.items.get(i) {
-            let _ = self.click.send((item.address.clone(), x as i32, y as i32));
+            let _ = self
+                .click
+                .send(Some((item.address.clone(), x as i32, y as i32)));
         }
     }
 }
@@ -290,6 +351,10 @@ mod tests {
     #[zbus::interface(name = "org.kde.StatusNotifierItem")]
     impl Demo {
         #[zbus(property)]
+        fn tool_tip(&self) -> (String, Vec<Pixmap>, String, String) {
+            ("".into(), vec![], "Demo".into(), "<b>42%</b>".into())
+        }
+        #[zbus(property)]
         fn status(&self) -> &str {
             "Active"
         }
@@ -337,6 +402,7 @@ mod tests {
             .recv_timeout(Duration::from_secs(5))
             .unwrap();
         assert_eq!(monitor.items[0].name, "demo");
+        assert_eq!(monitor.items[0].details["description"], "42%");
         assert!(monitor.items[0].pixels.is_some());
         monitor.activate(0, 10., 20.);
         assert_eq!(rx.recv_timeout(Duration::from_secs(3)).unwrap(), (10, 20));
@@ -348,5 +414,190 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+}
+
+use cairn_theme::motion::{MotionSpec, SpringIntegrator};
+pub struct Preview {
+    at: Option<usize>,
+    reveal: SpringIntegrator,
+    percent: SpringIntegrator,
+    time: f32,
+    spin: bool,
+}
+impl Preview {
+    fn new() -> Self {
+        Self {
+            at: None,
+            reveal: SpringIntegrator::new(0., MotionSpec::DESKTOP_PANEL),
+            percent: SpringIntegrator::new(0., MotionSpec::TOGGLE),
+            time: 0.,
+            spin: false,
+        }
+    }
+    pub fn hover(&mut self, index: Option<usize>, reduced: bool) {
+        if index.is_some() {
+            self.at = index
+        }
+        self.reveal
+            .set_target(if index.is_some() { 1. } else { 0. }, reduced);
+    }
+    pub fn tick(&mut self, dt: f32, reduced: bool) -> bool {
+        let old = self.reveal.value;
+        let moving = self.reveal.step(dt, reduced) | self.percent.step(dt, reduced);
+        if self.spin && !reduced {
+            self.time += dt;
+        }
+        moving || old != self.reveal.value || (self.spin && !reduced && self.reveal.value > 0.01)
+    }
+}
+
+impl Monitor {
+    pub fn preview(
+        &mut self,
+        canvas: &mut Canvas,
+        slots: &[Rect],
+        text: &mut dyn crate::desktop_render::TextPainter,
+        theme: &cairn_theme::colors::ThemeTokens,
+        reduced: bool,
+    ) {
+        use crate::i18n::tr;
+        use crate::settings::{Kit, P, ellipsis};
+        let anim = &mut self.preview;
+        anim.spin = false;
+        let Some(i) = anim.at else { return };
+        let Some((item, slot)) = self.items.get(i).zip(slots.get(i)) else {
+            return;
+        };
+        let open = anim.reveal.value.clamp(0., 1.);
+        if open < 0.01 {
+            return;
+        }
+        let data = &item.details;
+        let download = item.progress.is_some();
+        let title = data["title"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .unwrap_or(if download {
+                tr("Descargas")
+            } else if !item.app_id.is_empty() {
+                &item.app_id
+            } else {
+                &item.name
+            });
+        let step = data["step"].as_str().unwrap_or(tr("Descargas"));
+        let pct = data["percent"]
+            .as_u64()
+            .or_else(|| item.progress.and_then(|v| u64::try_from(v).ok()));
+        let queue = data["queue"].as_u64().unwrap_or_default();
+        let bytes = data["bytes"].as_str().unwrap_or("");
+        let extra = if queue > 0 {
+            format!(
+                "{} ({queue})  ·  {}",
+                tr("En cola"),
+                data["next"].as_str().unwrap_or("")
+            )
+        } else {
+            String::new()
+        };
+        let description = data["description"].as_str().unwrap_or("").trim();
+        let w = if download {
+            320.
+        } else if description.is_empty() {
+            226.
+        } else {
+            290.
+        };
+        let h = if !download {
+            if description.is_empty() { 52. } else { 76. }
+        } else if queue > 0 {
+            128.
+        } else {
+            92.
+        };
+        let mut layer = Canvas::new(w as usize + 40, h as usize + 40);
+        let area = Rect::new(20., 12., w, h);
+        layer.fill_rounded(area, 20., Color::hex(0x10112a).with_alpha(0.84));
+        crate::topbar::glass_capsule(&mut layer, area, 20., 1., 0.04);
+        let mut k = Kit::new(theme);
+        k.accent = Color::hex(0xb6baff);
+        let mut p = P {
+            c: &mut layer,
+            t: text,
+            k: &k,
+        };
+        let white = Color::hex(0xf6f6ff);
+        let muted = Color::hex(0xbfc2de);
+        if download {
+            let title = ellipsis(p.t, title, w - 110., 16., 700.);
+            p.text(106., 45., &title, 16., 700., white);
+            let status = ellipsis(p.t, step, w - 110., 13., 500.);
+            p.text(106., 66., &status, 13., 500., k.accent);
+            let summary = ellipsis(
+                p.t,
+                if bytes.is_empty() {
+                    tr("Tienda")
+                } else {
+                    bytes
+                },
+                w - 110.,
+                12.,
+                500.,
+            );
+            p.text(106., 85., &summary, 12., 500., muted);
+            anim.spin = pct.is_none() && item.progress != Some(-2);
+            let target = pct.unwrap_or_default().min(100) as f32 / 100.;
+            anim.percent
+                .set_target(target, reduced || target < anim.percent.value);
+            p.ring(
+                63.,
+                58.,
+                28.,
+                pct.map(|_| anim.percent.value.clamp(0., 1.)),
+                anim.time,
+            );
+            if item.progress == Some(-2) || pct.is_none() {
+                crate::icon::draw(
+                    p.c,
+                    if item.progress == Some(-2) {
+                        "Pause"
+                    } else {
+                        "Download"
+                    },
+                    Rect::new(53., 48., 20., 20.),
+                    2.,
+                    white,
+                );
+            } else if let Some(v) = pct {
+                p.text_c(63., 63., &format!("{v}%"), 13., 700., white);
+            }
+            if queue > 0 {
+                p.c.fill_rect(Rect::new(38., 103., w - 36., 1.), k.line_strong);
+                crate::icon::draw(p.c, "Layers", Rect::new(39., 114., 15., 15.), 1.7, muted);
+                let label = ellipsis(p.t, &extra, w - 66., 12., 500.);
+                p.text(64., 126., &label, 12., 500., muted);
+            }
+        } else {
+            let label = ellipsis(p.t, title, w - 32., 14., 600.);
+            if description.is_empty() {
+                p.text_c(20. + w / 2., 43., &label, 14., 600., white);
+            } else {
+                p.text(36., 42., &label, 14., 600., white);
+                let detail = ellipsis(p.t, description, w - 32., 12., 500.);
+                p.text(36., 65., &detail, 12., 500., muted);
+            }
+        }
+        let scale = 0.91 + 0.09 * anim.reveal.value.min(1.06);
+        let anchor = slot.x + slot.w / 2.;
+        let x = (anchor - w / 2.)
+            .min(canvas.width as f32 - w - 12.)
+            .max(12.);
+        let dest = Rect::new(
+            anchor + (x - anchor - 20.) * scale,
+            36. - 8. * (1. - open),
+            (w + 40.) * scale,
+            (h + 40.) * scale,
+        );
+        canvas.draw_canvas_scaled(&layer, dest, open);
     }
 }
