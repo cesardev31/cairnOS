@@ -1,12 +1,12 @@
 {
   "passed": true,
   "boot": "UEFI desde usb-storage, sin -kernel",
-  "image_sha256": "c08fac86c9a5325dd9322bf11c2cfe0d0bdf30449b224c548daa6588d40c911f",
+  "image_sha256": "3f52e298babcc7a4782107fbcb19305ae29d51ce195f0c588f22880da849b2f9",
   "checks": {
     "system_matches_its_sum": true,
     "grub_from_usb": true,
     "onboarding_shown": true,
-    "seconds_to_onboarding": 6,
+    "seconds_to_onboarding": 9,
     "still_running_after_try": true,
     "internal_disk_untouched": true,
     "usb_system_unchanged": true

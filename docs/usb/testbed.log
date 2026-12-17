@@ -18,6 +18,7 @@ CAIRN_SERVICE_STARTED timesync
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED power
 CAIRN_SERVICE_STARTED seat
+CAIRN_SERVICE_STARTED services
 CAIRN_BASE_READY
 {"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
 cairn-compositor [drm]: conector=connector::Handle(41) crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
@@ -26,10 +27,9 @@ cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
 {"window":"map","title":"Instalar CairnOS","app_id":"org.cairnos.Onboarding"}
 CAIRN_ONBOARDING_READY
 {"cursor":"pointer"}
-libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-93ms), your system is too slow
 {"cursor":"pointer"}
-libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-261ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event4: scheduled expiry is in the past (-274ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event4: scheduled expiry is in the past (-339ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event4: scheduled expiry is in the past (-352ms), your system is too slow
 {"cursor":"default"}
 {"cursor":"pointer"}
 {"window":"map","title":"","app_id":"org.cairnos.Terminal"}
