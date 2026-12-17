@@ -285,6 +285,7 @@ dependencies = [
  "cairn-installer",
  "cairn-settingsd",
  "cairn-theme",
+ "cairn-wifi",
  "memmap2",
  "png",
  "rustix 1.1.6",
@@ -322,6 +323,13 @@ dependencies = [
  "rustix 1.1.6",
  "wayland-client",
  "wayland-protocols",
+]
+
+[[package]]
+name = "cairn-wifi"
+version = "0.1.0"
+dependencies = [
+ "libc",
 ]
 
 [[package]]

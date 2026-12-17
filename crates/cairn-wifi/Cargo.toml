@@ -1,0 +1,9 @@
+[package]
+name = "cairn-wifi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Servicio de Wi-Fi de CairnOS: buscar redes, conectarse y recordarlas"
+
+[dependencies]
+libc = "0.2"

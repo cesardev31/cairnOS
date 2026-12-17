@@ -1,26 +1,52 @@
 #!/bin/sh
 # Gancho de dhcpcd: dhcpcd configura direcciones y rutas por su cuenta; aquí
 # solo se escriben los servidores DNS y el aviso de red lista. Sirve para
-# cualquier interfaz (cable o wifi), sin nombres fijos.
+# cualquier interfaz (cable o wifi), sin nombres fijos: cada una guarda sus
+# servidores y valen los de todas, con el cable delante.
 set -eu
 valid_ip() { case "$1" in ''|*[!0-9.]*) return 1;; esac; }
+directory=/run/cairn-network
+interface=${interface:-}
+case "$interface" in ''|*/*|.*) exit 0;; esac
+
+publish() {
+    : > /run/resolv.conf.new
+    ready=
+    for kind in cable wifi; do
+        for file in "$directory"/*."$kind"; do
+            test -f "$file" || continue
+            cat "$file" >> /run/resolv.conf.new
+            name=${file##*/}
+            ready="$ready${name%.*}
+"
+        done
+    done
+    printf 'options timeout:2 attempts:2\n' >> /run/resolv.conf.new
+    cp /run/resolv.conf.new /etc/resolv.conf
+    chmod 644 /etc/resolv.conf
+    if test -n "$ready"; then printf '%s' "$ready" > /run/network.ready; chmod 644 /run/network.ready; else rm -f /run/network.ready; fi
+}
+
 case "${reason:-}" in
     BOUND|RENEW|REBIND|REBOOT|STATIC)
         valid_ip "${new_ip_address:-}"
-        : > /run/resolv.conf.new
+        mkdir -p "$directory"
+        kind=cable
+        if test -e "/sys/class/net/$interface/phy80211"; then kind=wifi; fi
+        servers=
         for server in ${new_domain_name_servers:-}; do
             valid_ip "$server"
-            printf 'nameserver %s\n' "$server" >> /run/resolv.conf.new
+            servers="${servers}nameserver $server
+"
         done
-        printf 'options timeout:2 attempts:2\n' >> /run/resolv.conf.new
-        cp /run/resolv.conf.new /etc/resolv.conf
-        chmod 644 /etc/resolv.conf
-        printf '%s\n' "${interface:-}" > /run/network.ready
-        logger -t cairn-network "IPv4 y DNS configurados por DHCP en ${interface:-?}"
+        printf '%s' "$servers" > "$directory/$interface.$kind"
+        publish
+        logger -t cairn-network "IPv4 y DNS configurados por DHCP en $interface"
         ;;
     EXPIRE|NAK|NOCARRIER|STOP|RELEASE|DEPARTED)
-        if test "$(cat /run/network.ready 2>/dev/null)" = "${interface:-}"; then
-            rm -f /run/network.ready
+        if test -e "$directory/$interface.cable" || test -e "$directory/$interface.wifi"; then
+            rm -f "$directory/$interface.cable" "$directory/$interface.wifi"
+            publish
         fi
         ;;
 esac
