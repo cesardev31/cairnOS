@@ -74,8 +74,10 @@ se rechazan.
 | Pieza | Qué hace |
 | --- | --- |
 | `cairn-desktop` | Paquete con el compositor, el shell, Ajustes, las apps propias, el asistente, el portal, `cairn-wifi` y `cairn`. Su versión es la fecha de compilación (`AAAA.MM.DD.HHMM`, UTC), así que cada construcción nueva es una actualización. La imagen lo instala con pacman, como el resto de la base. |
-| `cairn system` | Ejecuta `sudo pacman -Syu`: actualiza CairnOS sin tocar los programas de la persona (`cairn update`). |
-| Ajustes → Privacidad y seguridad | Muestra la versión instalada y el botón **Actualizar**, que abre la Terminal con `cairn system` para pedir la contraseña. |
+| `cairn system --check` | Mira si hay versión nueva sin pedir permisos: baja `cairn.db` y su firma del primer servidor de la `mirrorlist`, comprueba la firma con `gpgv` y la clave de `cairn-keyring` y compara cada paquete con el instalado (`vercmp`). |
+| `cairn system` | Actualiza CairnOS sin tocar los programas de la persona (`cairn update`): pide la contraseña con `sudo` y ejecuta `cairn __system-update`, que lanza `pacman -Syu`, sigue su salida y dice al final si basta con volver a entrar o hace falta reiniciar (si cambió `cairn-kernel`, `cairn-boot` o `cairn-bootloader`). |
+| Ajustes → Privacidad y seguridad | La tarjeta **Actualizaciones** mira sola, al abrirla, si hay versión nueva. **Actualizar** pide la contraseña de administrador en la propia ventana (Intro acepta, Esc cancela; una equivocada se vuelve a pedir), enseña el paso y la barra de descarga, y al terminar ofrece **Cerrar sesión** o **Reiniciar ahora**. No abre la Terminal. |
+| Sesión live del USB | No se actualiza: la raíz es de solo lectura con los cambios en RAM, que se pierden al apagar. `cairn system` lo dice sin pedir contraseña y Ajustes lo explica en lugar del botón. |
 | `scripts/publish_repo.py` | Sube a la release la base de datos, los paquetes y sus firmas, y borra los paquetes que ya no están en la base. |
 
 Para publicar una versión nueva:
@@ -89,11 +91,30 @@ python3 scripts/publish_repo.py
 Los cambios del escritorio se ven al volver a entrar en la sesión; los del
 kernel, al reiniciar, con la vuelta atrás de arriba si no arranca.
 
+Ajustes habla con `cairn` como la Tienda: con `CAIRN_STORE=1`, `cairn` escribe
+líneas `@paso buscar|comprobar|descargar|instalar|terminar`, `@descarga hecho
+total`, `@clave` / `@clave-mal` cuando `sudo` pide la contraseña y `@listo
+sesion|reiniciar|nada`; `--check` responde `@nueva NOMBRE INSTALADA NUEVA`,
+`@al-dia` o `@en-vivo`. La contraseña viaja por la entrada de `cairn` hasta la
+terminal de `sudo`, que es quien la comprueba; Ajustes la borra de la memoria al
+enviarla.
+
 `scripts/testbed_system_update.py` arranca la imagen con red y la `mirrorlist`
-de serie, descarga la base publicada, comprueba que una base alterada se
-rechaza, actualiza `cairn-desktop` con `cairn system` desde una versión anterior
-y abre el botón de Ajustes. Resultado en [system-update.json](system-update.json)
-y [system-update.log](system-update.log).
+de serie, con `cairn` y `cairn-settings` recién compilados. Descarga la base
+publicada y comprueba que una base alterada se rechaza; `cairn system --check`
+encuentra la versión nueva sin contraseña; Ajustes la encuentra solo, pide la
+contraseña en la ventana, rechaza una equivocada, actualiza `cairn-desktop` con
+pasos y barra de descarga, pide cerrar sesión y su botón la cierra. Después
+arranca la misma imagen como sesión live (`cairn.live=1`) y comprueba que ni
+`cairn system` ni Ajustes intentan actualizar. Resultado del 17 de diciembre de
+2026: 20 de 20 comprobaciones, en [system-update.json](system-update.json) y
+[system-update.log](system-update.log), con capturas: versión nueva
+([ajustes-version-nueva.png](ajustes-version-nueva.png)), contraseña
+([ajustes-contrasena.png](ajustes-contrasena.png),
+[ajustes-contrasena-mal.png](ajustes-contrasena-mal.png)), avance
+([ajustes-actualizando.png](ajustes-actualizando.png)), final
+([ajustes-actualizado.png](ajustes-actualizado.png)) y sesión live
+([ajustes-sesion-live.png](ajustes-sesion-live.png)).
 
 ## Límites
 
