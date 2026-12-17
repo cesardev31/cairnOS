@@ -1,0 +1,27 @@
+{
+  "tests": {
+    "command": "cargo test -p cairn-shell --lib",
+    "passed": 116,
+    "failed": 0
+  },
+  "build": {
+    "command": "python3 scripts/build_compositor.py",
+    "exit": 0
+  },
+  "deployment": {
+    "image": "images/cairn-manual.img",
+    "command": "python3 scripts/testbed_hot_update.py cairn-shell",
+    "result": "OK files=1 shell_restarted=1 compositor_next_session=false"
+  },
+  "hidden": [
+    "thunar-bulk-rename",
+    "thunar-settings"
+  ],
+  "window_matching": [
+    "desktop_id",
+    "StartupWMClass",
+    "name",
+    "executable"
+  ],
+  "visual_validation": "Pendiente confirmaci\u00f3n visual en la sesi\u00f3n del usuario"
+}
