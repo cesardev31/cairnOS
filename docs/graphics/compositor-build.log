@@ -1,68 +1,68 @@
 $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer -p xdg-desktop-portal-cairn -p cairn-screencast
    Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
    Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
    Compiling libc v0.2.191
    Compiling version_check v0.9.5
    Compiling serde_json v1.0.145
    Compiling generic-array v0.14.7
-   Compiling crypto-common v0.1.7
    Compiling syn v3.0.10
    Compiling wayland-scanner v0.31.11
    Compiling memmap2 v0.9.12
    Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
    Compiling digest v0.10.7
    Compiling sha2 v0.10.9
-   Compiling getrandom v0.4.4
    Compiling wayland-server v0.31.14
    Compiling wayland-client v0.31.15
+   Compiling getrandom v0.4.4
    Compiling cairn-login v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-login)
    Compiling zocket v0.2.1
-   Compiling zruntime v0.2.5
    Compiling wayland-protocols v0.32.13
+   Compiling zruntime v0.2.5
    Compiling xkbcommon v0.8.0
-   Compiling uuid v1.29.3
    Compiling serde_derive v1.0.230
-   Compiling async-trait v0.1.92
    Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling uuid v1.29.3
    Compiling socket2 v0.6.7
    Compiling cairn-wifi v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-wifi)
    Compiling getrandom v0.3.4
    Compiling bytemuck_derive v1.12.1
+   Compiling serde v1.0.230
+   Compiling zbus_utils v6.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling cairn-installer v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-installer)
+   Compiling bytemuck v1.25.2
    Compiling rand_core v0.9.5
+   Compiling zbus_macros v6.6.0
    Compiling libudev-sys v0.1.4
    Compiling io-lifetimes v1.0.11
    Compiling tracing-attributes v0.1.32
-   Compiling bytemuck v1.25.2
    Compiling syn v2.0.119
-   Compiling serde v1.0.230
-   Compiling cairn-installer v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-installer)
-   Compiling zbus_utils v6.2.0
-   Compiling zcheapstr v1.4.0
-   Compiling zbus_macros v6.6.0
    Compiling tracing v0.1.44
-   Compiling drm v0.14.1
-   Compiling profiling-procmacros v1.0.18
    Compiling udev v0.9.3
+   Compiling drm v0.14.1
+   Compiling zbus v6.6.0
    Compiling rand_chacha v0.9.0
    Compiling gbm-sys v0.4.0
    Compiling thiserror-impl v2.0.21
+   Compiling profiling-procmacros v1.0.18
+   Compiling wayland-protocols-wlr v0.3.12
    Compiling errno v0.3.15
    Compiling tempfile v3.27.0
-   Compiling zbus v6.6.0
-   Compiling thiserror v2.0.21
    Compiling calloop v0.14.5
    Compiling libseat v0.2.4
-   Compiling rand v0.9.5
-   Compiling input v0.9.1
-   Compiling wayland-protocols-wlr v0.3.12
+   Compiling thiserror v2.0.21
+   Compiling profiling v1.0.18
    Compiling wayland-protocols-misc v0.3.12
    Compiling gbm v0.18.0
-   Compiling profiling v1.0.18
+   Compiling input v0.9.1
+   Compiling rand v0.9.5
    Compiling smithay v0.7.0
    Compiling cairn-screencast v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-screencast)
    Compiling cairn-shell v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-shell)
    Compiling cairn-wayland-check v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-wayland-check)
    Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/xdg-desktop-portal-cairn)
    Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 1m 07s
+    Finished `release` profile [optimized] target(s) in 1m 08s
