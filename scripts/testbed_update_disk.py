@@ -91,6 +91,8 @@ def update_script(esp):
                   f'echo "actualizado /{tree}"']
     # Discos instalados antes de poder elegir la zona horaria.
     lines += ['test -e /etc/localtime || ln -s /usr/share/zoneinfo/America/Bogota /etc/localtime']
+    # Discos instalados antes de Flatpak, que descarga en /var/tmp.
+    lines += ['mkdir -p /var/tmp', 'chmod 1777 /var/tmp']
     # Discos instalados antes de sudo: grupo wheel con la cuenta del usuario.
     lines += ["if ! grep -q '^wheel:' /etc/group; then",
               "  u=$(awk -F: '$3==1000{print $1}' /etc/passwd)",

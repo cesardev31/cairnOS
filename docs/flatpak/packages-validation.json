@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "completed_at": "2026-12-17T02:29:05.087225+00:00",
+  "packages": [
+    "flatpak"
+  ],
+  "sources_lock_sha256": "da133831a7f8c33bd75079444d137799726c1505c54ed2e3e999218f7d06f7c4",
+  "sysroot": "/home/cesar/orca/workspaces/cairnOS/rudd/sysroot"
+}

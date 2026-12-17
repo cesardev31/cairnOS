@@ -26,3 +26,5 @@ RUN rustup component add rust-src
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libarchive-dev libarchive-tools libgpgme-dev libcurl4-openssl-dev libssl-dev zstd \
     && rm -rf /var/lib/apt/lists/*
+# pyparsing genera los analizadores de variantes de Flatpak.
+RUN /opt/build-tools/bin/pip install --no-cache-dir pyparsing==3.3.4
