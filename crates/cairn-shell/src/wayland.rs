@@ -379,6 +379,8 @@ struct App {
     /// App pulsada en la caja: al soltar se abre, y si se mueve se arrastra.
     launcher_press: Option<(usize, (f32, f32))>,
     launcher_stamp: Option<std::time::SystemTime>,
+    /// Última vez que el botón de encendido pidió el menú de energía.
+    power_menu_stamp: Option<std::time::SystemTime>,
     /// Vista elegida para el botón Aplicaciones.
     launcher_view: crate::launcher::View,
     /// Icono en vuelo, y casilla de la caja a la que vuelve si se suelta fuera.
@@ -541,6 +543,12 @@ fn terminal_menu_stamp() -> Option<std::time::SystemTime> {
 /// Última vez que se pidió el buscador con el teclado.
 fn launcher_stamp() -> Option<std::time::SystemTime> {
     std::fs::metadata(crate::launcher::request_path()?).ok()?.modified().ok()
+}
+
+/// Última vez que el compositor pidió el menú de energía (botón de encendido).
+fn power_menu_stamp() -> Option<std::time::SystemTime> {
+    let path = std::path::PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-power-menu");
+    std::fs::metadata(path).ok()?.modified().ok()
 }
 
 /// Petición al canal privado del compositor.
@@ -1740,6 +1748,18 @@ impl App {
         }
         self.launcher_stamp = stamp;
         if self.launcher.open { self.close_launcher() } else { self.open_launcher(crate::launcher::View::Search) }
+    }
+
+    /// Botón de encendido con «Preguntar»: el compositor toca un archivo y se
+    /// abre el menú de energía.
+    fn power_menu_request(&mut self) {
+        let stamp = power_menu_stamp();
+        if stamp == self.power_menu_stamp {
+            return;
+        }
+        self.power_menu_stamp = stamp;
+        eprintln!("{{\"shell\":\"power-menu\",\"open\":true}}");
+        self.set_quick(Some(Panel::Power));
     }
 
     fn launch_entry(&mut self, index: usize) {
@@ -3165,6 +3185,7 @@ pub fn run(
         launcher_hits: Vec::new(),
         launcher_press: None,
         launcher_stamp: launcher_stamp(),
+        power_menu_stamp: power_menu_stamp(),
         launcher_view: Default::default(),
         ghost: None,
         ghost_home: None,
@@ -3339,6 +3360,7 @@ pub fn run(
         app.reload_keyboard();
         app.terminal_menu();
         app.launcher_request();
+        app.power_menu_request();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {
