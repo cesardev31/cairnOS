@@ -23,7 +23,7 @@ fn check(script: &core::ffi::CStr) -> isize {
             c"/bin/sh",
             &[c"sh".as_ptr(), script.as_ptr(), core::ptr::null()],
             crate::process::Stdio::Console,
-            None,
+            crate::process::Privileges::Task,
         );
     }
     if pid < 0 {
@@ -46,9 +46,9 @@ fn login(tty: &core::ffi::CStr, primary: bool) -> isize {
             if call(157, [38, 1, 0, 0, 0, 0]) < 0 {
                 crate::process::child_exit();
             }
-            crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), c"-f".as_ptr(), c"cairn".as_ptr(), null], io, None);
+            crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), c"-f".as_ptr(), c"cairn".as_ptr(), null], io, crate::process::Privileges::Session);
         }
-        crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), null], io, None);
+        crate::process::exec(c"/usr/bin/cairn-login", &[c"cairn-login".as_ptr(), null], io, crate::process::Privileges::Session);
     }
     if pid < 0 {
         fail(b"CAIRN_LOGIN_FORK_FAILED\n");
@@ -90,7 +90,7 @@ pub(crate) fn boot(uuid: &str) -> ! {
                 core::ptr::null(),
             ],
             crate::process::Stdio::Console,
-            None,
+            crate::process::Privileges::Task,
         );
     }
     let mut status = 0i32;

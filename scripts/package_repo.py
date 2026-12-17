@@ -42,7 +42,7 @@ BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cair
 # y build_base.py en el sysroot).
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
            'cairn-settings', 'cairn-monitor', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
-           'cairn-installer', 'cairn-wifi', 'cairn-session', 'cairn', '../libexec/xdg-desktop-portal-cairn')
+           'cairn-installer', 'cairn-wifi', 'cairn-session', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn')
 # Fecha fija de los paquetes para que dos construcciones den el mismo archivo.
 SOURCE_DATE_EPOCH = '1767225600'
 

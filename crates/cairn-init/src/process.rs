@@ -8,6 +8,19 @@ pub(crate) enum Stdio<'a> {
     Terminal(&'a CStr),
     Log,
 }
+
+/// Privilegios con los que entra el programa.
+pub(crate) enum Privileges {
+    /// Sesión de consola: `sudo` (setuid) tiene que poder elevar.
+    Session,
+    /// Tarea de arranque: root, pero sin poder ganar privilegios nuevos.
+    Task,
+    /// Servicio con solo estas capacidades y este tope de tamaño de archivo.
+    Confined(u64, u64),
+    /// Root completo. Solo para el gestor de servicios opcionales, que confina a
+    /// los suyos uno por uno (los contenedores necesitan setuid y todas las capacidades).
+    Full,
+}
 pub(crate) fn child_exit() -> ! {
     call(60, [127, 0, 0, 0, 0, 0]);
     loop {
@@ -70,7 +83,7 @@ pub(crate) fn console_fd(flags: usize) -> isize {
     open(c"/dev/console", flags, 0)
 }
 
-pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<(u64, u64)>) -> ! {
+pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, privileges: Privileges) -> ! {
     let console = !matches!(io, Stdio::Log);
     // Solo una sesión interactiva es dueña del TTY. Su hangup no debe borrar
     // la salida pendiente de tareas de arranque de corta duración.
@@ -107,14 +120,22 @@ pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, caps: Option<(u64
         call(33, [from as usize, to, 0, 0, 0, 0]);
     }
     call(436, [3, u32::MAX as usize, 0, 0, 0, 0]); // close_range: no heredar descriptores del init
-    if let Some((keep, file_limit)) = caps {
-        if !crate::security::restrict(keep, file_limit) {
-            child_exit();
+    match privileges {
+        Privileges::Confined(keep, file_limit) => {
+            if !crate::security::restrict(keep, file_limit) {
+                child_exit();
+            }
         }
-    } else if !matches!(io, Stdio::Terminal(_)) && call(157, [38, 1, 0, 0, 0, 0]) < 0 {
-        // Las sesiones de consola no llevan NoNewPrivs: `sudo` (setuid) debe
-        // poder elevar a los miembros de wheel. Los servicios sí lo llevan.
-        child_exit();
+        // Los servicios llevan NoNewPrivs; las sesiones de consola no.
+        Privileges::Task => {
+            if call(157, [38, 1, 0, 0, 0, 0]) < 0 {
+                child_exit();
+            }
+        }
+        Privileges::Session => {}
+        Privileges::Full => {
+            call(95, [0o022, 0, 0, 0, 0, 0]); // umask habitual: los contenedores crean archivos de todos
+        }
     }
     let env = [
         c"PATH=/usr/bin:/bin".as_ptr(),
