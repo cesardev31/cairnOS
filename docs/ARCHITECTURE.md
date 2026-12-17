@@ -51,6 +51,19 @@ La validación usa solo discos virtuales. El disco instalado arranca por UEFI si
 el medio original, y la raíz se localiza por UUID. Las recetas, comprobaciones y
 límites están en `docs/install/`.
 
+## Red inalámbrica
+
+`cairn-wifi` es un servicio del init con `CAP_NET_ADMIN` y `CAP_NET_RAW`. Lanza
+y supervisa `wpa_supplicant` (nl80211) solo si hay adaptador y el Wi-Fi está
+encendido, guarda las redes en `/var/lib/cairn/wifi/` (solo root) y ofrece un
+protocolo de texto en `/run/cairn-wifi.sock` a root y a las cuentas de personas.
+Ajustes, el centro de control, el asistente y la orden `cairn-wifi` son clientes
+de ese socket; ninguno habla con `wpa_supplicant` ni guarda contraseñas.
+`dhcpcd` da dirección y DNS a cada interfaz y su hook ordena los DNS (cable
+primero). El firmware se elige a partir de los controladores compilados en el
+kernel; el de `i915/` y la base reguladora viajan también en el initramfs.
+Detalles y pruebas en `docs/wifi/`.
+
 ## Paquetes y actualizaciones
 
 `pacman` 7.1.0 con `libalpm` es el único gestor. El formato de paquete es el de
@@ -85,6 +98,9 @@ los límites y las evidencias están en `docs/packages/`.
 | build_installer_tools.py | Herramientas ext4 y FAT del instalador desde fuentes verificadas |
 | build_install_media.py | Contenido del instalador con manifiesto y medio live |
 | testbed_install.py / run_installed.py | Instalación sobre discos virtuales y arranque UEFI del disco instalado |
+| build_usb.py / testbed_usb.py | Imagen GPT para memoria USB (EFI + raíz live) y su arranque UEFI como usb-storage |
+| testbed_wifi.py | Wi-Fi con radios simuladas (`mac80211_hwsim`, solo en el kernel del banco de pruebas) |
+| publish_repo.py / testbed_system_update.py | Publicación del repositorio `[cairn]` y actualización desde el propio sistema |
 | in_builder.sh | Builder Linux x86_64 en Colima y montaje del worktree |
 | testbed.py / testbed_base.py | Arranque, sesión autenticada, persistencia y pruebas de seguridad |
 | build_package_manager.py | pacman y su pila desde fuentes verificadas; herramientas del builder |
@@ -94,12 +110,12 @@ los límites y las evidencias están en `docs/packages/`.
 | inspect_host.py | Inventario del equipo anfitrión |
 | prepare_references.py / record_reference_motion.py | Referencias del diseño original |
 
-`config/base` contiene configuración del invitado. `build/` contiene cachés regenerables; `images/` contiene discos e imágenes de arranque. Ninguno se versiona. `docs/bootstrap`, `docs/boot`, `docs/base`, `docs/design`, `docs/graphics`, `docs/desktop`, `docs/apps`, `docs/install` y `docs/packages` conservan evidencias por subsistema. Los directorios antiguos de compilación que permanezcan en build son cachés locales históricas, no interfaces del proyecto.
+`config/base` contiene configuración del invitado. `build/` contiene cachés regenerables; `images/` contiene discos e imágenes de arranque. Ninguno se versiona. `docs/bootstrap`, `docs/boot`, `docs/base`, `docs/design`, `docs/graphics`, `docs/desktop`, `docs/apps`, `docs/install`, `docs/packages`, `docs/updates`, `docs/wifi` y `docs/usb` conservan evidencias por subsistema. Los directorios antiguos de compilación que permanezcan en build son cachés locales históricas, no interfaces del proyecto.
 
 ## Contratos actuales
 
 - El sistema de rescate es temporal. El perfil base monta una raíz ext4 persistente y usa autenticación; ambos comparten kernel e init.
-- La raíz se elige por el UUID que el cargador pasa en `cairn.rootuuid`; PID 1 busca entre dispositivos SATA, virtio, NVMe y MMC. `config/resources.toml` conserva el UUID de las imágenes de desarrollo, no el de cada instalación.
+- La raíz se elige por el UUID que el cargador pasa en `cairn.rootuuid`; PID 1 busca durante 30 s entre dispositivos SATA y USB (`sda`–`sdf`), virtio, NVMe y MMC. `config/resources.toml` conserva el UUID de las imágenes de desarrollo, no el de cada instalación.
 - Las imágenes existentes se conservan. Actualizar paquetes en sysroot no reescribe un disco con datos del usuario; la instalación transaccional y el repositorio tendrán su propio componente.
 - Los servicios reciben capacidades declaradas, no permisos globales del supervisor. Seccomp y Landlock están disponibles en el kernel, pero no se afirma que haya políticas completas para todas las aplicaciones.
 - El escritorio futuro usará Wayland y respetará el contrato visual de docs/design; no se mezclan sus dependencias con el PID 1.
