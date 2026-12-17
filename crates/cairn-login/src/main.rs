@@ -195,7 +195,8 @@ enum Greeting {
 }
 
 const GREETER: &str = "cairn-greeter";
-const GREETER_SESSION: &str = "/usr/bin/cairn-greeter-session";
+/// La sesión gráfica, que en modo `--greeter` abre la pantalla de inicio.
+const SESSION: &str = "/usr/bin/cairn-session";
 
 /// Consola gráfica de un sistema instalado con la pantalla de inicio disponible.
 fn graphical_console(tty: Option<&std::path::Path>) -> Option<cairn_login::Account> {
@@ -203,7 +204,7 @@ fn graphical_console(tty: Option<&std::path::Path>) -> Option<cairn_login::Accou
     let virtual_console = tty.starts_with(b"/dev/tty") && tty.len() > 8 && tty[8..].iter().all(u8::is_ascii_digit);
     if !virtual_console
         || !std::path::Path::new("/etc/cairn/installed").exists()
-        || !std::path::Path::new(GREETER_SESSION).is_file()
+        || !std::path::Path::new(SESSION).is_file()
     {
         return None;
     }
@@ -236,8 +237,8 @@ fn greet(greeter: &cairn_login::Account) -> Greeting {
     .into_iter()
     .map(|e| CString::new(e).unwrap())
     .collect();
-    let program = CString::new("/bin/sh").unwrap();
-    let script = CString::new(GREETER_SESSION).unwrap();
+    let program = CString::new(SESSION).unwrap();
+    let mode = CString::new("--greeter").unwrap();
     let child = unsafe { libc::fork() };
     if child == 0 {
         unsafe {
@@ -252,7 +253,7 @@ fn greet(greeter: &cairn_login::Account) -> Greeting {
                 libc::_exit(127);
             }
             let _ = std::env::set_current_dir("/");
-            let argv = [program.as_ptr(), script.as_ptr(), std::ptr::null()];
+            let argv = [program.as_ptr(), mode.as_ptr(), std::ptr::null()];
             let mut envp: Vec<*const libc::c_char> = env.iter().map(|e| e.as_ptr()).collect();
             envp.push(std::ptr::null());
             libc::execve(program.as_ptr(), argv.as_ptr(), envp.as_ptr());

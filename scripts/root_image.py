@@ -172,10 +172,8 @@ def build(image=IMAGE, installer_payload=None):
     (root / 'var/tmp').chmod(0o1777)
     (root / 'var/log/messages').touch(mode=0o640)
     for script in (root / 'etc/cairn').glob('*'): script.chmod(0o755)
-    (root / 'usr/bin/cairn-session').chmod(0o755)
     for path in SETUID:
         if (root / path).exists(): (root / path).chmod(0o4755)
-    (root / 'usr/bin/cairn-greeter-session').chmod(0o755)
     # Mantener el ownership saneado antes de crear la imagen.
     for path in root.rglob('*'):
         if path.lstat().st_uid != os.getuid(): raise RuntimeError('Propietario inesperado: ' + str(path))

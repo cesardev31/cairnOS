@@ -11,7 +11,7 @@ from testbed_hot_update import upload
 t.IMAGE=t.ROOT/'images/cairn-desktop-test.ext4'
 prepare();token=secrets.token_hex(32);tokenfile=SECRETS/'devsync-check.token';private_write(tokenfile,token+'\n')
 docs=t.ROOT/'docs/desktop/hot-update';docs.mkdir(parents=True,exist_ok=True)
-files={'/usr/bin/cairn-session':t.ROOT/'config/base/usr/bin/cairn-session','/usr/bin/cairn-devsync':t.ROOT/'sysroot/usr/bin/cairn-devsync','/etc/cairn/devsync.token':tokenfile}
+files={'/usr/bin/cairn-session':t.ROOT/'sysroot/usr/bin/cairn-session','/usr/bin/cairn-devsync':t.ROOT/'sysroot/usr/bin/cairn-devsync','/etc/cairn/devsync.token':tokenfile}
 with t.Session('hot-update',files,file_modes={'/etc/cairn/devsync.token':0o100400},forward_port=17823) as s:
  s.desktop();s.run('cairn-terminal >/tmp/terminal.log 2>&1 &');time.sleep(3)
  def pids(name):return s.run(f'for p in /proc/[0-9]*/comm; do if grep -qx {name} "$p"; then echo "$p" | cut -d/ -f3; fi; done')[1].strip().split()

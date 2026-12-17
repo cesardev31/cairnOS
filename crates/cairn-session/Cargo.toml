@@ -1,0 +1,9 @@
+[package]
+name = "cairn-session"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Sesión gráfica de CairnOS: compositor, shell, sonido y bus, y la pantalla de inicio"
+
+[dependencies]
+libc = "0.2"

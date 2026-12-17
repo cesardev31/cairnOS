@@ -17,7 +17,8 @@ CONFIG = ROOT / 'config/base'
 SYSROOT = ROOT / 'sysroot'
 FILES = {f'/usr/bin/{name}': SYSROOT / 'usr/bin' / name
          for name in ('cairn-compositor', 'cairn-shell', 'cairn-terminal', 'cairn-settings', 'cairn', 'foot')}
-FILES |= {f'/{p}': CONFIG / p for p in ('usr/bin/cairn-session', 'etc/xdg/foot/foot.ini', 'etc/zsh/zshrc')}
+FILES |= {f'/{p}': CONFIG / p for p in ('etc/xdg/foot/foot.ini', 'etc/zsh/zshrc')}
+FILES['/usr/bin/cairn-session'] = CONFIG.parent.parent / 'sysroot/usr/bin/cairn-session'
 MODES = {'/etc/xdg/foot/foot.ini': 0o100644, '/etc/zsh/zshrc': 0o100644}
 SHELL_LOG = '~/.local/state/cairn/shell.log'
 
