@@ -304,6 +304,7 @@ impl Job {
     }
 
     fn text(&self) -> &'static str {
+        if self.cancelled { return tr("Cancelando…"); }
         if self.paused { return tr("En pausa"); }
         match self.step.as_str() {
             "descargar" => tr("Descargando…"),
@@ -353,7 +354,8 @@ enum Action {
     Picture(usize),
     Install(String),
     Open(String),
-    Cancel,
+    Cancel(u32),
+    Dequeue(Task),
     ToggleDownload(u32),
     AskRemove(String),
     RemoveData,
@@ -927,8 +929,11 @@ impl Store {
                     job.set_paused(!job.paused);
                 }
             }
-            Action::Cancel => {
-                if let Some(job) = &mut self.job {
+            Action::Dequeue(task) => {
+                self.queue.retain(|(pending, _)| *pending != task);
+            }
+            Action::Cancel(pid) => {
+                if let Some(job) = self.job.as_mut().filter(|j| j.pid == pid && j.can_pause()) {
                     job.cancelled = true;
                     job.signal(rustix::process::Signal::TERM);
                     // TERM queda pendiente si el grupo está suspendido.
@@ -1056,13 +1061,78 @@ impl Store {
             self.widgets.push((r, action));
         };
         link(70., "Grid2x2", tr("Explorar"), Action::Category("all"), self.category == "all" && !self.installed_only);
-        link(110., "Download", tr("Mis apps"), Action::Installed(true), self.installed_only);
+        link(108., "Package", tr("Mis apps"), Action::Installed(true), self.installed_only);
+        let count = self.queue.len() + usize::from(self.job.is_some());
+        let mut label = tr("Descargas").to_owned();
+        if count > 0 { label.push_str(&format!("  ({count})")); }
+        link(146., "Download", &label, Action::Category("downloads"), self.category == "downloads");
         let icons = ["Globe", "Briefcase", "PenTool", "Film", "Code", "Settings", "Gamepad2", "BookOpen"];
         for (i, ((id, label), glyph)) in CATEGORIES.into_iter().skip(1).zip(icons).enumerate() {
-            link(186. + i as f32 * 39., glyph, tr(label), Action::Category(id), self.category == id);
+            link(212. + i as f32 * 37., glyph, tr(label), Action::Category(id), self.category == id);
         }
         link(height - 51., "Package", tr("Instalar archivo…"), Action::PickFile, false);
-        p.text(x + 22., 174., tr("Categorías"), 12., 600., k.muted);
+        p.text(x + 22., 202., tr("Categorías"), 12., 600., k.muted);
+    }
+
+    fn downloads(&mut self, p: &mut P, x: f32, w: f32, h: f32) {
+        let k = p.k;
+        p.text(x, 48., tr("Descargas"), 26., 700., k.fg);
+        let mut top = 76.;
+        if let Some(job) = &self.job {
+            p.c.fill_rounded(Rect::new(x, top, w, 112.), 18., k.card);
+            self.draw_progress(p, x + 52., top + 56., 30., job.fraction());
+            let name = ellipsis(p.t, &job.title, w - 254., 18., 700.);
+            p.text(x + 104., top + 36., &name, 18., 700., k.fg);
+            p.text(x + 104., top + 61., job.text(), 13., 500., k.muted);
+            let amount = job.amount();
+            let pct = job.fraction().map(|f| format!("{} %", (100. * f).floor() as u32));
+            let status = match pct {
+                Some(v) if !amount.is_empty() && v != amount => format!("{v}  ·  {amount}"),
+                Some(v) => v,
+                None => tr("Esperando datos de progreso…").into(),
+            };
+            p.text(x + 104., top + 85., &status, 13., 600., k.accent_text);
+            if job.can_pause() {
+                self.widgets.push((Rect::new(x + 16., top + 20., 72., 72.), Action::ToggleDownload(job.pid)));
+                let r = Rect::new(x + w - 134., top + 38., 114., 36.);
+                let action = Action::Cancel(job.pid);
+                secondary(p, r, tr("Cancelar"), self.hover.as_ref() == Some(&action));
+                self.widgets.push((r, action));
+            }
+            top += 136.;
+        }
+        if self.queue.is_empty() {
+            self.max_scroll = 0.;
+            let label = if self.job.is_some() { tr("La cola está vacía") } else { tr("No hay descargas pendientes") };
+            p.text_c(x + w / 2., top + 66., label, 15., 500., k.muted);
+            return;
+        }
+        p.text(x, top + 18., &format!("{}  ({})", tr("En cola"), self.queue.len()), 16., 600., k.fg);
+        top += 36.;
+        let height = (h - top - 12.).max(1.);
+        self.max_scroll = (self.queue.len() as f32 * 68. - height).max(0.);
+        let mut view = Canvas::new(w as usize, height as usize);
+        let mut q = P { c: &mut view, t: p.t, k };
+        for (i, (task, title)) in self.queue.iter().enumerate() {
+            let y = i as f32 * 68. - self.scroll.min(self.max_scroll);
+            if y + 60. <= 0. || y >= height { continue; }
+            q.c.fill_rounded(Rect::new(0., y, w, 60.), 12., k.card);
+            q.text_c(28., y + 35., &(i + 1).to_string(), 14., 600., k.muted);
+            let name = ellipsis(q.t, title, w - 206., 15., 600.);
+            q.text(56., y + 35., &name, 15., 600., k.fg);
+            let action = Action::Dequeue(task.clone());
+            let r = Rect::new(w - 134., y + 12., 114., 36.);
+            secondary(&mut q, r, tr("Cancelar"), self.hover.as_ref() == Some(&action));
+            let start = r.y.max(0.);
+            let end = (r.y + r.h).min(height);
+            if end > start { self.widgets.push((Rect::new(x + r.x, top + start, r.w, end - start), action)); }
+        }
+        p.c.draw_canvas(&view, x as i32, top as i32);
+        if self.max_scroll > 0. {
+            let thumb = (height * height / (height + self.max_scroll)).max(28.);
+            let y = top + (height - thumb) * self.scroll.min(self.max_scroll) / self.max_scroll;
+            p.c.fill_rounded(Rect::new(x + w + 7., y, 4., thumb), 2., k.line_strong);
+        }
     }
 
     fn header(&mut self, p: &mut P, x: f32, w: f32) {
@@ -1078,7 +1148,9 @@ impl Store {
             let title = ellipsis(p.t, &job.title, 126., 12., 600.);
             p.text(r.x + 43., 34., &title, 12., 600., k.fg);
             let label = if !hover { job.text() } else if job.paused { tr("Reanudar") } else { tr("Pausar") };
-            p.text(r.x + 43., 49., label, 11., 500., k.accent_text);
+            let status = job.fraction().map_or_else(|| label.to_owned(), |f| format!("{label}  {} %", (100. * f).floor() as u32));
+            let status = ellipsis(p.t, &status, 126., 11., 500.);
+            p.text(r.x + 43., 49., &status, 11., 500., k.accent_text);
             self.widgets.push((r, action));
         }
         field(p, search, "Search", &self.search, tr("Buscar aplicaciones"), self.modal.is_none() && self.password.is_none());
@@ -1429,6 +1501,12 @@ impl Store {
             secondary(p, manage, tr("Gestionar"), self.hover == Some(action.clone()));
             self.widgets.push((manage, action));
         }
+        if self.busy(id) && let Some(job) = &self.job {
+            let status = if job.fraction().is_none() && job.can_pause() && !job.paused {
+                tr("Esperando datos de progreso…")
+            } else { job.text() };
+            p.text_r(x + width, 146., status, 12., 500., k.muted);
+        }
         let urls = self.listings.get(id).map(|a| a.pictures.clone()).unwrap_or_default();
         let top = 180.;
         let mut y = -self.detail_scroll;
@@ -1533,8 +1611,8 @@ impl Store {
         let close = (tr("Cerrar"), Action::Close);
         if busy {
             // Lo que ya se está guardando se termina; la descarga se puede dejar.
-            let stop = self.job.as_ref().is_some_and(|j| j.step == "descargar");
-            self.pair(p, r, close, (tr("Cancelar"), Action::Cancel), stop, false);
+            let stop = self.job.as_ref().is_some_and(Job::can_pause);
+            self.pair(p, r, close, (tr("Cancelar"), Action::Cancel(self.job.as_ref().unwrap().pid)), stop, false);
         } else if self.queued(id) {
             self.pair(p, r, close, (tr("En cola"), Action::Nothing), false, false);
         } else if row.version.is_none() {
@@ -1752,9 +1830,13 @@ impl AppUi for Store {
         self.navigation(&mut p, 0., hf);
         let width = (wf - 240.).min(1240.);
         let x = 192. + ((wf - 192. - width) / 2.).floor();
-        self.header(&mut p, x, width);
-        let area = Rect::new(x, 122., width, (hf - 136.).max(1.));
-        self.list(&mut p, area);
+        if self.category == "downloads" {
+            self.downloads(&mut p, x, width, hf);
+        } else {
+            self.header(&mut p, x, width);
+            let area = Rect::new(x, 122., width, (hf - 136.).max(1.));
+            self.list(&mut p, area);
+        }
         if self.scroll > self.max_scroll {
             self.scroll = self.max_scroll;
             self.dirty = true;
@@ -1816,6 +1898,8 @@ impl AppUi for Store {
             return;
         }
         match key {
+            Key::Escape if self.category == "downloads" => self.act(Action::Category("all")),
+            Key::Text(_) | Key::Backspace if self.category == "downloads" => {}
             Key::Text(t) => self.type_search(format!("{}{t}", self.search)),
             Key::Backspace => {
                 let mut text = self.search.clone();
@@ -2102,6 +2186,27 @@ mod tests {
     }
 
     #[test]
+    fn downloads_cancel_only_the_selected_pending_task() {
+        let cairn = fake("echo '@paso descargar'; sleep 15");
+        let mut s = store(cairn.to_str().unwrap());
+        click(&mut s, Action::Install("discord".into()));
+        settle(&mut s, |s| s.job.as_ref().is_some_and(Job::can_pause));
+        let pid = s.job.as_ref().unwrap().pid;
+        let task = Task::Install { id: "demo2".into(), program: "demo2".into() };
+        s.submit(task.clone(), "Demo".into());
+        s.submit(Task::Update, "Update".into());
+        click(&mut s, Action::Category("downloads"));
+        click(&mut s, Action::Dequeue(task));
+        assert_eq!(s.queue.len(), 1);
+        assert_eq!(s.queue.front().unwrap().0, Task::Update);
+        click(&mut s, Action::Dequeue(Task::Update));
+        assert!(s.queue.is_empty());
+        click(&mut s, Action::Cancel(pid));
+        settle(&mut s, |s| s.job.is_none());
+        std::fs::remove_file(cairn).unwrap();
+    }
+
+    #[test]
     fn pause_and_resume_the_same_download() {
         let cairn = fake("echo '@paso descargar'; echo '@avance 420'; sleep 0.6; echo '@paso comprobar'; sleep 0.5");
         let mut s = store(cairn.to_str().unwrap());
@@ -2134,7 +2239,7 @@ mod tests {
         s.modal = Some(Modal::Manage("discord".into()));
         click(&mut s, Action::ToggleDownload(pid));
         assert!(s.job.as_ref().unwrap().paused);
-        click(&mut s, Action::Cancel);
+        click(&mut s, Action::Cancel(pid));
         settle(&mut s, |s| s.job.is_none());
         std::fs::remove_file(cairn).unwrap();
     }
