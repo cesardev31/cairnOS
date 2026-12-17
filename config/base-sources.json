@@ -328,5 +328,85 @@
       "--disable-nls",
       "ac_cv_lib_tinfo_tgetent=yes"
     ]
+  },
+  {
+    "name": "libnl",
+    "version": "3.12.0",
+    "url": "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz",
+    "signature": ".sig",
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/67DA3FAEBAE276BA58FC6CE314F18A98993AECD5",
+      "fingerprint": "67DA3FAEBAE276BA58FC6CE314F18A98993AECD5"
+    },
+    "license": "LGPL-2.1-only",
+    "configure_options": [
+      "--disable-static",
+      "--disable-cli",
+      "--disable-debug",
+      "--sysconfdir=/etc"
+    ]
+  },
+  {
+    "name": "wpa_supplicant",
+    "version": "2.12.2",
+    "url": "https://w1.fi/releases/wpa_supplicant-2.12.2.tar.gz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xEC4AA0A991A5F2464582D52D2B6EF432EFC895FA",
+      "fingerprint": "EC4AA0A991A5F2464582D52D2B6EF432EFC895FA"
+    },
+    "license": "BSD-3-Clause",
+    "programs": [
+      "wpa_supplicant"
+    ],
+    "configure_options": [
+      "DRIVER_NL80211",
+      "LIBNL32",
+      "CTRL_IFACE",
+      "BACKEND=file",
+      "TLS=openssl",
+      "SAE",
+      "OWE",
+      "IEEE80211AC",
+      "IEEE80211AX",
+      "IEEE80211BE",
+      "BGSCAN_SIMPLE",
+      "NO_CONFIG_BLOBS"
+    ]
+  },
+  {
+    "name": "linux-firmware",
+    "version": "20261124",
+    "url": "https://www.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://git.kernel.org/pub/scm/docs/kernel/pgpkeys.git/plain/keys/A31B6BD72486CFD6.asc",
+      "fingerprint": "4CDE8575E547BF835FE15807A31B6BD72486CFD6"
+    },
+    "license": "Redistribuible sin modificar (ver WHENCE y las licencias de cada fabricante)",
+    "members": [
+      "WHENCE",
+      "LICENSES/LICENCE.iwlwifi_firmware",
+      "LICENSES/LICENSE.i915",
+      "LICENSES/LICENCE.rtlwifi_firmware.txt",
+      "*iwlwifi-*",
+      "i915/*",
+      "rtl_nic/*"
+    ]
+  },
+  {
+    "name": "wireless-regdb",
+    "version": "2026.09.03",
+    "url": "https://www.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-2026.09.03.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-2026.09.03.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/DA73759BF8619E484E5A3B47389A54219C0F2430",
+      "fingerprint": "B3F2469D78D78BD09D366F37C94035C21B4F2AEB"
+    },
+    "license": "ISC"
   }
 ]

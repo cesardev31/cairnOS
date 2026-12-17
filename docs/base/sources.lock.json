@@ -416,5 +416,101 @@
     "signature_sha256": "6062a0c114cb8fbfa0c7f6fa6063d5b229a1b00e3c6b033bc184cd14239bd207",
     "signer_fingerprint": "5D3DF0F538B327C0AA7A77A2022166C0FF3C84E3",
     "verified": true
+  },
+  "linux-firmware": {
+    "name": "linux-firmware",
+    "version": "20261124",
+    "url": "https://www.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://git.kernel.org/pub/scm/docs/kernel/pgpkeys.git/plain/keys/A31B6BD72486CFD6.asc",
+      "fingerprint": "4CDE8575E547BF835FE15807A31B6BD72486CFD6"
+    },
+    "license": "Redistribuible sin modificar (ver WHENCE y las licencias de cada fabricante)",
+    "members": [
+      "WHENCE",
+      "LICENSES/LICENCE.iwlwifi_firmware",
+      "LICENSES/LICENSE.i915",
+      "LICENSES/LICENCE.rtlwifi_firmware.txt",
+      "*iwlwifi-*",
+      "i915/*",
+      "rtl_nic/*"
+    ],
+    "sha256": "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54",
+    "signature_sha256": "f95275f9be3c1dfd6fcebdeb01e6aa38f568ae3a0ebd3fc1f7f7d6ad655f746c",
+    "signer_fingerprint": "4CDE8575E547BF835FE15807A31B6BD72486CFD6",
+    "verified": true
+  },
+  "libnl": {
+    "name": "libnl",
+    "version": "3.12.0",
+    "url": "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz",
+    "signature": ".sig",
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/67DA3FAEBAE276BA58FC6CE314F18A98993AECD5",
+      "fingerprint": "67DA3FAEBAE276BA58FC6CE314F18A98993AECD5"
+    },
+    "license": "LGPL-2.1-only",
+    "configure_options": [
+      "--disable-static",
+      "--disable-cli",
+      "--disable-debug",
+      "--sysconfdir=/etc"
+    ],
+    "sha256": "fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18",
+    "signature_sha256": "1fbd2fe7713cd6bb7220d3c868ae646e9b4a8c368eec63fd3ea32bf2ac6af3b9",
+    "signer_fingerprint": "67DA3FAEBAE276BA58FC6CE314F18A98993AECD5",
+    "verified": true
+  },
+  "wpa_supplicant": {
+    "name": "wpa_supplicant",
+    "version": "2.12.2",
+    "url": "https://w1.fi/releases/wpa_supplicant-2.12.2.tar.gz",
+    "signature": ".asc",
+    "signing_key": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xEC4AA0A991A5F2464582D52D2B6EF432EFC895FA",
+      "fingerprint": "EC4AA0A991A5F2464582D52D2B6EF432EFC895FA"
+    },
+    "license": "BSD-3-Clause",
+    "programs": [
+      "wpa_supplicant"
+    ],
+    "configure_options": [
+      "DRIVER_NL80211",
+      "LIBNL32",
+      "CTRL_IFACE",
+      "BACKEND=file",
+      "TLS=openssl",
+      "SAE",
+      "OWE",
+      "IEEE80211AC",
+      "IEEE80211AX",
+      "IEEE80211BE",
+      "BGSCAN_SIMPLE",
+      "NO_CONFIG_BLOBS"
+    ],
+    "sha256": "69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5",
+    "signature_sha256": "fc60a60ed21b804f0aaea4cfa56530522f588bcf0f1d57184a896fac1636702d",
+    "signer_fingerprint": "EC4AA0A991A5F2464582D52D2B6EF432EFC895FA",
+    "verified": true
+  },
+  "wireless-regdb": {
+    "name": "wireless-regdb",
+    "version": "2026.09.03",
+    "url": "https://www.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-2026.09.03.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-2026.09.03.tar.sign",
+    "signature_uncompressed": true,
+    "signing_key": {
+      "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/DA73759BF8619E484E5A3B47389A54219C0F2430",
+      "fingerprint": "B3F2469D78D78BD09D366F37C94035C21B4F2AEB"
+    },
+    "license": "ISC",
+    "sha256": "b22e0901227b820cd1c280abe681a15b773a5103a5e10dc442e94ebb34cbf58d",
+    "signature_sha256": "15f4bd982f1e4d13ef2e947c4e8e56a47f065a8c7543d4df1cf18db947ee232b",
+    "signer_fingerprint": "DA73759BF8619E484E5A3B47389A54219C0F2430",
+    "verified": true
   }
 }
