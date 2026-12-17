@@ -14,6 +14,7 @@ La imagen lleva `cairn` y `cairn-settings` recién compilados; la versión
 publicada (más nueva) los trae también.
 """
 import json
+import os
 from pathlib import Path
 import re
 import time
@@ -51,6 +52,55 @@ def live(files, checks, log):
         time.sleep(10)
         s.shot(DOCS / 'ajustes-sesion-live.png')
         checks['live_settings_says_so'] = '"@en-vivo"' in run('cat /tmp/settings.log')[1]
+
+
+def image_client():
+    """Como en un equipo ya instalado: actualiza con el `cairn` que trae la imagen,
+    sin inyectar uno nuevo. Un paquete nuevo tiene que poder instalarse con el
+    cliente viejo (por ejemplo, sin `--overwrite` para archivos que antes no
+    eran de ningún paquete)."""
+    checks, log = {}, []
+    with Session('system-update-image-client') as s:
+        def run(command, timeout=120):
+            code, out = s.run(command, timeout)
+            log.append(f'$ {command}\n{out}(código {code})\n')
+            return code, out
+        try:
+            s.wait('test -f /run/network.ready', 60, 'red')
+            before = version(run('pacman -Q cairn-desktop')[1])
+            # Con CAIRN_TEST_MIRROR se prueba un repositorio local antes de publicarlo
+            # (la firma se comprueba igual, con la misma clave).
+            mirror = os.environ.get('CAIRN_TEST_MIRROR')
+            prefix = f"printf 'Server = {mirror}\\n' > /etc/pacman.d/mirrorlist && " if mirror else ''
+            s.send(f"sudo sh -c \"{prefix}/usr/bin/cairn __system-update --store\" > /tmp/update.log 2>&1; "
+                   'echo CAIRN_UPDATE_"RC"=$?')
+            match = s.expect(r'[Cc]ontraseña|[Pp]assword|CAIRN_UPDATE_RC=\d+', 30)
+            if b'RC=' not in match.group(0):
+                s.send(s.password)
+                match = s.expect(r'CAIRN_UPDATE_RC=(\d+)', 900)
+            checks['update_succeeded'] = match.group(0).endswith(b'=0')
+            run('tail -n 30 /tmp/update.log')
+            after = version(run('pacman -Q cairn-desktop')[1])
+            published = version(run('pacman -Si cairn-desktop | grep -i "^Versi"')[1])
+            checks['updated_to_published'] = bool(after) and after == published and after != before
+            checks['session_is_link_to_program'] = run(
+                'test "$(readlink /usr/bin/cairn-session)" = /usr/lib/cairn/cairn-session && '
+                'head -c 4 /usr/lib/cairn/cairn-session | grep -q ELF')[0] == 0
+            checks['files_from_packages'] = run('pacman -Qk cairn-desktop cairn-kernel')[0] == 0
+            log.append(f'Antes:\n{before}\nDespués:\n{after}\n')
+        except Exception as e:  # noqa: BLE001
+            checks['finished'] = False
+            log.append(f'Error: {e}\n')
+        log.append(s.transcript[-4000:])
+    (DOCS / 'image-client-update.log').write_text('\n'.join(log))
+    passed = bool(checks) and all(checks.values())
+    (DOCS / 'image-client-update.json').write_text(json.dumps(
+        {'passed': passed, 'mirror': os.environ.get('CAIRN_TEST_MIRROR', 'release cairn-x86_64 de GitHub'),
+         'checks': checks}, indent=2) + '\n')
+    print(json.dumps(checks, indent=2))
+    if not passed:
+        raise SystemExit('Falló la actualización con el cliente de la imagen')
+    print('Actualización con el cliente de la imagen: correcto.')
 
 
 def main():
@@ -161,4 +211,8 @@ def main():
 
 
 if __name__ == '__main__':
+    import sys
+    if sys.argv[1:] == ['--cliente-de-la-imagen']:
+        image_client()
+        raise SystemExit
     main()

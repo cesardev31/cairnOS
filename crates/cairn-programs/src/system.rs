@@ -173,9 +173,6 @@ pub fn update() -> Result<(), String> {
 }
 
 const SHELL: &str = "/usr/bin/cairn-shell";
-/// Antes eran scripts de la imagen, fuera de todo paquete; ahora los trae
-/// `cairn-desktop` y pacman los puede reemplazar.
-const ADOPTED: &[&str] = &["/usr/bin/cairn-session"];
 
 /// Identidad del archivo: pacman instala la versión nueva en otro inodo.
 fn stamp(path: &str) -> Option<(u64, i64)> {
@@ -275,10 +272,6 @@ pub fn run_as_root(store: bool) -> Result<(), String> {
     let before = installed();
     let mut command = Command::new("/usr/bin/pacman");
     command.args(["-Syu", "--noconfirm"]).env("LC_ALL", "C");
-    // Archivos que la imagen traía sueltos y ahora vienen en un paquete.
-    for path in ADOPTED {
-        command.args(["--overwrite", path]);
-    }
     let ok = if store { pacman_counting(command)? } else {
         println!("Buscando actualizaciones de CairnOS…");
         command.status().map_err(|e| format!("pacman: {e}"))?.success()

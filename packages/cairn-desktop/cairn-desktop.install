@@ -1,0 +1,19 @@
+# /usr/bin/cairn-session es el punto de entrada de la sesión (lo llaman cairn-login y
+# zprofile) y queda fuera del paquete: en los equipos instalados antes era un script
+# sin dueño, y un paquete que lo trajera chocaría con él. Se cambia por un enlace al
+# programa del paquete, de golpe (rename), para que una sesión que arranque justo
+# ahora encuentre uno u otro, nunca nada.
+link_session() {
+  if [ "$(readlink /usr/bin/cairn-session)" != /usr/lib/cairn/cairn-session ]; then
+    ln -sfn /usr/lib/cairn/cairn-session /usr/bin/.cairn-session.nuevo &&
+      mv -f /usr/bin/.cairn-session.nuevo /usr/bin/cairn-session
+  fi
+}
+
+post_install() {
+  link_session
+}
+
+post_upgrade() {
+  link_session
+}
