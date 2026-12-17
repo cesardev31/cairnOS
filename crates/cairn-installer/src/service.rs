@@ -379,76 +379,69 @@ fn chown_person(path: &Path) -> Result<()> {
 /// `cairn` corre como esa persona con su carpeta del disco de destino, igual que
 /// si las instalara desde la Tienda. Lo que no se pueda (sin red, un fallo)
 /// queda en `pending-apps` y la Tienda lo instala al entrar.
-fn install_apps(out: &mut UnixStream, base: &Path, root: &Path, a: &Account) -> Result<()> {
-    use std::os::unix::process::CommandExt;
-    let home = root.join("home").join(&a.username);
-    let config = home.join(".config/cairn");
+fn install_apps(out: &mut UnixStream, root: &Path, a: &Account) -> Result<()> {
+    let real_home = root.join("home").join(&a.username);
+    let config = real_home.join(".config/cairn");
     let mut wanted = vec![a.browser.clone()];
     wanted.extend(a.apps.iter().filter(|x| **x != a.browser).cloned());
     if !online() {
         progress(out, 96, "Sin internet: tus aplicaciones se instalarán la primera vez que entres")?;
         return Ok(());
     }
-    // La persona tiene que poder llegar a su carpeta dentro del montaje.
-    fs::set_permissions(base, fs::Permissions::from_mode(0o711))?;
-    let lang = format!("{}.UTF-8", if a.region.starts_with(&format!("{}_", a.language)) { a.region.clone() } else { format!("{}_{}", a.language, a.language.to_uppercase()) });
-    let (n, mut missing) = (wanted.len(), Vec::new());
-    for (k, id) in wanted.iter().enumerate() {
-        let message = format!("Descargando tus aplicaciones de Flathub ({} de {n})", k + 1);
-        let start = 86 + (k * 12 / n) as u8;
-        progress(out, start, &message)?;
-        let child = Command::new("/usr/bin/cairn")
-            .args(["install", id])
-            .env_clear()
-            .env("HOME", &home)
-            .env("PATH", "/usr/bin:/usr/sbin")
-            .env("LANG", &lang)
-            .env("CAIRN_STORE", "1")
-            .current_dir(&home)
-            .uid(1000)
-            .gid(1000)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn();
-        let ok = match child {
-            Ok(mut child) => {
-                let errors = child.stderr.take();
-                let errors = std::thread::spawn(move || errors.and_then(|e| io::read_to_string(e).ok()).unwrap_or_default());
-                // `@avance N` (milésimas) mueve la barra dentro del tramo de esta app.
-                for line in child.stdout.take().into_iter().flat_map(|o| BufReader::new(o).lines()).map_while(|l| l.ok()) {
-                    if let Some(t) = line.strip_prefix("@avance ").and_then(|v| v.trim().parse::<u64>().ok()) {
-                        let span = (12 / n).max(1) as u64;
-                        progress(out, start + (t.min(1000) * span / 1000) as u8, &message)?;
-                    }
-                }
-                let status = child.wait()?;
-                let why = errors.join().unwrap_or_default();
-                if !status.success() {
-                    eprintln!("cairn-installer: {id}: {}", why.lines().last().unwrap_or(""));
-                }
-                status.success()
-            }
-            Err(e) => {
-                eprintln!("cairn-installer: cairn install {id}: {e}");
-                false
-            }
-        };
-        if !ok {
-            missing.push(id.clone());
-        }
+    // El montaje del destino es solo de root: la carpeta de la cuenta se monta
+    // también donde llega la persona, y el asistente descarga ahí como ella.
+    // Este servicio está confinado (pocos archivos y poca memoria) y Flatpak no.
+    let home = Path::new("/run/cairn-installer/home");
+    fs::create_dir_all(home)?;
+    let (from, to) = (std::ffi::CString::new(real_home.as_os_str().as_encoded_bytes())?, std::ffi::CString::new(home.as_os_str().as_encoded_bytes())?);
+    if unsafe { libc::mount(from.as_ptr(), to.as_ptr(), std::ptr::null(), libc::MS_BIND, std::ptr::null()) } < 0 {
+        return Err(io::Error::last_os_error().into());
     }
-    fs::set_permissions(base, fs::Permissions::from_mode(0o700))?;
+    let bound = Mounted(home.to_path_buf());
+    let lang = format!("{}.UTF-8", if a.region.starts_with(&format!("{}_", a.language)) { a.region.clone() } else { format!("{}_{}", a.language, a.language.to_uppercase()) });
+    reply(out, Reply::Apps { home: home.to_string_lossy().into_owned(), ids: wanted.clone(), lang })?;
+    // Descargar lleva lo que lleve: sin el límite de espera de las peticiones.
+    out.set_read_timeout(None)?;
+    let mut line = String::new();
+    BufReader::new(out.try_clone()?).read_line(&mut line)?;
+    drop(bound);
+    let done: AppsDone = serde_json::from_str(line.trim()).unwrap_or_default();
+    let installed = |id: &String| done.results.iter().any(|(x, why)| x == id && why.is_none());
+    // Por qué falló cada una, para quien lo necesite revisar después.
+    let state = real_home.join(".local/state/cairn");
+    fs::create_dir_all(&state)?;
+    for dir in [real_home.join(".local"), real_home.join(".local/state"), state.clone()] {
+        chown_person(&dir)?;
+    }
+    let journal: String = wanted
+        .iter()
+        .map(|id| match done.results.iter().find(|(x, _)| x == id) {
+            Some((_, None)) => format!("{id}: instalada\n"),
+            Some((_, Some(why))) => format!("{id}: falló: {}\n", why.replace('\n', " ")),
+            None => format!("{id}: sin respuesta del asistente\n"),
+        })
+        .collect();
+    let log = state.join("install-apps.log");
+    fs::write(&log, &journal)?;
+    chown_person(&log)?;
+    // Lo que falta, y lo instalado que necesita X11: la Tienda lo termina al entrar.
+    let text: String = wanted
+        .iter()
+        .filter_map(|id| match (installed(id), done.x11.contains(id)) {
+            (false, _) => Some(format!("{}={id}\n", if *id == a.browser { "browser" } else { "app" })),
+            (true, true) => Some(format!("x11={id}\n")),
+            (true, false) => None,
+        })
+        .collect();
     let pending = config.join("pending-apps");
-    if missing.is_empty() {
+    if text.is_empty() {
         let _ = fs::remove_file(&pending);
     } else {
-        let text: String = missing.iter().map(|id| format!("{}={id}\n", if *id == a.browser { "browser" } else { "app" })).collect();
         fs::write(&pending, text)?;
         chown_person(&pending)?;
     }
     // El navegador ya instalado queda como predeterminado desde la primera sesión.
-    if !missing.contains(&a.browser) {
+    if installed(&a.browser) {
         let conf = config.join("desktop.conf");
         let text = fs::read_to_string(&conf)? + &format!("browser={}\n", a.browser);
         fs::write(&conf, text)?;
@@ -576,7 +569,7 @@ fn install(
         )?;
         let un = unmount(&mountesp);
         un?;
-        install_apps(out, base, &mountroot, &a)?;
+        install_apps(out, &mountroot, &a)?;
         Ok(())
     })();
     let un = unmount(&mountroot);

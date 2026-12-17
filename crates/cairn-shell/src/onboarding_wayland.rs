@@ -52,10 +52,31 @@ impl App {
         let confirmation = matches!(&a, Action::Confirm);
         if let Some(request) = self.ui.activate(a) {
             let tx = self.tx.clone();
+            let titles = self.ui.app_titles();
             std::thread::spawn(move || {
-                if let Err(message) = cairn_installer::exchange(&request, |r| {
+                let progress = tx.clone();
+                // El instalador pide descargar las apps: se hace aquí, como la persona.
+                let apps = |home: &str, ids: &[String], lang: &str| {
+                    let n = ids.len().max(1) as u64;
+                    let mut last = (usize::MAX, 0u8);
+                    let done = cairn_installer::download_apps(home, ids, lang, |k, t| {
+                        let title = titles.iter().find(|(id, _)| *id == ids[k]).map_or(ids[k].as_str(), |(_, t)| t.as_str());
+                        let percent = 86 + ((k as u64 * 1000 + t) * 12 / (n * 1000)) as u8;
+                        if last == (k, percent) {
+                            return;
+                        }
+                        last = (k, percent);
+                        let message = format!("Descargando {title} de Flathub ({} de {n})", k + 1);
+                        let _ = progress.send(cairn_installer::Reply::Progress { percent, message });
+                    });
+                    for (id, why) in &done.results {
+                        println!("CAIRN_APP_RESULT {id} {}", why.as_deref().unwrap_or("instalada"));
+                    }
+                    done
+                };
+                if let Err(message) = cairn_installer::exchange_with(&request, |r| {
                     let _ = tx.send(r);
-                }) {
+                }, apps) {
                     let _ = tx.send(cairn_installer::Reply::Error { message });
                 }
             });

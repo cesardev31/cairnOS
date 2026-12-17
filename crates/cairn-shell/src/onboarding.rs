@@ -169,6 +169,10 @@ impl Onboarding {
             self.wifi_out.push(command);
         }
     }
+    /// Nombre visible de cada app del catálogo, por id de Flathub.
+    pub fn app_titles(&self) -> Vec<(String, String)> {
+        self.browsers.iter().chain(&self.catalog).map(|c| (c.flathub.to_string(), c.title.to_string())).collect()
+    }
     /// Apps marcadas para instalar, por id de Flathub.
     pub fn chosen_apps(&self) -> Vec<String> {
         self.catalog.iter().zip(&self.picked).filter(|(_, on)| **on).map(|(c, _)| c.flathub.to_string()).collect()
