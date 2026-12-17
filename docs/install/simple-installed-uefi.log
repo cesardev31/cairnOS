@@ -16,6 +16,7 @@ CAIRN_SERVICE_STARTED timesync
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED power
 CAIRN_SERVICE_STARTED seat
+CAIRN_SERVICE_STARTED services
 CAIRN_BASE_READY
 
 cairn login: CAIRN_GREETER_READY
@@ -23,24 +24,41 @@ CAIRN_GREETER_LOGIN_FAILED
 CAIRN_GREETER_LOGIN user=cairnuser
 cairnuser
 Password: 
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairnuser$ [K[?1h=[?2004hiid; test "$HOME" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f  [K//etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairn [Koos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/in [Ksstalled; cat $HOME/.config/cairn/desktop.conf; n=0; while ! grep -q mapped $HOME [K//.local/state/cairn/shell.log 2>/dev/null; do n=$((n+1)); test $n -lt 120 || bre [Kaak; sleep 0.5; done; grep -q mapped $HOME/.local/state/cairn/shell.log; echo CAI [KRRN_INSTALLED_DESKTOP_RC=$?; cat $HOME/.local/state/cairn/shell.log; sleep 2; ech [Koo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; exit[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairnuser$ [K[?1h=[?2004hiid; test "$HOME" = /home/cairnuser && echo CAIRN_ACCOUNT_OK; test -f  [K//etc/cairn/installed && echo CAIRN_INSTALLED_ROOT_OK; test ! -f /usr/share/cairn [Koos/installer/manifest.json && echo CAIRN_INSTALL_MEDIA_ABSENT; cat /etc/cairn/in [Ksstalled; cat $HOME/.config/cairn/desktop.conf; cat $HOME/.local/state/cairn/inst [Kaall-apps.log; test -d $HOME/.local/share/flatpak/app/org.mozilla.firefox && echo [K  CAIRN_BROWSER_""INSTALLED; test -d $HOME/.local/share/flatpak/app/com.discordap [Kpp.Discord && echo CAIRN_APP_""INSTALLED; cat $HOME/.config/cairn/pending-apps; ! [K  grep -qE '^(browser|app)=' $HOME/.config/cairn/pending-apps 2>/dev/null && echo [K  CAIRN_NOTHING_""PENDING; test ! -e /opt/brave && echo CAIRN_NO_BUILTIN_""BROWSE [KRR; n=0; while ! grep -q mapped $HOME/.local/state/cairn/shell.log 2>/dev/null; d [Koo n=$((n+1)); test $n -lt 120 || break; sleep 0.5; done; grep -q mapped $HOME/.l [Koocal/state/cairn/shell.log; echo CAIRN_INSTALLED_DESKTOP_RC=$?; cat $HOME/.local [K//state/cairn/shell.log; sleep 2; echo CAIRN_INSTALLED_SESSION_COMPLETE; sleep 1; [K  exit[?1l>[?2004l
 uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),7(lp),10(wheel),18(dialout),28(render),30(seat),63(audio)
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=952d573f-242a-4d6b-a1ff-a08381819fa4
+root_uuid=6c90c08e-dfb5-418a-9baf-761099bc6b23
 name=cairn test
+mode=light
 dark=false
 accent=azul
 reduced_motion=true
 keyboard=us
+language=es
+region=es_CO
+clock=24h
+wallpaper=noche
+dock=flotante
+browser=org.mozilla.firefox
+org.mozilla.firefox: instalada
+com.discordapp.Discord: instalada
+CAIRN_BROWSER_INSTALLED
+CAIRN_APP_INSTALLED
+x11=org.mozilla.firefox
+x11=com.discordapp.Discord
+CAIRN_NOTHING_PENDING
+CAIRN_NO_BUILTIN_BROWSER
 CAIRN_INSTALLED_DESKTOP_RC=0
 {"shell":"glass","available":true}
 {"shell":"privacy","microphone":[],"camera":[],"screen":false}
-{"shell":"app-icons","own":["navegador"]}
+{"shell":"app-icons","own":["org.mozilla.firefox"]}
 {"shell":"started","surfaces":7}
+{"shell":"pending-apps","store":true}
 {"shell":"notifications","bus":true}
 {"shell":"mapped","output":[1280,800]}
+{"shell":"dock-state","app":"tienda","running":true,"minimized":false,"pinned":true}
 CAIRN_INSTALLED_SESSION_COMPLETE
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
