@@ -1,0 +1,4 @@
+NAME=CairnOS
+ID=cairnos
+PRETTY_NAME="CairnOS"
+BUILD_ID=base
