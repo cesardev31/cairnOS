@@ -1,38 +1,66 @@
 #!/usr/bin/env python3
-"""Medio de instalación con raíz inmutable verificada; solo archivos de imagen."""
-import hashlib,json,shutil,subprocess,tomllib
-from pathlib import Path
-from bootstrap import ROOT,SYSROOT,digest
-from root_image import build,install_shadow,offline
-WORK=ROOT/'build/installer';PAYLOAD=WORK/'payload';DOCS=ROOT/'docs/install'
-BOOT=tomllib.loads((ROOT/'config/resources.toml').read_text())['boot']
+"""Medio live e instalador en una sola imagen del sistema.
+
+`images/cairn-live.ext4` es la raíz de CairnOS con la marca del medio
+(`/usr/share/cairnos/installer/manifest.json`). La sesión live la monta en solo
+lectura con una capa en memoria (`cairn.live=1`) y el instalador copia esa misma
+partición, verificada con la suma y el tamaño que el cargador pasa al kernel
+(`cairn.livehash=`, `cairn.livebytes=`; ver `live_args()`). Al instalar se borra
+la marca. Así el sistema no viaja dos veces en el medio.
+"""
+import json
+import shutil
+import subprocess
+
+from bootstrap import ROOT, SYSROOT, digest
+from root_image import build, install_shadow, offline
+
+WORK = ROOT / 'build/installer'
+PAYLOAD = WORK / 'payload'
+DOCS = ROOT / 'docs/install'
+LIVE = ROOT / 'images/cairn-live.ext4'
+RECORD = DOCS / 'payload.json'
+
+
+def live_args():
+    """Parámetros del kernel que arrancan la imagen live y permiten instalarla."""
+    record = json.loads(RECORD.read_text())
+    return f"cairn.live=1 cairn.livehash={record['root_sha256']} cairn.livebytes={record['root_bytes']}"
+
 
 def main():
- WORK.mkdir(parents=True,exist_ok=True);PAYLOAD.mkdir(exist_ok=True);DOCS.mkdir(parents=True,exist_ok=True)
- for name in ['cairn-onboarding','cairn-installer']:
-  if not (SYSROOT/'usr/bin'/name).exists():raise RuntimeError('Construye primero build_compositor.py')
- shutil.copytree(DOCS/'licenses',SYSROOT/'usr/share/licenses/installer-tools',dirs_exist_ok=True)
- for f in ['tools-sources.lock.json','fat-tools-sources.lock.json']:
-  shutil.copy2(DOCS/f,SYSROOT/'usr/share/cairnos'/f)
- system=WORK/'system.ext4'
- if system.exists():offline(system);system.unlink()
- build(system)
- install_shadow(system,'!')
- root=PAYLOAD/'root.ext4'
- if root.exists():root.unlink()
- subprocess.run(['cp','--sparse=always','--reflink=auto',system,root],check=True)
- with (DOCS/'payload-build.log').open('w') as log:
-  result=subprocess.run(['e2fsck','-fy',root],stdout=log,stderr=log)
-  if result.returncode not in (0,1):raise RuntimeError('e2fsck del contenido falló')
-  subprocess.run(['resize2fs','-M',root],stdout=log,stderr=log,check=True)
-  if not (ROOT/'images/BOOTX64.EFI').is_file():raise RuntimeError('Falta el cargador; ejecuta `make loader`')
-  shutil.copy2(ROOT/'images/BOOTX64.EFI',PAYLOAD/'BOOTX64.EFI')
- shutil.copy2(ROOT/f"images/vmlinuz-{BOOT['kernel_release']}",PAYLOAD/'vmlinuz')
- shutil.copy2(ROOT/'images/initramfs.cpio.gz',PAYLOAD/'initramfs.cpio.gz')
- manifest={'root_sha256':digest(root),'root_bytes':root.stat().st_size,'files':{name:digest(PAYLOAD/name) for name in ['BOOTX64.EFI','vmlinuz','initramfs.cpio.gz']}}
- (PAYLOAD/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');(DOCS/'payload.json').write_text(json.dumps(manifest,indent=2)+'\n')
- live=ROOT/'images/cairn-live.ext4'
- if live.exists():offline(live);live.unlink()
- build(live,installer_payload=PAYLOAD)
- print('Medio preparado:',live,'; contenido:',root.stat().st_size,'bytes')
-if __name__=='__main__':main()
+    WORK.mkdir(parents=True, exist_ok=True)
+    DOCS.mkdir(parents=True, exist_ok=True)
+    for name in ['cairn-onboarding', 'cairn-installer']:
+        if not (SYSROOT / 'usr/bin' / name).exists():
+            raise RuntimeError('Construye primero build_compositor.py')
+    shutil.copytree(DOCS / 'licenses', SYSROOT / 'usr/share/licenses/installer-tools', dirs_exist_ok=True)
+    for f in ['tools-sources.lock.json', 'fat-tools-sources.lock.json']:
+        shutil.copy2(DOCS / f, SYSROOT / 'usr/share/cairnos' / f)
+    if PAYLOAD.exists():
+        shutil.rmtree(PAYLOAD)
+    PAYLOAD.mkdir()
+    (PAYLOAD / 'manifest.json').write_text(json.dumps({'medium': 'live', 'source': 'cairn.livehash'}, indent=2) + '\n')
+    if LIVE.exists():
+        offline(LIVE)
+        LIVE.unlink()
+    build(LIVE, installer_payload=PAYLOAD)
+    # Sin cuenta con contraseña: el medio entra solo y la cuenta se crea al instalar.
+    install_shadow(LIVE, '!')
+    with (DOCS / 'payload-build.log').open('w') as log:
+        result = subprocess.run(['e2fsck', '-fy', LIVE], stdout=log, stderr=log)
+        if result.returncode not in (0, 1):
+            raise RuntimeError('e2fsck del medio falló')
+        subprocess.run(['resize2fs', '-M', LIVE], stdout=log, stderr=log, check=True)
+    info = subprocess.run(['dumpe2fs', '-h', LIVE], capture_output=True, text=True, check=True).stdout
+    field = lambda name: int(next(l for l in info.splitlines() if l.startswith(name + ':')).split()[-1])
+    size = field('Block count') * field('Block size')
+    with LIVE.open('r+b') as stream:
+        stream.truncate(size)
+    record = {'image': LIVE.name, 'root_sha256': digest(LIVE), 'root_bytes': size}
+    RECORD.write_text(json.dumps(record, indent=2) + '\n')
+    print('Medio preparado:', LIVE, f'({size / 1024**3:.2f} GiB)')
+
+
+if __name__ == '__main__':
+    main()

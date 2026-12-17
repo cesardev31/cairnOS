@@ -2,7 +2,7 @@
 """Instala desde la UI y arranca por UEFI usando exclusivamente discos virtuales."""
 import argparse,json,os,secrets,selectors,shutil,socket,subprocess,time
 from pathlib import Path
-from testbed_base import command
+from testbed_base import command, live_command
 from testbed import qemu_host,qemu_binary
 from testbed_graphics import qmp_call,read_ppm,to_png
 ROOT=Path(__file__).resolve().parent.parent;WORK=ROOT/'build/installer/testbed';DOCS=ROOT/'docs/install'
@@ -52,7 +52,7 @@ def install(mode):
  target.chmod(0o600)
  password=''.join(secrets.choice('abcdefghijklmnopqrstuvwxyz0123456789')for _ in range(24))
  qmp=WORK/'install-qmp.sock';qmp.unlink(missing_ok=True)
- args=command(live);args+=['-vga','none','-device','virtio-vga,id=video0','-device','virtio-keyboard-pci','-device','virtio-tablet-pci','-drive',f'file={target},format=raw,if=none,id=destination','-device','virtio-blk-pci,drive=destination,serial=CAIRN_DESTINATION','-qmp',f'unix:{qmp},server=on,wait=off']
+ args=live_command(live);args+=['-vga','none','-device','virtio-vga,id=video0','-device','virtio-keyboard-pci','-device','virtio-tablet-pci','-drive',f'file={target},format=raw,if=none,id=destination','-device','virtio-blk-pci,drive=destination,serial=CAIRN_DESTINATION','-qmp',f'unix:{qmp},server=on,wait=off']
  vm=VM(args,password);checks={};root_uuid=None
  try:
   vm.wait('CAIRN_ONBOARDING_READY');vm.pump(1)

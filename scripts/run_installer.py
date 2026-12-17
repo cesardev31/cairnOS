@@ -2,7 +2,7 @@
 """Arranca el medio de instalación con pantalla y un disco vacío, para instalar a mano en el banco de pruebas."""
 import argparse,platform,subprocess
 from pathlib import Path
-from testbed_base import command
+from testbed_base import command, live_command
 ROOT=Path(__file__).resolve().parent.parent
 
 def main():
@@ -13,7 +13,7 @@ def main():
  subprocess.run(['cp','--sparse=always','--reflink=auto',ROOT/'images/cairn-live.ext4',live],check=True)
  a.target.unlink(missing_ok=True)
  with a.target.open('wb')as f:f.truncate(a.size*1024**3)
- args=command(live);linux=platform.system()=='Linux'
+ args=live_command(live);linux=platform.system()=='Linux'
  args[args.index('-display')+1]='gtk,gl=on'if linux else'cocoa'
  args[args.index('-m')+1]=str(a.memory);args[args.index('-smp')+1]=f'{a.cores*a.threads},sockets=1,cores={a.cores},threads={a.threads}'
  args+=['-vga','none','-device','virtio-vga-gl'if linux else'virtio-vga','-device','virtio-keyboard-pci','-device','virtio-tablet-pci',

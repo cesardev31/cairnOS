@@ -6,13 +6,17 @@ Toma el medio live (`build_install_media.py` → `images/cairn-live.ext4`) y cre
 
 1. partición EFI FAT32 (`CAIRN_USB`) con GRUB, kernel, initramfs y `cairn.cfg`,
    escritos por `cairn-boot sync` igual que en un sistema instalado;
-2. la raíz live ext4, encogida a lo justo más margen para trabajar en la sesión.
+2. el sistema (`images/cairn-live.ext4`) tal cual: la sesión live lo monta en
+   solo lectura con una capa en memoria y el instalador copia esta partición.
 
 El kernel busca la raíz por UUID (`cairn.rootuuid=`), no por la posición del
-USB. Todo lo que se haga en la sesión live se queda en el USB: los discos del
-equipo no se montan ni se tocan, salvo que se elija instalar desde el asistente.
+USB, y recibe `cairn.live=1` con la suma y el tamaño del sistema. Lo que se haga
+en la sesión live vive en memoria: ni el USB ni los discos del equipo cambian,
+salvo que se elija instalar desde el asistente.
 
-Se graba con `dd`, balenaEtcher o Rufus (modo DD); ver `docs/usb/README.md`.
+Además de la imagen deja `images/cairnos-usb.img.xz`, la versión comprimida que
+se publica. Se graba con `dd`, balenaEtcher o Rufus (modo DD); ver
+`docs/usb/README.md`.
 """
 import binascii
 import hashlib
@@ -26,6 +30,7 @@ import tomllib
 import uuid
 
 from build_boot import boot_root
+from build_install_media import live_args
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES = ROOT / 'images'
@@ -36,9 +41,8 @@ OUTPUT = IMAGES / 'cairnos-usb.img'
 CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())
 MIB = 1024 ** 2
 SECTOR = 512
-ESP_MIB = 256
-# Espacio libre en la raíz live para lo que se descargue o guarde en la sesión.
-ROOM_MIB = 1536
+ESP_MIB = 128
+COMPRESSED = IMAGES / 'cairnos-usb.img.xz'
 ESP_TYPE = uuid.UUID('C12A7328-F81F-11D2-BA4B-00A0C93EC93B')
 LINUX_TYPE = uuid.UUID('0FC63DAF-8483-4772-8E79-3D69D8477DE4')
 
@@ -81,18 +85,9 @@ def main():
     WORK.mkdir(parents=True)
     DOCS.mkdir(parents=True, exist_ok=True)
 
-    # Raíz: copia del medio live, encogida y con margen.
-    root = WORK / 'root.ext4'
-    run(['cp', '--sparse=always', '--reflink=auto', LIVE, root])
-    result = subprocess.run(['e2fsck', '-fy', str(root)], capture_output=True)
-    if result.returncode not in (0, 1):
-        raise RuntimeError('e2fsck de la raíz live falló')
-    run(['resize2fs', '-M', root], capture_output=True)
-    block = 4096
-    blocks = int(next(l for l in subprocess.run(['dumpe2fs', '-h', str(root)], capture_output=True, text=True).stdout.splitlines()
-                      if l.startswith('Block count:')).split()[-1])
-    root_mib = (blocks * block + MIB - 1) // MIB + ROOM_MIB
-    run(['resize2fs', root, f'{root_mib}M'], capture_output=True)
+    # Raíz: el medio live tal cual; la partición se redondea a MiB.
+    root = LIVE
+    root_mib = (root.stat().st_size + MIB - 1) // MIB
 
     # ESP: la misma herramienta y plantilla que usa el sistema instalado.
     esp = WORK / 'esp.img'
@@ -102,6 +97,7 @@ def main():
     run(['mkfs.vfat', '-F', '32', '-n', 'CAIRN_USB', '-i', serial, esp], capture_output=True)
     fat = serial.upper()
     staging = boot_root('usb')
+    (staging / 'etc/cairn/boot-args').write_text(live_args() + '\n')
     files = WORK / 'esp'
     files.mkdir()
     run([IMAGES / 'cairn-boot', 'sync', '--root', staging, '--esp', files, '--esp-uuid', f'{fat[:4]}-{fat[4:]}',
@@ -131,17 +127,28 @@ def main():
              'conv=notrunc,sparse', 'status=none'])
     temporary.replace(OUTPUT)
     shutil.rmtree(WORK)
+    # Comprimida para publicar: balenaEtcher la graba directamente.
+    packed = COMPRESSED.with_suffix('.new')
+    with packed.open('wb') as stream:
+        run(['xz', '-T0', '-6', '--check=crc64', '-c', OUTPUT], stdout=stream)
+    packed.replace(COMPRESSED)
 
-    digest = hashlib.sha256()
-    with OUTPUT.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(8 * MIB), b''):
-            digest.update(chunk)
-    record = {'image': OUTPUT.name, 'bytes': size, 'sha256': digest.hexdigest(), 'esp_mib': ESP_MIB,
+    def sha256(path):
+        digest = hashlib.sha256()
+        with path.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(8 * MIB), b''):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    record = {'image': OUTPUT.name, 'bytes': size, 'sha256': sha256(OUTPUT), 'compressed': COMPRESSED.name,
+              'compressed_bytes': COMPRESSED.stat().st_size, 'compressed_sha256': sha256(COMPRESSED), 'esp_mib': ESP_MIB,
               'root_mib': root_mib, 'root_uuid': CONFIG['root']['uuid'], 'esp_uuid': f'{fat[:4]}-{fat[4:]}',
               'kernel': CONFIG['boot']['kernel_release'], 'loader': CONFIG['boot']['loader_release']}
     (DOCS / 'image.json').write_text(json.dumps(record, indent=2) + '\n')
     (IMAGES / (OUTPUT.name + '.sha256')).write_text(f"{record['sha256']}  {OUTPUT.name}\n")
-    print(f'Imagen USB lista: {OUTPUT} ({size / 1024**3:.2f} GiB)')
+    (IMAGES / (COMPRESSED.name + '.sha256')).write_text(f"{record['compressed_sha256']}  {COMPRESSED.name}\n")
+    print(f'Imagen USB lista: {OUTPUT} ({size / 1024**3:.2f} GiB); comprimida: {COMPRESSED} '
+          f'({COMPRESSED.stat().st_size / 1024**3:.2f} GiB)')
 
 
 if __name__ == '__main__':

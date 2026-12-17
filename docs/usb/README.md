@@ -2,7 +2,8 @@
 
 `images/cairnos-usb.img` es un disco completo para grabar en una memoria USB
 y arrancar CairnOS en un PC con UEFI, sin instalar nada y sin tocar los discos
-del equipo.
+del equipo. Se publica comprimido (`cairnos-usb.img.xz`) en la release
+[`usb-live`](https://github.com/cesardev31/cairnOS/releases/tag/usb-live).
 
 ## Construir
 
@@ -15,19 +16,35 @@ del equipo.
 
 | Partición | Contenido |
 | --- | --- |
-| EFI, FAT32, 256 MiB (`CAIRN_USB`) | GRUB (`EFI/BOOT/BOOTX64.EFI`), kernel, initramfs y `cairn.cfg`, escritos por `cairn-boot sync` igual que en un sistema instalado. |
-| Raíz live, ext4 | El medio live encogido con `resize2fs -M` y 1,5 GiB libres para lo que se haga en la sesión. Lleva dentro el contenido del instalador. |
+| EFI, FAT32, 128 MiB (`CAIRN_USB`) | GRUB (`EFI/BOOT/BOOTX64.EFI`), kernel, initramfs y `cairn.cfg`, escritos por `cairn-boot sync` igual que en un sistema instalado. |
+| Sistema, ext4 | `images/cairn-live.ext4` tal cual: una sola copia de CairnOS. La sesión live lo monta en solo lectura con una capa en memoria encima (overlayfs) y el instalador copia esta misma partición. |
+
+El sistema viaja una sola vez: antes el medio llevaba la raíz live y, dentro,
+otra imagen para instalar. Ahora el cargador pasa al kernel `cairn.live=1` con
+la suma y el tamaño de la partición (`cairn.livehash=`, `cairn.livebytes=`); el
+instalador la verifica con esa suma antes de copiarla y borra la marca del medio
+en el sistema instalado.
 
 GRUB encuentra la partición EFI por su archivo `EFI/BOOT/cairn.cfg` y el kernel
 encuentra la raíz por UUID (`cairn.rootuuid=`), no por el nombre del USB: en un
 portátil con NVMe y SATA el USB suele ser `sdb` o `sdc`. El init espera hasta
 30 s a que termine de enumerarse el bus USB.
 
-La suma SHA-256 queda en `images/cairnos-usb.img.sha256` y en [image.json](image.json).
+Las sumas SHA-256 quedan en `images/cairnos-usb.img.sha256`,
+`images/cairnos-usb.img.xz.sha256` y [image.json](image.json), con los tamaños.
 
 ## Grabar
 
-Hace falta una memoria de 8 GB o más. **Se borra todo lo que tenga.**
+Hace falta una memoria de 4 GB o más. **Se borra todo lo que tenga.**
+
+balenaEtcher graba el `.img.xz` directamente. Con `dd`, descomprimiendo al vuelo:
+
+```sh
+sha256sum -c cairnos-usb.img.xz.sha256
+xzcat cairnos-usb.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync oflag=direct status=progress
+```
+
+O con la imagen sin comprimir:
 
 En Linux, con la memoria conectada, localiza su nombre (por tamaño y modelo):
 
@@ -52,8 +69,9 @@ sirve balenaEtcher, o Rufus en modo «DD».
 4. Desde el escritorio, el asistente vuelve con clic derecho en el fondo →
    «Instalar CairnOS».
 
-Lo que se cambie en la sesión (ajustes, redes Wi-Fi, archivos) se guarda en la
-propia memoria. Los discos internos no se montan.
+Lo que se cambie en la sesión (ajustes, redes Wi-Fi, archivos, apps) vive en
+la memoria RAM y se pierde al apagar; la memoria USB no se escribe. Los discos
+internos no se montan.
 
 ## Qué mirar en el equipo
 
@@ -80,6 +98,7 @@ transcripción en [testbed.log](testbed.log) y capturas `usb-*.png`.
 ## Límites
 
 - Sin Secure Boot.
+- La sesión live guarda sus cambios en RAM: lo que se descargue ocupa memoria.
 - Probado en la máquina de prueba; la prueba en el PC real es la siguiente.
 - La sesión live comparte el UUID de raíz de las imágenes de desarrollo; el
   instalador da a cada instalación un UUID nuevo.

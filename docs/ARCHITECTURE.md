@@ -44,8 +44,11 @@ socket propio con permisos de grupo `seat` y comprueba el UID del cliente.
 lista los discos reales, pide la cuenta y las preferencias, muestra el progreso
 del servicio y finaliza con el UUID de la raíz instalada. La escritura incluye
 GPT primaria y de respaldo, EFI FAT32, raíz ext4 con UUID nuevo, `fstab`,
-cargador EFI y `cairn.cfg`. El contenido del instalador no forma parte de la
-raíz instalada y el servicio elimina su entrada de escritorio.
+cargador EFI y `cairn.cfg`. El medio live y lo que se instala son la misma
+imagen: el init la monta en solo lectura con una capa en memoria
+(`cairn.live=1`) y el servicio copia esa partición, verificada con la suma que
+pasa el cargador, y borra en el destino la marca del medio y su entrada de
+escritorio.
 
 La validación usa solo discos virtuales. El disco instalado arranca por UEFI sin
 el medio original, y la raíz se localiza por UUID. Las recetas, comprobaciones y

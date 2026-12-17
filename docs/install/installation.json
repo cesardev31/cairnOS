@@ -60,7 +60,7 @@
         "-initrd",
         "/home/cesar/orca/workspaces/cairnOS/rudd/images/initramfs.cpio.gz",
         "-append",
-        "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 cairn.rootuuid=64183087-7912-45cd-9c90-fbd85f64f313",
+        "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 cairn.rootuuid=64183087-7912-45cd-9c90-fbd85f64f313 cairn.live=1 cairn.livehash=a91fe42059ab2a64b1db35838e83a275d00185636a38116a10fe1f368d0e6378 cairn.livebytes=1570844672",
         "-rtc",
         "base=utc,clock=host",
         "-vga",
@@ -118,7 +118,7 @@
         "-qmp",
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/simple-installed-qmp.sock,server=on,wait=off"
       ],
-      "root_uuid": "82ac99a8-e6e9-452b-8fd7-4352b159b374",
+      "root_uuid": "952d573f-242a-4d6b-a1ff-a08381819fa4",
       "disk_image": "/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/simple.img",
       "mode": "simple"
     },
@@ -181,7 +181,7 @@
         "-initrd",
         "/home/cesar/orca/workspaces/cairnOS/rudd/images/initramfs.cpio.gz",
         "-append",
-        "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 cairn.rootuuid=64183087-7912-45cd-9c90-fbd85f64f313",
+        "console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 cairn.rootuuid=64183087-7912-45cd-9c90-fbd85f64f313 cairn.live=1 cairn.livehash=a91fe42059ab2a64b1db35838e83a275d00185636a38116a10fe1f368d0e6378 cairn.livebytes=1570844672",
         "-rtc",
         "base=utc,clock=host",
         "-vga",
@@ -239,7 +239,7 @@
         "-qmp",
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/advanced-installed-qmp.sock,server=on,wait=off"
       ],
-      "root_uuid": "7695e59c-93c6-4117-b16c-b17c8162a54e",
+      "root_uuid": "27c581e4-8b79-48b9-9a10-ce25adc3c461",
       "disk_image": "/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/advanced.img",
       "mode": "advanced"
     }

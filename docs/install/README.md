@@ -136,9 +136,16 @@ existen, los mismos pasos se pueden lanzar por separado:
 ./scripts/in_builder.sh python3 scripts/build_install_media.py
 ```
 
-`build_install_media.py` crea `images/cairn-live.ext4` con el payload en
-`/usr/share/cairnos/installer`, el cargador EFI, el kernel y el initramfs.
-También copia las licencias y los manifiestos de las herramientas.
+`build_install_media.py` crea `images/cairn-live.ext4`: la raíz de CairnOS
+con la marca del medio (`/usr/share/cairnos/installer/manifest.json`), encogida
+con `resize2fs -M`. Es a la vez la sesión live y lo que se instala: con
+`cairn.live=1` el init la monta en solo lectura con una capa en memoria
+(overlayfs) y deja la partición en `/mnt/live/lower`. El instalador lee
+`cairn.livehash=` y `cairn.livebytes=` de la línea del kernel, verifica la
+partición con esa suma, la copia bloque a bloque al disco destino y borra la
+marca del medio en el sistema instalado. La suma y el tamaño quedan en
+[payload.json](payload.json). También copia las licencias y los manifiestos de
+las herramientas.
 
 El kernel incluye FAT32, VFAT y las tablas NLS necesarias para montar la EFI.
 Las herramientas del instalador se compilan desde fuentes verificadas:

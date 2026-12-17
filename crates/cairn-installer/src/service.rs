@@ -1,5 +1,4 @@
 use cairn_installer::*;
-use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, OpenOptions},
@@ -16,21 +15,44 @@ use std::{
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const PAYLOAD: &str = "/usr/share/cairnos/installer";
-#[derive(Deserialize)]
-struct Payload {
-    root_sha256: String,
-    files: std::collections::HashMap<String, String>,
+/// Donde el init deja la raíz de solo lectura del medio live.
+const LIVE_LOWER: &str = "/mnt/live/lower";
+/// Lo que se instala: la partición de la que arrancó el medio live, con la
+/// suma y el tamaño que el cargador pasa al kernel (`cairn.livehash=`,
+/// `cairn.livebytes=`). La sesión la monta en solo lectura, así que no cambia
+/// mientras se copia.
+struct Source {
+    device: PathBuf,
+    sha256: String,
+    bytes: u64,
 }
-fn hash(path: &Path) -> io::Result<String> {
+fn live_source() -> Result<Source> {
+    let cmdline = fs::read_to_string("/proc/cmdline")?;
+    let arg = |name: &str| cmdline.split_whitespace().find_map(|a| a.strip_prefix(name)).map(str::to_owned);
+    let sha256 = arg("cairn.livehash=").ok_or("El medio no indica la suma del sistema")?;
+    let bytes = arg("cairn.livebytes=").ok_or("El medio no indica el tamaño del sistema")?.parse::<u64>()?;
+    // mountinfo: campo 5 = punto de montaje; tras « - », tipo y origen.
+    let device = fs::read_to_string("/proc/self/mountinfo")?
+        .lines()
+        .find_map(|l| {
+            let (left, right) = l.split_once(" - ")?;
+            (left.split_whitespace().nth(4)? == LIVE_LOWER).then(|| right.split_whitespace().nth(1).map(PathBuf::from))?
+        })
+        .ok_or("No se encontró la partición del medio live")?;
+    Ok(Source { device, sha256, bytes })
+}
+fn hash(path: &Path, mut left: u64) -> io::Result<String> {
     let mut f = File::open(path)?;
     let mut b = vec![0; 1024 * 1024];
     let mut h = Sha256::new();
-    loop {
-        let n = f.read(&mut b)?;
+    while left > 0 {
+        let want = left.min(b.len() as u64) as usize;
+        let n = f.read(&mut b[..want])?;
         if n == 0 {
-            break;
+            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "el sistema está incompleto"));
         }
-        h.update(&b[..n])
+        h.update(&b[..n]);
+        left -= n as u64;
     }
     Ok(format!("{:x}", h.finalize()))
 }
@@ -180,17 +202,19 @@ impl Drop for Mounted {
         let _ = unmount(&self.0);
     }
 }
-fn copy_at(dst: &mut File, source: &Path, offset: u64) -> Result<()> {
+fn copy_at(dst: &mut File, source: &Path, offset: u64, mut left: u64) -> Result<()> {
     // Copia explícita a bloques: evita sendfile/splice y sus límites para archivos.
     dst.seek(SeekFrom::Start(offset))?;
     let mut source = File::open(source)?;
     let mut buffer = vec![0; 1024 * 1024];
-    loop {
-        let n = source.read(&mut buffer)?;
+    while left > 0 {
+        let want = left.min(buffer.len() as u64) as usize;
+        let n = source.read(&mut buffer[..want])?;
         if n == 0 {
-            break;
+            return Err("El sistema terminó antes de lo esperado".into());
         }
         dst.write_all(&buffer[..n])?;
+        left -= n as u64;
     }
     Ok(())
 }
@@ -291,6 +315,11 @@ fn configure(root: &Path, a: &Account, hash: &str, root_uuid: &str) -> Result<()
     if entry.exists() {
         fs::remove_file(entry)?;
     }
+    // La copia sale del medio live: su marca no va al sistema instalado.
+    let marker = root.join(PAYLOAD.trim_start_matches('/'));
+    if marker.exists() {
+        fs::remove_dir_all(marker)?;
+    }
     fs::write(
         root.join("etc/cairn/installed"),
         format!("root_uuid={root_uuid}\n"),
@@ -319,17 +348,11 @@ fn install(
     }
     let password_hash = password_hash(password)?;
     progress(out, 2, "Verificando el sistema de instalación")?;
-    let payload: Payload = serde_json::from_slice(&fs::read(format!("{PAYLOAD}/manifest.json"))?)?;
-    let root = PathBuf::from(format!("{PAYLOAD}/root.ext4"));
-    if hash(&root)? != payload.root_sha256 {
-        return Err("El sistema no coincide con su manifiesto".into());
+    let source = live_source()?;
+    if hash(&source.device, source.bytes)? != source.sha256 {
+        return Err("El sistema no coincide con su suma: el medio puede estar dañado".into());
     }
-    for name in ["BOOTX64.EFI", "vmlinuz", "initramfs.cpio.gz"] {
-        if Some(&hash(&PathBuf::from(format!("{PAYLOAD}/{name}")))?) != payload.files.get(name) {
-            return Err("El arranque no coincide con su manifiesto".into());
-        }
-    }
-    if root.metadata()?.len() > p.root_sectors * 512 {
+    if source.bytes > p.root_sectors * 512 {
         return Err("El sistema no cabe en las particiones".into());
     }
     let meta = fs::metadata(&p.path)?;
@@ -354,7 +377,7 @@ fn install(
     }
     progress(out, 15, "Preparando las particiones")?;
     progress(out, 25, "Copiando CairnOS")?;
-    copy_at(&mut dst, &root, p.root_start * 512)?;
+    copy_at(&mut dst, &source.device, p.root_start * 512, source.bytes)?;
     dst.sync_all()?;
     if unsafe { libc::ioctl(dst.as_raw_fd(), 0x125f) } < 0 {
         return Err(io::Error::last_os_error().into());

@@ -1,9 +1,5 @@
 {
-  "root_sha256": "1d05f082d5fb7c913478e6ae8920afc597ebb3caea6a943e16959f881ba50343",
-  "root_bytes": 1570852864,
-  "files": {
-    "BOOTX64.EFI": "432bb686040bfc74a3d4223ed323417e471601a706dc6fb42634d8be8a3530d8",
-    "vmlinuz": "d029c2746c64ebd0859e9f7d7ed3f9ece0dd6532a4403a4b7cd503fddc1c0068",
-    "initramfs.cpio.gz": "4069b56ab169ad2446e02051a4462648246c4a41217a5324bb89052a87c77438"
-  }
+  "image": "cairn-live.ext4",
+  "root_sha256": "a91fe42059ab2a64b1db35838e83a275d00185636a38116a10fe1f368d0e6378",
+  "root_bytes": 1570844672
 }

@@ -36,6 +36,14 @@ def command(image, testing=False, uefi=False, selftest='base'):
     return args
 
 
+def live_command(image):
+    """Arranque directo del medio live: raíz de solo lectura con capa en memoria."""
+    from build_install_media import live_args
+    args = command(image)
+    args[args.index('-append') + 1] += ' ' + live_args()
+    return args
+
+
 def boot_test(image, password, stage, uefi=False):
     name = 'persistent-' + stage
     args = command(image, True, uefi)
