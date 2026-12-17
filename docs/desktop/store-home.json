@@ -1,0 +1,13 @@
+{
+  "command": "cargo test -p cairn-shell --features wayland-layer-shell --lib",
+  "passed": 156, "failed": 0, "ignored": 1,
+  "preview": "store-home.png",
+  "render": "CAIRN_STORE_PREVIEW=/tmp/store.ppm cargo test -p cairn-shell --features wayland-layer-shell --lib browse_catalog",
+  "fixture": "Catálogo local con glifos de reserva y sin descargas",
+  "build": "python3 scripts/build_compositor.py",
+  "image": "images/cairn-manual.img",
+  "binary": "/usr/bin/cairn-store",
+  "sha256": "ff5ce40e40b7a1e6843ddd2b20902f9fe54ef3caccccc2e2f07ed49813bc06d5",
+  "verification": "sha256sum -c tras montar de nuevo en modo lectura: OK",
+  "scope": "El binario local incluye los cambios de tienda pendientes del espacio de trabajo. La interfaz también pasó las pruebas por separado."
+}
