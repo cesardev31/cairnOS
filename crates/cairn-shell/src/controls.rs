@@ -575,6 +575,22 @@ mod backend {
         }
     }
 
+    /// Suspende, reinicia, apaga, cierra la sesión o cambia de usuario.
+    pub fn act(action: Power) {
+        eprintln!("{{\"shell\":\"power\",\"action\":\"{action:?}\"}}");
+        match action {
+            Power::Suspend => drop(power("suspend")),
+            Power::Restart => drop(power("reboot")),
+            Power::PowerOff => drop(power("poweroff")),
+            Power::LogOut => log_out(),
+            Power::SwitchUser => {
+                if let Err(e) = ask(&login_socket(), "switch") {
+                    log("switch", e);
+                }
+            }
+        }
+    }
+
     /// Cierra la sesión terminando su compositor, como si el usuario la cerrara.
     fn log_out() {
         let runtime = std::env::var("XDG_RUNTIME_DIR").unwrap_or_default();
@@ -681,20 +697,7 @@ mod backend {
                     self.watching = on;
                     load(&mut self.ticks);
                 }
-                Command::Power(action) => {
-                    eprintln!("{{\"shell\":\"power\",\"action\":\"{action:?}\"}}");
-                    match action {
-                        Power::Suspend => drop(power("suspend")),
-                        Power::Restart => drop(power("reboot")),
-                        Power::PowerOff => drop(power("poweroff")),
-                        Power::LogOut => log_out(),
-                        Power::SwitchUser => {
-                            if let Err(e) = ask(&login_socket(), "switch") {
-                                log("switch", e);
-                            }
-                        }
-                    }
-                }
+                Command::Power(action) => act(action),
             }
         }
     }
@@ -800,7 +803,7 @@ mod backend {
     }
 }
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
-pub use backend::{Monitor, spawn};
+pub use backend::{Monitor, act, spawn};
 
 #[cfg(test)]
 mod tests {

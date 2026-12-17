@@ -16,6 +16,7 @@ use cairn_theme::colors::{Accent, ThemeTokens};
 use std::path::{Path, PathBuf};
 
 pub mod region;
+pub mod update;
 use region::{Pick, Region};
 
 /// Radio de las tarjetas y alto de la cabecera.
@@ -444,8 +445,10 @@ pub enum Action {
     RemoveKeyboard(usize),
     EmptyTrash,
     Wifi(Press),
-    /// Actualiza CairnOS con `cairn system`, en una Terminal para la contraseña.
-    UpdateSystem,
+    /// Actualizar CairnOS: buscar, empezar, dar o negar la contraseña.
+    Update(update::Press),
+    /// Cerrar sesión o reiniciar tras actualizar.
+    Power(crate::controls::Power),
 }
 
 /// Preferencias de sí o no.
@@ -524,6 +527,8 @@ pub enum Field {
     /// Campo para probar el teclado.
     Try,
     WifiPassword,
+    /// Contraseña de administrador para actualizar.
+    UpdatePassword,
 }
 
 /// Efecto de una acción para quien aloja la ventana.
@@ -532,7 +537,8 @@ pub enum Effect {
     None,
     Save,
     Wifi(wifi::Command),
-    UpdateSystem,
+    Update(update::Order),
+    Power(crate::controls::Power),
 }
 
 pub struct Settings {
@@ -554,6 +560,7 @@ pub struct Settings {
     thumbs: Vec<(String, String, Canvas)>,
     pub region: Region,
     pub wifi: wifi::Picker,
+    pub update: update::Panel,
     /// Cambia la zona del sistema (sustituible en las pruebas).
     pub set_zone: fn(&str) -> Result<(), String>,
     pub zoneinfo: PathBuf,
@@ -581,6 +588,7 @@ impl Settings {
             thumbs: Vec::new(),
             region: Region::default(),
             wifi: wifi::Picker::default(),
+            update: update::Panel::default(),
             set_zone: crate::timezones::set_system,
             zoneinfo: PathBuf::from(crate::timezones::ZONEINFO),
             xkb_rules: PathBuf::from(crate::keyboards::RULES),
@@ -602,6 +610,9 @@ impl Settings {
         }
         if self.focus == Some(Field::WifiPassword) {
             return self.activate(Action::Wifi(Press::Join), (0., 0.));
+        }
+        if self.focus == Some(Field::UpdatePassword) {
+            return self.activate(Action::Update(update::Press::Answer), (0., 0.));
         }
         if self.region.picker.is_none() {
             self.focus = None;
@@ -751,7 +762,12 @@ impl Settings {
                 self.sys.disk.system = self.sys.packages.iter().map(|p| p.bytes).sum();
                 return Effect::None;
             }
-            Action::UpdateSystem => return Effect::UpdateSystem,
+            Action::Update(press) => {
+                let order = self.update.press(press);
+                self.focus = self.update.password.is_some().then_some(Field::UpdatePassword);
+                return order.map_or(Effect::None, Effect::Update);
+            }
+            Action::Power(action) => return Effect::Power(action),
             Action::Wifi(press) => {
                 let order = self.wifi.press(press);
                 // Al pedir una contraseña se puede escribir sin otro clic.
@@ -791,6 +807,14 @@ impl Settings {
                 }
                 Effect::None
             }
+            Field::UpdatePassword => {
+                if let Some(typed) = &mut self.update.password
+                    && typed.len() + text.len() <= 256
+                {
+                    typed.push_str(&text);
+                }
+                Effect::None
+            }
             Field::Packages => {
                 self.package_query.push_str(&text);
                 self.scroll = 0.;
@@ -826,6 +850,12 @@ impl Settings {
             }
             Field::WifiPassword => {
                 self.wifi.password.pop();
+                Effect::None
+            }
+            Field::UpdatePassword => {
+                if let Some(typed) = &mut self.update.password {
+                    typed.pop();
+                }
                 Effect::None
             }
             Field::Packages => {
@@ -1651,15 +1681,8 @@ impl Settings {
 
     fn paint_privacy(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         let k = p.k;
-        let rows: [(&str, String, bool); 4] = [
-            (
-                tr("Actualizaciones"),
-                match self.sys.packages.iter().find(|p| p.name == "cairn-desktop") {
-                    Some(p) => trf("Versión {}. Del repositorio firmado [cairn]; el núcleo vuelve atrás solo si falla.", &[&p.version]),
-                    None => tr("Del repositorio firmado [cairn]; el núcleo vuelve atrás solo si falla.").into(),
-                },
-                true,
-            ),
+        let mut y = self.paint_update(p, x0, y0, cw) + 12.;
+        let rows: [(&str, String, bool); 3] = [
             (
                 tr("Paquetes firmados"),
                 if self.sys.signed_repo { tr("pacman exige la firma de cada paquete y de la base de datos.") } else { tr("pacman no exige firmas: revisa /etc/pacman.conf.") }.into(),
@@ -1672,31 +1695,137 @@ impl Settings {
                 self.sys.encrypted,
             ),
         ];
-        let mut y = y0;
+        let top = y;
         let heights: Vec<f32> = rows
             .iter()
             .map(|(_, desc, _)| if p.t.measure(desc, style(12.5, 400., k.muted)) > cw - 116. { 76. } else { 60. })
             .collect();
-        p.c.fill_rounded(Rect::new(x0, y0, cw, heights.iter().sum()), RADIUS, k.card);
+        p.c.fill_rounded(Rect::new(x0, top, cw, heights.iter().sum()), RADIUS, k.card);
         for (i, ((title, desc, on), height)) in rows.into_iter().zip(heights).enumerate() {
             let r = Rect::new(x0, y, cw, height);
             if i > 0 {
                 p.c.fill_rect(Rect::new(x0 + 16., y, cw - 32., 1.), k.line);
             }
             row(p, r, title, &desc, 100.);
-            if i == 0 {
-                let b = Rect::new(x0 + cw - 108., y + height / 2. - 18., 92., 36.);
-                button(p, b, tr("Actualizar"), true);
-                self.widgets.push((b, Action::UpdateSystem));
-            } else {
-                let label = if on { tr("Activo") } else { tr("No") };
-                p.text_r(x0 + cw - 16., y + height / 2. + 5., label, 13., 500., if on { k.fg } else { k.muted });
-            }
+            let label = if on { tr("Activo") } else { tr("No") };
+            p.text_r(x0 + cw - 16., y + height / 2. + 5., label, 13., 500., if on { k.fg } else { k.muted });
             y += height;
         }
         y += 14.;
         p.wrap(x0, y + 4., cw, tr("Estado real de este equipo. Los permisos por aplicación y el aislamiento llegarán con el portal de Cairn."), 12., k.muted, 16.);
         y + 30.
+    }
+
+    /// Tarjeta de Actualizaciones: si hay versión nueva, el avance, la contraseña y qué hacer al final.
+    fn paint_update(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        use crate::controls::Power;
+        use update::{Finish, Press as U, State};
+        let k = p.k;
+        let red = Color::hex(0xe5484d);
+        let u = &self.update;
+        let current = match self.sys.packages.iter().find(|p| p.name == "cairn-desktop") {
+            Some(p) => trf("Versión {}.", &[&p.version]),
+            None => String::new(),
+        };
+        let join = |a: &str, b: &str| if a.is_empty() { b.to_owned() } else { format!("{a} {b}") };
+        let (mut desc, mut problem) = match &u.state {
+            State::Unknown | State::Checking => (join(&current, tr("Buscando si hay una versión nueva…")), false),
+            State::UpToDate | State::Done(Finish::Nothing) => (join(&current, tr("Está al día.")), false),
+            State::Available => {
+                let new = u.offer.iter().find(|o| o.0 == "cairn-desktop").or(u.offer.first()).map_or("", |o| o.2.as_str());
+                (join(&current, &trf("Hay una versión nueva: {}.", &[&new])), false)
+            }
+            State::Live => (tr("En la sesión live del USB no se actualiza: los cambios se pierden al apagar. Instala CairnOS para actualizarlo.").into(), false),
+            State::Unreachable(e) => (trf("No se pudo buscar: {}", &[e]), true),
+            State::Working { step, download, .. } => (
+                match (step.as_str(), download) {
+                    ("descargar", Some((done, total))) => trf("Descargando: {} de {}", &[&fmt_bytes(*done), &fmt_bytes(*total)]),
+                    ("descargar", None) => tr("Descargando…").into(),
+                    ("buscar", _) => tr("Buscando la versión nueva…").into(),
+                    ("comprobar", _) => tr("Comprobando…").into(),
+                    ("instalar", _) => tr("Instalando…").into(),
+                    ("terminar", _) => tr("Terminando…").into(),
+                    _ => tr("Actualizando…").into(),
+                },
+                false,
+            ),
+            State::Done(Finish::Session) => (tr("Actualizado. Cierra sesión y vuelve a entrar para estrenarlo.").into(), false),
+            State::Done(Finish::Reboot) => (tr("Actualizado. Reinicia para usar el nuevo núcleo; si no arranca, vuelve solo al anterior.").into(), false),
+            State::Failed(e) => (trf("No se pudo actualizar: {}", &[e]), true),
+        };
+        if u.password.is_some() {
+            (desc, problem) = if u.wrong {
+                (tr("Contraseña incorrecta. Inténtalo de nuevo.").into(), true)
+            } else {
+                (tr("Escribe tu contraseña para instalar la actualización.").into(), false)
+            };
+        }
+        let action: Option<(&str, Action, bool)> = match &u.state {
+            _ if u.password.is_some() => None,
+            State::UpToDate | State::Done(Finish::Nothing) => Some((tr("Volver a buscar"), Action::Update(U::Check), false)),
+            State::Unreachable(_) => Some((tr("Reintentar"), Action::Update(U::Check), false)),
+            State::Available => Some((tr("Actualizar"), Action::Update(U::Start), true)),
+            State::Failed(_) => Some((tr("Reintentar"), Action::Update(U::Start), true)),
+            State::Done(Finish::Session) => Some((tr("Cerrar sesión"), Action::Power(Power::LogOut), true)),
+            State::Done(Finish::Reboot) => Some((tr("Reiniciar ahora"), Action::Power(Power::Restart), true)),
+            _ => None,
+        };
+        let aside = match action {
+            Some((label, ..)) => (p.t.measure(label, style(13., 600., k.fg)) + 32.).max(92.),
+            None => 100.,
+        };
+        let head = if p.t.measure(&desc, style(12.5, 400., k.muted)) > cw - 32. - aside { 76. } else { 60. };
+        let working = matches!(u.state, State::Working { .. });
+        let extra = if u.password.is_some() { 52. } else if working { 22. } else { 0. };
+        p.c.fill_rounded(Rect::new(x0, y0, cw, head + extra), RADIUS, k.card);
+        row_colored(p, Rect::new(x0, y0, cw, head), tr("Actualizaciones"), &desc, aside, if problem { red } else { k.muted });
+        if let Some((label, action, accent)) = action {
+            let b = Rect::new(x0 + cw - 16. - aside, y0 + head / 2. - 18., aside, 36.);
+            if accent {
+                p.c.fill_rounded(b, 8., k.accent);
+                p.text_c(b.x + b.w / 2., b.y + 23., label, 13., 600., Color::hex(0xffffff));
+            } else {
+                button(p, b, label, true);
+            }
+            self.widgets.push((b, action));
+        } else if u.state == State::Checking {
+            p.text_r(x0 + cw - 16., y0 + head / 2. + 5., tr("Buscando…"), 13., 500., k.muted);
+        } else if let (true, Some(f), None) = (working, u.fraction(), &u.password) {
+            p.text_r(x0 + cw - 16., y0 + head / 2. + 5., &format!("{:.0} %", f * 100.), 13., 600., k.fg);
+        }
+        if let Some(typed) = &u.password {
+            let y = y0 + head;
+            let ok_w = p.t.measure(tr("Aceptar"), style(13., 600., k.fg)) + 32.;
+            let no_w = p.t.measure(tr("Cancelar"), style(13., 600., k.fg)) + 32.;
+            let ok = Rect::new(x0 + cw - 16. - ok_w, y, ok_w, 36.);
+            let no = Rect::new(ok.x - 8. - no_w, y, no_w, 36.);
+            let field_r = Rect::new(x0 + 16., y, no.x - 10. - x0 - 16., 36.);
+            let dots = "•".repeat(typed.chars().count());
+            field(p, field_r, "KeyRound", &dots, tr("Contraseña de administrador"), self.focus == Some(Field::UpdatePassword));
+            self.widgets.push((field_r, Action::Focus(Field::UpdatePassword)));
+            button(p, no, tr("Cancelar"), true);
+            self.widgets.push((no, Action::Update(U::Cancel)));
+            let ready = !typed.is_empty();
+            p.c.fill_rounded(ok, 8., if ready { k.accent } else { k.track });
+            p.text_c(ok.x + ok.w / 2., ok.y + 23., tr("Aceptar"), 13., 600., if ready { Color::hex(0xffffff) } else { k.muted });
+            if ready {
+                self.widgets.push((ok, Action::Update(U::Answer)));
+            }
+        } else if working {
+            let bar = Rect::new(x0 + 16., y0 + head - 2., cw - 32., 6.);
+            p.c.fill_rounded(bar, 3., k.track);
+            // Sin cifras, un tramo que avanza con el reloj indica que sigue trabajando.
+            match u.fraction() {
+                Some(f) => p.c.fill_rounded(Rect::new(bar.x, bar.y, (bar.w * f).max(6.), bar.h), 3., k.accent),
+                None => {
+                    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0., |d| d.as_millis() as f32 / 1000.);
+                    let w = bar.w * 0.25;
+                    let x = bar.x + (bar.w - w) * ((t * 0.6).sin() * 0.5 + 0.5);
+                    p.c.fill_rounded(Rect::new(x, bar.y, w, bar.h), 3., k.accent);
+                }
+            }
+        }
+        y0 + head + extra
     }
 
     fn paint_shortcuts(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
@@ -1993,6 +2122,11 @@ pub(crate) fn field(p: &mut P, r: Rect, icon: &str, value: &str, placeholder: &s
 /// Título y descripción (hasta dos líneas) a la izquierda de una fila, dejando
 /// `aside` píxeles a la derecha para su control.
 fn row(p: &mut P, r: Rect, title: &str, desc: &str, aside: f32) {
+    let muted = p.k.muted;
+    row_colored(p, r, title, desc, aside, muted);
+}
+
+fn row_colored(p: &mut P, r: Rect, title: &str, desc: &str, aside: f32, ink: Color) {
     let k = p.k;
     let (x, room) = (r.x + 16., r.w - 32. - aside);
     if desc.is_empty() {
@@ -2002,7 +2136,7 @@ fn row(p: &mut P, r: Rect, title: &str, desc: &str, aside: f32) {
     let one = p.t.measure(desc, style(12.5, 400., k.muted)) <= room;
     let top = r.y + r.h / 2. - if one { 4. } else { 12. };
     p.text(x, top, title, 13.5, 500., k.fg);
-    p.wrap(x, top + 18., room, desc, 12.5, k.muted, 16.);
+    p.wrap(x, top + 18., room, desc, 12.5, ink, 16.);
 }
 
 pub(crate) fn toggle(c: &mut Canvas, r: Rect, on: bool, k: &Kit) {
