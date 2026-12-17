@@ -272,6 +272,7 @@ pub fn run() -> Result<(), String> {
             app.dirty = true;
         }
         app.dirty |= app.ui.poll_apps();
+        app.dirty |= app.ui.poll_account();
         let networking = app.ui.section == crate::settings::Section::Network;
         if networking != app.networking {
             app.networking = networking;
@@ -621,6 +622,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
                         let e = a.ui.enter();
                         a.apply(e);
                     }
+                    15 if a.ui.account_tab() => a.dirty = true,
                     15 => {
                         a.ui.close_menus();
                         a.ui.focus = None;

@@ -187,7 +187,6 @@ Cómo quieres que te llamemos	What should we call you?	Como quer ser chamado(a)?
 Nombre de usuario	Username	Nome de usuário	Identifiant	Benutzername	Nome utente
 Con él inicias sesión. Es fijo: viene de la instalación.	You log in with it. It’s fixed: set during installation.	Você entra com ele. É fixo: vem da instalação.	Il sert à ouvrir la session. Fixé à l’installation.	Damit meldest du dich an. Fest seit der Installation.	Lo usi per accedere. È fisso: viene dall’installazione.
 Contraseña	Password	Senha	Mot de passe	Passwort	Password
-Para cambiarla, escribe «passwd» en la Terminal.	To change it, type “passwd” in Terminal.	Para alterá-la, digite “passwd” no Terminal.	Pour le changer, tapez « passwd » dans le Terminal.	Zum Ändern „passwd“ im Terminal eingeben.	Per cambiarla, scrivi «passwd» nel Terminale.
 Tu nombre y el color del avatar se guardan al momento en este equipo.	Your name and avatar color are saved instantly on this computer.	Seu nome e a cor do avatar são salvos na hora neste computador.	Votre nom et la couleur de l’avatar sont enregistrés aussitôt sur cet ordinateur.	Name und Avatarfarbe werden sofort auf diesem Computer gesichert.	Il nome e il colore dell’avatar vengono salvati subito su questo computer.
 # Ajustes: red
 Conectado por Wi-Fi ({})	Connected over Wi-Fi ({})	Conectado por Wi-Fi ({})	Connecté en Wi-Fi ({})	Über WLAN verbunden ({})	Connesso tramite Wi-Fi ({})
@@ -642,3 +641,26 @@ La cola está vacía	The queue is empty	A fila está vazia	La file est vide	Die 
 No hay descargas pendientes	No pending downloads	Nenhum download pendente	Aucun téléchargement en attente	Keine ausstehenden Downloads	Nessun download in attesa
 Cancelando…	Canceling…	Cancelando…	Annulation…	Wird abgebrochen…	Annullamento…
 Tienda y biblioteca de juegos de Valve	Valve game store and library	Loja e biblioteca de jogos da Valve	Boutique et bibliothèque de jeux de Valve	Valves Spieleshop und Bibliothek	Negozio e libreria di giochi Valve
+Perfil, contraseña e inicio de sesión	Profile, password and sign-in	Perfil, senha e login	Profil, mot de passe et connexion	Profil, Passwort und Anmeldung	Profilo, password e accesso
+Inicio de sesión	Sign-in	Login	Connexion	Anmeldung	Accesso
+Cambiar	Change	Alterar	Modifier	Ändern	Modifica
+Cambiar contraseña	Change password	Alterar senha	Changer le mot de passe	Passwort ändern	Cambia password
+Inicio automático	Automatic sign-in	Login automático	Connexion automatique	Automatische Anmeldung	Accesso automatico
+Activar inicio automático	Enable automatic sign-in	Ativar login automático	Activer la connexion automatique	Automatische Anmeldung aktivieren	Attiva accesso automatico
+Desactivar inicio automático	Disable automatic sign-in	Desativar login automático	Désactiver la connexion automatique	Automatische Anmeldung deaktivieren	Disattiva accesso automatico
+Desactivar	Turn off	Desativar	Désactiver	Ausschalten	Disattiva
+Contraseña actual	Current password	Senha atual	Mot de passe actuel	Aktuelles Passwort	Password attuale
+Nueva contraseña	New password	Nova senha	Nouveau mot de passe	Neues Passwort	Nuova password
+Repite la nueva contraseña	Repeat new password	Repita a nova senha	Répétez le nouveau mot de passe	Neues Passwort wiederholen	Ripeti la nuova password
+Guardando…	Saving…	Salvando…	Enregistrement…	Speichern…	Salvataggio…
+Cambio guardado.	Change saved.	Alteração salva.	Modification enregistrée.	Änderung gespeichert.	Modifica salvata.
+Contraseña actual incorrecta	Incorrect current password	Senha atual incorreta	Mot de passe actuel incorrect	Aktuelles Passwort falsch	Password attuale errata
+Escribe tu contraseña actual.	Enter your current password.	Digite sua senha atual.	Saisissez votre mot de passe actuel.	Gib dein aktuelles Passwort ein.	Inserisci la password attuale.
+Usa al menos 12 caracteres.	Use at least 12 characters.	Use pelo menos 12 caracteres.	Utilisez au moins 12 caractères.	Verwende mindestens 12 Zeichen.	Usa almeno 12 caratteri.
+Las contraseñas nuevas no coinciden.	New passwords do not match.	As novas senhas não coincidem.	Les nouveaux mots de passe diffèrent.	Die neuen Passwörter stimmen nicht überein.	Le nuove password non coincidono.
+La contraseña supera los 128 bytes.	Password exceeds 128 bytes.	A senha excede 128 bytes.	Le mot de passe dépasse 128 octets.	Das Passwort überschreitet 128 Bytes.	La password supera 128 byte.
+El equipo te pedirá la contraseña al encender.	You will be asked for your password at startup.	A senha será solicitada ao ligar.	Le mot de passe sera demandé au démarrage.	Beim Start wird dein Passwort abgefragt.	All’avvio verrà richiesta la password.
+Al encender, cualquiera podrá entrar a tu cuenta. Cerrar sesión vuelve a pedir la contraseña.	Anyone can access your account at startup. Signing out requires a password to return.	Qualquer pessoa pode acessar sua conta ao ligar. Após sair, será preciso digitar a senha.	Au démarrage, tout le monde peut accéder à votre compte. Après déconnexion, le mot de passe sera demandé.	Beim Start kann jeder auf dein Konto zugreifen. Nach der Abmeldung ist das Passwort erforderlich.	Chiunque può accedere al tuo account all’avvio. Dopo la disconnessione serve la password.
+Usa al menos 12 caracteres. La nueva clave servirá para iniciar sesión y autorizar cambios.	Use at least 12 characters. The new password signs you in and authorizes changes.	Use pelo menos 12 caracteres. A nova senha serve para entrar e autorizar alterações.	Utilisez au moins 12 caractères. Le nouveau mot de passe sert à vous connecter et à autoriser les modifications.	Verwende mindestens 12 Zeichen. Mit dem neuen Passwort meldest du dich an und bestätigst Änderungen.	Usa almeno 12 caratteri. La nuova password serve per accedere e autorizzare modifiche.
+Al encender el equipo, cualquier persona podrá entrar a tu cuenta y ver tus archivos. Al cerrar sesión se volverá a pedir la contraseña.	Anyone who starts the computer can access your account and files. After signing out, a password is required again.	Qualquer pessoa que ligar o computador poderá acessar sua conta e seus arquivos. Após sair, a senha será solicitada novamente.	Au démarrage, toute personne pourra accéder à votre compte et à vos fichiers. Après déconnexion, le mot de passe sera à nouveau demandé.	Beim Start hat jeder Zugriff auf dein Konto und deine Dateien. Nach der Abmeldung wird das Passwort wieder abgefragt.	Chi accende il computer potrà accedere al tuo account e ai tuoi file. Dopo la disconnessione verrà richiesta la password.
+La próxima vez que enciendas el equipo tendrás que escribir tu contraseña.	You will need your password the next time you start the computer.	Na próxima vez que ligar o computador, você precisará da senha.	Au prochain démarrage, vous devrez saisir votre mot de passe.	Beim nächsten Start musst du dein Passwort eingeben.	Al prossimo avvio dovrai inserire la password.
