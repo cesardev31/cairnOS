@@ -1,0 +1,14 @@
+{
+  "command": "cargo test -p cairn-shell --features wayland-layer-shell --lib",
+  "results": [
+    "test settings::installed::tests::clear_only_the_selected_cache ... ok",
+    "test settings::installed::tests::matches_launchers_and_protects_system_apps ... ok",
+    "test settings::installed::tests::permissions_ignore_revocations_and_unrelated_keys ... ok",
+    "test settings::installed::tests::ring_follows_real_progress_and_rotates_only_when_unknown ... ok",
+    "test settings::installed::tests::uninstall_requests_private_data_removal ... ok",
+    "test settings::installed::tests::verifies_removal_against_registry_launcher_and_files ... ok",
+    "test settings::installed::tests::browse_filter_and_cancel_uninstall ... ok",
+    "test store::tests::flatpak_progress_updates_the_ring ... ok",
+    "test result: ok. 188 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.32s"
+  ]
+}
