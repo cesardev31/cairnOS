@@ -259,12 +259,13 @@ def initramfs():
         dynamic = subprocess.check_output(['readelf', '-d', str(source)], text=True)
         libraries.update(re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic))
         done.add(name)
-    # Firmware que se pide antes de montar la raíz: gráficos Intel y la base de
+    # Firmware que se pide antes de montar la raíz: gráficos Intel y AMD y la base de
     # regulación del Wi-Fi. El resto se carga desde la raíz (device-service.sh).
     firmware = ROOT / 'sysroot/usr/lib/firmware'
-    if not (firmware / 'regulatory.db').is_file() or not (firmware / 'i915').is_dir():
+    if not (firmware / 'regulatory.db').is_file() or not all((firmware / gpu).is_dir() for gpu in ('i915', 'amdgpu')):
         raise RuntimeError('Falta el firmware; ejecutar primero make base-packages.')
-    shutil.copytree(firmware / 'i915', root / 'usr/lib/firmware/i915', symlinks=True)
+    for gpu in ('i915', 'amdgpu'):
+        shutil.copytree(firmware / gpu, root / 'usr/lib/firmware' / gpu, symlinks=True)
     for name in ('regulatory.db', 'regulatory.db.p7s'):
         shutil.copy2(firmware / name, root / 'usr/lib/firmware' / name)
     (root / 'usr/bin/sh').symlink_to('bash')

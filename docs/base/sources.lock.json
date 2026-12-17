@@ -433,9 +433,11 @@
       "WHENCE",
       "LICENSES/LICENCE.iwlwifi_firmware",
       "LICENSES/LICENSE.i915",
+      "LICENSES/LICENSE.amdgpu",
       "LICENSES/LICENCE.rtlwifi_firmware.txt",
       "*iwlwifi-*",
       "i915/*",
+      "amdgpu/*",
       "rtl_nic/*"
     ],
     "sha256": "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54",

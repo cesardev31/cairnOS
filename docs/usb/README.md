@@ -82,6 +82,21 @@ internos no se montan.
 - **Sonido, brillo, batería y panel táctil**: centro de control y Ajustes.
 - Si algo falla, en la terminal: `dmesg | tail -50` y `cat /var/log/messages`.
 
+## Firmware gráfico
+
+El initramfs y la raíz live incluyen el firmware de AMDGPU. El controlador
+puede construir nombres al detectar el hardware, así que se incluye la sección
+Radeon de `WHENCE` junto con los archivos declarados por el kernel.
+La comprobación compara las copias del arranque y del sistema con las sumas
+de [firmware.json](../base/firmware.json). También verifica que el initramfs
+que se instalaría en el equipo coincide con el de la partición EFI.
+
+```sh
+python3 scripts/test_usb_firmware.py
+```
+
+La aceleración y las salidas de vídeo requieren una prueba en el equipo físico.
+
 ## Prueba
 
 ```sh
