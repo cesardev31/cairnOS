@@ -225,11 +225,6 @@ Panel y dock	Panel and dock	Painel e dock	Panneau et dock	Leiste und Dock	Pannel
 Dock flotante	Floating dock	Dock flutuante	Dock flottant	Schwebendes Dock	Dock fluttuante
 Barra completa	Full bar	Barra completa	Barre complète	Volle Leiste	Barra completa
 Dock lateral	Side dock	Dock lateral	Dock latéral	Seitliches Dock	Dock laterale
-Panel arriba, dock centrado	Panel on top, centered dock	Painel em cima, dock centralizado	Panneau en haut, dock centré	Leiste oben, Dock mittig	Pannello in alto, dock centrato
-Todo en una barra inferior	Everything in a bottom bar	Tudo em uma barra inferior	Tout dans une barre en bas	Alles in einer unteren Leiste	Tutto in una barra in basso
-Panel arriba, dock a la izquierda	Panel on top, dock on the left	Painel em cima, dock à esquerda	Panneau en haut, dock à gauche	Leiste oben, Dock links	Pannello in alto, dock a sinistra
-Reducir movimiento	Reduce motion	Reduzir movimento	Réduire les animations	Bewegung reduzieren	Riduci movimento
-Menos animaciones en ventanas, dock e islas.	Fewer animations in windows, dock and islands.	Menos animações em janelas, dock e ilhas.	Moins d’animations dans les fenêtres, le dock et les îlots.	Weniger Animationen bei Fenstern, Dock und Inseln.	Meno animazioni in finestre, dock e isole.
 # Ajustes: idioma y región
 Zona horaria	Time zone	Fuso horário	Fuseau horaire	Zeitzone	Fuso orario
 Cambiar ciudad	Change city	Mudar cidade	Changer de ville	Stadt ändern	Cambia città
@@ -249,7 +244,6 @@ Principal	Main	Principal	Principal	Primär	Principale
 Usar primero	Use first	Usar primeiro	En premier	Zuerst nutzen	Usa per prima
 Añadir teclado	Add keyboard	Adicionar teclado	Ajouter un clavier	Tastatur hinzufügen	Aggiungi tastiera
 Escribe aquí para probarlo	Type here to try it out	Digite aqui para testar	Tapez ici pour l’essayer	Zum Testen hier tippen	Scrivi qui per provarla
-Super + Espacio cambia de un teclado a otro.	Super + Space switches keyboards.	Super + Espaço alterna entre os teclados.	Super + Espace change de clavier.	Super + Leertaste wechselt die Tastatur.	Super + Spazio cambia tastiera.
 Todo cambia al momento. Las aplicaciones abiertas toman el idioma y los formatos al volver a abrirlas.	Everything changes instantly. Open apps pick up the language and formats when you reopen them.	Tudo muda na hora. Aplicativos abertos adotam o idioma e os formatos ao serem reabertos.	Tout change aussitôt. Les applications ouvertes adoptent la langue et les formats à leur réouverture.	Alles ändert sich sofort. Geöffnete Apps übernehmen Sprache und Formate beim nächsten Öffnen.	Tutto cambia subito. Le app aperte adottano lingua e formati quando le riapri.
 Buscar ciudad o país	Search city or country	Buscar cidade ou país	Rechercher une ville ou un pays	Stadt oder Land suchen	Cerca città o paese
 Buscar idioma	Search language	Buscar idioma	Rechercher une langue	Sprache suchen	Cerca lingua
@@ -265,7 +259,7 @@ Buscar en los paquetes instalados	Search installed packages	Buscar nos pacotes i
 No se pudo leer la base de pacman	The pacman database couldn’t be read	Não foi possível ler a base do pacman	Impossible de lire la base de pacman	Die pacman-Datenbank ist nicht lesbar	Impossibile leggere il database di pacman
 /var/lib/pacman/local no está disponible.	/var/lib/pacman/local is not available.	/var/lib/pacman/local não está disponível.	/var/lib/pacman/local n’est pas disponible.	/var/lib/pacman/local ist nicht verfügbar.	/var/lib/pacman/local non è disponibile.
 No hay paquetes que coincidan	No matching packages	Nenhum pacote correspondente	Aucun paquet correspondant	Keine passenden Pakete	Nessun pacchetto corrispondente
-Para instalar o quitar aplicaciones usa pacman en la Terminal. La tienda llegará más adelante.	To install or remove apps, use pacman in Terminal. The store will come later.	Para instalar ou remover aplicativos, use o pacman no Terminal. A loja virá mais adiante.	Pour installer ou supprimer des applications, utilisez pacman dans le Terminal. La boutique viendra plus tard.	Zum Installieren oder Entfernen von Apps pacman im Terminal verwenden. Der Store folgt später.	Per installare o rimuovere app usa pacman nel Terminale. Lo store arriverà più avanti.
+Estos son los paquetes del sistema. Tus aplicaciones se instalan y se quitan en la Tienda.	These are the system packages. Install and remove your apps in the Store.	Estes são os pacotes do sistema. Instale e remova seus aplicativos na Loja.	Voici les paquets du système. Vos applications s’installent et se retirent dans la Boutique.	Das sind die Systempakete. Deine Apps installierst und entfernst du im Store.	Questi sono i pacchetti di sistema. Le tue app si installano e si rimuovono nello Store.
 de {} GB	of {} GB	de {} GB	sur {} Go	von {} GB	di {} GB
 {} libres	{} free	{} livres	{} libres	{} frei	{} liberi
 Sistema y aplicaciones	System and apps	Sistema e aplicativos	Système et applications	System und Apps	Sistema e app
@@ -519,3 +513,49 @@ Todos tus archivos	All your files	Todos os seus arquivos	Tous vos fichiers	Alle 
 Algunas carpetas	Some folders	Algumas pastas	Certains dossiers	Einige Ordner	Alcune cartelle
 Cámara y mandos	Camera and controllers	Câmera e controles	Caméra et manettes	Kamera und Controller	Fotocamera e controller
 Sonido	Sound	Som	Son	Ton	Audio
+# Ajustes: escritorio
+Escritorio	Desktop	Área de trabalho	Bureau	Schreibtisch	Scrivania
+Modo, color, fondo y transparencia	Mode, color, wallpaper and transparency	Modo, cor, fundo e transparência	Mode, couleur, fond et transparence	Modus, Farbe, Hintergrund und Transparenz	Modalità, colore, sfondo e trasparenza
+Estilo, tamaño y comportamiento	Style, size and behavior	Estilo, tamanho e comportamento	Style, taille et comportement	Stil, Größe und Verhalten	Stile, dimensione e comportamento
+Caja de apps	App launcher	Caixa de apps	Lanceur d’apps	App-Übersicht	Raccolta app
+Cómo se abren las aplicaciones	How apps are opened	Como os aplicativos são abertos	Comment ouvrir les applications	Wie Apps geöffnet werden	Come si aprono le app
+Isla dinámica	Dynamic island	Ilha dinâmica	Îlot dynamique	Dynamische Insel	Isola dinamica
+Qué muestra y cuándo se abre	What it shows and when it opens	O que mostra e quando abre	Ce qu’il affiche et quand il s’ouvre	Was sie zeigt und wann sie sich öffnet	Cosa mostra e quando si apre
+Animaciones	Animations	Animações	Animations	Animationen	Animazioni
+Velocidad del movimiento	Speed of motion	Velocidade do movimento	Vitesse des mouvements	Geschwindigkeit der Bewegung	Velocità del movimento
+Estilo	Style	Estilo	Style	Stil	Stile
+Vista	View	Visualização	Vue	Ansicht	Vista
+Tamaño de los iconos	Icon size	Tamanho dos ícones	Taille des icônes	Symbolgröße	Dimensione delle icone
+Aumentar al pasar el puntero	Magnify on hover	Ampliar ao passar o ponteiro	Agrandir au survol	Beim Überfahren vergrößern	Ingrandisci al passaggio
+Los iconos crecen bajo el puntero, como una ola.	Icons grow under the pointer, like a wave.	Os ícones crescem sob o ponteiro, como uma onda.	Les icônes grandissent sous le pointeur, comme une vague.	Symbole wachsen unter dem Zeiger wie eine Welle.	Le icone crescono sotto il puntatore, come un’onda.
+Ocultar el dock	Hide the dock	Ocultar o dock	Masquer le dock	Dock ausblenden	Nascondi il dock
+Aparece al llevar el puntero a su borde.	It appears when you move the pointer to its edge.	Aparece ao levar o ponteiro até a borda.	Il apparaît quand le pointeur touche son bord.	Es erscheint, wenn der Zeiger seinen Rand berührt.	Appare portando il puntatore sul suo bordo.
+Rebote al abrir una app	Bounce when opening an app	Salto ao abrir um app	Rebond à l’ouverture d’une app	Hüpfen beim Öffnen einer App	Rimbalzo all’apertura di un’app
+El icono salta hasta que aparece la ventana.	The icon bounces until the window appears.	O ícone salta até a janela aparecer.	L’icône rebondit jusqu’à l’apparition de la fenêtre.	Das Symbol hüpft, bis das Fenster erscheint.	L’icona rimbalza finché appare la finestra.
+Arrastra una app desde la caja para ponerla en el dock. Para quitarla, sácala de él.	Drag an app from the launcher to add it to the dock. To remove it, drag it out.	Arraste um app da caixa para colocá-lo no dock. Para removê-lo, arraste-o para fora.	Faites glisser une app du lanceur vers le dock pour l’ajouter. Pour la retirer, sortez-la.	Ziehe eine App aus der Übersicht ins Dock. Zum Entfernen ziehst du sie heraus.	Trascina un’app dalla raccolta al dock per aggiungerla. Per toglierla, trascinala fuori.
+Pantalla completa	Full screen	Tela cheia	Plein écran	Vollbild	Schermo intero
+Todas las apps en grande, sobre el escritorio desenfocado.	All your apps, large, over the blurred desktop.	Todos os apps em tamanho grande, sobre a área de trabalho desfocada.	Toutes les apps en grand, sur le bureau flouté.	Alle Apps groß über dem unscharfen Schreibtisch.	Tutte le app in grande, sulla scrivania sfocata.
+Compacta	Compact	Compacta	Compacte	Kompakt	Compatta
+Un panel pequeño junto al dock. Lo demás sigue a la vista.	A small panel by the dock. Everything else stays in view.	Um painel pequeno junto ao dock. O resto continua à vista.	Un petit panneau près du dock. Le reste demeure visible.	Ein kleines Feld am Dock. Alles andere bleibt sichtbar.	Un piccolo pannello accanto al dock. Il resto rimane visibile.
+Solo buscador	Search only	Só busca	Recherche seule	Nur Suche	Solo ricerca
+Una barra en el centro: escribes y pulsas Intro.	A bar in the center: type and press Enter.	Uma barra no centro: digite e pressione Enter.	Une barre au centre : tapez puis appuyez sur Entrée.	Eine Leiste in der Mitte: tippen und Eingabe drücken.	Una barra al centro: scrivi e premi Invio.
+Pequeños	Small	Pequenos	Petites	Klein	Piccole
+Medianos	Medium	Médios	Moyennes	Mittel	Medie
+Grandes	Large	Grandes	Grandes	Groß	Grandi
+Super + Espacio abre el buscador con cualquier vista.	Super + Space opens the search bar in any view.	Super + Espaço abre a busca em qualquer visualização.	Super + Espace ouvre la recherche dans toutes les vues.	Super + Leertaste öffnet die Suche in jeder Ansicht.	Super + Spazio apre la ricerca con qualsiasi vista.
+Abrir al pasar el puntero	Open on hover	Abrir ao passar o ponteiro	Ouvrir au survol	Beim Überfahren öffnen	Apri al passaggio
+Si lo apagas, se abre con un clic.	When off, it opens with a click.	Se desativar, abre com um clique.	Si désactivé, il s’ouvre d’un clic.	Wenn aus, öffnet sie sich per Klick.	Se disattivato, si apre con un clic.
+Mostrar la fecha	Show the date	Mostrar a data	Afficher la date	Datum anzeigen	Mostra la data
+Junto a la hora, cuando la isla está en reposo.	Next to the time, when the island is idle.	Ao lado da hora, quando a ilha está em repouso.	À côté de l’heure, quand l’îlot est au repos.	Neben der Uhrzeit, wenn die Insel ruht.	Accanto all’ora, quando l’isola è a riposo.
+Mostrar la música	Show music	Mostrar a música	Afficher la musique	Musik anzeigen	Mostra la musica
+Carátula y ritmo de lo que suena.	Cover and rhythm of what’s playing.	Capa e ritmo do que está tocando.	Pochette et rythme de ce qui est lu.	Cover und Rhythmus der Wiedergabe.	Copertina e ritmo di ciò che suona.
+Duración de los avisos	Notification duration	Duração dos avisos	Durée des notifications	Dauer der Mitteilungen	Durata degli avvisi
+Tiempo que una notificación queda a la vista.	How long a notification stays in view.	Tempo que uma notificação fica à vista.	Temps d’affichage d’une notification.	Wie lange eine Mitteilung sichtbar bleibt.	Tempo in cui una notifica resta visibile.
+Si las apagas, ventanas, dock, caja de apps e isla cambian al instante.	When off, windows, dock, launcher and island change instantly.	Se desativar, janelas, dock, caixa de apps e ilha mudam na hora.	Si désactivées, fenêtres, dock, lanceur et îlot changent instantanément.	Wenn aus, wechseln Fenster, Dock, Übersicht und Insel sofort.	Se disattivate, finestre, dock, raccolta e isola cambiano all’istante.
+Velocidad	Speed	Velocidade	Vitesse	Geschwindigkeit	Velocità
+Vale para todo el escritorio.	Applies to the whole desktop.	Vale para toda a área de trabalho.	S’applique à tout le bureau.	Gilt für den gesamten Schreibtisch.	Vale per tutta la scrivania.
+Calmada	Relaxed	Calma	Calme	Ruhig	Calma
+Normal	Normal	Normal	Normale	Normal	Normale
+Rápida	Fast	Rápida	Rapide	Schnell	Veloce
+Super + Mayús + Espacio cambia de un teclado a otro.	Super + Shift + Space switches keyboards.	Super + Shift + Espaço alterna entre os teclados.	Super + Maj + Espace change de clavier.	Super + Umschalt + Leertaste wechselt die Tastatur.	Super + Maiusc + Spazio cambia tastiera.
+Dock	Dock	Dock	Dock	Dock	Dock

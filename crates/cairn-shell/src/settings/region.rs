@@ -315,7 +315,7 @@ impl Settings {
         let k = p.k;
         let map = Rect::new(x0, y0 + 10., cw, (cw * (NORTH - SOUTH) / 360.).round());
         let card = Rect::new(x0, y0, cw, map.h + 10. + 66.);
-        p.c.fill_rounded(card, 16., k.card);
+        p.c.fill_rounded(card, super::RADIUS, k.card);
         self.world_map(k, map.w as usize, map.h as usize);
         if let Some((_, canvas)) = &self.region.map {
             p.c.draw_canvas(canvas, map.x as i32, map.y as i32);
@@ -433,12 +433,12 @@ impl Settings {
         p.text(x0, y0 + 10., tr("Idioma y formatos"), 13., 600., k.fg);
         let y = y0 + 24.;
         let card = Rect::new(x0, y, cw, 64. * 3. + 58.);
-        p.c.fill_rounded(card, 16., k.card);
+        p.c.fill_rounded(card, super::RADIUS, k.card);
         let language = LANGUAGES[i18n::index(&self.prefs.language).unwrap_or(0)].name;
-        self.choice(p, Rect::new(x0, y, cw, 64.), "Languages", ["Idioma", "Cairn y tus aplicaciones"], language, Pick::Language);
+        self.choice(p, Rect::new(x0, y, cw, 64.), ["Idioma", "Cairn y tus aplicaciones"], language, Pick::Language);
         p.c.fill_rect(Rect::new(x0 + 16., y + 64., cw - 32., 1.), k.line);
         let region = formats::name(&self.prefs.region);
-        self.choice(p, Rect::new(x0, y + 64., cw, 64.), "Globe", ["Región", "Fechas, números y moneda"], &region, Pick::Region);
+        self.choice(p, Rect::new(x0, y + 64., cw, 64.), ["Región", "Fechas, números y moneda"], &region, Pick::Region);
 
         // Cómo se ve la región, con los datos que reciben las aplicaciones.
         let strip = Rect::new(x0 + 16., y + 128., cw - 32., 50.);
@@ -466,10 +466,9 @@ impl Settings {
         }
 
         let ry = y + 186.;
-        tile(p, x0 + 16., ry + 12., "Clock");
         let half = (cw * 0.42).min(230.);
-        let title = ellipsis(p.t, tr("Formato de hora"), cw - half - 100., 14., 600.);
-        p.text(x0 + 70., ry + 37., &title, 14., 600., k.fg);
+        let title = ellipsis(p.t, tr("Formato de hora"), cw - half - 46., 13.5, 500.);
+        p.text(x0 + 16., ry + 37., &title, 13.5, 500., k.fg);
         let opts = [
             (Action::Clock(true), tr("24 horas"), None, self.prefs.clock_24h),
             (Action::Clock(false), tr("12 horas"), None, !self.prefs.clock_24h),
@@ -479,25 +478,24 @@ impl Settings {
     }
 
     /// Fila con lo elegido a la derecha, que abre el selector.
-    fn choice(&mut self, p: &mut P, r: Rect, icon: &str, [title, desc]: [&str; 2], value: &str, kind: Pick) {
+    fn choice(&mut self, p: &mut P, r: Rect, [title, desc]: [&str; 2], value: &str, kind: Pick) {
         let k = p.k;
-        tile(p, r.x + 16., r.y + 12., icon);
         let most = r.w * 0.44;
         let value = ellipsis(p.t, value, most - 46., 13.5, 600.);
         let w = p.t.measure(&value, style(13.5, 600., k.fg)) + 46.;
-        let pill = Rect::new(r.x + r.w - w - 14., r.y + 14., w, 36.);
+        let pill = Rect::new(r.x + r.w - w - 14., r.y + 16., w, 32.);
         let open = self.region.picker.as_ref().is_some_and(|p| p.kind == kind);
-        p.c.fill_rounded(pill, 11., k.track);
+        p.c.fill_rounded(pill, 8., k.track);
         if open {
-            p.c.stroke_rounded(pill, 11., 2., k.accent);
+            p.c.stroke_rounded(pill, 8., 2., k.accent);
         }
-        p.text(pill.x + 14., pill.y + 23., &value, 13.5, 600., k.fg);
-        crate::icon::draw(p.c, "ChevronDown", Rect::new(pill.x + w - 26., pill.y + 11., 14., 14.), 2.2, k.muted);
-        let room = r.w - w - 96.;
+        p.text(pill.x + 14., pill.y + 21., &value, 13., 500., k.fg);
+        crate::icon::draw(p.c, "ChevronDown", Rect::new(pill.x + w - 26., pill.y + 9., 14., 14.), 2.2, k.muted);
+        let room = r.w - w - 46.;
         let title = ellipsis(p.t, tr(title), room, 14., 600.);
-        p.text(r.x + 70., r.y + 29., &title, 14., 600., k.fg);
+        p.text(r.x + 16., r.y + 29., &title, 13.5, 500., k.fg);
         let desc = ellipsis(p.t, tr(desc), room, 12.5, 400.);
-        p.text(r.x + 70., r.y + 47., &desc, 12.5, 400., k.muted);
+        p.text(r.x + 16., r.y + 47., &desc, 12.5, 400., k.muted);
         self.widgets.push((r, Action::Open(kind)));
         self.anchor(kind, pill);
     }
@@ -519,13 +517,12 @@ impl Settings {
         let more = ids.len() < keyboards::MAX;
         let rows = ids.len() as f32 * 52. + if more { 52. } else { 0. };
         let card = Rect::new(x0, y, cw, rows + 62. + if many { 22. } else { 0. });
-        p.c.fill_rounded(card, 16., k.card);
+        p.c.fill_rounded(card, super::RADIUS, k.card);
         for (i, id) in ids.iter().enumerate() {
             let ry = y + i as f32 * 52.;
             if i > 0 {
                 p.c.fill_rect(Rect::new(x0 + 16., ry, cw - 32., 1.), k.line);
             }
-            crate::icon::draw(p.c, "Keyboard", Rect::new(x0 + 26., ry + 16., 20., 20.), 2., if i == 0 { k.accent_text } else { k.muted });
             let mut right = x0 + cw - 14.;
             if many {
                 let x = Rect::new(right - 32., ry + 10., 32., 32.);
@@ -535,23 +532,21 @@ impl Settings {
                 let label = tr(if i == 0 { "Principal" } else { "Usar primero" });
                 let w = p.t.measure(label, style(12., 600., k.fg)) + 22.;
                 let pill = Rect::new(right - w, ry + 13., w, 26.);
-                if i == 0 {
-                    p.c.fill_rounded(pill, 13., k.accent_soft);
-                } else {
-                    p.c.stroke_rounded(pill, 13., 1., k.line_strong);
+                if i > 0 {
+                    p.c.fill_rounded(pill, 8., k.track);
                     self.widgets.push((pill, Action::FirstKeyboard(i)));
                 }
-                p.text_c(pill.x + w / 2., pill.y + 17.5, label, 12., 600., if i == 0 { k.accent_text } else { k.fg });
+                p.text_c(pill.x + w / 2., pill.y + 17.5, label, 12., 600., if i == 0 { k.muted } else { k.fg });
                 right = pill.x;
             }
-            let name = ellipsis(p.t, &self.keyboard_name(id), right - x0 - 82., 14., 600.);
-            p.text(x0 + 70., ry + 31., &name, 14., 600., k.fg);
+            let name = ellipsis(p.t, &self.keyboard_name(id), right - x0 - 28., 13.5, 500.);
+            p.text(x0 + 16., ry + 31., &name, 13.5, 500., k.fg);
         }
         let mut ry = y + ids.len() as f32 * 52.;
         if more {
             p.c.fill_rect(Rect::new(x0 + 16., ry, cw - 32., 1.), k.line);
-            crate::icon::draw(p.c, "Plus", Rect::new(x0 + 26., ry + 16., 20., 20.), 2.2, k.accent_text);
-            let end = p.text(x0 + 70., ry + 31., tr("Añadir teclado"), 14., 600., k.accent_text);
+            crate::icon::draw(p.c, "Plus", Rect::new(x0 + 16., ry + 17., 18., 18.), 2., k.muted);
+            let end = p.text(x0 + 44., ry + 31., tr("Añadir teclado"), 13.5, 500., k.fg);
             let r = Rect::new(x0, ry, cw, 52.);
             self.widgets.push((r, Action::Open(Pick::Keyboard)));
             self.anchor(Pick::Keyboard, Rect::new(x0 + 16., ry + 8., (end - x0 - 16.).max(360.).min(cw - 32.), 36.));
@@ -561,7 +556,7 @@ impl Settings {
         field(p, test, "Languages", &self.region.typed, tr("Escribe aquí para probarlo"), self.focus == Some(Field::Try));
         self.widgets.push((test, Action::Focus(Field::Try)));
         if many {
-            p.text(x0 + 18., ry + 68., tr("Super + Espacio cambia de un teclado a otro."), 12., 400., k.muted);
+            p.text(x0 + 18., ry + 68., tr("Super + Mayús + Espacio cambia de un teclado a otro."), 12., 400., k.muted);
         }
         card.y + card.h
     }
@@ -668,12 +663,6 @@ impl Picker {
         edit(&mut self.query);
         self.scroll = 0.;
     }
-}
-
-fn tile(p: &mut P, x: f32, y: f32, icon: &str) {
-    let k = p.k;
-    p.c.fill_rounded(Rect::new(x, y, 40., 40.), 12., k.accent_soft);
-    crate::icon::draw(p.c, icon, Rect::new(x + 10.5, y + 10.5, 19., 19.), 2., k.accent_text);
 }
 
 #[cfg(test)]

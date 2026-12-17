@@ -156,7 +156,10 @@ mod tests {
         let keys = p::Mode::ALL.iter().map(|m| m.2)
             .chain(p::WALLPAPERS.iter().map(|w| w.1))
             .chain(p::ACCENT_LABELS.iter().map(|w| w.1))
-            .chain(p::DOCKS.iter().flat_map(|d| [d.1, d.2]));
+            .chain(p::DOCKS.iter().map(|d| d.1))
+            .chain(p::LAUNCHERS.iter().flat_map(|l| [l.1, l.2]))
+            .chain(p::LAUNCHER_ICONS.iter().map(|l| l.1))
+            .chain(p::SPEEDS.iter().map(|s| s.1));
         for key in keys {
             assert!(map.contains_key(key), "{key}");
         }

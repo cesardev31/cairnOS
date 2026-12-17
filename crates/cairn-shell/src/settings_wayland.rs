@@ -434,7 +434,7 @@ impl Dispatch<wl_pointer::WlPointer, ()> for App {
             } => {
                 a.pointer = (surface_x, surface_y);
                 a.pointer();
-                if let Some(drag @ Action::Transparency(_)) = a.pressed.clone() {
+                if let Some(drag) = a.pressed.clone().filter(Action::drags) {
                     a.action(drag);
                 }
             }
