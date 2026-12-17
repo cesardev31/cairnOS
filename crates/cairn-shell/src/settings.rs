@@ -40,7 +40,8 @@ pub enum Section {
     Language,
     Apps,
     Storage,
-    Privacy,
+    Updates,
+    Security,
     Shortcuts,
     About,
 }
@@ -59,7 +60,8 @@ impl Section {
             "idioma" => Self::Language,
             "apps" => Self::Apps,
             "almacenamiento" => Self::Storage,
-            "privacidad" => Self::Privacy,
+            "actualizaciones" => Self::Updates,
+            "seguridad" | "privacidad" => Self::Security,
             "atajos" => Self::Shortcuts,
             "acerca" => Self::About,
             _ => return None,
@@ -131,7 +133,8 @@ pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
             info(Section::Network, "Red y Wi-Fi", "Wifi", "Conexiones de este equipo", "internet conexion wifi cable ip"),
             info(Section::Apps, "Aplicaciones", "Box", "Aplicaciones instaladas", "programas aplicaciones permisos caché predeterminadas desinstalar software"),
             info(Section::Storage, "Almacenamiento", "HardDrive", "Uso del disco", "disco espacio papelera archivos"),
-            info(Section::Privacy, "Privacidad y seguridad", "ShieldCheck", "Actualizaciones, cifrado y datos", "actualizaciones cifrado telemetria firmas seguridad"),
+            info(Section::Updates, "Actualizaciones", "RefreshCw", "Versión de CairnOS y novedades", "actualizar actualizaciones version nueva nucleo paquetes firmas"),
+            info(Section::Security, "Seguridad", "ShieldCheck", "Cifrado, aislamiento y contraseña", "seguridad privacidad cifrado aislamiento permisos contraseña administrador"),
             info(Section::About, "Acerca de Cairn", "Info", "Versión y equipo", "version nucleo equipo memoria procesador"),
         ],
     ),
@@ -972,7 +975,8 @@ impl Settings {
                 Section::Language => self.paint_language(&mut p, x0, y0, col_w),
                 Section::Apps => self.paint_apps(&mut p, x0, y0, col_w),
                 Section::Storage => self.paint_storage(&mut p, x0, y0, col_w),
-                Section::Privacy => self.paint_privacy(&mut p, x0, y0, col_w),
+                Section::Updates => self.paint_updates(&mut p, x0, y0, col_w),
+                Section::Security => self.paint_security(&mut p, x0, y0, col_w),
                 Section::Shortcuts => self.paint_shortcuts(&mut p, x0, y0, col_w),
                 Section::About => self.paint_about(&mut p, x0, y0, col_w),
             }
@@ -1018,6 +1022,7 @@ impl Settings {
         if self.section == Section::Language {
             self.paint_picker(&mut p, wf, hf);
         }
+        self.paint_update_password(&mut p, wf, hf);
         c
     }
 
@@ -1625,41 +1630,77 @@ impl Settings {
         y + 30.
     }
 
-    fn paint_privacy(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
-        let k = p.k;
-        let mut y = self.paint_update(p, x0, y0, cw) + 12.;
-        let rows: [(&str, String, bool); 3] = [
+    fn paint_updates(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let y = self.paint_update(p, x0, y0, cw) + 12.;
+        let rows = [
             (
                 tr("Paquetes firmados"),
-                if self.sys.signed_repo { tr("pacman exige la firma de cada paquete y de la base de datos.") } else { tr("pacman no exige firmas: revisa /etc/pacman.conf.") }.into(),
-                self.sys.signed_repo,
+                if self.sys.signed_repo { tr("pacman exige la firma de cada paquete y de la base de datos.") } else { tr("pacman no exige firmas: revisa /etc/pacman.conf.") },
+                Some(self.sys.signed_repo),
             ),
-            (tr("Sin telemetría"), tr("Cairn no envía datos de uso. No hay nada que activar.").into(), true),
+            (tr("Sin cerrar la sesión"), tr("El escritorio pasa a la versión nueva al momento; un núcleo nuevo se usa al reiniciar."), None),
+        ];
+        status_rows(p, x0, y, cw, &rows)
+    }
+
+    fn paint_security(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let k = p.k;
+        let rows = [
             (
                 tr("Cifrado de almacenamiento"),
-                if self.sys.encrypted { tr("El disco está cifrado.") } else { tr("El disco no está cifrado. Se elige al instalar.") }.into(),
-                self.sys.encrypted,
+                if self.sys.encrypted { tr("El disco está cifrado.") } else { tr("El disco no está cifrado. Se elige al instalar.") },
+                Some(self.sys.encrypted),
             ),
+            (tr("Aplicaciones aisladas"), tr("Cada app con ventana se abre en su propio encierro, con los permisos que ves en Aplicaciones."), Some(true)),
+            (tr("Contraseña para cambiar el sistema"), tr("Actualizar CairnOS o arrancar servicios pide la contraseña de un administrador."), Some(true)),
         ];
-        let top = y;
-        let heights: Vec<f32> = rows
-            .iter()
-            .map(|(_, desc, _)| if p.t.measure(desc, style(12.5, 400., k.muted)) > cw - 116. { 76. } else { 60. })
-            .collect();
-        p.c.fill_rounded(Rect::new(x0, top, cw, heights.iter().sum()), RADIUS, k.card);
-        for (i, ((title, desc, on), height)) in rows.into_iter().zip(heights).enumerate() {
-            let r = Rect::new(x0, y, cw, height);
-            if i > 0 {
-                p.c.fill_rect(Rect::new(x0 + 16., y, cw - 32., 1.), k.line);
-            }
-            row(p, r, title, &desc, 100.);
-            let label = if on { tr("Activo") } else { tr("No") };
-            p.text_r(x0 + cw - 16., y + height / 2. + 5., label, 13., 500., if on { k.fg } else { k.muted });
-            y += height;
-        }
-        y += 14.;
-        p.wrap(x0, y + 4., cw, tr("Estado real de este equipo. Los permisos por aplicación y el aislamiento llegarán con el portal de Cairn."), 12., k.muted, 16.);
+        let y = status_rows(p, x0, y0, cw, &rows) + 14.;
+        p.wrap(x0, y + 4., cw, tr("CairnOS no recopila datos: no sabe qué haces con tu equipo ni lo envía a ningún sitio."), 12., k.muted, 16.);
         y + 30.
+    }
+
+    /// Ventana sobre Ajustes que pide la contraseña para instalar la actualización.
+    fn paint_update_password(&mut self, p: &mut P, w: f32, h: f32) {
+        use update::Press as U;
+        let k = p.k;
+        let Some(typed) = self.update.password.as_ref() else { return };
+        let red = Color::hex(0xe5484d);
+        p.c.fill_rect(Rect::new(0., 0., w, h), Color::hex(0x000000).with_alpha(0.35));
+        // Todo lo de debajo queda tapado: los clics fuera de la ventana no hacen nada.
+        self.widgets.push((Rect::new(0., 0., w, h), Action::Focus(Field::UpdatePassword)));
+        let cw = 400_f32.min(w - 48.);
+        let (message, ink) = if self.update.wrong {
+            (tr("Contraseña incorrecta. Inténtalo de nuevo."), red)
+        } else {
+            (tr("Escribe tu contraseña para instalar la actualización."), k.muted)
+        };
+        let lines = if p.t.measure(message, style(13., 400., ink)) > cw - 48. { 2. } else { 1. };
+        let ch = 156. + lines * 18.;
+        let r = Rect::new((w - cw) / 2., ((h - ch) / 2.).max(24.), cw, ch);
+        p.c.drop_shadow(r, 16., crate::paint::Shadow { offset_x: 0., offset_y: 18., blur: 40., spread: -10., color: Color::hex(0x000000).with_alpha(0.45) });
+        p.c.fill_rounded(r, 16., k.menu);
+        p.c.stroke_rounded(r, 16., 1., k.line_strong);
+        self.widgets.push((r, Action::Focus(Field::UpdatePassword)));
+        let (x, inner) = (r.x + 24., cw - 48.);
+        crate::icon::draw(p.c, "RefreshCw", Rect::new(x, r.y + 24., 20., 20.), 1.8, k.accent);
+        p.text(x + 30., r.y + 40., tr("Actualizar CairnOS"), 16., 700., k.fg);
+        let mut y = p.wrap(x, r.y + 70., inner, message, 13., ink, 18.) + 4.;
+        let field_r = Rect::new(x, y, inner, 38.);
+        let dots = "•".repeat(typed.chars().count());
+        let ready = !typed.is_empty();
+        field(p, field_r, "KeyRound", &dots, tr("Contraseña de administrador"), self.focus == Some(Field::UpdatePassword));
+        y += 52.;
+        let ok_w = p.t.measure(tr("Actualizar"), style(13., 600., k.fg)) + 32.;
+        let no_w = p.t.measure(tr("Cancelar"), style(13., 600., k.fg)) + 32.;
+        let ok = Rect::new(x + inner - ok_w, y, ok_w, 36.);
+        let no = Rect::new(ok.x - 8. - no_w, y, no_w, 36.);
+        button(p, no, tr("Cancelar"), true);
+        self.widgets.push((no, Action::Update(U::Cancel)));
+        p.c.fill_rounded(ok, 8., if ready { k.accent } else { k.track });
+        p.text_c(ok.x + ok.w / 2., ok.y + 23., tr("Actualizar"), 13., 600., if ready { Color::hex(0xffffff) } else { k.muted });
+        if ready {
+            self.widgets.push((ok, Action::Update(U::Answer)));
+        }
     }
 
     /// Tarjeta de Actualizaciones: si hay versión nueva, el avance, la contraseña y qué hacer al final.
@@ -1700,11 +1741,7 @@ impl Settings {
             State::Failed(e) => (trf("No se pudo actualizar: {}", &[e]), true),
         };
         if u.password.is_some() {
-            (desc, problem) = if u.wrong {
-                (tr("Contraseña incorrecta. Inténtalo de nuevo.").into(), true)
-            } else {
-                (tr("Escribe tu contraseña para instalar la actualización.").into(), false)
-            };
+            (desc, problem) = (tr("Esperando tu contraseña…").into(), false);
         }
         let action: Option<(&str, Action, bool)> = match &u.state {
             _ if u.password.is_some() => None,
@@ -1722,7 +1759,7 @@ impl Settings {
         };
         let head = if p.t.measure(&desc, style(12.5, 400., k.muted)) > cw - 32. - aside { 76. } else { 60. };
         let working = matches!(u.state, State::Working { .. });
-        let extra = if u.password.is_some() { 52. } else if working { 22. } else { 0. };
+        let extra = if working && u.password.is_none() { 22. } else { 0. };
         p.c.fill_rounded(Rect::new(x0, y0, cw, head + extra), RADIUS, k.card);
         row_colored(p, Rect::new(x0, y0, cw, head), tr("Actualizaciones"), &desc, aside, if problem { red } else { k.muted });
         if let Some((label, action, accent)) = action {
@@ -1739,25 +1776,7 @@ impl Settings {
         } else if let (true, Some(f), None) = (working, u.fraction(), &u.password) {
             p.text_r(x0 + cw - 16., y0 + head / 2. + 5., &format!("{:.0} %", f * 100.), 13., 600., k.fg);
         }
-        if let Some(typed) = &u.password {
-            let y = y0 + head;
-            let ok_w = p.t.measure(tr("Aceptar"), style(13., 600., k.fg)) + 32.;
-            let no_w = p.t.measure(tr("Cancelar"), style(13., 600., k.fg)) + 32.;
-            let ok = Rect::new(x0 + cw - 16. - ok_w, y, ok_w, 36.);
-            let no = Rect::new(ok.x - 8. - no_w, y, no_w, 36.);
-            let field_r = Rect::new(x0 + 16., y, no.x - 10. - x0 - 16., 36.);
-            let dots = "•".repeat(typed.chars().count());
-            field(p, field_r, "KeyRound", &dots, tr("Contraseña de administrador"), self.focus == Some(Field::UpdatePassword));
-            self.widgets.push((field_r, Action::Focus(Field::UpdatePassword)));
-            button(p, no, tr("Cancelar"), true);
-            self.widgets.push((no, Action::Update(U::Cancel)));
-            let ready = !typed.is_empty();
-            p.c.fill_rounded(ok, 8., if ready { k.accent } else { k.track });
-            p.text_c(ok.x + ok.w / 2., ok.y + 23., tr("Aceptar"), 13., 600., if ready { Color::hex(0xffffff) } else { k.muted });
-            if ready {
-                self.widgets.push((ok, Action::Update(U::Answer)));
-            }
-        } else if working {
+        if working && u.password.is_none() {
             let bar = Rect::new(x0 + 16., y0 + head - 2., cw - 32., 6.);
             p.c.fill_rounded(bar, 3., k.track);
             // Sin cifras, un tramo que avanza con el reloj indica que sigue trabajando.
@@ -2123,6 +2142,29 @@ pub(crate) fn button(p: &mut P, r: Rect, label: &str, enabled: bool) {
     p.text_c(r.x + r.w / 2., r.y + r.h / 2. + 5., label, 13., 600., if enabled { k.fg } else { k.muted });
 }
 
+/// Tarjeta con filas de estado: título, explicación y, si lo hay, «Activo» o «No».
+fn status_rows(p: &mut P, x0: f32, y0: f32, cw: f32, rows: &[(&str, &str, Option<bool>)]) -> f32 {
+    let k = p.k;
+    let heights: Vec<f32> = rows
+        .iter()
+        .map(|(_, desc, _)| if p.t.measure(desc, style(12.5, 400., k.muted)) > cw - 116. { 76. } else { 60. })
+        .collect();
+    p.c.fill_rounded(Rect::new(x0, y0, cw, heights.iter().sum()), RADIUS, k.card);
+    let mut y = y0;
+    for (i, ((title, desc, on), height)) in rows.iter().zip(heights).enumerate() {
+        if i > 0 {
+            p.c.fill_rect(Rect::new(x0 + 16., y, cw - 32., 1.), k.line);
+        }
+        row(p, Rect::new(x0, y, cw, height), title, desc, 100.);
+        if let Some(on) = on {
+            let label = if *on { tr("Activo") } else { tr("No") };
+            p.text_r(x0 + cw - 16., y + height / 2. + 5., label, 13., 500., if *on { k.fg } else { k.muted });
+        }
+        y += height;
+    }
+    y
+}
+
 fn kv_card(p: &mut P, x: f32, y: f32, w: f32, head: Option<&str>, rows: &[(&str, String)]) -> f32 {
     let k = p.k;
     let top = if head.is_some() { 30. } else { 4. };
@@ -2290,6 +2332,27 @@ mod tests {
         let i = s.hit((r.x + r.w / 2.) as f64, (r.y + r.h / 2.) as f64).unwrap();
         let action = s.widgets[i].1.clone();
         s.activate(action, (r.x + r.w / 2., r.y + r.h / 2.))
+    }
+
+    #[test]
+    fn update_password_is_asked_in_a_modal() {
+        let mut s = ui();
+        s.section = Section::Updates;
+        s.update.password = Some(String::new());
+        s.focus = Some(Field::UpdatePassword);
+        s.paint(900, 700, &mut NoText);
+        // La ventana tapa todo: ni la barra lateral ni la tarjeta reciben el clic.
+        let i = s.hit(40., 300.).unwrap();
+        assert_eq!(s.widgets[i].1, Action::Focus(Field::UpdatePassword));
+        assert!(!s.widgets.iter().any(|(_, a)| *a == Action::Update(update::Press::Answer)));
+        s.input("clave");
+        s.paint(900, 700, &mut NoText);
+        assert!(s.widgets.iter().any(|(_, a)| *a == Action::Update(update::Press::Answer)));
+        // «Cancelar» la cierra y le responde a sudo con una contraseña vacía.
+        assert_eq!(click(&mut s, &Action::Update(update::Press::Cancel)), Effect::Update(update::Order::Answer(String::new())));
+        assert!(s.update.password.is_none());
+        s.paint(900, 700, &mut NoText);
+        assert!(!s.widgets.iter().any(|(_, a)| *a == Action::Focus(Field::UpdatePassword)));
     }
 
     #[test]
