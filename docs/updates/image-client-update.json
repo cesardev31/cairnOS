@@ -5,6 +5,7 @@
     "update_succeeded": true,
     "updated_to_published": true,
     "session_is_link_to_program": true,
+    "login_is_link_to_program": true,
     "files_from_packages": true
   }
 }
