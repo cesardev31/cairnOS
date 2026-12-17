@@ -75,3 +75,26 @@ pub(crate) fn number(value: usize, buffer: &mut [u8; 24]) -> &[u8] {
     }
     &buffer[at..]
 }
+
+/// Levanta la interfaz local `lo`: con ella el kernel pone 127.0.0.1 y ::1, que
+/// usan los programas que se hablan por `localhost` (servidores locales, editores,
+/// herramientas de desarrollo). Devuelve `false` si no se pudo.
+pub(crate) fn loopback_up() -> bool {
+    // socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0)
+    let fd = call(41, [2, 2 | 0x80000, 0, 0, 0, 0]);
+    if fd < 0 {
+        return false;
+    }
+    // struct ifreq: nombre (16 bytes) y, para estas órdenes, las banderas (short).
+    let mut request = [0u8; 40];
+    request[..2].copy_from_slice(b"lo");
+    let pointer = request.as_mut_ptr() as usize;
+    let mut ok = call(16, [fd as usize, 0x8913, pointer, 0, 0, 0]) == 0; // SIOCGIFFLAGS
+    if ok {
+        let flags = u16::from_ne_bytes([request[16], request[17]]) | 1; // IFF_UP
+        request[16..18].copy_from_slice(&flags.to_ne_bytes());
+        ok = call(16, [fd as usize, 0x8914, pointer, 0, 0, 0]) == 0; // SIOCSIFFLAGS
+    }
+    close(fd);
+    ok
+}

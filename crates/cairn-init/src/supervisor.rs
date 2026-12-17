@@ -103,6 +103,9 @@ pub(crate) fn boot(uuid: &str) -> ! {
         fail(b"CAIRN_HARDENING_FAILED\n");
     }
     crate::drain_console();
+    if !crate::linux::loopback_up() {
+        crate::write(b"CAIRN_LOOPBACK_FAILED\n");
+    }
     for index in 0..services::COUNT {
         services::start(index);
     }
