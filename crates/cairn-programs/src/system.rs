@@ -149,21 +149,54 @@ pub fn update() -> Result<(), String> {
     if live() {
         return Err(LIVE.into());
     }
-    let store = progress::wanted();
-    if store {
+    let shell = stamp(SHELL);
+    let done = if progress::wanted() {
         progress::step("buscar", "");
-        return match progress::sudo(&["__system-update".as_ref(), "--store".as_ref()])? {
+        match progress::sudo(&["__system-update".as_ref(), "--store".as_ref()])? {
             true => Ok(()),
             false => Err("no se confirmó la contraseña; CairnOS sigue como estaba".into()),
-        };
+        }
+    } else {
+        let root = unsafe { libc::geteuid() } == 0;
+        let mut command = Command::new(if root { "/usr/bin/cairn" } else { "/usr/bin/sudo" });
+        if !root {
+            command.arg("/usr/bin/cairn");
+        }
+        let status = command.arg("__system-update").status().map_err(|e| format!("sudo: {e}"))?;
+        if status.success() { Ok(()) } else { Err("no se completó la actualización; CairnOS sigue como estaba".into()) }
+    };
+    // El escritorio nuevo entra ya: sin cerrar sesión ni perder ventanas.
+    if done.is_ok() && stamp(SHELL) != shell {
+        reload_shell();
     }
-    let root = unsafe { libc::geteuid() } == 0;
-    let mut command = Command::new(if root { "/usr/bin/cairn" } else { "/usr/bin/sudo" });
-    if !root {
-        command.arg("/usr/bin/cairn");
+    done
+}
+
+const SHELL: &str = "/usr/bin/cairn-shell";
+
+/// Identidad del archivo: pacman instala la versión nueva en otro inodo.
+fn stamp(path: &str) -> Option<(u64, i64)> {
+    use std::os::unix::fs::MetadataExt;
+    fs::metadata(path).ok().map(|m| (m.ino(), m.mtime()))
+}
+
+/// Termina el shell (fondo, dock, barra) de esta cuenta para que `cairn-session`
+/// lo vuelva a abrir con el programa nuevo. El compositor sigue, y con él todas
+/// las ventanas abiertas. Si nadie lo vigila no se toca: no volvería.
+fn reload_shell() {
+    use std::os::unix::fs::MetadataExt;
+    let uid = unsafe { libc::geteuid() };
+    if uid == 0 || !Path::new(&format!("/run/user/{uid}/cairn-shell-supervisor")).is_file() {
+        return;
     }
-    let status = command.arg("__system-update").status().map_err(|e| format!("sudo: {e}"))?;
-    if status.success() { Ok(()) } else { Err("no se completó la actualización; CairnOS sigue como estaba".into()) }
+    for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let Some(pid) = entry.file_name().to_str().and_then(|p| p.parse::<i32>().ok()) else { continue };
+        let mine = entry.metadata().is_ok_and(|m| m.uid() == uid);
+        let shell = fs::read_to_string(entry.path().join("comm")).is_ok_and(|c| c.trim() == "cairn-shell");
+        if mine && shell {
+            unsafe { libc::kill(pid, libc::SIGTERM) };
+        }
+    }
 }
 
 /// Bytes de la caché de pacman, contando sus carpetas de descarga.
@@ -208,7 +241,7 @@ fn outcome(before: &BTreeMap<String, String>, after: &BTreeMap<String, String>) 
     } else if changed.is_empty() {
         "nada"
     } else {
-        "sesion"
+        "escritorio"
     }
 }
 
@@ -236,8 +269,8 @@ pub fn run_as_root(store: bool) -> Result<(), String> {
         println!("@listo {what}");
     } else {
         println!("{}", match what {
-            "reiniciar" => "✓ CairnOS está actualizado. Reinicia para usar el nuevo núcleo; si no arranca, vuelve solo al anterior.",
-            "sesion" => "✓ CairnOS está actualizado. Cierra sesión y vuelve a entrar para ver el escritorio nuevo.",
+            "reiniciar" => "✓ CairnOS está actualizado. El núcleo nuevo se usará la próxima vez que reinicies; si no arranca, vuelve solo al anterior.",
+            "escritorio" => "✓ CairnOS está actualizado. El escritorio se recarga solo, sin cerrar tus ventanas.",
             _ => "✓ CairnOS ya estaba al día.",
         });
     }
@@ -340,7 +373,7 @@ mod tests {
         let map = |pairs: &[(&str, &str)]| pairs.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<BTreeMap<_, _>>();
         let before = map(&[("cairn-desktop", "1"), ("cairn-kernel", "1")]);
         assert_eq!(outcome(&before, &before), "nada");
-        assert_eq!(outcome(&before, &map(&[("cairn-desktop", "2"), ("cairn-kernel", "1")])), "sesion");
+        assert_eq!(outcome(&before, &map(&[("cairn-desktop", "2"), ("cairn-kernel", "1")])), "escritorio");
         assert_eq!(outcome(&before, &map(&[("cairn-desktop", "2"), ("cairn-kernel", "2")])), "reiniciar");
     }
 }
