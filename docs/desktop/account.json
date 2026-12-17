@@ -1,0 +1,11 @@
+{
+  "commands": [
+    {"command":"cargo test -p cairn-login","passed":31,"failed":0},
+    {"command":"dbus-run-session -- cargo test -p cairn-shell --features wayland-layer-shell --lib -- --include-ignored --test-threads=1","passed":197,"failed":0},
+    {"command":"python3 scripts/build_compositor.py","exit":0},
+    {"command":"for bin in passwd cairn-login sudo; do cargo rustc --release --offline --locked --target x86_64-unknown-linux-gnu -p cairn-login --bin $bin -- -C target-feature=+crt-static && install -m755 build/cargo/x86_64-unknown-linux-gnu/release/$bin sysroot/usr/bin/ || exit 1; done","exit":0},
+    {"command":"timeout 15 unshare -Ur --map-auto -m python3 scripts/test_account.py","exit":0,
+     "log":["change 1 Contraseña actual incorrecta","change 1 Las contraseñas no coinciden","change 0","enable 1 Contraseña actual incorrecta","enable 0","disable 0","terminal cancel 256","terminal change 0"]}
+  ],
+  "scope":"Cuenta sintética en chroot, terminal con y sin cancelación, controles de Ajustes y selección de cuenta al inicio. Falta validar el arranque gráfico en el disco instalado."
+}

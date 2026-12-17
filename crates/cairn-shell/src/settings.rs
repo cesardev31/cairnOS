@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 pub mod region;
 pub mod update;
 pub mod installed;
+pub mod account;
 use region::{Pick, Region};
 
 /// Radio de las tarjetas y alto de la cabecera.
@@ -118,7 +119,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
     (
         "Personal",
         &[
-            info(Section::Account, "Tu cuenta", "User", "Nombre, usuario y avatar", "usuario nombre contraseña avatar perfil"),
+            info(Section::Account, "Tu cuenta", "User", "Perfil, contraseña e inicio de sesión", "usuario nombre contraseña clave avatar perfil inicio automático"),
             info(Section::Language, "Idioma y región", "Languages", "Idioma, hora, formatos y teclado", "idioma language langue sprache lingua moneda region teclado hora formato zona horaria pais ciudad fecha"),
             info(Section::Shortcuts, "Atajos de teclado", "Keyboard", "Combinaciones útiles", "teclas combinaciones ctrl super"),
         ],
@@ -418,6 +419,7 @@ pub fn fmt_bytes(b: u64) -> String {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
+    Account(account::Press),
     App(installed::Press),
     Section(Section),
     Focus(Field),
@@ -522,6 +524,7 @@ fn switch<'a>(title: &'a str, desc: &'a str, which: Switch) -> Row<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Field {
+    Secret(usize),
     Search,
     Name,
     Apps,
@@ -546,6 +549,7 @@ pub enum Effect {
 }
 
 pub struct Settings {
+    account: account::Panel,
     pub prefs: Desktop,
     pub sys: System,
     pub home: PathBuf,
@@ -583,6 +587,7 @@ impl Settings {
             section: Section::Appearance,
             focus: None,
             search: String::new(),
+            account: account::Panel::default(),
             installed: installed::Panel::default(),
             hover: None,
             scroll: 0.,
@@ -611,6 +616,7 @@ impl Settings {
 
     /// Intro: en el selector elige la primera coincidencia.
     pub fn enter(&mut self) -> Effect {
+        if let Some(Field::Secret(i)) = self.focus { self.account_enter(i); return Effect::None; }
         if let Some((kind, id)) = self.first_match() {
             return self.activate(Action::Pick(kind, id), (0., 0.));
         }
@@ -662,6 +668,7 @@ impl Settings {
         }
         let p = &mut self.prefs;
         let effect = match a {
+            Action::Account(a) => { self.account_press(a); return Effect::None; }
             Action::App(a) => { self.focus = None; self.app_press(a); return Effect::None; }
             Action::Open(kind) => {
                 if self.region.picker.as_ref().is_some_and(|p| p.kind == kind) {
@@ -686,6 +693,7 @@ impl Settings {
             }),
             Action::Section(s) => {
                 if self.section != s {
+                    self.account.close();
                     self.section = s;
                     self.scroll = 0.;
                     self.message = None;
@@ -789,11 +797,15 @@ impl Settings {
 
     /// Texto escrito con el teclado. Devuelve `Save` si cambió el nombre.
     pub fn input(&mut self, text: &str) -> Effect {
+        if self.focus.is_none() && self.account_tab() {
+            return Effect::None;
+        }
         let text: String = text.chars().filter(|c| !c.is_control()).collect();
         if text.is_empty() {
             return Effect::None;
         }
         match self.focus.unwrap_or(Field::Search) {
+            Field::Secret(i) => { self.account.edit(i, Some(&text)); Effect::None }
             Field::Search => {
                 self.search.push_str(&text);
                 self.follow_search();
@@ -839,6 +851,7 @@ impl Settings {
 
     pub fn backspace(&mut self) -> Effect {
         match self.focus.unwrap_or(Field::Search) {
+            Field::Secret(i) => { self.account.edit(i, None); Effect::None }
             Field::Search => {
                 self.search.pop();
                 self.follow_search();
@@ -879,6 +892,7 @@ impl Settings {
 
     /// Esc: cierra el menú, borra la búsqueda o suelta el foco. `true` si no había nada que hacer.
     pub fn escape(&mut self) -> bool {
+        if self.account_escape() { return false; }
         if self.section == Section::Apps && self.installed.selected.is_some() {
             self.app_press(installed::Press::Back);
             return false;
@@ -904,6 +918,7 @@ impl Settings {
         if !visible.iter().any(|s| s.id == self.section)
             && let Some(first) = visible.first()
         {
+            self.account.close();
             self.section = first.id;
             self.scroll = 0.;
         }
@@ -1077,61 +1092,6 @@ impl Settings {
 
     // Tu cuenta: nombre y avatar se guardan; el usuario y la contraseña son de
     // la cuenta del sistema y aquí solo se informa.
-    fn paint_account(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
-        let k = p.k;
-        let two = cw >= 560.;
-        let side = if two { 220. } else { cw };
-        let form_w = if two { cw - side - 20. } else { cw };
-        let (fx, mut y) = (x0, if two { y0 } else { y0 + 236. });
-        // Tarjeta de perfil (`lg:` a la derecha).
-        let card = if two { Rect::new(x0 + cw - side, y0, side, 222.) } else { Rect::new(x0, y0, cw, 222.) };
-        p.c.fill_rounded(card, RADIUS, k.card);
-        let cx = card.x + card.w / 2.;
-        avatar(p, &self.prefs, cx, card.y + 58., 38.);
-        let name = if self.prefs.name.trim().is_empty() { tr("Tu nombre") } else { self.prefs.name.trim() };
-        let fitted = ellipsis(p.t, name, card.w - 24., 18., 700.);
-        p.text_c(cx, card.y + 124., &fitted, 18., 700., k.fg);
-        p.text_c(cx, card.y + 144., &format!("@{}", self.sys.user), 13., 400., k.muted);
-        let role = if self.sys.admin { tr("Administrador") } else { tr("Cuenta estándar") };
-        p.text_c(cx, card.y + 164., role, 12., 400., k.muted);
-        for (i, a) in Accent::ALL.iter().enumerate() {
-            let sx = cx - 2.5 * 32. + i as f32 * 32.;
-            let sy = card.y + 200.;
-            let col: Color = a.rgb().into();
-            let on = self.prefs.avatar == a.id();
-            if on {
-                p.c.fill_circle(sx, sy, 14., col);
-                p.c.fill_circle(sx, sy, 12., k.card_solid);
-            }
-            p.c.fill_circle(sx, sy, 10., col);
-            if on {
-                crate::icon::draw(p.c, "Check", Rect::new(sx - 6., sy - 6., 12., 12.), 3., Color::hex(0xffffff));
-            }
-            self.widgets.push((Rect::new(sx - 14., sy - 14., 28., 28.), Action::Avatar(a.id())));
-        }
-
-        // Formulario.
-        p.label(fx, y + 12., tr("Nombre"));
-        let r = Rect::new(fx, y + 22., form_w, 44.);
-        field(p, r, "User", &self.prefs.name, tr("Cómo quieres que te llamemos"), self.focus == Some(Field::Name));
-        self.widgets.push((r, Action::Focus(Field::Name)));
-        y += 84.;
-        p.label(fx, y + 12., tr("Nombre de usuario"));
-        let r = Rect::new(fx, y + 22., form_w, 44.);
-        p.c.fill_rounded(r, 12., k.track);
-        crate::icon::draw(p.c, "KeyRound", Rect::new(r.x + 14., r.y + 13., 18., 18.), 2., k.muted);
-        p.text(r.x + 42., r.y + 28., &self.sys.user, 14.5, 500., k.muted);
-        p.text(fx, y + 84., tr("Con él inicias sesión. Es fijo: viene de la instalación."), 12., 400., k.muted);
-        y += 104.;
-        let r = Rect::new(fx, y, form_w, 64.);
-        p.c.fill_rounded(r, RADIUS, k.card);
-        row(p, r, tr("Contraseña"), tr("Para cambiarla, escribe «passwd» en la Terminal."), 16.);
-        y += 76.;
-        p.wrap(fx, y + 10., form_w, tr("Tu nombre y el color del avatar se guardan al momento en este equipo."), 12., k.muted, 16.);
-        let end = y + 30.;
-        if two { end.max(card.y + card.h) } else { end }
-    }
-
     fn paint_network(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         let k = p.k;
         let online = self.sys.interfaces.iter().find(|i| i.up && !i.ipv4.is_empty());
@@ -2434,6 +2394,29 @@ mod tests {
         s.paint(980, 660, &mut NoText);
         assert_eq!(click(&mut s, &Action::Wifi(Press::Forget("Trabajo".into()))), Effect::Wifi(wifi::Command::Forget("Trabajo".into())));
         assert_eq!(click(&mut s, &Action::Wifi(Press::Toggle)), Effect::Wifi(wifi::Command::Enable(false)));
+    }
+
+    #[test]
+    fn account_forms_keep_secrets_out_of_preferences_and_search() {
+        let mut s = ui();
+        s.section = Section::Account;
+        s.paint(900, 700, &mut NoText);
+        click(&mut s, &Action::Account(account::Press::Password));
+        assert_eq!(s.input("test-old"), Effect::None);
+        s.enter();
+        assert_eq!(s.focus, Some(Field::Secret(1)));
+        s.input("new-test-password");
+        assert!(s.account_tab());
+        s.input("different");
+        s.enter();
+        assert_eq!(s.focus, Some(Field::Secret(2)));
+        assert!(s.search.is_empty() && s.prefs.name.is_empty());
+        assert!(!s.escape());
+        s.paint(760, 520, &mut NoText);
+        click(&mut s, &Action::Account(account::Press::Automatic));
+        s.enter();
+        assert_eq!(s.focus, Some(Field::Secret(0)));
+        assert!(!s.escape());
     }
 
     #[test]

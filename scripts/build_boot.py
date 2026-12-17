@@ -289,7 +289,7 @@ def login():
     las cuentas, escriben el registro y resuelven nombres sin NSS ni bibliotecas
     de la raíz."""
     # `sudo` sale del mismo crate que el login y comparte su verificación de contraseñas.
-    for crate, binary_name in (('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'),
+    for crate, binary_name in (('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'), ('cairn-login', 'passwd'),
                                ('cairn-logd', 'cairn-logd'), ('cairn-timesync', 'cairn-timesync'),
                                ('cairn-timezone', 'cairn-timezone'),
                                ('cairn-power', 'cairn-power'), ('cairn-wifi', 'cairn-wifi'),

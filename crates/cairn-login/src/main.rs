@@ -367,6 +367,29 @@ fn own_tty(tty: Option<&std::path::Path>, uid: u32, gid: u32) {
     }
 }
 
+fn automatic_login() -> Option<cairn_login::Account> {
+    use std::os::unix::fs::MetadataExt;
+    // Consume el intento incluso si la opción está apagada. Un reinicio del
+    // proceso de login durante este arranque debe mostrar el selector.
+    std::fs::File::create_new("/run/cairn-login-started").ok()?;
+    let path = "/etc/cairn-autologin";
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.is_file() || meta.uid() != 0 || meta.mode() & 0o022 != 0 {
+        return None;
+    }
+    let config = std::fs::read_to_string(path).ok()?;
+    let passwd = std::fs::read_to_string("/etc/passwd").ok()?;
+    let shadow = std::fs::read_to_string("/etc/shadow").ok()?;
+    automatic_account(&config, &passwd, &shadow)
+}
+
+fn automatic_account(config: &str, passwd: &str, shadow: &str) -> Option<cairn_login::Account> {
+    let (uid, name) = config.trim_end().split_once(':')?;
+    let account = cairn_login::account(passwd, name)?;
+    let stored = cairn_login::shadow(shadow, name)?;
+    (account.uid >= 1000 && account.uid.to_string() == uid && stored.starts_with("$6$") && cairn_login::valid_name(name)).then_some(account)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if unsafe { libc::geteuid() } != 0 {
@@ -379,12 +402,13 @@ fn main() {
         // En la consola gráfica de un sistema instalado: pantalla de inicio.
         // Al cerrar la sesión se vuelve a ella; el apagado se pide desde ella.
         if let Some(greeter) = graphical_console(tty.as_deref()) {
+            let mut automatic = if !added && console == Some(1) { automatic_login() } else { None };
             loop {
                 if let Some(number) = console {
                     seats::occupy(number, None);
                     seats::wait_visible(number);
                 }
-                match greet(&greeter) {
+                match automatic.take().map(Greeting::Login).unwrap_or_else(|| greet(&greeter)) {
                     Greeting::Login(account) => {
                         if let Some(open) = seats::find(Some(account.uid)) {
                             mark(&format!("CAIRN_SESSION_RESUMED console={open}"));
@@ -437,4 +461,15 @@ fn main() {
     };
     run_session(&account, tty.as_deref());
     std::process::exit(0);
+}
+
+#[test]
+fn automatic_login_requires_the_same_unlocked_personal_account() {
+    let passwd = "root:x:0:0:Root:/root:/bin/sh\nana:x:1000:1000:Ana:/home/ana:/bin/sh\n";
+    let shadow = "ana:$6$salt$hash:1::::::\nroot:$6$salt$hash:1::::::\n";
+    assert!(automatic_account("1000:ana\n", passwd, shadow).is_some());
+    for config in ["0:root", "1001:ana", "1000:otro", "1000:ana\n0:root", ""] {
+        assert!(automatic_account(config, passwd, shadow).is_none());
+    }
+    assert!(automatic_account("1000:ana", passwd, "ana:!$6$salt$hash:1::::::").is_none());
 }
