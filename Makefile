@@ -201,3 +201,8 @@ test-user-apps:
 .PHONY: test-controls
 test-controls:
 	python3 scripts/testbed_controls.py
+
+# Pantalla que se apaga sola, botón de encendido y Ajustes → Energía.
+.PHONY: test-energy
+test-energy:
+	python3 scripts/testbed_energy.py

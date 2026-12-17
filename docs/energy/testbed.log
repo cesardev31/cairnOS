@@ -1,0 +1,796 @@
+$ mkdir -p ~/.config/cairn && printf 'screen_off_ac=2\npower_key=ask\n' >> ~/.config/cairn/desktop.conf
+(código 0)
+$ cairn-power state
+profiles=
+profile=balanced
+suspend=0
+ok
+(código 0)
+$ pgrep -x cairn-composito >/dev/null
+(código 0)
+$ printf energia > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &
+(código 0)
+$ pgrep -x cairn-settings >/dev/null
+(código 0)
+$ grep '"power"' /tmp/session.log | head -n 20
+{"power":"screen-off","idle_secs":120}
+{"power":"screen","on":false}
+{"power":"screen","on":true}
+{"power":"key","action":"ask"}
+{"power":"ask","sent":true}
+(código 0)
+
+--- consola ---
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED wifi
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
+CAIRN_SERVICE_STARTED seat
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; mkdir -p ~/.config/cairn && printf 'screen_off_ac [K==2\npower_key=ask\n' >> ~/.config/cairn/desktop.conf; echo CAIRN_STEP_1_"OUT"=$? [K[K[?1l>[?2004l
+CAIRN_STEP_1_IN
+CAIRN_STEP_1_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_2_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo CAIRN_STEP_2_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+CAIRN_STEP_2_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_3_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_3_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+CAIRN_STEP_3_OUT=0
+echo CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_4_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_4_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_4_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_5_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_5_IN
+CAIRN_STEP_5_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; cairn-power state; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_6_IN
+profiles=
+profile=balanced
+suspend=0
+ok
+CAIRN_STEP_6_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_7_"IN"; grep -qE '"power":"screen","on":false' /tmp/session.log; echo CAIRN_STEP_7_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; grep -qE '"power":"screen","on":false' /tmp/sessi [Koon.log; echo CAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_7_IN
+CAIRN_STEP_7_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; grep -qE '"power":"screen","on":false' /tmp/sessi [Koon.log; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_8_IN
+CAIRN_STEP_8_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; grep -qE '"power":"screen","on":false' /tmp/sessi [Koon.log; echo CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_9_IN
+CAIRN_STEP_9_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_10_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_IN
+CAIRN_STEP_10_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_IN
+CAIRN_STEP_11_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_12_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+CAIRN_STEP_12_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_13_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+CAIRN_STEP_14_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+CAIRN_STEP_15_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+CAIRN_STEP_16_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+CAIRN_STEP_17_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+CAIRN_STEP_18_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+CAIRN_STEP_19_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+CAIRN_STEP_20_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+CAIRN_STEP_21_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+CAIRN_STEP_22_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+CAIRN_STEP_23_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_24_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_24_IN
+CAIRN_STEP_24_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_25_IN
+CAIRN_STEP_25_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+CAIRN_STEP_26_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+CAIRN_STEP_30_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+CAIRN_STEP_31_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_32_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_32_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_32_IN
+CAIRN_STEP_32_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_33_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_33_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_33_IN
+CAIRN_STEP_33_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_34_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_34_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_34_IN
+CAIRN_STEP_34_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_35_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_35_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_35_IN
+CAIRN_STEP_35_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_36_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_36_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_36_IN
+CAIRN_STEP_36_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_37_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_37_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_37_IN
+CAIRN_STEP_37_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_38_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_38_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_38_IN
+CAIRN_STEP_38_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_39_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_39_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_39_IN
+CAIRN_STEP_39_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_40_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_40_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_40_IN
+CAIRN_STEP_40_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_41_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_41_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_41_IN
+CAIRN_STEP_41_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_42_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_42_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_42_IN
+CAIRN_STEP_42_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_43_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_43_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_43_IN
+CAIRN_STEP_43_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_44_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_44_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_44_IN
+CAIRN_STEP_44_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_45_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_45_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_45_IN
+CAIRN_STEP_45_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_46_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_46_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_46_IN
+CAIRN_STEP_46_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_47_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_47_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_47_IN
+CAIRN_STEP_47_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_48_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_48_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_48_IN
+CAIRN_STEP_48_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_49_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_49_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_49_IN
+CAIRN_STEP_49_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_50_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_50_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_50_IN
+CAIRN_STEP_50_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_51_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_51_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_51_IN
+CAIRN_STEP_51_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_52_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_52_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_52_IN
+CAIRN_STEP_52_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_53_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_53_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_53_IN
+CAIRN_STEP_53_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_54_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_54_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_54_IN
+CAIRN_STEP_54_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_55_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_55_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_55_IN
+CAIRN_STEP_55_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_56_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_56_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_56_IN
+CAIRN_STEP_56_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_57_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_57_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_57_IN
+CAIRN_STEP_57_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_58_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_58_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_58_IN
+CAIRN_STEP_58_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_59_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_59_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_59_IN
+CAIRN_STEP_59_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_60_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_60_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_60_IN
+CAIRN_STEP_60_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_61_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_61_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_61_IN
+CAIRN_STEP_61_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_62_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_62_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_62_IN
+CAIRN_STEP_62_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_63_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_63_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_63_IN
+CAIRN_STEP_63_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_64_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_64_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_64_IN
+CAIRN_STEP_64_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_65_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_65_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_65_IN
+CAIRN_STEP_65_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_66_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_66_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_66_IN
+CAIRN_STEP_66_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_67_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_67_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_67_IN
+CAIRN_STEP_67_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_68_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_68_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_68_IN
+CAIRN_STEP_68_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_69_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_69_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_69_IN
+CAIRN_STEP_69_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_70_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_70_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_70_IN
+CAIRN_STEP_70_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_71_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_71_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_71_IN
+CAIRN_STEP_71_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_72_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_72_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_72_IN
+CAIRN_STEP_72_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_73_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_73_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_73_IN
+CAIRN_STEP_73_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_74_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_74_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_74_IN
+CAIRN_STEP_74_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_75_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_75_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_75_IN
+CAIRN_STEP_75_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_76_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_76_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_76_IN
+CAIRN_STEP_76_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_77_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_77_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_77_IN
+CAIRN_STEP_77_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_78_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_78_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_78_IN
+CAIRN_STEP_78_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_79_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_79_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_79_IN
+CAIRN_STEP_79_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_80_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_80_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_80_IN
+CAIRN_STEP_80_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_81_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_81_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_81_IN
+CAIRN_STEP_81_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_82_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_82_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_82_IN
+CAIRN_STEP_82_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_83_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_83_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_83_IN
+CAIRN_STEP_83_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_84_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_84_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_84_IN
+CAIRN_STEP_84_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_85_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_85_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_85_IN
+CAIRN_STEP_85_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_86_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_86_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_86_IN
+CAIRN_STEP_86_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_87_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_87_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_87_IN
+CAIRN_STEP_87_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_88_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_88_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_88_IN
+CAIRN_STEP_88_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_89_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_89_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_89_IN
+CAIRN_STEP_89_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_90_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_90_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_90_IN
+CAIRN_STEP_90_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_91_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_91_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_91_IN
+CAIRN_STEP_91_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_92_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_92_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_92_IN
+CAIRN_STEP_92_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_93_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_93_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_93_IN
+CAIRN_STEP_93_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_94_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_94_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_94_IN
+CAIRN_STEP_94_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_95_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_95_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_95_IN
+CAIRN_STEP_95_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_96_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_96_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_96_IN
+CAIRN_STEP_96_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_97_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_97_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_97_IN
+CAIRN_STEP_97_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_98_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_98_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_98_IN
+CAIRN_STEP_98_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_99_"IN"; grep -qE '"power":"screen","on":false' /tmp/sess [Kiion.log; echo CAIRN_STEP_99_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_99_IN
+CAIRN_STEP_99_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_100_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_100_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_100_IN
+CAIRN_STEP_100_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_101_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_101_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_101_IN
+CAIRN_STEP_101_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_102_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_102_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_102_IN
+CAIRN_STEP_102_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_103_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_103_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_103_IN
+CAIRN_STEP_103_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_104_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_104_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_104_IN
+CAIRN_STEP_104_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_105_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_105_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_105_IN
+CAIRN_STEP_105_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_106_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_106_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_106_IN
+CAIRN_STEP_106_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_107_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_107_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_107_IN
+CAIRN_STEP_107_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_108_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_108_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_108_IN
+CAIRN_STEP_108_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_109_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_109_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_109_IN
+CAIRN_STEP_109_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_110_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_110_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_110_IN
+CAIRN_STEP_110_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_111_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_111_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_111_IN
+CAIRN_STEP_111_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_112_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_112_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_112_IN
+CAIRN_STEP_112_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_113_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_113_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_113_IN
+CAIRN_STEP_113_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_114_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_114_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_114_IN
+CAIRN_STEP_114_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_115_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_115_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_115_IN
+CAIRN_STEP_115_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_116_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_116_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_116_IN
+CAIRN_STEP_116_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_117_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_117_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_117_IN
+CAIRN_STEP_117_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_118_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_118_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_118_IN
+CAIRN_STEP_118_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_119_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_119_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_119_IN
+CAIRN_STEP_119_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_120_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_120_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_120_IN
+CAIRN_STEP_120_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_121_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_121_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_121_IN
+CAIRN_STEP_121_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_122_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_122_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_122_IN
+CAIRN_STEP_122_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_123_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_123_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_123_IN
+CAIRN_STEP_123_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_124_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_124_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_124_IN
+CAIRN_STEP_124_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_125_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_125_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_125_IN
+CAIRN_STEP_125_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_126_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_126_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_126_IN
+CAIRN_STEP_126_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_127_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_127_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_127_IN
+CAIRN_STEP_127_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_128_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_128_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_128_IN
+CAIRN_STEP_128_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_129_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_129_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_129_IN
+CAIRN_STEP_129_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_130_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_130_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_130_IN
+CAIRN_STEP_130_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_131_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_131_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_131_IN
+CAIRN_STEP_131_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_132_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_132_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_132_IN
+CAIRN_STEP_132_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_133_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_133_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_133_IN
+CAIRN_STEP_133_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_134_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_134_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_134_IN
+CAIRN_STEP_134_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_135_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_135_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_135_IN
+CAIRN_STEP_135_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_136_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_136_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_136_IN
+CAIRN_STEP_136_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_137_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_137_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_137_IN
+CAIRN_STEP_137_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_138_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_138_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_138_IN
+CAIRN_STEP_138_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_139_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_139_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_139_IN
+CAIRN_STEP_139_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_140_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_140_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_140_IN
+CAIRN_STEP_140_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_141_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_141_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_141_IN
+CAIRN_STEP_141_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_142_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_142_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_142_IN
+CAIRN_STEP_142_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_143_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_143_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_143_IN
+CAIRN_STEP_143_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_144_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_144_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_144_IN
+CAIRN_STEP_144_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_145_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_145_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_145_IN
+CAIRN_STEP_145_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_146_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_146_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_146_IN
+CAIRN_STEP_146_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_147_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_147_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_147_IN
+CAIRN_STEP_147_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_148_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_148_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_148_IN
+CAIRN_STEP_148_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_149_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_149_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_149_IN
+CAIRN_STEP_149_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_150_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_150_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_150_IN
+CAIRN_STEP_150_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_151_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_151_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_151_IN
+CAIRN_STEP_151_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_152_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_152_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_152_IN
+CAIRN_STEP_152_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_153_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_153_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_153_IN
+CAIRN_STEP_153_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_154_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_154_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_154_IN
+CAIRN_STEP_154_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_155_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_155_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_155_IN
+CAIRN_STEP_155_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_156_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_156_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_156_IN
+CAIRN_STEP_156_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_157_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_157_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_157_IN
+CAIRN_STEP_157_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_158_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_158_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_158_IN
+CAIRN_STEP_158_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_159_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_159_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_159_IN
+CAIRN_STEP_159_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_160_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_160_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_160_IN
+CAIRN_STEP_160_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_161_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_161_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_161_IN
+CAIRN_STEP_161_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_162_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_162_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_162_IN
+CAIRN_STEP_162_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_163_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_163_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_163_IN
+CAIRN_STEP_163_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_164_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_164_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_164_IN
+CAIRN_STEP_164_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_165_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_165_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_165_IN
+CAIRN_STEP_165_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_166_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_166_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_166_IN
+CAIRN_STEP_166_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_167_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_167_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_167_IN
+CAIRN_STEP_167_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_168_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_168_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_168_IN
+CAIRN_STEP_168_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_169_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_169_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_169_IN
+CAIRN_STEP_169_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_170_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_170_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_170_IN
+CAIRN_STEP_170_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_171_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_171_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_171_IN
+CAIRN_STEP_171_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_172_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_172_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_172_IN
+CAIRN_STEP_172_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_173_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_173_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_173_IN
+CAIRN_STEP_173_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_174_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_174_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_174_IN
+CAIRN_STEP_174_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_175_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_175_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_175_IN
+CAIRN_STEP_175_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_176_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_176_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_176_IN
+CAIRN_STEP_176_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_177_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_177_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_177_IN
+CAIRN_STEP_177_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_178_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_178_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_178_IN
+CAIRN_STEP_178_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_179_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_179_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_179_IN
+CAIRN_STEP_179_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_180_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_180_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_180_IN
+CAIRN_STEP_180_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_181_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_181_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_181_IN
+CAIRN_STEP_181_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_182_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_182_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_182_IN
+CAIRN_STEP_182_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_183_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_183_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_183_IN
+CAIRN_STEP_183_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_184_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_184_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_184_IN
+CAIRN_STEP_184_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_185_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_185_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_185_IN
+CAIRN_STEP_185_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_186_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_186_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_186_IN
+CAIRN_STEP_186_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_187_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_187_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_187_IN
+CAIRN_STEP_187_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_188_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_188_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_188_IN
+CAIRN_STEP_188_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_189_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_189_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_189_IN
+CAIRN_STEP_189_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_190_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_190_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_190_IN
+CAIRN_STEP_190_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_191_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_191_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_191_IN
+CAIRN_STEP_191_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_192_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_192_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_192_IN
+CAIRN_STEP_192_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_193_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_193_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_193_IN
+CAIRN_STEP_193_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_194_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_194_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_194_IN
+CAIRN_STEP_194_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_195_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_195_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_195_IN
+CAIRN_STEP_195_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_196_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_196_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_196_IN
+CAIRN_STEP_196_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_197_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_197_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_197_IN
+CAIRN_STEP_197_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_198_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_198_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_198_IN
+CAIRN_STEP_198_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_199_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_199_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_199_IN
+CAIRN_STEP_199_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_200_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_200_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_200_IN
+CAIRN_STEP_200_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_201_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_201_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_201_IN
+CAIRN_STEP_201_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_202_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_202_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_202_IN
+CAIRN_STEP_202_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_203_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_203_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_203_IN
+CAIRN_STEP_203_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_204_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_204_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_204_IN
+CAIRN_STEP_204_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_205_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_205_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_205_IN
+CAIRN_STEP_205_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_206_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_206_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_206_IN
+CAIRN_STEP_206_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_207_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_207_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_207_IN
+CAIRN_STEP_207_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_208_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_208_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_208_IN
+CAIRN_STEP_208_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_209_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_209_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_209_IN
+CAIRN_STEP_209_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_210_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_210_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_210_IN
+CAIRN_STEP_210_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_211_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_211_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_211_IN
+CAIRN_STEP_211_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_212_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_212_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_212_IN
+CAIRN_STEP_212_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_213_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_213_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_213_IN
+CAIRN_STEP_213_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_214_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_214_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_214_IN
+CAIRN_STEP_214_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_215_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_215_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_215_IN
+CAIRN_STEP_215_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_216_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_216_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_216_IN
+CAIRN_STEP_216_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_217_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_217_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_217_IN
+CAIRN_STEP_217_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_218_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_218_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_218_IN
+CAIRN_STEP_218_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_219_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_219_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_219_IN
+CAIRN_STEP_219_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_220_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_220_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_220_IN
+CAIRN_STEP_220_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_221_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_221_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_221_IN
+CAIRN_STEP_221_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_222_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_222_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_222_IN
+CAIRN_STEP_222_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_223_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_223_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_223_IN
+CAIRN_STEP_223_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_224_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_224_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_224_IN
+CAIRN_STEP_224_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_225_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_225_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_225_IN
+CAIRN_STEP_225_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_226_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_226_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_226_IN
+CAIRN_STEP_226_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_227_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_227_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_227_IN
+CAIRN_STEP_227_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_228_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_228_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_228_IN
+CAIRN_STEP_228_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_229_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_229_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_229_IN
+CAIRN_STEP_229_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_230_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_230_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_230_IN
+CAIRN_STEP_230_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_231_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_231_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_231_IN
+CAIRN_STEP_231_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_232_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_232_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_232_IN
+CAIRN_STEP_232_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_233_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_233_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_233_IN
+CAIRN_STEP_233_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_234_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_234_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_234_IN
+CAIRN_STEP_234_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_235_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_235_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_235_IN
+CAIRN_STEP_235_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_236_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_236_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_236_IN
+CAIRN_STEP_236_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_237_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_237_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_237_IN
+CAIRN_STEP_237_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_238_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_238_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_238_IN
+CAIRN_STEP_238_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_239_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_239_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_239_IN
+CAIRN_STEP_239_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_240_"IN"; grep -qE '"power":"screen","on":false' /tmp/ses [Kssion.log; echo CAIRN_STEP_240_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_240_IN
+CAIRN_STEP_240_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_241_"IN"; grep -qE '"power":"screen","on":true' /tmp/sess [Kiion.log; echo CAIRN_STEP_241_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_241_IN
+CAIRN_STEP_241_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_242_"IN"; grep -qE '"power":"key","action":"ask"' /tmp/se [Ksssion.log; echo CAIRN_STEP_242_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_242_IN
+CAIRN_STEP_242_OUT=0
+echo CAIRN_STEP_243_"IN"; grep -qE '"shell":"power-menu"' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_243_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_243_"IN"; grep -qE '"shell":"power-menu"' ~/.local/state/ [Kccairn/shell.log; echo CAIRN_STEP_243_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_243_IN
+CAIRN_STEP_243_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_244_"IN"; pgrep -x cairn-composito >/dev/null; echo CAIRN [K__STEP_244_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_244_IN
+CAIRN_STEP_244_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_245_"IN"; printf energia > $XDG_RUNTIME_DIR/cairn-setting [Kss.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_245_"OUT"=$ [K?[?1l>[?2004l
+CAIRN_STEP_245_IN
+CAIRN_STEP_245_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_246_"IN"; pgrep -x cairn-settings >/dev/null; echo CAIRN_ [KSSTEP_246_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_246_IN
+CAIRN_STEP_246_OUT=0
+echo CAIRN_STEP_247_"IN"; grep '"power"' /tmp/session.log | head -n 20; echo CAIRN_STEP_247_"O[1m[7m%[m[1m[0m                                                                                UT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_247_"IN"; grep '"power"' /tmp/session.log | head -n 20; e [Kccho CAIRN_STEP_247_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_247_IN
+{"power":"screen-off","idle_secs":120}
+{"power":"screen","on":false}
+{"power":"screen","on":true}
+{"power":"key","action":"ask"}
+{"power":"ask","sent":true}
+CAIRN_STEP_247_OUT=0
