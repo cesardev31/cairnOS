@@ -29,7 +29,6 @@ CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())
 KERNEL_RELEASE = CONFIG['boot']['kernel_release']
 LOADER_RELEASE = CONFIG['boot']['loader_release']
 SOURCE = ROOT / 'build/bootstrap/sources/linux-7.3.8'
-KERNEL = ROOT / 'build/kernel'
 PACKAGES = json.loads((ROOT / 'config/boot-sources.json').read_text())
 
 
@@ -133,7 +132,10 @@ def tools():
         command(['make', 'install'], build, p['name'], tool_env)
 
 
-def kernel():
+def kernel(radios=False):
+    """Kernel del sistema. Con `radios`, el del banco de pruebas de Wi-Fi: el mismo
+    más adaptadores simulados, en su propio directorio e imagen."""
+    KERNEL = ROOT / ('build/kernel-wifi-testbed' if radios else 'build/kernel')
     if not (BOOT / 'bin/bc').exists():
         raise RuntimeError('Primero construir las herramientas: build_boot.py tools')
     # La fuente proviene del archivo ya firmado y bloqueado en el bootstrap.
@@ -141,8 +143,14 @@ def kernel():
     assert digest(ROOT / 'downloads' / record['archive']) == record['sha256']
     KERNEL.mkdir(exist_ok=True)
     config_stamp = KERNEL / '.platform-fragment.sha256'
-    fragment_hash = digest(ROOT / 'config/kernel-platform.fragment')
+    fragment = ROOT / 'config/kernel-platform.fragment'
     kernel_image = IMAGES / f'vmlinuz-{KERNEL_RELEASE}'
+    if radios:
+        text = fragment.read_text() + (ROOT / 'config/testbed-wifi.fragment').read_text()
+        fragment = KERNEL / 'platform.fragment'
+        fragment.write_text(text)
+        kernel_image = KERNEL / 'vmlinuz'
+    fragment_hash = digest(fragment)
     if kernel_image.exists() and config_stamp.exists() and config_stamp.read_text().strip() == fragment_hash:
         print('Kernel vigente para la configuración de plataforma.', flush=True)
         return
@@ -150,7 +158,7 @@ def kernel():
     kernel_env.pop('CC')
     kernel_env.update({'KBUILD_BUILD_USER': 'cairn', 'KBUILD_BUILD_HOST': 'builder',
                        'KBUILD_BUILD_TIMESTAMP': 'Thu Jan 1 00:00:00 UTC 2026',
-                       'KBUILD_BUILD_VERSION': '1', 'KCONFIG_ALLCONFIG': str(ROOT / 'config/kernel-platform.fragment')})
+                       'KBUILD_BUILD_VERSION': '1', 'KCONFIG_ALLCONFIG': str(fragment)})
     base = ['make', '-C', SOURCE, f'O={KERNEL}', 'ARCH=x86', f'CROSS_COMPILE={TOOLS}/bin/{TARGET}-']
     command(base + ['allnoconfig'], ROOT, 'kernel', kernel_env)
     final_config = (KERNEL / '.config').read_text()
@@ -158,11 +166,25 @@ def kernel():
                 'SERIAL_8250_CONSOLE', 'DEVTMPFS', 'PROC_FS', 'SYSFS', 'TMPFS', 'ACPI',
                 'PCI', 'VIRTIO_PCI', 'VIRTIO_BLK', 'VIRTIO_NET', 'EFI_STUB',
                 'DRM_I915', 'DRM_AMDGPU', 'DRM_VIRTIO_GPU', 'DRM_VIRTIO_GPU_KMS', 'INPUT_EVDEV', 'USB_HID', 'VT',
-                'INOTIFY_USER']
+                'INOTIFY_USER', 'CFG80211', 'MAC80211', 'CFG80211_REQUIRE_SIGNED_REGDB', 'IWLWIFI', 'IWLDVM', 'IWLMVM',
+                'IWLMLD', 'RFKILL', 'FW_LOADER_COMPRESS_XZ', 'R8169', 'REALTEK_PHY', 'USB_RTL8152', 'USB_NET_CDC_NCM',
+                'USB_NET_RNDIS_HOST', 'USB_PCI', 'USB_XHCI_PCI', 'USB_EHCI_PCI', 'USB_STORAGE', 'USB_UAS', 'OVERLAY_FS', 'PCI_MSI', 'X86_X2APIC', 'MFD_INTEL_LPSS_PCI',
+                'I2C_DESIGNWARE_PLATFORM', 'I2C_HID_ACPI', 'PINCTRL_TIGERLAKE', 'HID_MULTITOUCH']
+    if radios:
+        required.append('MAC80211_HWSIM')
+    elif 'CONFIG_MAC80211_HWSIM=y' in final_config:
+        raise RuntimeError('Las radios simuladas no van en el kernel del sistema.')
     for name in required:
         if f'CONFIG_{name}=y\n' not in final_config:
             raise RuntimeError('Kconfig no activó la opción requerida: ' + name)
-    shutil.copy2(KERNEL / '.config', DOCS / 'kernel.config')
+    # Kconfig descarta en silencio lo que tiene dependencias apagadas: toda opción
+    # `=y` del fragmento tiene que llegar a la configuración final.
+    dropped = [line.split('=')[0] for line in fragment.read_text().splitlines()
+               if line.startswith('CONFIG_') and line.endswith('=y') and line + '\n' not in final_config]
+    if dropped:
+        raise RuntimeError('Kconfig descartó opciones del fragmento: ' + ', '.join(dropped))
+    if not radios:
+        shutil.copy2(KERNEL / '.config', DOCS / 'kernel.config')
     command(base + [f'-j{CONFIG["build"]["jobs"]}', 'bzImage'], ROOT, 'kernel', kernel_env)
     shutil.copy2(KERNEL / 'arch/x86/boot/bzImage', kernel_image)
     config_stamp.write_text(fragment_hash + '\n')
@@ -237,6 +259,14 @@ def initramfs():
         dynamic = subprocess.check_output(['readelf', '-d', str(source)], text=True)
         libraries.update(re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic))
         done.add(name)
+    # Firmware que se pide antes de montar la raíz: gráficos Intel y la base de
+    # regulación del Wi-Fi. El resto se carga desde la raíz (device-service.sh).
+    firmware = ROOT / 'sysroot/usr/lib/firmware'
+    if not (firmware / 'regulatory.db').is_file() or not (firmware / 'i915').is_dir():
+        raise RuntimeError('Falta el firmware; ejecutar primero make base-packages.')
+    shutil.copytree(firmware / 'i915', root / 'usr/lib/firmware/i915', symlinks=True)
+    for name in ('regulatory.db', 'regulatory.db.p7s'):
+        shutil.copy2(firmware / name, root / 'usr/lib/firmware' / name)
     (root / 'usr/bin/sh').symlink_to('bash')
     shutil.copy2(ROOT / 'sysroot/etc/os-release', root / 'etc/os-release')
     release = root / 'etc/os-release'
@@ -255,14 +285,14 @@ def initramfs():
 
 
 def login():
-    """`cairn-login`, `sudo`, `cairn-logd`, `cairn-timesync`, `cairn-timezone` y `cairn` estáticos en la raíz: leen
+    """`cairn-login`, `sudo`, `cairn-logd`, `cairn-timesync`, `cairn-timezone`, `cairn-power`, `cairn-wifi` y `cairn` estáticos en la raíz: leen
     las cuentas, escriben el registro y resuelven nombres sin NSS ni bibliotecas
     de la raíz."""
     # `sudo` sale del mismo crate que el login y comparte su verificación de contraseñas.
     for crate, binary_name in (('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'),
                                ('cairn-logd', 'cairn-logd'), ('cairn-timesync', 'cairn-timesync'),
                                ('cairn-timezone', 'cairn-timezone'),
-                               ('cairn-power', 'cairn-power'),
+                               ('cairn-power', 'cairn-power'), ('cairn-wifi', 'cairn-wifi'),
                                ('cairn-devsync', 'cairn-devsync'),
                                ('cairn-programs', 'cairn')):
         command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
@@ -366,7 +396,7 @@ def efi(profile='rescue'):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['tools', 'kernel', 'initramfs', 'tool', 'loader', 'efi', 'build'])
+    parser.add_argument('action', choices=['tools', 'kernel', 'wifi-testbed-kernel', 'initramfs', 'tool', 'loader', 'efi', 'build'])
     parser.add_argument('--profile', choices=['rescue', 'base'], default='rescue')
     args = parser.parse_args()
     for directory in (WORK, WORK / 'home', WORK / 'logs', WORK / 'sources', DOCS, IMAGES, BOOT):
@@ -375,7 +405,9 @@ def main():
         raise RuntimeError('Espacio libre por debajo del mínimo.')
     actions = {'tools': tools, 'kernel': kernel, 'initramfs': initramfs, 'tool': tool,
                'loader': loader, 'efi': lambda: efi(args.profile)}
-    for action in (actions.values() if args.action == 'build' else [actions[args.action]]):
+    chosen = list(actions.values()) if args.action == 'build' else None
+    actions['wifi-testbed-kernel'] = lambda: kernel(radios=True)
+    for action in chosen or [actions[args.action]]:
         used = int(subprocess.check_output(['du', '-sk', str(ROOT)], text=True).split()[0])
         if used > CONFIG['build']['workspace_budget_gib'] * 1024**2:
             raise RuntimeError('Se excedió el presupuesto de almacenamiento configurado.')

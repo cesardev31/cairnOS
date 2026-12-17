@@ -28,6 +28,8 @@ fn mount(
     }
 }
 
+// Discos SATA y USB (sd*), virtuales, NVMe y tarjetas: en un portátil con NVMe
+// y SATA, un USB de arranque suele ser sdb o sdc.
 const ROOT_CANDIDATES: &[&CStr] = &[
     c"/dev/sda",
     c"/dev/sda1",
@@ -39,6 +41,26 @@ const ROOT_CANDIDATES: &[&CStr] = &[
     c"/dev/sdb2",
     c"/dev/sdb3",
     c"/dev/sdb4",
+    c"/dev/sdc",
+    c"/dev/sdc1",
+    c"/dev/sdc2",
+    c"/dev/sdc3",
+    c"/dev/sdc4",
+    c"/dev/sdd",
+    c"/dev/sdd1",
+    c"/dev/sdd2",
+    c"/dev/sdd3",
+    c"/dev/sdd4",
+    c"/dev/sde",
+    c"/dev/sde1",
+    c"/dev/sde2",
+    c"/dev/sde3",
+    c"/dev/sde4",
+    c"/dev/sdf",
+    c"/dev/sdf1",
+    c"/dev/sdf2",
+    c"/dev/sdf3",
+    c"/dev/sdf4",
     c"/dev/vda",
     c"/dev/vda1",
     c"/dev/vda2",
@@ -64,6 +86,11 @@ const ROOT_CANDIDATES: &[&CStr] = &[
     c"/dev/mmcblk0p2",
     c"/dev/mmcblk0p3",
     c"/dev/mmcblk0p4",
+    c"/dev/mmcblk1",
+    c"/dev/mmcblk1p1",
+    c"/dev/mmcblk1p2",
+    c"/dev/mmcblk1p3",
+    c"/dev/mmcblk1p4",
 ];
 
 fn matches_uuid(fd: isize, expected: &[u8]) -> bool {
@@ -111,7 +138,8 @@ fn hex(byte: u8) -> Option<u8> {
 }
 
 fn find_root(uuid: &[u8]) -> Option<&'static CStr> {
-    for _ in 0..100 {
+    // Hasta 30 s: un disco USB aparece cuando termina de enumerarse el bus.
+    for _ in 0..300 {
         for path in ROOT_CANDIDATES {
             let fd = open(path, 0, 0);
             if fd >= 0 {
@@ -125,6 +153,64 @@ fn find_root(uuid: &[u8]) -> Option<&'static CStr> {
         pause(100);
     }
     None
+}
+
+/// Borra el contenido de un directorio del arranque temprano, menos `keep`.
+fn empty(directory: isize, keep: &[u8]) {
+    const UNLINKAT: usize = 263;
+    const OPENAT: usize = 257;
+    const REMOVEDIR: usize = 0x200;
+    const DIRECTORY_NOFOLLOW: usize = 0o200000 | 0o400000;
+    let directory = directory as usize;
+    loop {
+        let mut entries = [0u64; 128];
+        let size = core::mem::size_of_val(&entries);
+        call(8, [directory, 0, 0, 0, 0, 0]);
+        let read = call(217, [directory, entries.as_mut_ptr() as usize, size, 0, 0, 0]);
+        if read <= 0 {
+            return;
+        }
+        let bytes = unsafe { core::slice::from_raw_parts(entries.as_ptr().cast::<u8>(), read as usize) };
+        let (mut at, mut removed) = (0, false);
+        while at + 19 < bytes.len() {
+            let length = u16::from_ne_bytes([bytes[at + 16], bytes[at + 17]]) as usize;
+            let Ok(name) = CStr::from_bytes_until_nul(&bytes[at + 19..at + length]) else { return };
+            at += length;
+            if [b".".as_slice(), b"..", keep].contains(&name.to_bytes()) {
+                continue;
+            }
+            let name = name.as_ptr() as usize;
+            if call(UNLINKAT, [directory, name, 0, 0, 0, 0]) >= 0 {
+                removed = true;
+                continue;
+            }
+            let inner = call(OPENAT, [directory, name, DIRECTORY_NOFOLLOW, 0, 0, 0]);
+            if inner >= 0 {
+                empty(inner, b"");
+                close(inner);
+                removed |= call(UNLINKAT, [directory, name, REMOVEDIR, 0, 0, 0]) >= 0;
+            }
+        }
+        if !removed {
+            return;
+        }
+    }
+}
+
+/// Devuelve la memoria del arranque temprano (programas de rescate y firmware),
+/// que deja de poder alcanzarse en cuanto la raíz del disco ocupa su lugar.
+fn release_early_root() {
+    let root = open(c"/", 0o200000, 0);
+    if root < 0 {
+        return;
+    }
+    // Solo si de verdad está en memoria (ramfs o tmpfs): jamás sobre un disco.
+    let mut info = [0u64; 16];
+    let known = call(138, [root as usize, info.as_mut_ptr() as usize, 0, 0, 0, 0]) >= 0;
+    if known && [0x8584_58f6, 0x0102_1994].contains(&info[0]) {
+        empty(root, b"newroot");
+    }
+    close(root);
 }
 
 pub(crate) fn activate(uuid: &str) {
@@ -142,6 +228,7 @@ pub(crate) fn activate(uuid: &str) {
     ] {
         mount(Some(source), target, None, 8192, None); // MS_MOVE
     }
+    release_early_root();
     if call(80, [c"/newroot".as_ptr() as usize, 0, 0, 0, 0, 0]) < 0 {
         fail(b"CAIRN_CHDIR_FAILED\n");
     }
