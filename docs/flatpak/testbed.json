@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "checks": {
+    "versions": true,
+    "whole_catalog": true,
+    "search": true,
+    "terminal_programs_stay": true,
+    "installed_from_store": true,
+    "opens_through_cairn": true,
+    "app_opens": true,
+    "x11_installed": true,
+    "x11_opens": true,
+    "x11_server_ends": true,
+    "unknown_rejected": true,
+    "update": true,
+    "removed": true,
+    "nothing_left": true
+  },
+  "facts": {
+    "catalog_apps": 3450,
+    "disk_mib": 1980
+  }
+}
