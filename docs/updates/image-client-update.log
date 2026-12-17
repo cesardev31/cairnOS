@@ -4,24 +4,31 @@ warning: database file for 'cairn' does not exist (use '-Sy' to download)
 [?25h(código 0)
 
 $ tail -n 30 /tmp/update.log
-@paso buscar
-@paso descargar
-@descarga 0 25197281
-@descarga 0 25197281
-@descarga 0 25197281
-@descarga 1114112 25197281
-@descarga 6139904 25197281
-@descarga 7556789 25197281
-@descarga 9383724 25197281
-@descarga 11095852 25197281
-@descarga 13127468 25197281
-@descarga 14356268 25197281
-@descarga 16662316 25197281
-@descarga 18788140 25197281
-@descarga 22048556 25197281
-@descarga 24895276 25197281
-@descarga 25196729 25197281
-@descarga 25197281 25197281
+@descarga 3043328 25427968
+@descarga 3092480 25427968
+@descarga 3092480 25427968
+@descarga 3125248 25427968
+@descarga 4214784 25427968
+@descarga 4558848 25427968
+@descarga 4902912 25427968
+@descarga 5132288 25427968
+@descarga 5312512 25427968
+@descarga 5623808 25427968
+@descarga 6029312 25427968
+@descarga 6422528 25427968
+@descarga 7438336 25427968
+@descarga 9414383 25427968
+@descarga 11605743 25427968
+@descarga 13588326 25427968
+@descarga 15107942 25427968
+@descarga 16897894 25427968
+@descarga 18528102 25427968
+@descarga 20232038 25427968
+@descarga 21653350 25427968
+@descarga 23369574 25427968
+@descarga 25220966 25427968
+@descarga 25427968 25427968
+@descarga 25427968 25427968
 @paso comprobar
 @paso instalar
 @avance 1000
@@ -30,85 +37,88 @@ $ tail -n 30 /tmp/update.log
 (código 0)
 
 $ pacman -Q cairn-desktop
-[?25lcairn-desktop 2026.12.17.2032-1
+[?25lcairn-desktop 2026.12.17.2059-1
 [?25h(código 0)
 
 $ pacman -Si cairn-desktop | grep -i "^Versi"
-Version         : 2026.12.17.2032-1
+Version         : 2026.12.17.2059-1
 (código 0)
 
 $ test "$(readlink /usr/bin/cairn-session)" = /usr/lib/cairn/cairn-session && head -c 4 /usr/lib/cairn/cairn-session | grep -q ELF
 (código 0)
 
+$ test "$(readlink /usr/bin/cairn-login)" = /usr/lib/cairn/cairn-login && cmp -s /usr/bin/cairn-login /usr/lib/cairn/cairn-login
+(código 0)
+
 $ pacman -Qk cairn-desktop cairn-kernel
-[?25lcairn-desktop: 22 total files, 0 missing files
+[?25lcairn-desktop: 23 total files, 0 missing files
 cairn-kernel: 7 total files, 0 missing files
 [?25h(código 0)
 
 Antes:
 2026.12.17.1446-1
 Después:
-2026.12.17.2032-1
+2026.12.17.2059-1
 
-_9_IN
-CAIRN_STEP_9_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; test -f /run/network.ready; echo CAIRN_STEP_10_" [KOOUT"=$?[?1l>[?2004l
-CAIRN_STEP_10_IN
-CAIRN_STEP_10_OUT=1
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; test -f /run/network.ready; echo CAIRN_STEP_11_" [KOOUT"=$?[?1l>[?2004l
-CAIRN_STEP_11_IN
-CAIRN_STEP_11_OUT=0
-echo CAIRN_STEP_12_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_12_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_12_"OUT [K""=$?[?1l>[?2004l
-CAIRN_STEP_12_IN
-warning: database file for 'cairn' does not exist (use '-Sy' to download)
-[?25lcairn-desktop 2026.12.17.1446-1
-[?25hCAIRN_STEP_12_OUT=0
-[1m[7m%[m[1m[0m                                                                                sudo sh -c "/usr/bin/cairn __system-update --store" > /tmp/update.log 2>&1; echo CAIRN_UPDATE_"RC"=$?
+ -c "/usr/bin/cairn __system-update --store" > /tmp/update.log 2>&1; echo CAIRN_UPDATE_"RC"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004hssudo sh -c "/usr/bin/cairn __system-update --store" > /tmp/update.log 2>& [K11; echo CAIRN_UPDATE_"RC"=$?[?1l>[?2004l
 [sudo] contraseña de cairn: 
 CAIRN_UPDATE_RC=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_13_"IN"; tail -n 30 /tmp/update.log; echo CAIRN_STEP_13_"OUT"=$?
-[0m[m[m[Jcairn$ [K[67C[38m4.7 s[39m[72D[?1h=[?2004heecho CAIRN_STEP_13_"IN"; tail -n 30 /tmp/update.log; echo CAIRN_STE[KP_13_" [KOOUT"=$?[?1l>[?2004l
-CAIRN_STEP_13_IN
-@paso buscar
-@paso descargar
-@descarga 0 25197281
-@descarga 0 25197281
-@descarga 0 25197281
-@descarga 1114112 25197281
-@descarga 6139904 25197281
-@descarga 7556789 25197281
-@descarga 9383724 25197281
-@descarga 11095852 25197281
-@descarga 13127468 25197281
-@descarga 14356268 25197281
-@descarga 16662316 25197281
-@descarga 18788140 25197281
-@descarga 22048556 25197281
-@descarga 24895276 25197281
-@descarga 25196729 25197281
-@descarga 25197281 25197281
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_17_"IN"; tail -n 30 /tmp/update.log; echo CAIRN_STEP_17_"OUT"=$?
+[0m[m[m[Jcairn$ [K[67C[38m9.2 s[39m[72D[?1h=[?2004heecho CAIRN_STEP_17_"IN"; tail -n 30 /tmp/update.log; echo CAIRN_STE[KP_17_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+@descarga 3043328 25427968
+@descarga 3092480 25427968
+@descarga 3092480 25427968
+@descarga 3125248 25427968
+@descarga 4214784 25427968
+@descarga 4558848 25427968
+@descarga 4902912 25427968
+@descarga 5132288 25427968
+@descarga 5312512 25427968
+@descarga 5623808 25427968
+@descarga 6029312 25427968
+@descarga 6422528 25427968
+@descarga 7438336 25427968
+@descarga 9414383 25427968
+@descarga 11605743 25427968
+@descarga 13588326 25427968
+@descarga 15107942 25427968
+@descarga 16897894 25427968
+@descarga 18528102 25427968
+@descarga 20232038 25427968
+@descarga 21653350 25427968
+@descarga 23369574 25427968
+@descarga 25220966 25427968
+@descarga 25427968 25427968
+@descarga 25427968 25427968
 @paso comprobar
 @paso instalar
 @avance 1000
 @paso terminar
 @listo reiniciar
-CAIRN_STEP_13_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_14_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_14_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_14_"OUT [K""=$?[?1l>[?2004l
-CAIRN_STEP_14_IN
-[?25lcairn-desktop 2026.12.17.2032-1
-[?25hCAIRN_STEP_14_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; pacman -Si cairn-desktop | grep -i "^Versi"; ech [Koo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_15_IN
-Version         : 2026.12.17.2032-1
-CAIRN_STEP_15_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; test "$(readlink /usr/bin/cairn-session)" = /usr [K//lib/cairn/cairn-session && head -c 4 /usr/lib/cairn/cairn-session | grep -q ELF [K;; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_16_IN
-CAIRN_STEP_16_OUT=0
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; pacman -Qk cairn-desktop cairn-kernel; echo CAIR [KNN_STEP_17_"OUT"=$?[?1l>[?2004l
-CAIRN_STEP_17_IN
-[?25lcairn-desktop: 22 total files, 0 missing files
+CAIRN_STEP_17_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_18_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_18_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_18_"OUT [K""=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+[?25lcairn-desktop 2026.12.17.2059-1
+[?25hCAIRN_STEP_18_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_19_"IN"; pacman -Si cairn-desktop | grep -i "^Versi"; echo CAIRN_STEP_19_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; pacman -Si cairn-desktop | grep -i "^Versi"; ech [Koo CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+Version         : 2026.12.17.2059-1
+CAIRN_STEP_19_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_20_"IN"; test "$(readlink /usr/bin/cairn-session)" = /usr/lib/cairn/cairn-session && head -c 4 /usr/lib/cairn/cairn-session | grep -q ELF; echo CAIRN_STEP_20_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; test "$(readlink /usr/bin/cairn-session)" = /usr [K//lib/cairn/cairn-session && head -c 4 /usr/lib/cairn/cairn-session | grep -q ELF [K;; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_21_"IN"; test "$(readlink /usr/bin/cairn-login)" = /usr/lib/cairn/cairn-login && cmp -s /usr/bin/cairn-login /usr/lib/cairn/cairn-login; echo CAIRN_STEP_21_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; test "$(readlink /usr/bin/cairn-login)" = /usr/l [Kiib/cairn/cairn-login && cmp -s /usr/bin/cairn-login /usr/lib/cairn/cairn-login;  [Keecho CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+CAIRN_STEP_21_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_22_"IN"; pacman -Qk cairn-desktop cairn-kernel; echo CAIRN_STEP_22_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; pacman -Qk cairn-desktop cairn-kernel; echo CAIR [KNN_STEP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+[?25lcairn-desktop: 23 total files, 0 missing files
 cairn-kernel: 7 total files, 0 missing files
-[?25hCAIRN_STEP_17_OUT=0
+[?25hCAIRN_STEP_22_OUT=0
