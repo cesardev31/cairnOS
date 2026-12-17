@@ -65,6 +65,22 @@ pub const ACCENT_LABELS: [(&str, &str); 6] = [
     ("cobre", "Cobre"),
 ];
 
+/// Minutos sin usar el equipo hasta apagar la pantalla o suspender; 0 es «nunca».
+pub const SCREEN_OFF_MINUTES: [u16; 6] = [2, 5, 10, 15, 30, 0];
+pub const SUSPEND_MINUTES: [u16; 5] = [15, 30, 60, 120, 0];
+/// Qué hacer al cerrar la tapa del portátil.
+pub const LID_ACTIONS: [(&str, &str); 3] =
+    [("suspend", "Suspender"), ("screen", "Apagar la pantalla"), ("nothing", "No hacer nada")];
+/// Qué hace el botón de encendido.
+pub const POWER_KEY_ACTIONS: [(&str, &str); 4] =
+    [("ask", "Preguntar"), ("suspend", "Suspender"), ("poweroff", "Apagar"), ("nothing", "No hacer nada")];
+/// Qué hacer con la batería casi vacía.
+pub const CRITICAL_ACTIONS: [(&str, &str); 2] = [("suspend", "Suspender"), ("poweroff", "Apagar")];
+/// Por debajo de este porcentaje la batería está casi vacía.
+pub const CRITICAL_PERCENT: u8 = 5;
+/// Por debajo de este porcentaje se pasa solo al perfil de ahorro.
+pub const LOW_PERCENT: u8 = 20;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Desktop {
     /// Nombre visible de la persona.
@@ -101,6 +117,21 @@ pub struct Desktop {
     pub notice_secs: u8,
     /// Un id de [`SPEEDS`].
     pub speed: String,
+    /// Minutos hasta apagar la pantalla, enchufado y con batería ([`SCREEN_OFF_MINUTES`]).
+    pub screen_off_ac: u16,
+    pub screen_off_battery: u16,
+    /// Minutos hasta suspender ([`SUSPEND_MINUTES`]).
+    pub suspend_ac: u16,
+    pub suspend_battery: u16,
+    /// Ids de [`LID_ACTIONS`].
+    pub lid_ac: String,
+    pub lid_battery: String,
+    /// Id de [`POWER_KEY_ACTIONS`].
+    pub power_key: String,
+    /// Id de [`CRITICAL_ACTIONS`].
+    pub critical: String,
+    /// Con poca batería, perfil de ahorro hasta volver a enchufar.
+    pub auto_saver: bool,
 }
 
 impl Default for Desktop {
@@ -129,6 +160,15 @@ impl Default for Desktop {
             island_media: true,
             notice_secs: 5,
             speed: "normal".into(),
+            screen_off_ac: 10,
+            screen_off_battery: 5,
+            suspend_ac: 0,
+            suspend_battery: 15,
+            lid_ac: "suspend".into(),
+            lid_battery: "suspend".into(),
+            power_key: "ask".into(),
+            critical: "suspend".into(),
+            auto_saver: true,
         }
     }
 }
@@ -201,7 +241,9 @@ pub fn render(d: &Desktop) -> String {
     format!(
         "name={}\navatar={}\nmode={}\ndark={}\naccent={}\nwallpaper={}\ntransparency={}\ndock={}\nreduced_motion={}\nkeyboard={}\nlanguage={}\nregion={}\nclock={}\n\
          launcher={}\nlauncher_icons={}\ndock_size={}\ndock_magnify={}\ndock_hide={}\ndock_bounce={}\n\
-         island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n",
+         island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n\
+         screen_off_ac={}\nscreen_off_battery={}\nsuspend_ac={}\nsuspend_battery={}\nlid_ac={}\nlid_battery={}\n\
+         power_key={}\ncritical={}\nauto_saver={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -226,6 +268,15 @@ pub fn render(d: &Desktop) -> String {
         d.island_media,
         d.notice_secs,
         d.speed,
+        d.screen_off_ac,
+        d.screen_off_battery,
+        d.suspend_ac,
+        d.suspend_battery,
+        d.lid_ac,
+        d.lid_battery,
+        d.power_key,
+        d.critical,
+        d.auto_saver,
     )
 }
 
@@ -242,6 +293,12 @@ pub fn save(d: &Desktop) -> std::io::Result<()> {
 
 /// Cambia `into` solo si `v` es uno de los valores permitidos.
 fn choose<const N: usize>(v: &str, allowed: [u8; N], into: &mut u8) {
+    if let Some(value) = v.parse().ok().filter(|n| allowed.contains(n)) {
+        *into = value;
+    }
+}
+
+fn minutes(v: &str, allowed: &[u16], into: &mut u16) {
     if let Some(value) = v.parse().ok().filter(|n| allowed.contains(n)) {
         *into = value;
     }
@@ -289,6 +346,15 @@ pub fn parse(text: &str) -> Desktop {
             "island_media" => d.island_media = v != "false",
             "notice_secs" => choose(v, NOTICE_SECS, &mut d.notice_secs),
             "speed" if SPEEDS.iter().any(|x| x.0 == v) => d.speed = v.into(),
+            "screen_off_ac" => minutes(v, &SCREEN_OFF_MINUTES, &mut d.screen_off_ac),
+            "screen_off_battery" => minutes(v, &SCREEN_OFF_MINUTES, &mut d.screen_off_battery),
+            "suspend_ac" => minutes(v, &SUSPEND_MINUTES, &mut d.suspend_ac),
+            "suspend_battery" => minutes(v, &SUSPEND_MINUTES, &mut d.suspend_battery),
+            "lid_ac" if LID_ACTIONS.iter().any(|x| x.0 == v) => d.lid_ac = v.into(),
+            "lid_battery" if LID_ACTIONS.iter().any(|x| x.0 == v) => d.lid_battery = v.into(),
+            "power_key" if POWER_KEY_ACTIONS.iter().any(|x| x.0 == v) => d.power_key = v.into(),
+            "critical" if CRITICAL_ACTIONS.iter().any(|x| x.0 == v) => d.critical = v.into(),
+            "auto_saver" => d.auto_saver = v != "false",
             _ => {}
         }
     }
@@ -337,6 +403,15 @@ mod tests {
             island_media: false,
             notice_secs: 8,
             speed: "rapida".into(),
+            screen_off_ac: 30,
+            screen_off_battery: 2,
+            suspend_ac: 120,
+            suspend_battery: 0,
+            lid_ac: "nothing".into(),
+            lid_battery: "screen".into(),
+            power_key: "poweroff".into(),
+            critical: "poweroff".into(),
+            auto_saver: false,
         };
         assert_eq!(parse(&render(&d)), d);
     }
@@ -351,5 +426,9 @@ mod tests {
         assert_eq!((d.language.as_str(), d.region.as_str()), ("es", "es_CO"));
         let d = parse("launcher=otra\nlauncher_icons=500\ndock_size=250\nnotice_secs=0\nspeed=luz\n");
         assert_eq!((d.launcher.as_str(), d.launcher_icons, d.dock_size, d.notice_secs, d.speed.as_str()), ("completa", 64, 64, 5, "normal"));
+        // Tiempos fuera de la lista y acciones desconocidas se quedan en lo de siempre.
+        let d = parse("screen_off_ac=7\nsuspend_battery=abc\nlid_ac=hibernar\npower_key=\ncritical=nada\n");
+        let base = Desktop::default();
+        assert_eq!((d.screen_off_ac, d.suspend_battery, d.lid_ac, d.power_key, d.critical), (base.screen_off_ac, base.suspend_battery, base.lid_ac, base.power_key, base.critical));
     }
 }
