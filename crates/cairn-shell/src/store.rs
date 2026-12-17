@@ -680,10 +680,14 @@ impl Store {
             Action::ClearSearch => self.type_search(String::new()),
             Action::Category(c) => {
                 self.category = c;
+                self.installed_only = false;
+                self.type_search(String::new());
                 self.scroll = 0.;
             }
-            Action::ByName(v) => self.by_name = v,
+            Action::ByName(v) => { self.by_name = v; self.scroll = 0.; }
             Action::Installed(v) => {
+                self.category = "all";
+                self.type_search(String::new());
                 self.installed_only = v;
                 self.scroll = 0.;
             }
@@ -803,59 +807,74 @@ impl Store {
         tile(p, r, row.hue, &row.glyph);
     }
 
-    fn header(&mut self, p: &mut P, x: f32, w: f32) {
+    fn navigation(&mut self, p: &mut P, x: f32, height: f32) {
         let k = p.k;
-        tile(p, Rect::new(x, 20., 40., 40.), 0x4a86f5, "ShoppingBag");
-        p.text(x + 54., 37., tr("Tienda"), 19., 700., k.fg);
-        p.text(x + 54., 55., tr("Apps para tu equipo, de donde vengan"), 12.5, 400., k.muted);
-        let label = tr("Instalar archivo…");
-        let bw = p.t.measure(label, style(13.5, 600., k.fg)) + 32.;
-        let r = Rect::new(x + w - bw, 22., bw, 36.);
-        secondary(p, r, label, self.hover == Some(Action::PickFile));
-        self.widgets.push((r, Action::PickFile));
-        if self.installed() > 0 && self.online {
-            let busy = self.job.as_ref().is_some_and(|j| j.task == Task::Update) || self.queue.iter().any(|q| q.0 == Task::Update);
-            let label = if busy { tr("Actualizando…") } else { tr("Actualizar todo") };
-            let uw = p.t.measure(label, style(13.5, 600., k.fg)) + 32.;
-            let r = Rect::new(r.x - uw - 8., 22., uw, 36.);
-            secondary(p, r, label, !busy && self.hover == Some(Action::UpdateAll));
-            if !busy {
-                self.widgets.push((r, Action::UpdateAll));
+        p.c.fill_rect(Rect::new(x, 0., 192., height), k.side);
+        crate::topbar::draw_cairn_mark(p.c, Rect::new(x + 17., 17., 36., 36.), 1.);
+        p.text(x + 60., 42., tr("Tienda"), 20., 700., k.fg);
+        let mut link = |y: f32, glyph: &str, label: &str, action: Action, selected: bool| {
+            let r = Rect::new(x + 10., y, 172., 36.);
+            if selected || self.hover.as_ref() == Some(&action) {
+                p.c.fill_rounded(r, 11., if selected { k.accent_soft } else { k.hover });
             }
+            let ink = if selected { k.accent_text } else { k.fg };
+            crate::icon::draw(p.c, glyph, Rect::new(r.x + 11., y + 9., 18., 18.), 1.9, ink);
+            let label = ellipsis(p.t, label, 128., 13., 600.);
+            p.text(r.x + 38., y + 23., &label, 13., 600., ink);
+            self.widgets.push((r, action));
+        };
+        link(70., "Grid2x2", tr("Explorar"), Action::Category("all"), self.category == "all" && !self.installed_only);
+        link(110., "Download", tr("Mis apps"), Action::Installed(true), self.installed_only);
+        let icons = ["Globe", "Briefcase", "PenTool", "Film", "Code", "Settings", "Gamepad2"];
+        for (i, ((id, label), glyph)) in CATEGORIES.into_iter().skip(1).zip(icons).enumerate() {
+            link(186. + i as f32 * 39., glyph, tr(label), Action::Category(id), self.category == id);
         }
+        link(height - 51., "Package", tr("Instalar archivo…"), Action::PickFile, false);
+        p.text(x + 22., 174., tr("Categorías"), 12., 600., k.muted);
     }
 
-    fn filters(&mut self, p: &mut P, x: f32, w: f32) {
+    fn header(&mut self, p: &mut P, x: f32, w: f32) {
         let k = p.k;
-        let search = Rect::new(x, 76., w, 42.);
-        field(p, search, "Search", &self.search, tr("Buscar en la tienda"), self.modal.is_none() && self.password.is_none());
+        let search = Rect::new(x, 18., w, 40.);
+        field(p, search, "Search", &self.search, tr("Buscar aplicaciones"), self.modal.is_none() && self.password.is_none());
         self.widgets.push((search, Action::Search));
         if !self.search.is_empty() {
-            let r = Rect::new(x + w - 38., 81., 32., 32.);
+            let r = Rect::new(x + w - 38., 22., 32., 32.);
             crate::icon::draw(p.c, "X", Rect::new(r.x + 8., r.y + 8., 16., 16.), 2., k.muted);
             self.widgets.push((r, Action::ClearSearch));
         }
-        let mut cx = x;
-        for (id, label) in CATEGORIES {
-            let n = self.rows.iter().filter(|r| if id == "all" { !r.category.is_empty() } else { r.category == id }).count().to_string();
-            let label = tr(label);
-            let (a, b) = (p.t.measure(label, style(13., 600., k.fg)), p.t.measure(&n, style(12., 500., k.fg)));
-            let r = Rect::new(cx, 130., a + b + 32., 34.);
-            if r.x + r.w > x + w + 1. {
-                break;
-            }
-            let on = self.category == id;
-            p.c.fill_rounded(r, 17., if on { k.accent_soft } else if self.hover == Some(Action::Category(id)) { k.card_hover } else { k.card });
-            p.c.stroke_rounded(r, 17., if on { 1.5 } else { 1. }, if on { k.accent } else { k.line });
-            let color = if on { k.accent_text } else { k.fg };
-            p.text(r.x + 13., r.y + 22., label, 13., 600., color);
-            p.text(r.x + 19. + a, r.y + 22., &n, 12., 500., color.with_alpha(0.7));
-            self.widgets.push((r, Action::Category(id)));
-            cx += r.w + 8.;
+        let title = if self.installed_only { tr("Mis apps") }
+            else if self.category == "all" { tr("Explorar") }
+            else { tr(CATEGORIES.iter().find(|c| c.0 == self.category).unwrap().1) };
+        p.text(x, 99., title, 24., 700., k.fg);
+        if self.installed_only && self.installed() > 0 && self.online {
+            let busy = self.job.as_ref().is_some_and(|j| j.task == Task::Update) || self.queue.iter().any(|q| q.0 == Task::Update);
+            let label = if busy { tr("Actualizando…") } else { tr("Actualizar todo") };
+            let uw = p.t.measure(label, style(13.5, 600., k.fg)) + 32.;
+            let r = Rect::new(x + w - uw, 72., uw, 36.);
+            secondary(p, r, label, !busy && self.hover == Some(Action::UpdateAll));
+            if !busy { self.widgets.push((r, Action::UpdateAll)); }
+        } else if !self.installed_only {
+            self.segments(p, x + w, 72., &[(tr("Destacadas"), Action::ByName(false), !self.by_name), (tr("A–Z"), Action::ByName(true), self.by_name)], true);
         }
-        let shown = trf("Instaladas ({})", &[&self.installed()]);
-        self.segments(p, x, 176., &[(tr("Destacadas"), Action::ByName(false), !self.by_name), (tr("A–Z"), Action::ByName(true), self.by_name)], false);
-        self.segments(p, x + w, 176., &[(tr("Todas"), Action::Installed(false), !self.installed_only), (&shown, Action::Installed(true), self.installed_only)], true);
+    }
+
+    fn spotlight(&mut self, p: &mut P, r: Rect, row: &Row, hits: &mut Vec<(Rect, Action)>) {
+        let action = Action::Card(row.id.clone());
+        let hue = Color::hex(row.hue);
+        let night = Color::from(cairn_theme::colors::BRAND.night);
+        let tint = if self.hover.as_ref() == Some(&action) { 0.62 } else { 0.5 };
+        p.c.fill_rounded_with(r, 20., |t| night.mix(hue, tint - t * 0.25));
+        hits.push((r, action));
+        self.icon(p, Rect::new(r.x + r.w - 87., r.y + 19., 68., 68.), row);
+        let title = ellipsis(p.t, &row.title, r.w - 119., 20., 700.);
+        p.text(r.x + 18., r.y + 37., &title, 20., 700., Color::WHITE);
+        let summary = ellipsis(p.t, tr(&row.summary), r.w - 119., 13., 500.);
+        p.text(r.x + 18., r.y + 60., &summary, 13., 500., Color::WHITE.with_alpha(0.87));
+        let label = tr("Ver detalles");
+        let width = p.t.measure(label, style(12., 600., Color::WHITE)) + 28.;
+        p.c.fill_rounded(Rect::new(r.x + 18., r.y + 81., width, 30.), 15., Color::WHITE.with_alpha(0.18));
+        p.text(r.x + 32., r.y + 101., label, 12., 600., Color::WHITE);
     }
 
     fn segments(&mut self, p: &mut P, x: f32, y: f32, options: &[(&str, Action, bool)], right: bool) {
@@ -924,22 +943,10 @@ impl Store {
         self.icon(p, Rect::new((r.x + 14.).round(), (r.y + 18.).round(), 48., 48.), row);
         let tx = r.x + 76.;
         let max = r.w - 76. - pill - 26.;
-        let badge = if row.featured && max > 170. { p.t.measure(tr("Destacada"), style(10.5, 650., k.fg)) + 14. } else { 0. };
-        let title = ellipsis(p.t, &row.title, max - badge - 6., 14.5, 600.);
-        let end = p.text(tx, r.y + 31., &title, 14.5, 600., k.fg);
-        if badge > 0. {
-            p.c.fill_rounded(Rect::new(end + 7., r.y + 18., badge, 17.), 8.5, k.accent_soft);
-            p.text(end + 14., r.y + 30., tr("Destacada"), 10.5, 650., k.accent_text);
-        }
+        let title = ellipsis(p.t, &row.title, max, 15., 650.);
+        p.text(tx, r.y + 36., &title, 15., 650., k.fg);
         let summary = ellipsis(p.t, tr(&row.summary), max, 12.5, 400.);
-        p.text(tx, r.y + 49., &summary, 12.5, 400., k.muted);
-        let kind = CATEGORIES.iter().find(|c| c.0 == row.category).map_or(tr(origin(row)), |c| tr(c.1));
-        let detail = match &row.version {
-            Some(v) if !v.is_empty() => format!("{kind} · {v}"),
-            _ => kind.to_owned(),
-        };
-        let detail = ellipsis(p.t, &detail, max, 11.5, 400.);
-        p.text(tx, r.y + 66., &detail, 11.5, 400., k.muted.with_alpha(0.8));
+        p.text(tx, r.y + 56., &summary, 12.5, 400., k.muted);
     }
 
     fn list(&mut self, p: &mut P, area: Rect) {
@@ -947,7 +954,7 @@ impl Store {
         let mut view = Canvas::new(area.w as usize, area.h as usize);
         let mut q = P { c: &mut view, t: p.t, k };
         let mut clickable = Vec::new();
-        let columns = if area.w >= 1060. { 3 } else { 2 };
+        let columns = if area.w >= 1080. { 3 } else if area.w >= 704. { 2 } else { 1 };
         let cw = ((area.w - GAP * (columns - 1) as f32) / columns as f32).floor();
         let mut y = -self.scroll;
         if !self.online {
@@ -978,6 +985,21 @@ impl Store {
                     q.text(2., y + 22., tr("Más programas"), 14., 700., k.fg);
                     q.text_r(area.w - 2., y + 22., tr("Colección de Nixpkgs"), 12., 500., k.muted);
                     y += 36.;
+                }
+                let mut group = group.as_slice();
+                if n == 0 && !self.installed_only && !self.by_name && self.category == "all"
+                    && self.search.is_empty() && group.len() > 2 && group[1].featured {
+                    let count = columns.min(2);
+                    let width = (area.w - GAP * (count - 1) as f32) / count as f32;
+                    if y + 130. > 0. {
+                        for (i, row) in group[..count].iter().enumerate() {
+                            self.spotlight(&mut q, Rect::new(i as f32 * (width + GAP), y, width, 130.), row, &mut clickable);
+                        }
+                    }
+                    group = &group[count..];
+                    y += 130.;
+                    q.text(2., y + 32., tr("Más para explorar"), 17., 700., k.fg);
+                    y += 46.;
                 }
                 let lines = group.len().div_ceil(columns);
                 for (i, row) in group.iter().enumerate() {
@@ -1299,7 +1321,7 @@ impl AppUi for Store {
         "org.cairnos.Store"
     }
     fn size(&self) -> (u32, u32) {
-        (980, 600)
+        (1080, 700)
     }
     fn min_size(&self) -> (u32, u32) {
         (820, 560)
@@ -1311,11 +1333,11 @@ impl AppUi for Store {
         let mut c = Canvas::new(w as usize, h as usize);
         self.widgets.clear();
         let mut p = P { c: &mut c, t: text, k: &k };
-        let width = (wf - 56.).min(1240.);
-        let x = ((wf - width) / 2.).floor();
+        self.navigation(&mut p, 0., hf);
+        let width = (wf - 240.).min(1240.);
+        let x = 192. + ((wf - 192. - width) / 2.).floor();
         self.header(&mut p, x, width);
-        self.filters(&mut p, x, width);
-        let area = Rect::new(x, 224., width, (hf - 224. - 14.).max(1.));
+        let area = Rect::new(x, 122., width, (hf - 136.).max(1.));
         self.list(&mut p, area);
         if self.scroll > self.max_scroll {
             self.scroll = self.max_scroll;
@@ -1446,6 +1468,29 @@ impl AppUi for Store {
 mod tests {
     use super::*;
     use crate::desktop_render::NoText;
+
+    #[test]
+    fn browse_catalog() {
+        let mut s = store("/nonexistent");
+        let items: Vec<_> = include_str!("../../cairn-programs/data/store.tsv").lines()
+            .filter(|l| !l.starts_with('#')).map(|line| {
+                let f: Vec<_> = line.split('\t').collect();
+                serde_json::json!({"id":f[0],"title":f[1],"source":"official","program":"","category":f[3],
+                    "flathub":f[4],"hue":f[5],"glyph":f[6],"featured":f[7]=="1","summary":f[8]})
+            }).collect();
+        s.load(&serde_json::json!({"items":items,"programs":[],"apps":[]}));
+        if let Ok(path) = std::env::var("CAIRN_STORE_PREVIEW") {
+            let mut fonts = crate::text::FontText::new().unwrap();
+            let canvas = s.paint(1080, 700, &mut fonts);
+            std::fs::write(path, canvas.to_ppm()).unwrap();
+        }
+        s.paint(820, 560, &mut NoText);
+        for (id, _) in CATEGORIES {
+            assert!(s.widgets.iter().any(|(_, a)| *a == Action::Category(id)));
+        }
+        click(&mut s, Action::Card("firefox".into()));
+        assert!(matches!(s.modal, Some(Modal::Detail(_))));
+    }
 
     fn sample() -> Value {
         serde_json::json!({
