@@ -65,6 +65,9 @@ struct App {
     verdicts: mpsc::Sender<bool>,
     last_frame: f32,
     first: bool,
+    /// Algo cambió por la entrada (tecla, ratón): dibujar ya, sin esperar al
+    /// cuadro de cada medio segundo. Borrar no anima y se veía con retraso.
+    dirty: bool,
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -109,7 +112,7 @@ impl App {
         }
         let now = self.now();
         // Sin animación basta un cuadro cada medio segundo (cursor y reloj).
-        if !self.first && !self.ui.animating(now) && now - self.last_frame < 0.5 {
+        if !self.first && !self.dirty && !self.ui.animating(now) && now - self.last_frame < 0.5 {
             return Ok(());
         }
         if self.buffers.is_empty() {
@@ -153,6 +156,7 @@ impl App {
         s.frame(qh, ());
         s.commit();
         self.pending = true;
+        self.dirty = false;
         self.last_frame = now;
         if self.first {
             println!("CAIRN_GREETER_READY users={}", self.ui.users.len());
@@ -166,6 +170,7 @@ impl App {
 
     fn pointer(&mut self) {
         let hover = self.ui.hit(self.width as f32, self.height as f32, self.pointer.0 as f32, self.pointer.1 as f32);
+        self.dirty |= hover != self.ui.hover;
         self.ui.hover = hover;
         if let Some(cursor) = &self.cursor {
             let shape = match hover {
@@ -226,6 +231,7 @@ pub fn run() -> Result<(), String> {
         verdicts,
         last_frame: 0.0,
         first: true,
+        dirty: false,
     };
     queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
     let surface = app.compositor.as_ref().ok_or("Falta compositor")?.create_surface(&qh, ());
@@ -364,6 +370,7 @@ impl Dispatch<wl_pointer::WlPointer, ()> for App {
             }
             wl_pointer::Event::Button { button: 0x110, state: WEnum::Value(wl_pointer::ButtonState::Pressed), .. } => {
                 let now = a.now();
+                a.dirty = true;
                 let hit = a.ui.hover;
                 let request = a.ui.click(hit, now);
                 a.request(request);
@@ -387,11 +394,14 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
             wl_keyboard::Event::Modifiers { mods_depressed, mods_latched, mods_locked, group, .. } => {
                 if let Some(s) = &mut a.keyboard {
                     s.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
-                    a.ui.caps_lock = s.mod_name_is_active(xkb::MOD_NAME_CAPS, xkb::STATE_MODS_LOCKED);
+                    let caps = s.mod_name_is_active(xkb::MOD_NAME_CAPS, xkb::STATE_MODS_LOCKED);
+                    a.dirty |= caps != a.ui.caps_lock;
+                    a.ui.caps_lock = caps;
                 }
             }
             wl_keyboard::Event::Key { key, state: WEnum::Value(wl_keyboard::KeyState::Pressed), .. } => {
                 let now = a.now();
+                a.dirty = true;
                 match key {
                     14 => a.ui.backspace(),
                     1 => a.ui.clear(),

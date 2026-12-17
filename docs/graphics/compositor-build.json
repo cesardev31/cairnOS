@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "55657c53124fe6234dfebc7f878be2c38a8d8c0a8953e935502b50f011997728",
+      "sha256": "e4e87945ee523efdd5f2ccffec62c08aa1f49358dc4d7b58d893c88abe97bffb",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
