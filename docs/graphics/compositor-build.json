@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "6ba00d182941dbdac43f2ce8cae617c5894eb30bcade2e4ce92953eed5669121",
+      "sha256": "63372842948294963e71ae02ddb616de3c9969f6708b275bdd6e624be8dcc76d",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
