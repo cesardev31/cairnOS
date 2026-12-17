@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 
 pub mod region;
 pub mod update;
+pub mod installed;
 use region::{Pick, Region};
 
 /// Radio de las tarjetas y alto de la cabecera.
@@ -126,7 +127,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
         "Sistema",
         &[
             info(Section::Network, "Red y Wi-Fi", "Wifi", "Conexiones de este equipo", "internet conexion wifi cable ip"),
-            info(Section::Apps, "Aplicaciones", "Box", "Paquetes instalados", "programas paquetes pacman software"),
+            info(Section::Apps, "Aplicaciones", "Box", "Aplicaciones instaladas", "programas aplicaciones permisos caché predeterminadas desinstalar software"),
             info(Section::Storage, "Almacenamiento", "HardDrive", "Uso del disco", "disco espacio papelera archivos"),
             info(Section::Privacy, "Privacidad y seguridad", "ShieldCheck", "Actualizaciones, cifrado y datos", "actualizaciones cifrado telemetria firmas seguridad"),
             info(Section::About, "Acerca de Cairn", "Info", "Versión y equipo", "version nucleo equipo memoria procesador"),
@@ -417,6 +418,7 @@ pub fn fmt_bytes(b: u64) -> String {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
+    App(installed::Press),
     Section(Section),
     Focus(Field),
     Mode(Mode),
@@ -522,7 +524,7 @@ fn switch<'a>(title: &'a str, desc: &'a str, which: Switch) -> Row<'a> {
 pub enum Field {
     Search,
     Name,
-    Packages,
+    Apps,
     /// Buscador del selector.
     Picker,
     /// Campo para probar el teclado.
@@ -550,7 +552,7 @@ pub struct Settings {
     pub section: Section,
     pub focus: Option<Field>,
     pub search: String,
-    pub package_query: String,
+    pub installed: installed::Panel,
     pub hover: Option<usize>,
     pub scroll: f32,
     pub widgets: Vec<(Rect, Action)>,
@@ -581,7 +583,7 @@ impl Settings {
             section: Section::Appearance,
             focus: None,
             search: String::new(),
-            package_query: String::new(),
+            installed: installed::Panel::default(),
             hover: None,
             scroll: 0.,
             widgets: Vec::new(),
@@ -660,6 +662,7 @@ impl Settings {
         }
         let p = &mut self.prefs;
         let effect = match a {
+            Action::App(a) => { self.focus = None; self.app_press(a); return Effect::None; }
             Action::Open(kind) => {
                 if self.region.picker.as_ref().is_some_and(|p| p.kind == kind) {
                     self.close_menus();
@@ -820,8 +823,8 @@ impl Settings {
                 }
                 Effect::None
             }
-            Field::Packages => {
-                self.package_query.push_str(&text);
+            Field::Apps => {
+                self.installed.query.push_str(&text);
                 self.scroll = 0.;
                 Effect::None
             }
@@ -863,8 +866,8 @@ impl Settings {
                 }
                 Effect::None
             }
-            Field::Packages => {
-                self.package_query.pop();
+            Field::Apps => {
+                self.installed.query.pop();
                 Effect::None
             }
             Field::Name => {
@@ -876,6 +879,10 @@ impl Settings {
 
     /// Esc: cierra el menú, borra la búsqueda o suelta el foco. `true` si no había nada que hacer.
     pub fn escape(&mut self) -> bool {
+        if self.section == Section::Apps && self.installed.selected.is_some() {
+            self.app_press(installed::Press::Back);
+            return false;
+        }
         if self.region.picker.is_some() {
             self.close_menus();
         } else if let Some(ssid) = self.wifi.chosen.clone() {
@@ -1588,56 +1595,6 @@ impl Settings {
             }
         };
         &self.thumbs[at].2
-    }
-
-    fn paint_apps(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
-        let k = p.k;
-        let r = Rect::new(x0, y0, cw, 44.);
-        field(p, r, "Search", &self.package_query, tr("Buscar en los paquetes instalados"), self.focus == Some(Field::Packages));
-        self.widgets.push((r, Action::Focus(Field::Packages)));
-        let q = norm(self.package_query.trim());
-        let list: Vec<&Package> = self
-            .sys
-            .packages
-            .iter()
-            .filter(|pk| q.is_empty() || norm(&format!("{} {}", pk.name, pk.desc)).contains(&q))
-            .collect();
-        let total: u64 = self.sys.packages.iter().map(|p| p.bytes).sum();
-        let summary = trf("{} de {} paquetes · {} en total", &[&list.len(), &self.sys.packages.len(), &fmt_bytes(total)]);
-        p.text(x0, y0 + 70., &summary, 12.5, 400., k.muted);
-        let mut y = y0 + 84.;
-        if self.sys.packages.is_empty() {
-            let card = Rect::new(x0, y, cw, 90.);
-            p.c.fill_rounded(card, RADIUS, k.card);
-            p.text_c(x0 + cw / 2., y + 40., tr("No se pudo leer la base de pacman"), 14., 600., k.fg);
-            p.text_c(x0 + cw / 2., y + 62., tr("/var/lib/pacman/local no está disponible."), 12.5, 400., k.muted);
-            return y + 100.;
-        }
-        let card = Rect::new(x0, y, cw, list.len().max(1) as f32 * 56.);
-        p.c.fill_rounded(card, RADIUS, k.card);
-        if list.is_empty() {
-            p.text_c(x0 + cw / 2., y + 34., tr("No hay paquetes que coincidan"), 13.5, 600., k.muted);
-        }
-        for (i, pk) in list.iter().enumerate() {
-            let ry = y + i as f32 * 56.;
-            // Solo se dibujan las filas visibles: la lista puede tener cientos.
-            if ry + 56. < 0. || ry > self.view_h + 120. {
-                continue;
-            }
-            if i > 0 {
-                p.c.fill_rect(Rect::new(x0 + 16., ry, cw - 32., 1.), k.line);
-            }
-            let size = fmt_bytes(pk.bytes);
-            let sw = p.t.measure(&size, style(12.5, 500., k.muted));
-            let name = ellipsis(p.t, &format!("{}  {}", pk.name, pk.version), cw - 48. - sw, 14., 600.);
-            p.text(x0 + 16., ry + 25., &name, 14., 600., k.fg);
-            let desc = ellipsis(p.t, &pk.desc, cw - 48. - sw, 12., 400.);
-            p.text(x0 + 16., ry + 43., &desc, 12., 400., k.muted);
-            p.text_r(x0 + cw - 16., ry + 33., &size, 12.5, 500., k.muted);
-        }
-        y += card.h + 12.;
-        p.wrap(x0, y + 4., cw, tr("Estos son los paquetes del sistema. Tus aplicaciones se instalan y se quitan en la Tienda."), 12., k.muted, 16.);
-        y + 30.
     }
 
     fn paint_storage(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
