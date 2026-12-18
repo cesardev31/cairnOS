@@ -3,8 +3,8 @@
 //! solo puede comprobar la cuenta que lo ejecuta.
 use super::CairnState;
 use cairn_shell::{
-    desktop_render::{TextPainter, TextStyle},
-    paint::{Canvas, Color, Rect},
+    greeter::{Greeter, Phase, User},
+    paint::{Canvas, Rect},
 };
 use smithay::{
     backend::{
@@ -41,7 +41,10 @@ pub struct Lock {
     /// equipo no forma parte de la contraseña.
     ignore_until: Instant,
     revision: u64,
-    card: RefCell<Option<(u64, MemoryRenderBuffer)>>,
+    /// Una imagen por tamaño de pantalla, rehecha al cambiar `revision`.
+    card: RefCell<Vec<(u64, (i32, i32), MemoryRenderBuffer)>>,
+    /// La misma escena que la pantalla de inicio, con la cuenta de la sesión.
+    view: RefCell<Option<Greeter>>,
     pub background: Id,
     pending_outputs: BTreeSet<String>,
     waiters: Vec<UnixStream>,
@@ -74,7 +77,8 @@ impl Default for Lock {
             unavailable: false,
             ignore_until: now,
             revision: 0,
-            card: RefCell::new(None),
+            card: RefCell::new(Vec::new()),
+            view: RefCell::new(None),
             background: Id::new(),
             pending_outputs: BTreeSet::new(),
             waiters: Vec::new(),
@@ -167,6 +171,7 @@ impl Lock {
         self.checking = false;
         self.clear();
         self.pending_outputs = outputs.into_iter().collect();
+        self.refresh_clock();
         self.changed();
     }
     pub fn relock(&mut self) {
@@ -303,83 +308,66 @@ impl Lock {
             Kind::Unspecified,
         )
     }
+    /// Hora y fecha visibles: si cambian, la imagen se rehace.
+    pub fn refresh_clock(&mut self) {
+        let clock = cairn_shell::clock::strings(
+            cairn_shell::clock::local_time(),
+            cairn_shell::preferences::cached().1.is_none_or(|p| p.clock_24h),
+        );
+        let view = self.view.get_mut().get_or_insert_with(new_view);
+        if view.clock != clock {
+            view.clock = clock;
+            self.changed();
+        }
+    }
     pub fn card_element(
         &self,
         renderer: &mut GlowRenderer,
         size: Size<i32, Physical>,
     ) -> Option<MemoryRenderBufferRenderElement<GlowRenderer>> {
+        let (w, h) = (size.w.clamp(1, 8192), size.h.clamp(1, 8192));
         let mut cache = self.card.borrow_mut();
-        if !cache
-            .as_ref()
-            .is_some_and(|(revision, _)| *revision == self.revision)
-        {
-            let mut c = Canvas::new(480, 240);
-            c.fill_rounded(Rect::new(0., 0., 480., 240.), 24., Color::hex(0x181d38));
+        cache.retain(|(revision, _, _)| *revision == self.revision);
+        if !cache.iter().any(|(_, s, _)| *s == (w, h)) {
+            let mut view = self.view.borrow_mut();
+            let view = view.get_or_insert_with(new_view);
+            view.show_typed(self.password.chars().count());
+            view.phase = if self.checking {
+                Phase::Checking { since: 99.0 }
+            } else if self.failed {
+                Phase::Failed { at: 0.0 }
+            } else {
+                Phase::Idle
+            };
+            view.notice = self
+                .unavailable
+                .then(|| "No se pudo comprobar la contraseña".to_owned());
             let mut painter = self.text.borrow_mut();
             if painter.is_none() {
                 *painter = cairn_shell::text::FontText::new().ok();
             }
+            let mut c = Canvas::new(w as usize, h as usize);
             if let Some(text) = painter.as_mut() {
-                let style = |size, color| TextStyle {
-                    size_px: size,
-                    weight: 600.,
-                    display: false,
-                    color,
-                };
-                text.draw(
-                    &mut c,
-                    28.,
-                    42.,
-                    "Sesión bloqueada",
-                    style(24., Color::WHITE),
-                );
-                text.draw(
-                    &mut c,
-                    28.,
-                    76.,
-                    &std::env::var("USER").unwrap_or_default(),
-                    style(16., Color::WHITE.with_alpha(0.7)),
-                );
-                c.fill_rounded(
-                    Rect::new(28., 98., 424., 48.),
-                    12.,
-                    Color::WHITE.with_alpha(0.08),
-                );
-                let dots = "•".repeat(self.password.chars().count().min(30));
-                text.draw(&mut c, 42., 129., &dots, style(18., Color::WHITE));
-                let status = if self.checking {
-                    "Comprobando…"
-                } else if self.failed {
-                    "Contraseña incorrecta"
-                } else if self.unavailable {
-                    "No se pudo comprobar la contraseña"
-                } else {
-                    "Escribe tu contraseña y pulsa Intro"
-                };
-                text.draw(
-                    &mut c,
-                    28.,
-                    182.,
-                    status,
-                    style(13., Color::WHITE.with_alpha(0.8)),
-                );
+                // Instante en que todas las animaciones de entrada ya acabaron.
+                view.paint(&mut c, text, 100.0);
             }
-            let mut bytes = vec![0; 480 * 240 * 4];
+            view.clear();
+            let mut bytes = vec![0; (w * h * 4) as usize];
             c.write_argb8888(&mut bytes);
             let buffer = MemoryRenderBuffer::from_slice(
                 &bytes,
                 Fourcc::Argb8888,
-                (480, 240),
+                (w, h),
                 1,
                 Transform::Normal,
                 None,
             );
-            *cache = Some((self.revision, buffer));
+            cache.push((self.revision, (w, h), buffer));
         }
-        let (_, buffer) = cache.as_ref()?;
+        let (_, _, buffer) = cache.iter().find(|(_, s, _)| *s == (w, h))?;
         MemoryRenderBufferRenderElement::from_buffer(
             renderer,
-            ((size.w - 480) as f64 / 2., (size.h - 240) as f64 / 2.),
+            (0., 0.),
             buffer,
             None,
             None,
@@ -388,6 +376,68 @@ impl Lock {
         )
         .ok()
     }
+}
+
+/// La cuenta de esta sesión, con su nombre visible y su foto de Ajustes.
+fn new_view() -> Greeter {
+    let uid = unsafe { libc::getuid() };
+    let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+    let user = passwd
+        .lines()
+        .map(|line| line.split(':').collect::<Vec<_>>())
+        .find(|f| f.len() >= 6 && f[2].parse() == Ok(uid))
+        .map(|f| {
+            let display = f[4].split(',').next().unwrap_or("").trim();
+            User {
+                name: f[0].to_owned(),
+                display: if display.is_empty() { f[0] } else { display }.to_owned(),
+            }
+        })
+        .unwrap_or_else(|| {
+            let name = std::env::var("USER").unwrap_or_default();
+            User { display: name.clone(), name }
+        });
+    let host = std::fs::read_to_string("/etc/hostname")
+        .map(|h| h.trim().to_owned())
+        .unwrap_or_else(|_| "cairn".into());
+    let mut view = Greeter::new(vec![user.clone()], host, String::new());
+    view.locked = true;
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    if let Some(photo) = home.and_then(|home| portrait(&home.join(".config/cairn/avatar.png"))) {
+        view.add_portrait(user.name, photo);
+    }
+    view
+}
+
+/// Lee la miniatura cuadrada que guarda Ajustes (como mucho 512 px).
+fn portrait(path: &std::path::Path) -> Option<Canvas> {
+    let file = std::fs::File::open(path).ok()?;
+    if file.metadata().ok()?.len() > 320 * 1024 {
+        return None;
+    }
+    let mut decoder = png::Decoder::new(file);
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().ok()?;
+    let (w, h) = (reader.info().width as usize, reader.info().height as usize);
+    if w != h || w == 0 || w > 512 {
+        return None;
+    }
+    let mut data = vec![0; reader.output_buffer_size()];
+    let frame = reader.next_frame(&mut data).ok()?;
+    let channels = match frame.color_type {
+        png::ColorType::Rgba => 4,
+        png::ColorType::Rgb => 3,
+        _ => return None,
+    };
+    let mut c = Canvas::new(w, h);
+    for (dst, px) in c.data.iter_mut().zip(data[..frame.buffer_size()].chunks_exact(channels)) {
+        let a = if channels == 4 { px[3] as f32 / 255. } else { 1. };
+        let f = a / 255.;
+        *dst = [px[2] as f32 * f, px[1] as f32 * f, px[0] as f32 * f, a];
+    }
+    let side = w as f32;
+    c.mask_rounded(Rect::new(0., 0., side, side), side / 2., 1.);
+    Some(c)
 }
 
 impl CairnState {
@@ -436,6 +486,9 @@ impl CairnState {
             let elapsed = wall.saturating_sub(self.lock.clock.1);
             let resumed = elapsed > monotonic + Duration::from_secs(3);
             self.lock.clock = (now, wall);
+            if self.lock.active {
+                self.lock.refresh_clock();
+            }
             let minutes = cairn_shell::preferences::cached()
                 .1
                 .unwrap_or_default()
@@ -620,5 +673,34 @@ mod tests {
         tx.send(None).unwrap();
         assert!(!lock.poll());
         assert!(lock.active && lock.unavailable && !lock.failed);
+    }
+}
+
+#[cfg(test)]
+mod view_tests {
+    use super::*;
+
+    #[test]
+    fn la_pantalla_de_bloqueo_usa_la_escena_del_inicio_sin_apagado() {
+        let mut lock = Lock::default();
+        lock.begin(["DP-1".to_owned()]);
+        let view = lock.view.get_mut().as_mut().unwrap();
+        assert!(view.locked);
+        assert_eq!(view.users.len(), 1);
+        assert!(!view.clock.0.is_empty());
+        // Se pinta a pantalla completa y solo deja puntos, nunca el texto.
+        let mut text = cairn_shell::text::FontText::new().unwrap();
+        let mut c = Canvas::new(1280, 800);
+        view.show_typed(5);
+        view.paint(&mut c, &mut text, 100.0);
+        assert_eq!(view.password.chars().filter(|c| *c != '•').count(), 0);
+        if let Some(path) = std::env::var_os("CAIRN_LOCK_PREVIEW") {
+            let mut bytes = vec![0; 1280 * 800 * 4];
+            c.write_argb8888(&mut bytes);
+            let rgba: Vec<u8> = bytes.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], 255]).collect();
+            let mut enc = png::Encoder::new(std::fs::File::create(path).unwrap(), 1280, 800);
+            enc.set_color(png::ColorType::Rgba);
+            enc.write_header().unwrap().write_image_data(&rgba).unwrap();
+        }
     }
 }
