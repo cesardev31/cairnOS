@@ -395,7 +395,20 @@
       "*iwlwifi-*",
       "i915/*",
       "amdgpu/*",
-      "rtl_nic/*"
+      "rtl_nic/*",
+      "LICENSES/LICENCE.ibt_firmware",
+      "LICENSES/LICENCE.mediatek",
+      "LICENSES/LICENCE.ralink_a_mediatek_company_firmware",
+      "LICENSES/LICENSE.QualcommAtheros_ath10k",
+      "LICENSES/LICENSE.qcom",
+      "LICENSES/NOTICE.qca",
+      "intel/ibt-*",
+      "rtl_bt/*",
+      "mediatek/BT_RAM_CODE_*",
+      "qca/rampatch_*",
+      "qca/nvm_*",
+      "qca/*btfw*",
+      "qca/*nv[0-9]*"
     ]
   },
   {

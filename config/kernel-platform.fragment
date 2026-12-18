@@ -285,6 +285,67 @@ CONFIG_PINCTRL_ALDERLAKE=y
 CONFIG_PINCTRL_METEORLAKE=y
 CONFIG_PINCTRL_AMD=y
 CONFIG_HID_MULTITOUCH=y
+
+# Teclas de función de los portátiles (brillo, sonido, Wi-Fi, avión, pantalla,
+# luz del teclado): el controlador empotrado (EC) y los de cada fabricante, que
+# las convierten en teclas normales para el escritorio.
+CONFIG_ACPI_EC=y
+CONFIG_INPUT_SPARSEKMAP=y
+CONFIG_NEW_LEDS=y
+CONFIG_LEDS_CLASS=y
+CONFIG_INTEL_HID_EVENT=y
+CONFIG_INTEL_VBTN=y
+CONFIG_X86_PLATFORM_DRIVERS_DELL=y
+CONFIG_DCDBAS=y
+CONFIG_DELL_SMBIOS=y
+CONFIG_DELL_SMBIOS_WMI=y
+CONFIG_DELL_SMBIOS_SMM=y
+CONFIG_DELL_WMI=y
+CONFIG_DELL_LAPTOP=y
+CONFIG_THINKPAD_ACPI=y
+CONFIG_IDEAPAD_LAPTOP=y
+CONFIG_LENOVO_WMI_HOTKEY_UTILITIES=y
+CONFIG_HOTPLUG_PCI=y
+CONFIG_HOTPLUG_PCI_PCIE=y
+CONFIG_ASUS_WMI=y
+CONFIG_ASUS_NB_WMI=y
+CONFIG_X86_PLATFORM_DRIVERS_HP=y
+CONFIG_HP_WMI=y
+CONFIG_ACER_WMI=y
+CONFIG_MSI_WMI=y
+CONFIG_HUAWEI_WMI=y
+CONFIG_SAMSUNG_LAPTOP=y
+CONFIG_HID_LENOVO=y
+CONFIG_HID_ASUS=y
+
+# Bluetooth: clásico y de baja energía, teclados y ratones (HID clásico y sobre
+# LE con UHID), puertos serie y los adaptadores USB y PCIe de Intel, Realtek,
+# MediaTek, Broadcom y Qualcomm. El firmware va en /usr/lib/firmware.
+CONFIG_BT=y
+CONFIG_BT_BREDR=y
+CONFIG_BT_LE=y
+CONFIG_BT_RFCOMM=y
+CONFIG_BT_RFCOMM_TTY=y
+CONFIG_BT_HIDP=y
+CONFIG_BT_BNEP=y
+CONFIG_BT_BNEP_MC_FILTER=y
+CONFIG_BT_BNEP_PROTO_FILTER=y
+CONFIG_BT_LEDS=y
+CONFIG_BT_MSFTEXT=y
+CONFIG_BT_AOSPEXT=y
+CONFIG_UHID=y
+CONFIG_BT_HCIBTUSB=y
+CONFIG_BT_HCIBTUSB_AUTOSUSPEND=y
+CONFIG_BT_HCIBTUSB_BCM=y
+CONFIG_BT_HCIBTUSB_RTL=y
+CONFIG_BT_HCIBTUSB_MTK=y
+CONFIG_BT_INTEL_PCIE=y
+# Criptografía del kernel para programas (AF_ALG): BlueZ firma con ella los datos
+# GATT y la usan otros servicios de red.
+CONFIG_CRYPTO_USER_API_HASH=y
+CONFIG_CRYPTO_USER_API_SKCIPHER=y
+CONFIG_CRYPTO_CMAC=y
+CONFIG_CRYPTO_ECB=y
 # Contenedores (Docker y similares): grupos de control v2 con sus controladores,
 # programas BPF solo para root (el control de dispositivos de cgroup v2 los usa),
 # pares veth, puente con filtrado y cortafuegos nftables con la capa de iptables

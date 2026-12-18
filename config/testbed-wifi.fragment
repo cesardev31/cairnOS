@@ -1,3 +1,6 @@
 # Banco de pruebas: radios simuladas. Nunca en el kernel del sistema, donde
 # aparecerían como adaptadores Wi-Fi que no existen.
 CONFIG_MAC80211_HWSIM=y
+# Adaptador Bluetooth simulado (vhci): el banco de pruebas crea controladores que
+# no existen para probar bluetoothd sin hardware.
+CONFIG_BT_HCIVHCI=y
