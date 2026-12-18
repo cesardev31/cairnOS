@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "app": "orca (AppImage)",
+  "log": "development-tools.log",
+  "without_permission": {"git": false, "account_commands": false, "gitconfig": false, "personal_folders": true, "system_fonts": 27},
+  "with_permission": {"git": true, "account_commands": true, "gitconfig": true, "personal_folders": true, "system_fonts": 27, "fonts_outside_home": true},
+  "unit_tests": ["sandbox::tests::development_tools_find_the_account_commands", "apps::tests::entries_open_inside_their_sandbox"]
+}

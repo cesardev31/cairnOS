@@ -275,6 +275,28 @@ fn personal(home: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// Fuentes de CairnOS para las herramientas de desarrollo, que ven la carpeta
+/// personal real: se montan fuera de ella y se suman a la configuración común.
+const HOST_FONTS: &str = "/run/host/fonts";
+const FONTS: &str = "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n<fontconfig>\n  <include ignore_missing=\"yes\">/etc/fonts/fonts.conf</include>\n  <dir>/run/host/fonts</dir>\n</fontconfig>\n";
+
+/// Dónde busca órdenes una herramienta de desarrollo: lo que la sesión tiene en la
+/// carpeta personal o en `/nix` (programas de `cairn`, `~/.local/bin`…), que
+/// funciona dentro del encierro, y después lo del encierro. `/usr/bin` del
+/// sistema no, porque dentro `/usr` es otro.
+fn search_path(home: &Path, session: &str) -> String {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    let defaults = [home.join(".local/bin"), home.join(".local/state/cairn/programs/current/bin")];
+    for dir in std::env::split_paths(session).chain(defaults) {
+        if (dir.starts_with(home) || dir.starts_with("/nix")) && !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    let mut out: Vec<String> = dirs.iter().map(|d| d.to_string_lossy().into_owned()).collect();
+    out.extend(["/usr/bin".into(), "/usr/sbin".into()]);
+    out.join(":")
+}
+
 /// Ayudante que vive mientras dure el programa.
 pub struct Helper(Child);
 impl Drop for Helper {
@@ -296,13 +318,19 @@ fn wait_for(path: &Path, child: &mut Child) -> bool {
 }
 
 /// Bus de sesión filtrado: portales y avisos, no los demás servicios.
-fn bus(base: &Base, run: &Path) -> Option<(Helper, PathBuf)> {
+/// Las herramientas de desarrollo además guardan sus sesiones en el llavero.
+fn bus(base: &Base, run: &Path, development: bool) -> Option<(Helper, PathBuf)> {
     let address = std::env::var("DBUS_SESSION_BUS_ADDRESS").ok()?;
     let path = run.join("bus");
-    let mut child = Command::new(base.proxy.join("bin/xdg-dbus-proxy"))
+    let mut child = Command::new(base.proxy.join("bin/xdg-dbus-proxy"));
+    child
         .arg(address)
         .arg(&path)
-        .args(["--filter", "--talk=org.freedesktop.portal.*", "--talk=org.freedesktop.Notifications", "--own=org.mpris.MediaPlayer2.*"])
+        .args(["--filter", "--talk=org.freedesktop.portal.*", "--talk=org.freedesktop.Notifications", "--own=org.mpris.MediaPlayer2.*"]);
+    if development {
+        child.arg("--talk=org.freedesktop.secrets");
+    }
+    let mut child = child
         .stdin(Stdio::null())
         .spawn()
         .ok()?;
@@ -379,36 +407,50 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
         if !app.network {
             c.arg("--unshare-net");
         }
-        // Su carpeta personal es propia; las de la cuenta, solo si tiene permiso.
-        fs::create_dir_all(private).map_err(|e| e.to_string())?;
-        c.arg("--bind").arg(private).arg(&home);
-        // Las fuentes de CairnOS y las de la cuenta: `/usr` es el del programa.
-        let fonts = home.join(".local/share/fonts");
-        c.arg("--ro-bind-try").arg("/usr/share/fonts").arg(fonts.join("cairn"));
-        c.arg("--ro-bind-try").arg(&fonts).arg(fonts.join("cuenta"));
-        if app.files {
-            for path in personal(&home) {
-                c.arg("--bind").arg(&path).arg(&path);
-            }
-            c.arg("--ro-bind-try").arg(home.join(".config/user-dirs.dirs")).arg(home.join(".config/user-dirs.dirs"));
-        }
-        // Un archivo abierto desde fuera se comparte aunque no haya permiso general.
         let here = std::env::current_dir().ok();
-        for argument in command.iter().skip(1) {
-            let path = here.as_ref().map_or_else(|| PathBuf::from(argument), |d| d.join(argument));
-            if argument.starts_with('/') && path.is_file() && path.starts_with(&home) {
-                c.arg("--bind").arg(&path).arg(&path);
+        let visible = if app.development {
+            // Herramienta de desarrollo: la carpeta personal real, con lo oculto
+            // (configuración de git, llaves, agentes); las fuentes del sistema
+            // aparte, para no crear nada dentro de ella.
+            c.arg("--bind").arg(&home).arg(&home);
+            fs::write(run.join("fonts.conf"), FONTS).map_err(|e| e.to_string())?;
+            c.args(["--ro-bind-try", "/usr/share/fonts", HOST_FONTS]);
+            c.arg("--ro-bind").arg(run.join("fonts.conf")).arg("/run/host/fonts.conf").args(["--setenv", "FONTCONFIG_FILE", "/run/host/fonts.conf"]);
+            c.args(["--setenv", "PATH", &search_path(&home, &env("PATH").unwrap_or_default())]);
+            // Las órdenes de terminal siguen en la carpeta actual.
+            here.filter(|d| !app.window && d.starts_with(&home))
+        } else {
+            // Su carpeta personal es propia; las de la cuenta, solo si tiene permiso.
+            fs::create_dir_all(private).map_err(|e| e.to_string())?;
+            c.arg("--bind").arg(private).arg(&home);
+            // Las fuentes de CairnOS y las de la cuenta: `/usr` es el del programa.
+            let fonts = home.join(".local/share/fonts");
+            c.arg("--ro-bind-try").arg("/usr/share/fonts").arg(fonts.join("cairn"));
+            c.arg("--ro-bind-try").arg(&fonts).arg(fonts.join("cuenta"));
+            if app.files {
+                for path in personal(&home) {
+                    c.arg("--bind").arg(&path).arg(&path);
+                }
+                c.arg("--ro-bind-try").arg(home.join(".config/user-dirs.dirs")).arg(home.join(".config/user-dirs.dirs"));
             }
-        }
-        // Las órdenes de terminal trabajan en la carpeta actual, si no es la personal entera.
-        let visible = here.filter(|d| {
-            !app.window && d.strip_prefix(&home).is_ok_and(|r| {
-                r.components().next().is_some_and(|f| !f.as_os_str().as_encoded_bytes().starts_with(b"."))
-            })
-        });
-        if let Some(d) = &visible {
-            c.arg("--bind").arg(d).arg(d);
-        }
+            // Un archivo abierto desde fuera se comparte aunque no haya permiso general.
+            for argument in command.iter().skip(1) {
+                let path = here.as_ref().map_or_else(|| PathBuf::from(argument), |d| d.join(argument));
+                if argument.starts_with('/') && path.is_file() && path.starts_with(&home) {
+                    c.arg("--bind").arg(&path).arg(&path);
+                }
+            }
+            // Las órdenes de terminal trabajan en la carpeta actual, si no es la personal entera.
+            let visible = here.filter(|d| {
+                !app.window && d.strip_prefix(&home).is_ok_and(|r| {
+                    r.components().next().is_some_and(|f| !f.as_os_str().as_encoded_bytes().starts_with(b"."))
+                })
+            });
+            if let Some(d) = &visible {
+                c.arg("--bind").arg(d).arg(d);
+            }
+            visible
+        };
         c.arg("--chdir").arg(visible.as_ref().unwrap_or(&home));
         c.args(["--dev-bind-try", "/dev/dri", "/dev/dri"]);
         for name in ["block", "bus", "class", "dev", "devices"] {
@@ -422,7 +464,14 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
             c.args(["--setenv", "WAYLAND_DISPLAY", "wayland-0", "--setenv", "XDG_SESSION_TYPE", "wayland"]);
         }
         c.arg("--bind-try").arg(runtime.join("pulse")).arg(inner.join("pulse"));
-        if let Some((helper, path)) = bus(base, &run) {
+        // El agente de llaves SSH de la sesión, para `git push` y compañía.
+        if let Some(agent) = env("SSH_AUTH_SOCK").filter(|_| app.development).map(PathBuf::from) {
+            let to = agent.strip_prefix(&runtime).map_or_else(|_| agent.clone(), |r| inner.join(r));
+            if agent.exists() && !to.starts_with(&home) {
+                c.arg("--bind").arg(&agent).arg(&to).arg("--setenv").arg("SSH_AUTH_SOCK").arg(&to);
+            }
+        }
+        if let Some((helper, path)) = bus(base, &run, app.development) {
             helpers.push(helper);
             c.arg("--bind").arg(path).arg(inner.join("bus"));
             c.arg("--setenv").arg("DBUS_SESSION_BUS_ADDRESS").arg(format!("unix:path={}", inner.join("bus").display()));
@@ -469,4 +518,16 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
     })();
     let _ = fs::remove_dir_all(&run);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn development_tools_find_the_account_commands() {
+        let home = Path::new("/home/ana");
+        let path = search_path(home, "/home/ana/.nvm/bin:/usr/bin:/nix/store/x-git/bin:/home/ana/.local/bin:/bin");
+        assert_eq!(path, "/home/ana/.nvm/bin:/nix/store/x-git/bin:/home/ana/.local/bin:/home/ana/.local/state/cairn/programs/current/bin:/usr/bin:/usr/sbin");
+    }
 }

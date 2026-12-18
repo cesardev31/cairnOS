@@ -47,8 +47,9 @@ cairn: programas para CairnOS
   cairn system              actualiza CairnOS desde el repositorio [cairn] (sistema)
   cairn system --check      solo mira si hay versión nueva de CairnOS
   cairn rollback            deshace el último cambio (deshacer)
-  cairn permit APP archivos|internet si|no
-                            permisos de una app descargada (permitir)
+  cairn permit APP archivos|internet|desarrollo si|no
+                            permisos de una app descargada (permitir);
+                            desarrollo le da tu carpeta personal y tus órdenes
   cairn clean               libera espacio; después no se puede deshacer (limpiar)
 
 Los programas vienen compilados: de Nixpkgs, firmados, o de su fabricante, y
@@ -788,7 +789,7 @@ fn run() -> Result<(), String> {
         "inspect" => inspect(one()?),
         "permit" | "permitir" => match rest {
             [name, what, on] => Apps::open()?.permit(name, what, matches!(on.as_str(), "si" | "sí" | "on" | "yes")),
-            _ => Err("uso: cairn permit APP archivos|internet si|no".into()),
+            _ => Err("uso: cairn permit APP archivos|internet|desarrollo si|no".into()),
         },
         "__flathub" => {
             let _ = writeln!(std::io::stdout(), "{}", flatpak::catalog()?);

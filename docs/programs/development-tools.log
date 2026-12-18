@@ -1,0 +1,15 @@
+# cairn run orca -- bash -s (orca: AppImage instalado con cairn)
+## cairn permit orca desarrollo no
+git=no
+claude=no
+gitconfig=no
+proyecto=si
+fuentes=27
+fontconfig=ninguno
+## cairn permit orca desarrollo si
+git=git version 2.56.1
+claude=si
+gitconfig=si
+proyecto=si
+fuentes=27
+fontconfig=/run/host/fonts.conf
