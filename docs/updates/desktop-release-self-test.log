@@ -1,0 +1,2 @@
+[cairn-compositor] {"ts_ms":1797615975378,"backend":"self-test(auto)","samples":30,"total_frames":30,"dropped_frames":3,"min_ms":7.500,"p50_ms":12.575,"p95_ms":17.142,"p99_ms":17.549,"max_ms":17.650,"mean_ms":12.575}
+[cairn-compositor] {"ts_ms":1797615975378,"backend":"self-test(auto)","samples":30,"total_frames":30,"dropped_frames":3,"min_ms":7.500,"p50_ms":12.575,"p95_ms":17.142,"p99_ms":17.549,"max_ms":17.650,"mean_ms":12.575}

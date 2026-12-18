@@ -203,3 +203,28 @@ tar y simula instalar y actualizar sobre una entrada antigua. Las dos pruebas
 pasan; registro en `desktop-opener-tests.log` y resultado en
 `desktop-opener-results.json`. Esta prueba no publica una release ni sustituye
 la construcción y firma con el sysroot y la clave original.
+
+
+## Publicación desde el equipo instalado
+
+El 18 de diciembre se recuperó el builder de
+`/mnt/cachyos/home/cesar/orca/workspaces/cairnOS/rudd`, con el disco ext4 de
+CachyOS montado `ro,noload`. Se copiaron al checkout actual el sysroot, el
+toolchain, las fuentes descargadas, la caché Cargo y la clave original dentro de
+`build/` (ignorado por Git). La huella coincidió con el keyring instalado.
+
+El compilador cruzado recuperado necesitó sus bibliotecas nativas auxiliares
+(`libisl`, GMP, MPFR, MPC y las de readelf) en `build/host-libs`; son herramientas
+del builder y no entraron en los paquetes. Rust 1.100.1 y rust-src se leyeron del
+disco de CachyOS y `build_compositor.py` volvió a verificar hashes, licencias y
+el enlace contra el sysroot. Los scripts portables de makepkg/repo-add 7.1.0 se
+reutilizaron con `MAKEPKG_LIBRARY` apuntando al directorio recuperado; `PACMAN`
+apuntó al pacman de CairnOS y fakeroot se preparó solo como herramienta del
+builder. No se cambió el sistema de archivos de CachyOS.
+
+Se reconstruyó solamente `cairn-desktop`; los demás paquetes conservaron sus
+bytes y firmas. La publicación `2026.12.18.1745-1` se verificó descargándola otra
+vez de GitHub, comprobando firmas y hashes, y ejecutando `cairn system --check`.
+Comandos y resultado: `desktop-release-*.log` y `desktop-release.json`.
+El usuario instaló la actualización y volvió a abrir la sesión. El autodiagnóstico
+portable del paquete es sintético; no equivale a una prueba completa del escritorio.

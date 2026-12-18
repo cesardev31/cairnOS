@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-18",
+  "package": "cairn-desktop",
+  "version": "2026.12.18.1745-1",
+  "source_commit": "e1090a9",
+  "release": "https://github.com/cesardev31/cairnOS/releases/tag/cairn-x86_64",
+  "signing_fingerprint": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "published_download_matches_local": true,
+  "published_signatures_verified": true,
+  "unchanged_other_packages": true,
+  "elf_audit": "docs/graphics/compositor-build.json",
+  "packaged_portable_self_test": "passed; synthetic metrics, not a DRM rendering benchmark",
+  "installed_update_client_detects": "2026.12.18.1636-1 -> 2026.12.18.1745-1",
+  "physical_runtime_validation": "User installed update and reopened session; compositor PID 15531 uses new executable; frame samples recorded separately",
+  "sha256": {
+    "cairn.db.sig": "ff4d07dc1030a7fa50d07f871845df3e1200d6a777b9c30dad7b9a08e625dbad",
+    "cairn-desktop-2026.12.18.1745-1-x86_64.pkg.tar.zst": "7c756fb89a84480cd1cffa45af09b949e821889e66d13cf711e2da8a1440e0c7",
+    "cairn-desktop-2026.12.18.1745-1-x86_64.pkg.tar.zst.sig": "0440bf6d6857bb88e3687ea72dc1b424622e9a86affd9051dd6ee7b4a41320ab",
+    "cairn.db": "151dbb1232ce137481bd2aefc3364eb1488e89851b4825229be5a25f1a4a43ae"
+  }
+}
