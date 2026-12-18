@@ -1,17 +1,22 @@
 {
   "passed": true,
-  "boot": "UEFI desde usb-storage, sin -kernel",
-  "image_sha256": "367b7e05e99af431e271465597fe0a3549174046750ba821a6febce24cff310e",
+  "image": "cairnos.iso",
+  "image_sha256": "7e70977a5f4b9235abfa7b504219ca8b6ba9a108f54e72eb36b622b355ca0620",
+  "boot": "UEFI, sin -kernel; grabada, copiada (Rufus modo ISO) y dentro de Ventoy",
   "checks": {
-    "system_matches_its_sum": true,
-    "grub_from_usb": true,
-    "onboarding_shown": true,
-    "seconds_to_onboarding": 5,
-    "still_running_after_try": true,
     "pc_screen_shows_system": true,
     "pc_serial_silent": true,
     "pc_no_build_paths": true,
-    "internal_disk_untouched": true,
-    "usb_system_unchanged": true
+    "written_grub": true,
+    "written_found_in_iso": true,
+    "written_onboarding": true,
+    "seconds_to_onboarding": 6,
+    "written_still_running_after_try": true,
+    "written_internal_disk_untouched": true,
+    "written_usb_unchanged": true,
+    "rufus_found_in_fat": true,
+    "rufus_onboarding": true,
+    "ventoy_found_by_variable": true,
+    "ventoy_onboarding": true
   }
 }
