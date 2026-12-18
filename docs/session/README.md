@@ -17,3 +17,15 @@
 ## Evidencia
 
 `tests.log` y `results.json`. Las pruebas de `lock.rs` necesitan enlazar contra el sysroot; en un equipo sin el contenedor de construcción se comprueba el tipado con `cargo check`.
+
+## Aspecto de la pantalla de bloqueo
+
+El bloqueo dibuja la misma escena que la pantalla de inicio (`cairn_shell::greeter`):
+el fondo desenfocado, el reloj, la foto de Ajustes (`~/.config/cairn/avatar.png`) y el
+nombre visible de la cuenta. No muestra el apagado ni otras cuentas, y el pie dice
+«Sesión bloqueada». La contraseña sigue en el compositor; la escena solo recibe cuántos
+puntos dibujar. Muestra: `lock-screen.png` (generada por la prueba
+`la_pantalla_de_bloqueo_usa_la_escena_del_inicio_sin_apagado` con `CAIRN_LOCK_PREVIEW`).
+
+La tecla o el clic que despierta el equipo se descarta durante un segundo, para que no
+entre en la contraseña.

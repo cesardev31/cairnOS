@@ -109,6 +109,10 @@ pub struct Greeter {
     /// Momento del último cambio de cuenta (transición del avatar).
     switched: f32,
     background: Option<Canvas>,
+    /// Pantalla de bloqueo de una sesión abierta: sin apagado ni otras cuentas.
+    pub locked: bool,
+    /// Aviso bajo el campo (p. ej. que no se pudo comprobar la contraseña).
+    pub notice: Option<String>,
 }
 
 fn ease_out(t: f32) -> f32 {
@@ -140,7 +144,21 @@ impl Greeter {
             keyboard,
             switched: -10.0,
             background: None,
+            locked: false,
+            notice: None,
         }
+    }
+
+    pub fn add_portrait(&mut self, name: String, photo: Canvas) {
+        self.portraits.insert(name, photo);
+    }
+
+    /// Para quien guarda la contraseña fuera (el bloqueo del compositor):
+    /// muestra `count` puntos ya asentados sin conocer el texto.
+    pub fn show_typed(&mut self, count: usize) {
+        self.clear();
+        self.password = "•".repeat(count.min(128));
+        self.dots = vec![-100.0; count.min(128)];
     }
 
     fn busy(&self) -> bool {
@@ -396,9 +414,9 @@ impl Greeter {
             (if ready { Color::hex(0x14163a) } else { Color::WHITE.with_alpha(0.55) }).with_alpha(field_in));
 
         // Aviso de mayúsculas.
-        if self.caps_lock && !matches!(self.phase, Phase::Success { .. }) {
+        let notice = self.notice.as_deref().or((self.caps_lock && !matches!(self.phase, Phase::Success { .. })).then_some("Bloq Mayús activado"));
+        if let Some(message) = notice {
             let style = TextStyle { size_px: 14.0 * scale, weight: 500.0, display: false, color: Color::hex(0xffd59a).with_alpha(0.9 * field_in) };
-            let message = "Bloq Mayús activado";
             let mw = text.measure(message, style);
             text.draw(canvas, w * 0.5 - mw * 0.5, f.y + f.h + 26.0 * scale, message, style);
         }
@@ -419,8 +437,9 @@ impl Greeter {
         let foot = TextStyle { size_px: 14.0 * scale, weight: 480.0, display: false, color: Color::WHITE.with_alpha(0.62 * alpha) };
         let mark = Rect::new(28.0 * scale, h - 58.0 * scale, 28.0 * scale, 28.0 * scale);
         crate::topbar::draw_cairn_mark(canvas, mark, alpha);
-        let label = format!("{}  ·  Teclado {}", self.host, self.keyboard);
+        let label = if self.locked { format!("{}  ·  Sesión bloqueada", self.host) } else { format!("{}  ·  Teclado {}", self.host, self.keyboard) };
         text.draw(canvas, mark.x + mark.w + 12.0 * scale, h - 39.0 * scale, &label, foot);
+        if self.locked { return; }
         let (px, py, pr) = l.power;
         let hot = self.hover == Some(Hit::Power);
         canvas.fill_circle(px, py, pr * if hot { 1.08 } else { 1.0 }, Color::WHITE.with_alpha((if hot { 0.22 } else { 0.12 }) * alpha));
