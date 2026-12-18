@@ -55,4 +55,6 @@ El permiso **desarrollo** se concede a cada app desde su ficha en la tienda («H
 - recibe el agente SSH de la sesión y puede usar el llavero (`org.freedesktop.secrets`);
 - recibe las fuentes de CairnOS en `/run/host/fonts`, mediante `FONTCONFIG_FILE`, sin crear nada en tu carpeta personal.
 
-Sigue sin ver `/usr` del sistema, sus procesos ni los demás servicios del bus. Evidencia en `development-tools.json` y `development-tools.log`: Orca, con y sin el permiso.
+- puede ejecutar órdenes en el sistema real con `cairn host ORDEN…`, como `flatpak-spawn --host`. Por ejemplo, `cairn host tail /var/log/messages` o `cairn host ls -l /usr/lib/cairn`. `cairn run` sigue fuera del encierro y la ejecuta con tu cuenta y el entorno de la sesión. Le pasa la entrada y la salida de quien la pidió, y la detiene si este se va. No da más privilegios que los de tu cuenta: `sudo` sigue pidiendo contraseña y una terminal.
+
+Por sí misma, sin la pasarela, la app no ve `/usr` del sistema, sus procesos ni los demás servicios del bus. Evidencia en `development-tools.json` y `development-tools.log`: Orca, con y sin el permiso.
