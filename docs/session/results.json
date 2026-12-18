@@ -1,0 +1,20 @@
+{
+  "log": "tests.log",
+  "passed": true,
+  "checks": {
+    "auth_helper_only_checks_caller_account": true,
+    "auth_helper_rejects_wrong_password_with_delay": true,
+    "auth_helper_rejects_oversized_request": true,
+    "power_requires_lock_confirmation_from_session_owner": true,
+    "restore_state_is_bounded_and_rejects_commands": true,
+    "restore_queue_sequential_without_duplicates": true,
+    "restore_queue_not_stalled_by_busy_cpu": true,
+    "settings_texts_translated": true,
+    "desktop_package_contents": true,
+    "compositor_type_check": true
+  },
+  "pending": [
+    "compositor lock tests and DRM build in the builder container",
+    "physical validation: lock on idle, Super+L, before suspend, multiple monitors"
+  ]
+}

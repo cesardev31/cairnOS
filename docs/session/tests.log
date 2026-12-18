@@ -1,0 +1,26 @@
+$ cargo test -p cairn-login --bin cairn-lock-auth
+test tests::solo_selecciona_la_cuenta_personal_que_lo_ejecuta ... ok
+test tests::protocolo_comprueba_la_cuenta_e_invalida_contrasenas_erroneas ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+$ cargo test -p cairn-power
+test tests::only_people_root_and_the_greeter_may_ask ... ok
+test tests::desktop_without_controls_says_so ... ok
+test tests::brightness_never_turns_the_panel_off ... ok
+test tests::older_processors_limit_the_frequency_to_save ... ok
+test tests::laptop_profiles_set_firmware_and_processor ... ok
+test tests::dormir_necesita_confirmacion_y_propietario_correcto ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+$ cargo test -p cairn-shell --lib session_restore preferences
+test session_restore::tests::la_cpu_ocupada_retrasa_pero_no_detiene_la_cola ... ok
+test session_restore::tests::arranque_secuencial_sin_duplicados_y_con_presion_de_cpu ... ok
+test session_restore::tests::acota_estado_y_rechaza_comandos_y_geometrias_invalidas ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 156 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s
+$ cargo test -p cairn-shell --lib (catálogo de traducciones)
+test i18n::tests::catalogo_completo ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 158 filtered out; finished in 0.01s
+$ cargo check -p cairn-compositor --tests
+    Finished `dev` profile [unoptimized] target(s) in 2.45s
+$ python3 -m unittest test_package_desktop (en scripts/)
+
+OK

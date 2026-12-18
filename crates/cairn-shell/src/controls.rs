@@ -577,6 +577,15 @@ mod backend {
 
     /// Suspende, reinicia, apaga, cierra la sesión o cambia de usuario.
     pub fn act(action: Power) {
+        if matches!(action, Power::LogOut | Power::Restart | Power::PowerOff) {
+            if let Some(runtime)=std::env::var_os("XDG_RUNTIME_DIR")
+                && let Ok(mut stream)=UnixStream::connect(Path::new(&runtime).join("cairn-workspaces.sock")) {
+                use std::io::{Read, Write};
+                let _=stream.set_read_timeout(Some(std::time::Duration::from_secs(3)));
+                let _=stream.write_all(b"prepare-exit\n");
+                let mut reply=[0;3];let _=stream.read_exact(&mut reply);
+            }
+        }
         eprintln!("{{\"shell\":\"power\",\"action\":\"{action:?}\"}}");
         match action {
             Power::Suspend => drop(power("suspend")),
@@ -584,6 +593,11 @@ mod backend {
             Power::PowerOff => drop(power("poweroff")),
             Power::LogOut => log_out(),
             Power::SwitchUser => {
+                if let Some(runtime)=std::env::var_os("XDG_RUNTIME_DIR")
+                    && let Ok(mut stream)=UnixStream::connect(Path::new(&runtime).join("cairn-workspaces.sock")) {
+                    use std::io::{Read,Write};let _=stream.set_read_timeout(Some(std::time::Duration::from_secs(1)));
+                    let _=stream.write_all(b"lock\n");let mut response=[0;3];let _=stream.read_exact(&mut response);
+                }
                 if let Err(e) = ask(&login_socket(), "switch") {
                     log("switch", e);
                 }

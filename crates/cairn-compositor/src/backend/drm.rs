@@ -42,6 +42,7 @@ struct Head {
     /// La principal: barra, dock, isla y capturas.
     primary: bool,
     pending: bool,
+    lock_frame: bool,
 }
 
 struct Scanout {
@@ -121,7 +122,7 @@ impl Scanout {
         for head in &mut self.heads {
             if blanked {
                 if let Err(e) = head.surface.surface().clear() {
-                    eprintln!("cairn-compositor [drm]: no se pudo apagar la pantalla: {e}");
+                    self.error = Some(format!("no se pudo apagar la pantalla: {e}"));
                 }
             } else {
                 head.surface.reset_buffers();
@@ -233,6 +234,7 @@ impl Scanout {
                         damage: OutputDamageTracker::new(size, 1.0, Transform::Normal),
                         primary: false,
                         pending: false,
+                lock_frame: false,
                     }
                 }
             };
@@ -280,6 +282,7 @@ impl Scanout {
     }
 
     fn render(&mut self, state: &mut CairnState) -> Result<(), String> {
+        if (self.blanked || !self.active || self.heads.is_empty()) && state.lock.active { state.lock.blanked(); }
         if !self.active || self.blanked || self.heads.is_empty() {
             return Ok(());
         }
@@ -311,7 +314,7 @@ impl Scanout {
             }
             other_damaged = true;
             match head.surface.queue_buffer(Some(sync), None, ()) {
-                Ok(()) => head.pending = true,
+                Ok(()) => { head.pending = true; head.lock_frame = state.lock.active; },
                 Err(error) if lost_master(&error) => {
                     self.active = false;
                     return Ok(());
@@ -368,6 +371,7 @@ impl Scanout {
         capture_if_due(state, &mut self.renderer);
         process_captures(state, &mut self.renderer);
         head.pending = true;
+        head.lock_frame = state.lock.active;
         Ok(())
     }
 }
@@ -501,6 +505,10 @@ pub fn run(config: Config) -> Result<(), String> {
                         match head.surface.frame_submitted() {
                             Ok(Some(())) => {
                                 head.pending = false;
+                                if head.lock_frame {
+                                    let name = if head.primary { state.output.name() } else { head.name.clone() };
+                                    state.lock.presented(&name);
+                                }
                                 // Los avisos de cuadro van al ritmo de la principal.
                                 if head.primary {
                                     if let Err(e) = state.presented() {

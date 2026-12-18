@@ -223,18 +223,14 @@ impl Power {
         if self.suspended_at.is_some_and(|at| at.elapsed() < AFTER_WAKE) {
             return;
         }
-        if !power_request("state").is_some_and(|s| field(&s, "suspend") == Some("1")) {
-            eprintln!("{{\"power\":\"suspend\",\"available\":false}}");
-            return;
-        }
         eprintln!("{{\"power\":\"suspend\"}}");
         let now = Instant::now();
         self.suspended_at = Some(now);
         self.last_input = now;
         self.next_supply = now + AFTER_WAKE;
-        if power_request("suspend").is_none() {
-            eprintln!("{{\"power\":\"suspend\",\"error\":true}}");
-        }
+        std::thread::spawn(|| {
+            if power_request("suspend").is_none() { eprintln!("{{\"power\":\"suspend\",\"error\":true}}"); }
+        });
     }
 }
 

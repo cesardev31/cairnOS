@@ -27,7 +27,7 @@ def run(command, env=None):
 def cargo_sources(env):
     command = ['cargo', 'tree', '--locked', '-p', 'cairn-compositor', '-p', 'cairn-wayland-check',
                '-p', 'cairn-shell', '-p', 'cairn-installer', '-p', 'xdg-desktop-portal-cairn',
-               '-p', 'cairn-screencast', '--no-default-features',
+               '-p', 'cairn-screencast', '-p', 'cairn-login', '-p', 'cairn-power', '--no-default-features',
                '--features', 'cairn-compositor/backend-drm,cairn-shell/wayland-layer-shell',
                '--target', RUST_TARGET, '--edges', 'normal,build', '--prefix', 'none', '--format', '{p}']
     tree = subprocess.check_output(command, cwd=ROOT, env=env, text=True)
@@ -128,11 +128,11 @@ def main():
          '-Zbuild-std=std,panic_abort', '--no-default-features', '--features',
          'cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell',
          '-p', 'cairn-compositor', '-p', 'cairn-wayland-check', '-p', 'cairn-shell', '-p', 'cairn-installer',
-         '-p', 'xdg-desktop-portal-cairn', '-p', 'cairn-screencast'], env)
+         '-p', 'xdg-desktop-portal-cairn', '-p', 'cairn-screencast', '-p', 'cairn-login', '-p', 'cairn-power'], env)
     cargo_sources(env)
     installed = []
     for name in ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings', 'cairn-monitor', 'cairn-store',
-                 'cairn-dialog', 'cairn-terminal', 'cairn-screencast', 'cairn-installer', 'xdg-desktop-portal-cairn'):
+                 'cairn-dialog', 'cairn-terminal', 'cairn-screencast', 'cairn-installer', 'xdg-desktop-portal-cairn', 'cairn-lock-auth', 'cairn-power'):
         binary = ROOT / 'build/cargo' / RUST_TARGET / 'release' / name
         dynamic = subprocess.check_output(['readelf', '-d', binary], text=True)
         if re.search(r'\((?:RPATH|RUNPATH)\)', dynamic):
@@ -142,8 +142,11 @@ def main():
             if not (SYSROOT / 'usr/lib' / library).exists():
                 raise RuntimeError(f'{name}: falta {library} en sysroot')
         # El portal lo arranca D-Bus; no es una orden para la terminal.
-        dest = SYSROOT / ('usr/libexec' if name.startswith('xdg-') else 'usr/bin') / name
+        dest = SYSROOT / ('usr/lib/cairn' if name in ('cairn-lock-auth', 'cairn-power') else 'usr/libexec' if name.startswith('xdg-') else 'usr/bin') / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(binary, dest)
+        if name == 'cairn-lock-auth':
+            dest.chmod(0o4755)  # comprueba la contraseña de quien lo ejecuta al desbloquear
         installed.append({'file': str(dest.relative_to(SYSROOT)), 'sha256': digest(dest), 'needed': needed})
     (DOCS / 'compositor-build.json').write_text(json.dumps({
         'passed': True, 'target': RUST_TARGET, 'binaries': installed,

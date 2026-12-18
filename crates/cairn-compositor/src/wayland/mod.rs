@@ -8,6 +8,8 @@ pub mod cursor;
 pub mod decoration;
 pub mod displays;
 pub mod input;
+mod lock;
+mod restore;
 mod keyboard;
 pub mod popup;
 pub mod power;
@@ -164,6 +166,8 @@ pub struct CairnState {
     #[cfg(feature = "backend-drm")]
     pub touchpads: Vec<smithay::reexports::input::Device>,
     pub touchpad_off: bool,
+    pub lock: lock::Lock,
+    restore: restore::Restore,
     /// Acumulación del gesto de tres dedos (unidades de libinput).
     pub swipe: Option<(f64, f64)>,
 }
@@ -267,6 +271,13 @@ impl CairnState {
             })
             .map_err(|err| format!("no se pudo registrar el socket Wayland en calloop: {err}"))?;
 
+        // Sin este canal el servicio de energía no puede confirmar el bloqueo y
+        // cancela la suspensión: es lo seguro, así que no impide arrancar.
+        if backend_label == "drm"
+            && let Err(error) = lock::install_power_listener(loop_handle)
+        {
+            eprintln!("{{\"lock\":\"power-listener\",\"error\":{error:?}}}");
+        }
         if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
             let path = std::path::PathBuf::from(runtime).join("cairn-workspaces.sock");
             if std::os::unix::net::UnixStream::connect(&path).is_err() {
@@ -310,8 +321,14 @@ impl CairnState {
                                                 workspace::ControlPump::Closed => Ok(PostAction::Remove),
                                                 workspace::ControlPump::Line(command) => {
                                                     state.wake();
-                                                    let response = state.workspace_control(&command);
-                                                    workspace::reply_control(stream, response.as_bytes());
+                                                    if command == "lock-ready" {
+                                                        state.lock_session();
+                                                        state.lock.relock();
+                                                        if let Ok(waiter) = stream.try_clone() { state.lock.wait_ready(waiter); }
+                                                    } else {
+                                                        let response = state.workspace_control(&command);
+                                                        workspace::reply_control(stream, response.as_bytes());
+                                                    }
                                                     Ok(PostAction::Remove)
                                                 }
                                             }
@@ -440,6 +457,8 @@ impl CairnState {
             #[cfg(feature = "backend-drm")]
             touchpads: Vec::new(),
             touchpad_off: false,
+            lock: lock::Lock::default(),
+            restore: restore::Restore::new(),
             swipe: None,
         })
     }
@@ -574,6 +593,7 @@ impl CairnState {
 
     /// Eleva una ventana y le asigna el foco del teclado.
     pub fn focus_window(&mut self, window: &Window, serial: Serial) {
+        if self.lock.active { return; }
         self.space.raise_element(window, true);
         if let Some(keyboard) = self.seat.get_keyboard()
             && let Some(toplevel) = window.toplevel()
@@ -596,6 +616,7 @@ impl CairnState {
 
     /// Envía el evento `frame` a todos los clientes tras presentar un cuadro.
     pub fn send_frame_callbacks(&self) {
+        if self.lock.active { return; }
         let time = self.clock.now();
         for window in self.space.elements() {
             window.send_frame(
@@ -660,6 +681,7 @@ impl CompositorHandler for CairnState {
                 .cloned();
             if let Some(window) = window {
                 window.on_commit();
+                self.restore_window_placement(&window);
                 self.center_dialog(&window);
                 let initial_configure_sent = with_states(surface, |states| {
                     states
@@ -948,7 +970,7 @@ impl CairnState {
         if !initial_configure_sent {
             layer.layer_surface().send_configure();
         }
-        if let Some(keyboard) = self.seat.get_keyboard() {
+        if !self.lock.active && let Some(keyboard) = self.seat.get_keyboard() {
             let focus = keyboard.current_focus();
             if layer.can_receive_keyboard_focus() && focus.as_ref() != Some(surface) {
                 self.layer_keyboard_restore = focus;
@@ -1032,7 +1054,7 @@ impl XdgShellHandler for CairnState {
     }
 
     fn grab(&mut self, surface: PopupSurface, seat: WlSeat, serial: Serial) {
-        self.popup_grab(surface, seat, serial);
+        if !self.lock.active { self.popup_grab(surface, seat, serial); }
     }
 
     fn popup_destroyed(&mut self, _surface: PopupSurface) {
@@ -1312,6 +1334,8 @@ impl CairnState {
 
     /// Decide qué toca hacer con la energía y lo hace.
     pub fn power_tick(&mut self) {
+        self.lock_tick();
+        self.restore_tick(false);
         // `tick` cambia `power` y consulta qué se ve en el resto del estado.
         let mut power = std::mem::take(&mut self.power);
         let acts = power.tick(|surface| self.surface_visible(surface));
@@ -1321,7 +1345,8 @@ impl CairnState {
                 power::Act::Suspend => self.power.suspend(),
                 power::Act::PowerOff => {
                     eprintln!("{{\"power\":\"poweroff\"}}");
-                    let _ = std::process::Command::new("/usr/bin/cairn-power").arg("poweroff").status();
+                    self.restore_tick(true);
+                    std::thread::spawn(|| { let _=std::process::Command::new("/usr/bin/cairn-power").arg("poweroff").status(); });
                 }
                 power::Act::AskPower => power::ask_power(),
             }

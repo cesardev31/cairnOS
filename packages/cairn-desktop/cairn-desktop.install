@@ -15,10 +15,18 @@ post_install() {
   link_program cairn-session
   link_program cairn-login
   link_program xdg-open
+  link_program cairn-power
+  if [ -S /run/cairn-power.sock ] && [ -x /usr/lib/cairn/cairn-power ]; then
+    /usr/lib/cairn/cairn-power --reload-service || return 1
+  fi
 }
 
 post_upgrade() {
   link_program cairn-session
   link_program cairn-login
   link_program xdg-open
+  link_program cairn-power
+  if [ -S /run/cairn-power.sock ] && [ -x /usr/lib/cairn/cairn-power ]; then
+    /usr/lib/cairn/cairn-power --reload-service || return 1
+  fi
 }

@@ -101,6 +101,8 @@ impl CairnState {
     /// Procesa un evento de entrada genérico (winit o libinput).
     pub fn handle_input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
         self.wake();
+        self.lock_tick();
+        self.lock.input();
         if let InputEvent::SwitchToggle { event } = &event {
             if event.switch() == Some(Switch::Lid) {
                 self.power.lid(event.state() == SwitchState::On);
@@ -121,6 +123,7 @@ impl CairnState {
         if woke && matches!(event, InputEvent::PointerButton { .. } | InputEvent::PointerAxis { .. }) {
             return;
         }
+        if self.lock.active && !matches!(event, InputEvent::Keyboard { .. }) { return; }
         match event {
             InputEvent::Keyboard { event } => self.on_keyboard_key::<B>(event),
             InputEvent::PointerMotion { event } => self.on_pointer_motion::<B>(event),
@@ -162,6 +165,7 @@ impl CairnState {
         };
 
         let mut quit_requested = false;
+        let mut lock_requested = false;
         let mut next_keyboard = false;
         let mut find_apps = false;
         let mut power_key = false;
@@ -181,6 +185,14 @@ impl CairnState {
             time,
             |_state, modifiers, handle| {
                 let sym = handle.modified_sym();
+                if _state.lock.active {
+                    if key_state == smithay::backend::input::KeyState::Pressed { _state.lock.key(sym, modifiers.ctrl); }
+                    return FilterResult::Intercept(());
+                }
+                if modifiers.logo && matches!(handle.raw_latin_sym_or_raw_current_sym().unwrap_or(sym), Keysym::l | Keysym::L) {
+                    if key_state == smithay::backend::input::KeyState::Pressed { lock_requested = true; }
+                    return FilterResult::Intercept(());
+                }
                 if allow_vt_switch
                     && modifiers.ctrl
                     && modifiers.alt
@@ -282,6 +294,7 @@ impl CairnState {
             },
         );
 
+        if lock_requested { self.lock_session(); return; }
         self.requested_vt = requested_vt.or(self.requested_vt);
         if let Some((direction, move_window)) = workspace_action {
             if move_window {
@@ -316,6 +329,7 @@ impl CairnState {
             eprintln!("{{\"input\":\"find-apps\",\"sent\":{asked}}}");
         }
         if quit_requested {
+            self.restore_tick(true);
             self.shutdown_requested = true;
             self.loop_signal.stop();
         }
