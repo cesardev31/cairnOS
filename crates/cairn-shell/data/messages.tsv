@@ -799,3 +799,32 @@ hace {} h	{} h ago	há {} h	il y a {} h	vor {} Std.	{} h fa
 ayer	yesterday	ontem	hier	gestern	ieri
 Historial del portapapeles	Clipboard history	Histórico da área de transferência	Historique du presse-papiers	Verlauf der Zwischenablage	Cronologia degli appunti
 Captura guardada en Imágenes	Screenshot saved in Pictures	Captura salva em Imagens	Capture enregistrée dans Images	Bildschirmfoto in Bilder gespeichert	Screenshot salvato in Immagini
+# Monitor del sistema
+Buscar nombre o PID	Search name or PID	Buscar nome ou PID	Rechercher un nom ou un PID	Name oder PID suchen	Cerca nome o PID
+Tus apps y procesos	Your apps and processes	Seus apps e processos	Vos apps et processus	Deine Apps und Prozesse	Le tue app e processi
+Procesos del sistema	System processes	Processos do sistema	Processus système	Systemprozesse	Processi di sistema
+Memoria: residente (RSS). El disco solo se mide en tus procesos.	Memory: resident (RSS). Disk is only measured for your processes.	Memória: residente (RSS). O disco só é medido nos seus processos.	Mémoire : résidente (RSS). Le disque n’est mesuré que pour vos processus.	Speicher: resident (RSS). Datenträger wird nur bei deinen Prozessen gemessen.	Memoria: residente (RSS). Il disco è misurato solo per i tuoi processi.
+Finalizar tarea	End task	Finalizar tarefa	Fin de tâche	Task beenden	Termina attività
+Red	Network	Rede	Réseau	Netzwerk	Rete
+en total	in total	no total	au total	insgesamt	in totale
+Todos los discos	All disks	Todos os discos	Tous les disques	Alle Datenträger	Tutti i dischi
+Todas las conexiones	All connections	Todas as conexões	Toutes les connexions	Alle Verbindungen	Tutte le connessioni
+% de uso	% utilization	% de uso	% d’utilisation	% Auslastung	% di utilizzo
+Uso de memoria	Memory usage	Uso de memória	Utilisation de la mémoire	Speichernutzung	Utilizzo memoria
+Lectura y escritura	Read and write	Leitura e gravação	Lecture et écriture	Lesen und Schreiben	Lettura e scrittura
+Envío y recepción	Send and receive	Envio e recebimento	Envoi et réception	Senden und Empfangen	Invio e ricezione
+60 segundos	60 seconds	60 segundos	60 secondes	60 Sekunden	60 secondi
+Uso	Utilization	Uso	Utilisation	Auslastung	Utilizzo
+Subprocesos	Threads	Threads	Threads	Threads	Thread
+Procesadores lógicos	Logical processors	Processadores lógicos	Processeurs logiques	Logische Prozessoren	Processori logici
+Tiempo activo	Up time	Tempo ativo	Temps d’activité	Betriebszeit	Tempo di attività
+En caché	Cached	Em cache	En cache	Im Cache	In cache
+Lectura	Read	Leitura	Lecture	Lesen	Lettura
+Escritura	Write	Gravação	Écriture	Schreiben	Scrittura
+Recepción	Receive	Recebimento	Réception	Empfangen	Ricezione
+Envío	Send	Envio	Envoi	Senden	Invio
+En uso · En caché · Libre	In use · Cached · Free	Em uso · Em cache · Livre	Utilisée · En cache · Libre	Belegt · Im Cache · Frei	In uso · In cache · Libera
+¿Finalizar esta tarea?	End this task?	Finalizar esta tarefa?	Terminer cette tâche ?	Diesen Task beenden?	Terminare questa attività?
+Tiempo activo: {} h {} min	Up time: {} h {} min	Tempo ativo: {} h {} min	Temps d’activité : {} h {} min	Betriebszeit: {} h {} min	Tempo di attività: {} h {} min
+{} procesos	{} processes	{} processos	{} processus	{} Prozesse	{} processi
+{} · {} procesos	{} · {} processes	{} · {} processos	{} · {} processus	{} · {} Prozesse	{} · {} processi
