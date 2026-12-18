@@ -1,7 +1,7 @@
 {
   "image": "cairnos.iso",
   "bytes": 1027710976,
-  "sha256": "7e70977a5f4b9235abfa7b504219ca8b6ba9a108f54e72eb36b622b355ca0620",
+  "sha256": "8c7cbd88963c4b777231ccdc8ef7f07da3abe3713e90f7865c046e764808c7a4",
   "format": "ISO 9660 h\u00edbrida (UEFI): El Torito + GPT con partici\u00f3n EFI",
   "ventoy_compatible": true,
   "esp_mib": 128,

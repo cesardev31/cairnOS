@@ -1298,10 +1298,10 @@ impl Onboarding {
         p.c.fill_circle(cx, mid - 110., 40., p.accent);
         icon::draw(p.c, "Check", Rect::new(cx - 18., mid - 128., 36., 36.), 3., WHITE);
         p.text_c(cx, mid - 20., "Todo está listo", 40., 700., TEXT);
-        p.wrap(cx, mid + 18., 480., "CairnOS quedó instalado con tu cuenta y tus preferencias. Apaga el equipo, retira el medio de instalación y arranca desde el disco elegido.", 15., MUTED, 22., true);
+        p.wrap(cx, mid + 18., 480., "CairnOS quedó instalado con tu cuenta y tus preferencias. Al pulsar Reiniciar el equipo arranca de nuevo: retira el medio de instalación para que arranque desde el disco elegido.", 15., MUTED, 22., true);
         let b = Rect::new(cx - 90., mid + 100., 180., 50.);
         let id = self.push(b, Action::Finish, true, false);
-        p.primary(b, "Finalizar", Some("ArrowRight"), true, self.hot(id));
+        p.primary(b, "Reiniciar", Some("ArrowRight"), true, self.hot(id));
     }
 }
 

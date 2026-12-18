@@ -29,7 +29,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),7(lp),10(wheel),1
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=ca53daae-e0d1-433e-bc9c-f35fd617dc66
+root_uuid=d496f929-ee4d-44f9-af81-2dd38d57ca4d
 name=cairn test
 mode=light
 dark=false

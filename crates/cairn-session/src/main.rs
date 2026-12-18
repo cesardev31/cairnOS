@@ -15,7 +15,7 @@ mod prefs;
 
 use prefs::Prefs;
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
@@ -124,6 +124,14 @@ fn runtime_dir() -> PathBuf {
 }
 
 /// Envía una orden a la sesión abierta de esta cuenta.
+/// Pide a `cairn-power` que reinicie el equipo; `true` si lo aceptó.
+fn request_reboot() -> bool {
+    let Ok(mut stream) = UnixStream::connect("/run/cairn-power.sock") else { return false };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let mut reply = String::new();
+    stream.write_all(b"reboot\n").is_ok() && stream.read_to_string(&mut reply).is_ok() && reply.trim() == "ok"
+}
+
 fn ask(order: &str) -> Result<u8, String> {
     use std::io::Read;
     let path = runtime_dir().join("cairn-session.sock");
@@ -432,8 +440,9 @@ fn session(args: &[String]) -> Result<u8, String> {
         let (shell, socket, state) = (shell.clone(), socket.clone(), state.clone());
         supervisors.push(std::thread::spawn(move || {
             // Al cerrar el asistente termina la sesión: sin escritorio detrás quedaría la
-            // pantalla en negro. Si CairnOS quedó instalado, la sesión sale con 0 y el
-            // equipo se apaga; si no, el inicio de sesión vuelve a abrir el asistente.
+            // pantalla en negro. Si CairnOS quedó instalado, el equipo se reinicia para
+            // arrancar desde el disco (si `cairn-power` no responde, la sesión sale con 0
+            // y el equipo se apaga); si no, el inicio de sesión vuelve a abrir el asistente.
             // «Probar sin instalar» deja la marca cairn-try: se abre el escritorio y el
             // asistente vuelve desde el menú del fondo («Instalar CairnOS»).
             let finished = command("/usr/bin/cairn-onboarding")
@@ -443,6 +452,10 @@ fn session(args: &[String]) -> Result<u8, String> {
                 .is_ok_and(|s| s.success());
             if finished {
                 let _ = File::create(&installed);
+                if request_reboot() {
+                    // El init cierra los servicios y reinicia; si tardara, se apaga.
+                    std::thread::sleep(Duration::from_secs(30));
+                }
             } else if try_mark.exists() && Path::new("/usr/bin/cairn-shell").exists() {
                 let _ = fs::remove_file(&try_mark);
                 let _ = shell.supervise(pid, socket, state).join();
