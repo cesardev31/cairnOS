@@ -10,7 +10,7 @@ use smithay::desktop::{
 use smithay::input::Seat;
 use smithay::input::pointer::Focus;
 use smithay::reexports::wayland_server::protocol::wl_seat::WlSeat;
-use smithay::utils::{Rectangle, Serial};
+use smithay::utils::Serial;
 use smithay::wayland::shell::xdg::{PopupSurface, PositionerState};
 
 use super::CairnState;
@@ -56,7 +56,7 @@ impl CairnState {
         }
     }
 
-    /// Mueve o voltea el popup para que quepa en la salida.
+    /// Mueve o voltea el popup para que quepa en la pantalla de su ventana.
     fn unconstrain_popup(&self, popup: &PopupSurface) {
         let kind = PopupKind::Xdg(popup.clone());
         let Ok(root) = find_popup_root_surface(&kind) else {
@@ -72,12 +72,9 @@ impl CairnState {
         let Some(location) = self.space.element_location(window) else {
             return;
         };
-        let size = self
-            .output
-            .current_mode()
-            .map(|mode| mode.size.to_logical(1))
-            .unwrap_or_default();
-        let mut target = Rectangle::from_size(size);
+        // La pantalla en la que está la ventana, no siempre la principal: si no,
+        // el menú de una ventana del segundo monitor se desplaza a la principal.
+        let mut target = self.area_of(window);
         target.loc -= location;
         target.loc -= get_popup_toplevel_coords(&kind);
         popup.with_pending_state(|state| {
