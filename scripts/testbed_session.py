@@ -38,7 +38,7 @@ class Session:
     """Una VM con el escritorio abierto. `files`: {ruta en el sistema: archivo local} ejecutables."""
 
     def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None, file_modes=None, forward_port=None, file_gids=None,
-                 screen_console=False, display=True, kernel=None, append='', prepare_image=None):
+                 screen_console=False, display=True, kernel=None, append='', prepare_image=None, accelerated=False):
         if not IMAGE.exists():
             raise RuntimeError('Construye primero graphics-system')
         WORK.mkdir(parents=True, exist_ok=True)
@@ -60,7 +60,9 @@ class Session:
         if prepare_image is not None:
             prepare_image(self.image)
         args = command(self.image)
-        args[args.index('-display') + 1] = 'none'
+        # `accelerated`: GPU virtual con virgl y sin ventana, como en un equipo con
+        # aceleración (dmabuf con dispositivo); QEMU no captura su pantalla.
+        args[args.index('-display') + 1] = 'egl-headless' if accelerated else 'none'
         if ram:
             args[args.index('-m') + 1] = ram
         if cpus:
@@ -77,7 +79,8 @@ class Session:
         self.qmp_path = WORK / f'{name}.qmp'
         self.qmp_path.unlink(missing_ok=True)
         # Salida 2D: QEMU solo captura la pantalla sin aceleración.
-        args += ['-vga', *(['none', '-device', 'virtio-vga,id=video0'] if display else ['std']), '-device', 'virtio-keyboard-pci',
+        gpu = 'virtio-vga-gl' if accelerated else 'virtio-vga'
+        args += ['-vga', *(['none', '-device', f'{gpu},id=video0'] if display else ['std']), '-device', 'virtio-keyboard-pci',
                  '-device', 'virtio-tablet-pci', '-qmp', f'unix:{self.qmp_path},server=on,wait=off', *extra_args]
         if forward_port:
             net = args.index('-netdev') + 1

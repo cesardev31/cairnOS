@@ -1,0 +1,51 @@
+{
+  "passed": true,
+  "checks": {
+    "sin_gpu.package_installed": true,
+    "sin_gpu.desktop_requires_it": true,
+    "sin_gpu.cairn_x11_ready_without_download": true,
+    "sin_gpu.no_nix_catalog": true,
+    "sin_gpu.glvnd_private": true,
+    "sin_gpu.no_nix_satellite": true,
+    "sin_gpu.bridge_listens": true,
+    "sin_gpu.client_connects": true,
+    "sin_gpu.window_mapped": true,
+    "sin_gpu.keymap_compiles": true,
+    "con_gpu.bridge_listens": true,
+    "con_gpu.client_connects": true,
+    "con_gpu.window_mapped": true,
+    "con_gpu.glamor_on_gpu": true,
+    "con_gpu.glx_available": true,
+    "con_gpu.glx_has_configs": true,
+    "con_gpu.xwayland_uses_system_mesa": true
+  },
+  "facts": {
+    "sin_gpu": {
+      "package": "\u001b[?25h",
+      "cairn_x11_secs": 0.0,
+      "probe": {
+        "connected": true,
+        "vendor": "CairnOS",
+        "glx": null,
+        "window": 4194304
+      },
+      "memory_kb": "Xwayland VmRSS:\t   17324 kB\nxwayland-satel VmRSS:\t    6720 kB\n",
+      "xwayland_libs": "/usr/lib/libEGL.so.1.0.0\n/usr/lib/libgallium-26.3.2.so\n/usr/lib/libgbm.so.1.0.0\n/usr/lib/xwayland/libGL.so.1.7.0\n/usr/lib/xwayland/libGLX.so.0.0.0\n/usr/lib/xwayland/libGLdispatch.so.0.0.0\n",
+      "satellite_log": " 2026-12-18T04:46:35.761Z INFO  xwayland_satellite > Starting xwayland-satellite version 0.8.3\n 2026-12-18T04:46:35.766Z INFO  xwayland_process   > _XSERVTransmkdir: ERROR: euid != 0,directory /tmp/.X11-unix will not be created.\n 2026-12-18T04:46:35.766Z WARN  xwayland_satellite::server > Couldn't bind fractional scale manager: the requested global was not found in the registry. Fractional scaling will not work.\n 2026-12-18T04:46:35.766Z WARN  xwayland_satellite::server > Could not bind xdg activation (NotPresent). Windows might not receive focus depending on compositor focus stealing policy.\n 2026-12-18T04:46:35.768Z INFO  xwayland_process           > Xwayland glamor: GBM Wayland interfaces not available\n 2026-12-18T04:46:35.768Z INFO  xwayland_process           > Failed to initialize glamor, falling back to sw\n 2026-12-18T04:46:35.780Z INFO  xwayland_satellite::xstate > xfixes version: 1.0\n 2026-12-18T04:46:35.780Z INFO  xwayland_satellite         > Connected to Xwayland on :30\n 2026-12-18T04:46:35.780Z INFO  xwayland_satellite         > Systemd support disabled.\n 2026-12-18T04:46:35.784Z INFO  xwayland_process           > The XKEYBOARD keymap compiler (xkbcomp) reports:\n 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Unsupported maximum keycode 708, clipping.\n 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   X11 cannot support keycodes above 255.\n 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Virtual modifier Hyper multiply defined\n 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   Using 0, ignoring 0\n 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Virtual modifier ScrollLock multiply defined\n 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   Using 0, ignoring 0\n 2026-12-18T04:46:35.785Z INFO  xwayland_process           > Errors from xkbcomp are not fatal to the X server\n",
+      "compositor": "{\"renderer\":\"softpipe\",\"vendor\":\"Mesa\",\"version\":\"OpenGL ES 3.1 Mesa 26.3.2\",\"software\":true}\n"
+    },
+    "con_gpu": {
+      "probe": {
+        "connected": true,
+        "vendor": "CairnOS",
+        "glx": "1.4",
+        "fb_configs": 580,
+        "window": 4194304
+      },
+      "memory_kb": "Xwayland VmRSS:\t   36732 kB\nxwayland-satel VmRSS:\t    6656 kB\n",
+      "xwayland_libs": "/usr/lib/gbm/dri_gbm.so\n/usr/lib/libEGL.so.1.0.0\n/usr/lib/libGLESv2.so.2.0.0\n/usr/lib/libgallium-26.3.2.so\n/usr/lib/libgbm.so.1.0.0\n/usr/lib/xwayland/libGL.so.1.7.0\n/usr/lib/xwayland/libGLX.so.0.0.0\n/usr/lib/xwayland/libGLdispatch.so.0.0.0\n",
+      "satellite_log": " 2026-12-18T04:46:45.738Z INFO  xwayland_satellite > Starting xwayland-satellite version 0.8.3\n 2026-12-18T04:46:45.743Z INFO  xwayland_process   > _XSERVTransmkdir: ERROR: euid != 0,directory /tmp/.X11-unix will not be created.\n 2026-12-18T04:46:45.744Z WARN  xwayland_satellite::server > Couldn't bind fractional scale manager: the requested global was not found in the registry. Fractional scaling will not work.\n 2026-12-18T04:46:45.744Z WARN  xwayland_satellite::server > Could not bind xdg activation (NotPresent). Windows might not receive focus depending on compositor focus stealing policy.\n 2026-12-18T04:46:45.782Z INFO  xwayland_satellite::xstate > xfixes version: 1.0\n 2026-12-18T04:46:45.790Z INFO  xwayland_satellite         > Connected to Xwayland on :30\n 2026-12-18T04:46:45.790Z INFO  xwayland_satellite         > Systemd support disabled.\n 2026-12-18T04:46:45.794Z INFO  xwayland_process           > The XKEYBOARD keymap compiler (xkbcomp) reports:\n 2026-12-18T04:46:45.794Z INFO  xwayland_process           > > Warning:          Unsupported maximum keycode 708, clipping.\n 2026-12-18T04:46:45.794Z INFO  xwayland_process           > >                   X11 cannot support keycodes above 255.\n 2026-12-18T04:46:45.794Z INFO  xwayland_process           > > Warning:          Virtual modifier Hyper multiply defined\n 2026-12-18T04:46:45.794Z INFO  xwayland_process           > >                   Using 0, ignoring 0\n 2026-12-18T04:46:45.794Z INFO  xwayland_process           > > Warning:          Virtual modifier ScrollLock multiply defined\n 2026-12-18T04:46:45.794Z INFO  xwayland_process           > >                   Using 0, ignoring 0\n 2026-12-18T04:46:45.795Z INFO  xwayland_process           > Errors from xkbcomp are not fatal to the X server\n",
+      "compositor": "{\"renderer\":\"virgl (Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2))\",\"vendor\":\"Mesa\",\"version\":\"OpenGL ES 3.2 Mesa 26.3.2\",\"software\":false}\ncairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128\n{\"dmabuf_imported\":true}\n"
+    }
+  }
+}

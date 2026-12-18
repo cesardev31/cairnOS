@@ -1,0 +1,203 @@
+$ pacman -Q cairn-x11
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+[?25lcairn-x11 26.1.0.0.8.3-1
+[?25h(código 0)
+$ pacman -Qi cairn-desktop | grep -i '^Depends\|^Depende'
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+Depends On      : cairn-x11
+(código 0)
+$ cairn x11
+(código 0)
+$ find ~/.cache/cairn/programs -name 'catalogo-*' 2>/dev/null | wc -l
+0
+(código 0)
+$ test ! -e /usr/lib/libGL.so.1 && test -e /usr/lib/xwayland/libGL.so.1
+(código 0)
+$ find /nix/store -maxdepth 1 -name '*xwayland*' 2>/dev/null | wc -l
+0
+(código 0)
+$ xwayland-satellite :30 -glamor es >/tmp/satellite.log 2>&1 &
+(código 0)
+$ DISPLAY=:30 cairn-x11-probe 12 >/tmp/probe.log 2>&1 &
+(código 0)
+$ cat /tmp/probe.log
+{"connected":true,"vendor":"CairnOS"}
+{"glx":null}
+{"window":4194304}
+(código 0)
+$ for p in Xwayland xwayland-satel; do printf '%s ' $p; grep VmRSS /proc/$(pgrep $p | head -1)/status; done
+Xwayland VmRSS:	   17324 kB
+xwayland-satel VmRSS:	    6720 kB
+(código 0)
+$ grep -oE '/usr/lib/[^ ]+\.so[^ ]*' /proc/$(pgrep -x Xwayland | head -1)/maps | sort -u | grep -iE 'gbm|egl|gallium|GL' | head -n 12
+/usr/lib/libEGL.so.1.0.0
+/usr/lib/libgallium-26.3.2.so
+/usr/lib/libgbm.so.1.0.0
+/usr/lib/xwayland/libGL.so.1.7.0
+/usr/lib/xwayland/libGLX.so.0.0.0
+/usr/lib/xwayland/libGLdispatch.so.0.0.0
+(código 0)
+$ tail -n 20 /tmp/satellite.log
+ 2026-12-18T04:46:35.761Z INFO  xwayland_satellite > Starting xwayland-satellite version 0.8.3
+ 2026-12-18T04:46:35.766Z INFO  xwayland_process   > _XSERVTransmkdir: ERROR: euid != 0,directory /tmp/.X11-unix will not be created.
+ 2026-12-18T04:46:35.766Z WARN  xwayland_satellite::server > Couldn't bind fractional scale manager: the requested global was not found in the registry. Fractional scaling will not work.
+ 2026-12-18T04:46:35.766Z WARN  xwayland_satellite::server > Could not bind xdg activation (NotPresent). Windows might not receive focus depending on compositor focus stealing policy.
+ 2026-12-18T04:46:35.768Z INFO  xwayland_process           > Xwayland glamor: GBM Wayland interfaces not available
+ 2026-12-18T04:46:35.768Z INFO  xwayland_process           > Failed to initialize glamor, falling back to sw
+ 2026-12-18T04:46:35.780Z INFO  xwayland_satellite::xstate > xfixes version: 1.0
+ 2026-12-18T04:46:35.780Z INFO  xwayland_satellite         > Connected to Xwayland on :30
+ 2026-12-18T04:46:35.780Z INFO  xwayland_satellite         > Systemd support disabled.
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > The XKEYBOARD keymap compiler (xkbcomp) reports:
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Unsupported maximum keycode 708, clipping.
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   X11 cannot support keycodes above 255.
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Virtual modifier Hyper multiply defined
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   Using 0, ignoring 0
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Virtual modifier ScrollLock multiply defined
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   Using 0, ignoring 0
+ 2026-12-18T04:46:35.785Z INFO  xwayland_process           > Errors from xkbcomp are not fatal to the X server
+(código 0)
+$ grep -E 'dmabuf|renderer' /tmp/session.log | head -n 4
+{"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
+(código 0)
+$ xkbcomp -xkb :30 /tmp/keymap.xkb && test -s /tmp/keymap.xkb
+Warning:          Could not load keyboard geometry for :30
+                  BadName (named color or font does not exist)
+                  Resulting keymap file will not describe geometry
+(código 0)
+
+--- consola ---
+CairnOS: PID 1 en Rust
+CAIRN_PERSISTENT_ROOT_READY
+CAIRN_HARDENING_READY
+CAIRN_SERVICE_STARTED bootstatus
+CAIRN_SERVICE_STARTED logd
+CAIRN_SERVICE_STARTED kernel-log
+CAIRN_SERVICE_STARTED dhcp
+CAIRN_SERVICE_STARTED wifi
+CAIRN_SERVICE_STARTED timesync
+CAIRN_SERVICE_STARTED devices
+CAIRN_SERVICE_STARTED power
+CAIRN_SERVICE_STARTED seat
+CAIRN_SERVICE_STARTED services
+CAIRN_BASE_READY
+
+cairn login: cairn
+Password: 
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_1_IN
+CAIRN_STEP_1_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_2_IN
+CAIRN_STEP_2_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_3_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_3_IN
+grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
+CAIRN_STEP_3_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_4_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_4_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_4_IN
+CAIRN_STEP_4_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; pacman -Q cairn-x11; echo CAIRN_STEP_5_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_5_IN
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+[?25lcairn-x11 26.1.0.0.8.3-1
+[?25hCAIRN_STEP_5_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_6_"IN"; pacman -Qi cairn-desktop | grep -i '^Depends\|^Depende'; echo CAIRN_STEP_6_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; pacman -Qi cairn-desktop | grep -i '^Depends\|^De [Kppende'; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_6_IN
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+Depends On      : cairn-x11
+CAIRN_STEP_6_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_7_"IN"; cairn x11; echo CAIRN_STEP_7_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; cairn x11; echo CAIRN_STEP_7_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_7_IN
+CAIRN_STEP_7_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_8_"IN"; find ~/.cache/cairn/programs -name 'catalogo-*' 2>/dev/null | wc -l; echo CAIRN_STEP_8_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_8_"IN"; find ~/.cache/cairn/programs -name 'catalogo-*' 2 [K>>/dev/null | wc -l; echo CAIRN_STEP_8_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_8_IN
+0
+CAIRN_STEP_8_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_9_"IN"; test ! -e /usr/lib/libGL.so.1 && test -e /usr/lib/xwayland/libGL.so.1; echo CAIRN_STEP_9_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_9_"IN"; test ! -e /usr/lib/libGL.so.1 && test -e /usr/lib [K//xwayland/libGL.so.1; echo CAIRN_STEP_9_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_9_IN
+CAIRN_STEP_9_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_10_"IN"; find /nix/store -maxdepth 1 -name '*xwayland*' 2>/dev/null | wc -l; echo CAIRN_STEP_10_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_10_"IN"; find /nix/store -maxdepth 1 -name '*xwayland*' 2 [K>>/dev/null | wc -l; echo CAIRN_STEP_10_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_10_IN
+0
+CAIRN_STEP_10_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_11_"IN"; xwayland-satellite :30 -glamor es >/tmp/satellite.log 2>&1 &; echo CAIRN_STEP_11_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_11_"IN"; xwayland-satellite :30 -glamor es >/tmp/satellit [Kee.log 2>&1 &; echo CAIRN_STEP_11_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_11_IN
+CAIRN_STEP_11_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_12_"IN"; test -S /tmp/.X11-unix/X30; echo CAIRN_STEP_12_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_12_"IN"; test -S /tmp/.X11-unix/X30; echo CAIRN_STEP_12_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+CAIRN_STEP_12_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; test -S /tmp/.X11-unix/X30; echo CAIRN_STEP_13_" [KOOUT"=$?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_14_"IN"; DISPLAY=:30 cairn-x11-probe 12 >/tmp/probe.log 2>&1 &; echo CAIRN_STEP_14_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; DISPLAY=:30 cairn-x11-probe 12 >/tmp/probe.log 2 [K>>&1 &; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+CAIRN_STEP_14_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_15_"IN"; grep -q '"window"' /tmp/probe.log; echo CAIRN_STEP_15_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; grep -q '"window"' /tmp/probe.log; echo CAIRN_ST [KEEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+CAIRN_STEP_15_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; cat /tmp/probe.log; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+{"connected":true,"vendor":"CairnOS"}
+{"glx":null}
+{"window":4194304}
+CAIRN_STEP_16_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_17_"IN"; for p in Xwayland xwayland-satel; do printf '%s ' $p; grep VmRSS /proc/$(pgrep $p | head -1)/status; done; echo CAIRN_STEP_17_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; for p in Xwayland xwayland-satel; do printf '%s  [K'' $p; grep VmRSS /proc/$(pgrep $p | head -1)/status; done; echo CAIRN_STEP_17_"O [KUUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+Xwayland VmRSS:	   17324 kB
+xwayland-satel VmRSS:	    6720 kB
+CAIRN_STEP_17_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_18_"IN"; grep -oE '/usr/lib/[^ ]+\.so[^ ]*' /proc/$(pgrep -x Xwayland | head -1)/maps | sort -u | grep -iE 'gbm|egl|gallium|GL' | head -n 12; echo CAIRN_STEP_18_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; grep -oE '/usr/lib/[^ ]+\.so[^ ]*' /proc/$(pgrep [K  -x Xwayland | head -1)/maps | sort -u | grep -iE 'gbm|egl|gallium|GL' | head -n [K  12; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+/usr/lib/libEGL.so.1.0.0
+/usr/lib/libgallium-26.3.2.so
+/usr/lib/libgbm.so.1.0.0
+/usr/lib/xwayland/libGL.so.1.7.0
+/usr/lib/xwayland/libGLX.so.0.0.0
+/usr/lib/xwayland/libGLdispatch.so.0.0.0
+CAIRN_STEP_18_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_19_"IN"; tail -n 20 /tmp/satellite.log; echo CAIRN_STEP_19_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; tail -n 20 /tmp/satellite.log; echo CAIRN_STEP_1 [K99_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+ 2026-12-18T04:46:35.761Z INFO  xwayland_satellite > Starting xwayland-satellite version 0.8.3
+ 2026-12-18T04:46:35.766Z INFO  xwayland_process   > _XSERVTransmkdir: ERROR: euid != 0,directory /tmp/.X11-unix will not be created.
+ 2026-12-18T04:46:35.766Z WARN  xwayland_satellite::server > Couldn't bind fractional scale manager: the requested global was not found in the registry. Fractional scaling will not work.
+ 2026-12-18T04:46:35.766Z WARN  xwayland_satellite::server > Could not bind xdg activation (NotPresent). Windows might not receive focus depending on compositor focus stealing policy.
+ 2026-12-18T04:46:35.768Z INFO  xwayland_process           > Xwayland glamor: GBM Wayland interfaces not available
+ 2026-12-18T04:46:35.768Z INFO  xwayland_process           > Failed to initialize glamor, falling back to sw
+ 2026-12-18T04:46:35.780Z INFO  xwayland_satellite::xstate > xfixes version: 1.0
+ 2026-12-18T04:46:35.780Z INFO  xwayland_satellite         > Connected to Xwayland on :30
+ 2026-12-18T04:46:35.780Z INFO  xwayland_satellite         > Systemd support disabled.
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > The XKEYBOARD keymap compiler (xkbcomp) reports:
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Unsupported maximum keycode 708, clipping.
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   X11 cannot support keycodes above 255.
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Virtual modifier Hyper multiply defined
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   Using 0, ignoring 0
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > > Warning:          Virtual modifier ScrollLock multiply defined
+ 2026-12-18T04:46:35.784Z INFO  xwayland_process           > >                   Using 0, ignoring 0
+ 2026-12-18T04:46:35.785Z INFO  xwayland_process           > Errors from xkbcomp are not fatal to the X server
+CAIRN_STEP_19_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_20_"IN"; grep -E 'dmabuf|renderer' /tmp/session.log | head -n 4; echo CAIRN_STEP_20_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; grep -E 'dmabuf|renderer' /tmp/session.log | hea [Kdd -n 4; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+{"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_21_"IN"; xkbcomp -xkb :30 /tmp/keymap.xkb && test -s /tmp/keymap.xkb; echo CAIRN_STEP_21_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; xkbcomp -xkb :30 /tmp/keymap.xkb && test -s /tmp [K//keymap.xkb; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+Warning:          Could not load keyboard geometry for :30
+                  BadName (named color or font does not exist)
+                  Resulting keymap file will not describe geometry
+CAIRN_STEP_21_OUT=0
