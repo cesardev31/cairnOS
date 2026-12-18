@@ -310,7 +310,9 @@ impl CairnState {
         let Some(drag) = &self.decorations.drag else {
             return false;
         };
-        let area = self.work_area();
+        // En la principal la barra y el dock limitan; las demás no los tienen.
+        let screen = self.area_at(self.pointer_location);
+        let area = if screen == self.primary_area() { self.work_area() } else { screen };
         let target = self.pointer_location - drag.offset;
         let min_y = area.loc.y + TITLEBAR_H;
         let max_y = (area.loc.y + area.size.h - 40).max(min_y);
@@ -328,10 +330,9 @@ impl CairnState {
     pub fn end_drag(&mut self) {
         if let Some(drag) = self.decorations.drag.take() {
             let moved = self.pointer_location - drag.start;
-            let width = self.output.current_mode().map_or(0, |m| m.size.w);
-            let at_top = self.pointer_location.y <= 8.0
-                && self.pointer_location.x >= 0.0
-                && self.pointer_location.x < width as f64;
+            // Soltar arriba del todo maximiza en esa pantalla.
+            let area = self.area_at(self.pointer_location);
+            let at_top = self.pointer_location.y <= area.loc.y as f64 + 8.0;
             if at_top && moved.x.hypot(moved.y) > 6.0 {
                 if let Some(top) = drag.window.toplevel() { self.maximize(&top.clone()); }
             } else if let Some(rect) = self.content_rect(&drag.window) {
@@ -353,20 +354,12 @@ impl CairnState {
         self.decorations.hover_lights = hover;
     }
 
-    /// Área para el contenido maximizado: toda la salida menos la cabecera.
-    /// El escritorio oculta el dock y las islas mientras la ventana activa
-    /// está maximizada y los muestra al acercar el puntero al borde.
-    fn maximized_rect(&self) -> Rectangle<i32, Logical> {
-        let size = self
-            .output
-            .current_mode()
-            .map(|mode| mode.size.to_logical(1))
-            .unwrap_or_default();
-        let area = Rectangle::<i32, Logical>::from_size(size);
-        Rectangle::new(
-            (area.loc.x, area.loc.y + TITLEBAR_H).into(),
-            (area.size.w, (area.size.h - TITLEBAR_H).max(1)).into(),
-        )
+    /// Área para el contenido maximizado: la pantalla de la ventana menos la
+    /// cabecera. El escritorio oculta el dock y las islas mientras la ventana
+    /// activa está maximizada y los muestra al acercar el puntero al borde.
+    fn maximized_rect(&self, window: Option<&Window>) -> Rectangle<i32, Logical> {
+        let area = window.map_or_else(|| self.primary_area(), |w| self.area_of(w));
+        self.maximized_in(area)
     }
 
     pub fn toggle_maximize(&mut self, window: &Window) {
@@ -391,7 +384,7 @@ impl CairnState {
     }
 
     pub fn maximize(&mut self, surface: &ToplevelSurface) {
-        let rect = self.maximized_rect();
+        let rect = self.maximized_rect(self.find_window(surface).as_ref());
         if let Some(window) = self.find_window(surface) {
             if let Some(content) = self.content_rect(&window) {
                 data(&window).restore.replace(Some(content));
@@ -462,20 +455,22 @@ impl CairnState {
 
     /// Pantalla completa sin marco: el contenido ocupa toda la salida. La
     /// decoración se omite mientras la ventana tenga ese estado.
-    pub fn fullscreen(&mut self, surface: &ToplevelSurface) {
-        let size = self.output_size;
-        if let Some(window) = self.find_window(surface) {
+    pub fn fullscreen(&mut self, surface: &ToplevelSurface, on: Option<Rectangle<i32, Logical>>) {
+        let window = self.find_window(surface);
+        // En la pantalla que pide la app o, si no dice, en la que está la ventana.
+        let area = on.unwrap_or_else(|| window.as_ref().map_or_else(|| self.primary_area(), |w| self.area_of(w)));
+        if let Some(window) = window {
             if let Some(content) = self.content_rect(&window) {
                 data(&window).full_restore.replace(Some(content));
             }
-            self.space.map_element(window, (0, 0), true);
+            self.space.map_element(window, area.loc, true);
         }
         surface.with_pending_state(|state| {
             state.states.set(xdg_toplevel::State::Fullscreen);
-            state.size = Some(size);
+            state.size = Some(area.size);
         });
         surface.send_configure();
-        log_geometry("fullscreen", Rectangle::new((0, 0).into(), size));
+        log_geometry("fullscreen", area);
     }
 
     /// La salida cambió de modo (otra pantalla, otra resolución o la ventana
@@ -483,14 +478,14 @@ impl CairnState {
     /// ventanas a pantalla completa o maximizadas reciben el nuevo tamaño.
     pub fn output_resized(&mut self) {
         smithay::desktop::layer_map_for_output(&self.output).arrange();
-        let full = self.output_size;
-        let maximized = self.maximized_rect();
         let windows: Vec<Window> = self.space.elements().cloned().collect();
         for window in windows {
             let Some(top) = window.toplevel().cloned() else { continue };
+            let area = self.area_of(&window);
+            let maximized = self.maximized_in(area);
             let rect = top.with_pending_state(|s| {
                 if s.states.contains(xdg_toplevel::State::Fullscreen) {
-                    Some(Rectangle::from_size(full))
+                    Some(area)
                 } else if s.states.contains(xdg_toplevel::State::Maximized) {
                     Some(maximized)
                 } else {

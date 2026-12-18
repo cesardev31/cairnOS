@@ -29,10 +29,12 @@ pub enum Hotkey {
     Airplane,
     TouchpadOn,
     TouchpadOff,
+    /// Tecla de pantallas (`XF86Display`, Super + P): cambia cómo se usan.
+    Displays,
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 12] = [
+    const ALL: [(Self, &'static str); 13] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -45,6 +47,7 @@ impl Hotkey {
         (Self::Airplane, "airplane"),
         (Self::TouchpadOn, "touchpad-on"),
         (Self::TouchpadOff, "touchpad-off"),
+        (Self::Displays, "displays"),
     ];
 
     pub fn name(self) -> &'static str {

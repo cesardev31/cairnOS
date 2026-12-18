@@ -1,0 +1,64 @@
+y":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":-1280,"y":0,"primary":false,"mirror":false}]}
+CAIRN_STEP_24_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; printf pantallas > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_25_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; printf pantallas > $XDG_RUNTIME_DIR/cairn-settin [Kggs.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_25_"OUT"=$ [K?[?1l>[?2004l
+CAIRN_STEP_25_IN
+CAIRN_STEP_25_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep '"displays":"layout"' /tmp/session.log; ech [Koo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":0,"y":0,"primary":false,"mirror":true}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":-1280,"y":0,"primary":false,"mirror":false}]}
+CAIRN_STEP_26_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep '"displays":"layout"' /tmp/session.log; ech [Koo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":0,"y":0,"primary":false,"mirror":true}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":-1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false}]}
+CAIRN_STEP_27_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_28_"IN"; test "$(wc -l < /run/user/1000/cairn-displays)" -eq 1; echo CAIRN_STEP_28_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; test "$(wc -l < /run/user/1000/cairn-displays)"  [K--eq 1; echo CAIRN_STEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_29_"IN"; grep -qx cairn-composito /proc/[0-9]*/comm; echo CAIRN_STEP_29_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -qx cairn-composito /proc/[0-9]*/comm; echo [K  CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; grep -E 'displays|drm|panic|error' /tmp/session. [Kllog | tail -60; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+cairn-compositor [drm]: conector=Virtual-1 crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false}]}
+cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
+cairn-compositor [drm]: conector=Virtual-2 crtc=crtc::Handle(48) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+{"displays":"extra","connector":"Virtual-2","x":1280,"y":0,"w":1280,"h":800,"mirror":false}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"moved","x":1352,"y":146,"w":780,"h":426}
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-252ms), your system is too slow
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 135ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-129ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-142ms), your system is too slow
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 45ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-158ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-171ms), your system is too slow
+libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
+{"input":"hotkey","key":"displays","sent":true}
+{"displays":"extra","connector":"Virtual-2","x":0,"y":0,"w":1280,"h":800,"mirror":true}
+{"displays":"rescued","x":0,"y":34}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":0,"y":0,"primary":false,"mirror":true}]}
+{"input":"hotkey","key":"displays","sent":true}
+{"displays":"extra","connector":"Virtual-2","x":1280,"y":0,"w":1280,"h":800,"mirror":false}
+{"displays":"rescued","x":0,"y":34}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"extra","connector":"Virtual-2","x":-1280,"y":0,"w":1280,"h":800,"mirror":false}
+{"displays":"rescued","x":0,"y":34}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":-1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"moved","x":-1172,"y":140,"w":980,"h":660}
+{"displays":"rescued","x":0,"y":34}
+{"displays":"rescued","x":150,"y":82}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false}]}
+CAIRN_STEP_30_OUT=0

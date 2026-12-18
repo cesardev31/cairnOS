@@ -1837,6 +1837,30 @@ impl App {
                 }
                 Hotkey::TouchpadOn => tr("Panel táctil activado").to_string(),
                 Hotkey::TouchpadOff => tr("Panel táctil desactivado").to_string(),
+                Hotkey::Displays => {
+                    use crate::displays::Arrangement;
+                    let heads = crate::displays::read_published();
+                    if heads.len() < 2 {
+                        tr("Solo hay una pantalla").to_string()
+                    } else {
+                        let mut prefs = crate::preferences::load().unwrap_or_default();
+                        let now = Arrangement::parse(&prefs.displays).unwrap_or_default();
+                        // Sin pantalla del equipo, «solo la del equipo» y «solo la
+                        // externa» no tienen sentido: se alterna entre extender y duplicar.
+                        let next = if heads.iter().any(|h| h.internal()) {
+                            now.next()
+                        } else if now == Arrangement::Extend {
+                            Arrangement::Mirror
+                        } else {
+                            Arrangement::Extend
+                        };
+                        prefs.displays = next.id().to_string();
+                        if let Err(e) = crate::preferences::save(&prefs) {
+                            eprintln!("{{\"shell\":\"displays\",\"error\":{:?}}}", e.to_string());
+                        }
+                        trf("Pantallas: {}", &[&tr(next.label())])
+                    }
+                }
             };
             eprintln!("{{\"shell\":\"hotkey\",\"key\":\"{}\",\"shown\":{:?}}}", key.name(), text);
             if let Some(command) = command {

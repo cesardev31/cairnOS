@@ -134,6 +134,12 @@ pub struct Desktop {
     pub auto_saver: bool,
     /// Navegador predeterminado: id de Flathub (`org.mozilla.firefox`); vacío si no hay.
     pub browser: String,
+    /// Varias pantallas: id de [`crate::displays::Arrangement`], lado de la
+    /// segunda, principal (`internal`/`external`) y resoluciones elegidas.
+    pub displays: String,
+    pub display_side: String,
+    pub display_primary: String,
+    pub display_modes: String,
 }
 
 impl Default for Desktop {
@@ -172,6 +178,10 @@ impl Default for Desktop {
             critical: "suspend".into(),
             auto_saver: true,
             browser: String::new(),
+            displays: "extend".into(),
+            display_side: "right".into(),
+            display_primary: "internal".into(),
+            display_modes: String::new(),
         }
     }
 }
@@ -246,7 +256,8 @@ pub fn render(d: &Desktop) -> String {
          launcher={}\nlauncher_icons={}\ndock_size={}\ndock_magnify={}\ndock_hide={}\ndock_bounce={}\n\
          island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n\
          screen_off_ac={}\nscreen_off_battery={}\nsuspend_ac={}\nsuspend_battery={}\nlid_ac={}\nlid_battery={}\n\
-         power_key={}\ncritical={}\nauto_saver={}\nbrowser={}\n",
+         power_key={}\ncritical={}\nauto_saver={}\nbrowser={}\n\
+         displays={}\ndisplay_side={}\ndisplay_primary={}\ndisplay_modes={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -281,6 +292,10 @@ pub fn render(d: &Desktop) -> String {
         d.critical,
         d.auto_saver,
         d.browser,
+        d.displays,
+        d.display_side,
+        d.display_primary,
+        d.display_modes,
     )
 }
 
@@ -360,6 +375,10 @@ pub fn parse(text: &str) -> Desktop {
             "critical" if CRITICAL_ACTIONS.iter().any(|x| x.0 == v) => d.critical = v.into(),
             "auto_saver" => d.auto_saver = v != "false",
             "browser" if v.is_empty() || app_id(v) => d.browser = v.into(),
+            "displays" if crate::displays::Arrangement::parse(v).is_some() => d.displays = v.into(),
+            "display_side" if crate::displays::Side::parse(v).is_some() => d.display_side = v.into(),
+            "display_primary" if v == "internal" || v == "external" => d.display_primary = v.into(),
+            "display_modes" => d.display_modes = crate::displays::format_modes(&crate::displays::parse_modes(v)),
             _ => {}
         }
     }
@@ -425,6 +444,10 @@ mod tests {
             critical: "poweroff".into(),
             auto_saver: false,
             browser: "org.mozilla.firefox".into(),
+            displays: "mirror".into(),
+            display_side: "left".into(),
+            display_primary: "external".into(),
+            display_modes: "HDMI-A-1=1920x1080@60".into(),
         };
         assert_eq!(parse(&render(&d)), d);
     }

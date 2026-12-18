@@ -749,3 +749,32 @@ No respondió a tiempo. Ponlo en modo de emparejamiento y vuelve a intentarlo.	I
 Bluetooth está apagado con la tecla o el interruptor del equipo.	Bluetooth is turned off with the computer’s key or switch.	O Bluetooth está desligado pela tecla ou chave do computador.	Le Bluetooth est coupé par la touche ou l’interrupteur de l’ordinateur.	Bluetooth ist mit der Taste oder dem Schalter des Computers ausgeschaltet.	Il Bluetooth è spento con il tasto o l’interruttore del computer.
 No se pudo conectar: acércalo y comprueba que está encendido.	Couldn’t connect: bring it closer and check it’s on.	Não foi possível conectar: aproxime-o e verifique se está ligado.	Connexion impossible : rapprochez-le et vérifiez qu’il est allumé.	Verbindung fehlgeschlagen: Bring es näher und prüfe, ob es an ist.	Impossibile connettersi: avvicinalo e controlla che sia acceso.
 No se pudo completar. Vuelve a intentarlo.	Couldn’t finish. Try again.	Não foi possível concluir. Tente de novo.	Impossible de terminer. Réessayez.	Konnte nicht abgeschlossen werden. Versuche es erneut.	Impossibile completare. Riprova.
+# Pantallas
+Pantalla del equipo	Built-in display	Tela do computador	Écran intégré	Eingebauter Bildschirm	Schermo integrato
+Extender	Extend	Estender	Étendre	Erweitern	Estendi
+Duplicar	Mirror	Duplicar	Dupliquer	Duplizieren	Duplica
+Solo la externa	External only	Só a externa	Externe uniquement	Nur extern	Solo esterno
+Solo la del equipo	Built-in only	Só a do computador	Intégré uniquement	Nur eingebaut	Solo integrato
+A la izquierda	On the left	À esquerda	À gauche	Links	A sinistra
+A la derecha	On the right	À direita	À droite	Rechts	A destra
+Encima	Above	Acima	Au-dessus	Oberhalb	Sopra
+Debajo	Below	Abaixo	En dessous	Unterhalb	Sotto
+Pantallas	Displays	Telas	Écrans	Bildschirme	Schermi
+Monitores, resolución y cómo se usan	Monitors, resolution and how they’re used	Monitores, resolução e como são usados	Moniteurs, résolution et utilisation	Monitore, Auflösung und Nutzung	Monitor, risoluzione e modalità d’uso
+No se detecta ninguna pantalla.	No display detected.	Nenhuma tela detectada.	Aucun écran détecté.	Kein Bildschirm erkannt.	Nessuno schermo rilevato.
+Todas muestran lo mismo	All show the same	Todas mostram o mesmo	Tous affichent la même chose	Alle zeigen dasselbe	Tutti mostrano lo stesso
+Cómo se usan	How they’re used	Como são usadas	Utilisation	Nutzung	Modalità d’uso
+También con Super + P o la tecla de pantallas del portátil.	Also with Super + P or the laptop’s display key.	Também com Super + P ou a tecla de telas do portátil.	Aussi avec Super + P ou la touche écran du portable.	Auch mit Super + P oder der Bildschirmtaste des Laptops.	Anche con Super + P o il tasto schermi del portatile.
+Dónde está la otra	Where the other one is	Onde fica a outra	Où se trouve l’autre	Wo der andere steht	Dove si trova l’altro
+El puntero cruza por ese borde.	The pointer crosses at that edge.	O ponteiro passa por essa borda.	Le pointeur passe par ce bord.	Der Zeiger wechselt an diesem Rand.	Il puntatore passa da quel bordo.
+La del equipo	The built-in one	A do computador	L’écran intégré	Der eingebaute	Quello integrato
+La externa	The external one	A externa	L’écran externe	Der externe	Quello esterno
+Pantalla principal	Main display	Tela principal	Écran principal	Hauptbildschirm	Schermo principale
+La que lleva la barra, el dock y la isla.	The one with the bar, the dock and the island.	A que tem a barra, o dock e a ilha.	Celui qui a la barre, le dock et l’île.	Der mit Leiste, Dock und Insel.	Quello con la barra, il dock e l’isola.
+Conecta un monitor o un proyector para extender o duplicar la pantalla.	Connect a monitor or projector to extend or mirror the screen.	Conecte um monitor ou projetor para estender ou duplicar a tela.	Branchez un moniteur ou un projecteur pour étendre ou dupliquer l’écran.	Schließe einen Monitor oder Projektor an, um den Bildschirm zu erweitern oder zu spiegeln.	Collega un monitor o un proiettore per estendere o duplicare lo schermo.
+Apagada con lo elegido arriba.	Off with the choice above.	Desligada pela escolha acima.	Éteint selon le choix ci-dessus.	Mit der Auswahl oben ausgeschaltet.	Spento con la scelta qui sopra.
+Resolución	Resolution	Resolução	Résolution	Auflösung	Risoluzione
+Solo hay una pantalla	There’s only one display	Só há uma tela	Il n’y a qu’un écran	Nur ein Bildschirm vorhanden	C’è un solo schermo
+Pantallas: {}	Displays: {}	Telas: {}	Écrans : {}	Bildschirme: {}	Schermi: {}
+Llevar la ventana a la otra pantalla	Move the window to the other display	Levar a janela para a outra tela	Envoyer la fenêtre sur l’autre écran	Fenster auf den anderen Bildschirm verschieben	Spostare la finestra sull’altro schermo
+Extender o duplicar las pantallas	Extend or mirror the displays	Estender ou duplicar as telas	Étendre ou dupliquer les écrans	Bildschirme erweitern oder spiegeln	Estendere o duplicare gli schermi

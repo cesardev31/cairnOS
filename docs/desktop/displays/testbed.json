@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "checks": {
+    "one_display": true,
+    "plugged_extends_right": true,
+    "published_two": true,
+    "second_shows_wallpaper": true,
+    "window_moved_to_second": true,
+    "second_shows_window": true,
+    "dragged_back_across": true,
+    "dragged_to_second": true,
+    "maximized_on_second": true,
+    "super_p_mirrors": true,
+    "island_says_mirror": true,
+    "mirror_matches": true,
+    "mirror_rescues_window": true,
+    "side_left": true,
+    "unplugged": true,
+    "compositor_alive": true
+  }
+}

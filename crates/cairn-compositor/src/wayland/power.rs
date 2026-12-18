@@ -48,6 +48,8 @@ pub struct Power {
     /// Superficies que piden mantener la pantalla encendida.
     inhibitors: Vec<WlSurface>,
     lid_closed: bool,
+    /// Portátil con un monitor externo: cerrar la tapa sigue en el monitor.
+    pub external: bool,
     next_check: Instant,
     supply: Supply,
     next_supply: Instant,
@@ -73,6 +75,7 @@ impl Default for Power {
             blanked: false,
             inhibitors: Vec::new(),
             lid_closed: false,
+            external: false,
             next_check: now,
             // Se lee en la primera comprobación: crear `Power` no toca `/sys`.
             supply: Supply { plugged: true, battery: None },
@@ -104,6 +107,10 @@ impl Power {
         self.inhibitors.retain(|s| s != surface);
     }
 
+    pub fn lid_closed(&self) -> bool {
+        self.lid_closed
+    }
+
     /// Tapa cerrada (`true`) o abierta.
     pub fn lid(&mut self, closed: bool) {
         if closed == self.lid_closed {
@@ -113,6 +120,12 @@ impl Power {
         self.last_input = Instant::now();
         if !closed {
             self.blanked = false;
+            return;
+        }
+        if self.external {
+            // Con un monitor externo se sigue trabajando en él (las pantallas se
+            // vuelven a colocar sin la del portátil).
+            eprintln!("{{\"power\":\"lid\",\"closed\":true,\"action\":\"external\"}}");
             return;
         }
         let prefs = preferences::cached().1.unwrap_or_default();
@@ -163,7 +176,7 @@ impl Power {
         self.battery(&prefs, &mut acts);
         let idle = now.duration_since(self.last_input);
         let inhibited = self.inhibited(visible);
-        if let Some(action) = decide(&prefs, self.supply, idle, inhibited, self.lid_closed) {
+        if let Some(action) = decide(&prefs, self.supply, idle, inhibited, self.lid_closed && !self.external) {
             match action {
                 Decision::Blank if !self.blanked => {
                     eprintln!("{{\"power\":\"screen-off\",\"idle_secs\":{}}}", idle.as_secs());

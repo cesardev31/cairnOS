@@ -34,6 +34,7 @@ pub enum Section {
     Account,
     Network,
     Bluetooth,
+    Displays,
     Appearance,
     Dock,
     Launcher,
@@ -56,6 +57,7 @@ impl Section {
             "cuenta" => Self::Account,
             "red" => Self::Network,
             "bluetooth" => Self::Bluetooth,
+            "pantallas" => Self::Displays,
             "apariencia" => Self::Appearance,
             "dock" => Self::Dock,
             "caja" => Self::Launcher,
@@ -137,6 +139,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
         &[
             info(Section::Network, "Red y Wi-Fi", "Wifi", "Conexiones de este equipo", "internet conexion wifi cable ip"),
             info(Section::Bluetooth, "Bluetooth", "Bluetooth", "Auriculares, ratones, teclados y mandos", "bluetooth auriculares cascos altavoz raton teclado mando emparejar inalambrico"),
+            info(Section::Displays, "Pantallas", "Monitor", "Monitores, resolución y cómo se usan", "pantalla pantallas monitor externo hdmi displayport proyector duplicar extender espejo resolucion segunda"),
             info(Section::Apps, "Aplicaciones", "Box", "Aplicaciones instaladas", "programas aplicaciones permisos caché predeterminadas desinstalar software"),
             info(Section::Storage, "Almacenamiento", "HardDrive", "Uso del disco", "disco espacio papelera archivos"),
             info(Section::Energy, "Energía", "BatteryCharging", "Pantalla, suspensión y batería", "energia bateria suspender suspension pantalla apagar tapa portatil boton encendido ahorro perfil inactividad"),
@@ -490,6 +493,19 @@ pub enum Action {
     Power(crate::controls::Power),
     /// Una opción de Energía.
     Energy(EnergyPick),
+    /// Una opción de Pantallas.
+    Display(DisplayPick),
+}
+
+/// Lo que se elige en Pantallas.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DisplayPick {
+    Arrangement(crate::displays::Arrangement),
+    Side(crate::displays::Side),
+    /// La principal es una externa.
+    PrimaryExternal(bool),
+    /// Resolución de un conector.
+    Mode(String, crate::displays::Mode),
 }
 
 /// Opciones de Ajustes → Energía. `battery` distingue «con batería» de «enchufado».
@@ -866,6 +882,22 @@ impl Settings {
                 }
                 Effect::Save
             }
+            Action::Display(pick) => {
+                match pick {
+                    DisplayPick::Arrangement(a) => p.displays = a.id().into(),
+                    DisplayPick::Side(side) => p.display_side = side.id().into(),
+                    DisplayPick::PrimaryExternal(external) => {
+                        p.display_primary = if external { "external" } else { "internal" }.into()
+                    }
+                    DisplayPick::Mode(connector, mode) => {
+                        let mut modes = crate::displays::parse_modes(&p.display_modes);
+                        modes.retain(|(c, _)| *c != connector);
+                        modes.push((connector, mode));
+                        p.display_modes = crate::displays::format_modes(&modes);
+                    }
+                }
+                Effect::Save
+            }
             Action::Wifi(press) => {
                 let order = self.wifi.press(press);
                 // Al pedir una contraseña se puede escribir sin otro clic.
@@ -1047,6 +1079,7 @@ impl Settings {
                 Section::Account => self.paint_account(&mut p, x0, y0, col_w),
                 Section::Network => self.paint_network(&mut p, x0, y0, col_w),
                 Section::Bluetooth => self.paint_bluetooth(&mut p, x0, y0, col_w),
+                Section::Displays => self.paint_displays(&mut p, x0, y0, col_w),
                 Section::Appearance => self.paint_appearance(&mut p, x0, y0, col_w),
                 Section::Dock => self.paint_dock(&mut p, x0, y0, col_w),
                 Section::Launcher => self.paint_launcher(&mut p, x0, y0, col_w),
@@ -1236,6 +1269,129 @@ impl Settings {
     }
 
     /// Interruptor de Bluetooth, equipos emparejados y equipos cerca.
+    /// Pantallas conectadas: cómo se usan, dónde está cada una y su resolución.
+    fn paint_displays(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        use crate::displays::{Arrangement, Side};
+        let k = p.k;
+        let heads = crate::displays::read_published();
+        let wanted = crate::displays::Wanted::from_prefs(&self.prefs);
+        let mut y = y0;
+        // Dos monitores iguales se distinguen por el conector.
+        let name_of = |h: &crate::displays::Head| {
+            let label = h.label();
+            if heads.iter().filter(|o| o.label() == label).count() > 1 { format!("{label} · {}", h.connector) } else { label }
+        };
+        // Esquema de las pantallas con su nombre.
+        let placed = crate::displays::arrange(&heads, &wanted);
+        let card = Rect::new(x0, y, cw, 150.);
+        p.c.fill_rounded(card, RADIUS, k.card);
+        if placed.is_empty() {
+            p.text_c(x0 + cw / 2., y + 80., tr("No se detecta ninguna pantalla."), 13., 500., k.muted);
+        } else {
+            let shown: Vec<_> = placed.iter().filter(|pl| !pl.mirror).collect();
+            let (l, t) = (shown.iter().map(|pl| pl.x).min().unwrap_or(0), shown.iter().map(|pl| pl.y).min().unwrap_or(0));
+            let (r, b) = (
+                shown.iter().map(|pl| pl.x + pl.mode.width).max().unwrap_or(1),
+                shown.iter().map(|pl| pl.y + pl.mode.height).max().unwrap_or(1),
+            );
+            let scale = ((cw - 60.) / (r - l) as f32).min(110. / (b - t) as f32);
+            let ox = x0 + (cw - (r - l) as f32 * scale) / 2.;
+            let oy = y + (150. - (b - t) as f32 * scale) / 2.;
+            for pl in &shown {
+                let rect = Rect::new(
+                    ox + (pl.x - l) as f32 * scale + 3.,
+                    oy + (pl.y - t) as f32 * scale + 3.,
+                    pl.mode.width as f32 * scale - 6.,
+                    pl.mode.height as f32 * scale - 6.,
+                );
+                p.c.fill_rounded(rect, 8., if pl.primary { k.accent } else { k.card_solid });
+                let ink = if pl.primary { Color::hex(0xffffff) } else { k.fg };
+                let label = heads.iter().find(|h| h.connector == pl.connector).map(&name_of).unwrap_or_default();
+                let mut label = ellipsis(p.t, &label, rect.w - 12., 12.5, 600.);
+                if placed.iter().any(|o| o.mirror) {
+                    label = tr("Todas muestran lo mismo").to_string();
+                    label = ellipsis(p.t, &label, rect.w - 12., 12.5, 600.);
+                }
+                p.text_c(rect.x + rect.w / 2., rect.y + rect.h / 2. - 1., &label, 12.5, 600., ink);
+                let size = format!("{} × {}", pl.mode.width, pl.mode.height);
+                p.text_c(rect.x + rect.w / 2., rect.y + rect.h / 2. + 16., &size, 11.5, 500., ink);
+            }
+        }
+        y += 150. + 16.;
+        let internal = heads.iter().any(|h| h.internal());
+        let external = heads.iter().any(|h| !h.internal());
+        if heads.len() >= 2 {
+            let current = wanted.arrangement;
+            let options = Arrangement::ALL
+                .iter()
+                .filter(|(a, _, _)| (internal && external) || matches!(a, Arrangement::Extend | Arrangement::Mirror))
+                .map(|(a, _, label)| (Action::Display(DisplayPick::Arrangement(*a)), tr(label).to_string(), current == *a))
+                .collect();
+            let mut rows = vec![Row {
+                title: tr("Cómo se usan"),
+                desc: tr("También con Super + P o la tecla de pantallas del portátil."),
+                control: Control::Choice(options),
+            }];
+            if current == Arrangement::Extend || !(internal && external) && current != Arrangement::Mirror {
+                let options = Side::ALL
+                    .iter()
+                    .map(|(side, _, label)| (Action::Display(DisplayPick::Side(*side)), tr(label).to_string(), wanted.side == *side))
+                    .collect();
+                rows.push(Row {
+                    title: tr("Dónde está la otra"),
+                    desc: tr("El puntero cruza por ese borde."),
+                    control: Control::Choice(options),
+                });
+                if internal && external {
+                    let options = vec![
+                        (Action::Display(DisplayPick::PrimaryExternal(false)), tr("La del equipo").to_string(), !wanted.primary_external),
+                        (Action::Display(DisplayPick::PrimaryExternal(true)), tr("La externa").to_string(), wanted.primary_external),
+                    ];
+                    rows.push(Row {
+                        title: tr("Pantalla principal"),
+                        desc: tr("La que lleva la barra, el dock y la isla."),
+                        control: Control::Choice(options),
+                    });
+                }
+            }
+            y = self.group(p, (x0, y, cw), "", rows) + 16.;
+        } else if !heads.is_empty() {
+            p.text(x0 + 4., y + 4., tr("Conecta un monitor o un proyector para extender o duplicar la pantalla."), 12.5, 400., k.muted);
+            y += 26.;
+        }
+        // Resolución de cada pantalla: las mayores, con su mejor refresco.
+        for head in &heads {
+            let chosen = placed.iter().find(|pl| pl.connector == head.connector).map(|pl| pl.mode);
+            let mut sizes: Vec<crate::displays::Mode> = Vec::new();
+            let preferred = head.modes.get(head.preferred).copied();
+            for mode in preferred.iter().chain(head.modes.iter()) {
+                if let Some(same) = sizes.iter_mut().find(|m| (m.width, m.height) == (mode.width, mode.height)) {
+                    if mode.refresh > same.refresh && Some(*same) != preferred {
+                        *same = *mode;
+                    }
+                } else {
+                    sizes.push(*mode);
+                }
+            }
+            let rest = sizes.split_off(1.min(sizes.len()));
+            let mut rest = rest;
+            rest.sort_by_key(|m| std::cmp::Reverse(m.width * m.height));
+            sizes.extend(rest.into_iter().take(3));
+            let options = sizes
+                .iter()
+                .map(|m| {
+                    let on = chosen.is_some_and(|c| (c.width, c.height) == (m.width, m.height));
+                    (Action::Display(DisplayPick::Mode(head.connector.clone(), *m)), format!("{} × {}", m.width, m.height), on)
+                })
+                .collect();
+            let desc = if chosen.is_none() { tr("Apagada con lo elegido arriba.") } else { "" };
+            let label = name_of(head);
+            let rows = vec![Row { title: tr("Resolución"), desc, control: Control::Choice(options) }];
+            y = self.group(p, (x0, y, cw), &label, rows) + 16.;
+        }
+        y
+    }
+
     fn paint_bluetooth(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         use crate::bluetooth::Press as Bt;
         let k = p.k;
@@ -2169,6 +2325,7 @@ impl Settings {
                 &[
                     (tr("Cambiar de ventana"), &["Super", "Tab"]),
                     (tr("Cerrar menús y el lanzador"), &["Esc"]),
+                    (tr("Llevar la ventana a la otra pantalla"), &["Super", tr("Mayús"), "← / →"]),
                 ],
             ),
             (
@@ -2183,6 +2340,7 @@ impl Settings {
                 &[
                     (tr("Buscar aplicaciones"), &["Super", tr("Espacio")]),
                     (tr("Cambiar de teclado"), &["Super", tr("Mayús"), tr("Espacio")]),
+                    (tr("Extender o duplicar las pantallas"), &["Super", "P"]),
                     (tr("Cambiar a la consola 1–12"), &["Ctrl", "Alt", "F1–F12"]),
                     (tr("Cerrar la sesión"), &["Super", "Q"]),
                 ],

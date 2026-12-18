@@ -5,6 +5,7 @@ pub mod background_effect;
 pub mod capture;
 pub mod cursor;
 pub mod decoration;
+pub mod displays;
 pub mod input;
 mod keyboard;
 pub mod popup;
@@ -134,6 +135,8 @@ pub struct CairnState {
     pub seat: Seat<Self>,
     pub output: Output,
     pub output_size: Size<i32, Logical>,
+    /// Pantallas además de la principal (ver `displays`).
+    pub extras: Vec<displays::Extra>,
 
     pub pointer_location: Point<f64, Logical>,
     pub cursor_status: CursorImageStatus,
@@ -399,6 +402,7 @@ impl CairnState {
             seat,
             output,
             output_size: (config.output_width, config.output_height).into(),
+            extras: Vec::new(),
             pointer_location: (
                 config.output_width as f64 / 2.0,
                 config.output_height as f64 / 2.0,
@@ -1085,9 +1089,12 @@ impl XdgShellHandler for CairnState {
     fn fullscreen_request(
         &mut self,
         surface: ToplevelSurface,
-        _output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
+        output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
     ) {
-        self.fullscreen(&surface);
+        let on = output.and_then(|o| Output::from_resource(&o)).and_then(|o| {
+            self.extras.iter().find(|e| e.output == o && !e.mirror).map(|e| e.area)
+        });
+        self.fullscreen(&surface, on);
         if let Some(window) = self.find_window(&surface) {
             let serial = smithay::utils::SERIAL_COUNTER.next_serial();
             self.focus_window(&window, serial);

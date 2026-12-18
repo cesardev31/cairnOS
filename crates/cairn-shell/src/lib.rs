@@ -31,6 +31,7 @@ pub mod controls;
 pub mod cursor_theme;
 pub mod decoration;
 pub mod desktop_render;
+pub mod displays;
 pub mod dock;
 pub mod files;
 pub mod formats;
