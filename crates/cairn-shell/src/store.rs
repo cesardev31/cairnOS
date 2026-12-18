@@ -145,6 +145,13 @@ enum Source {
     File,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Permission {
+    Files,
+    Network,
+    Development,
+}
+
 /// App aislada que se instaló de un paquete: lo que guarda `cairn` de ella.
 #[derive(Debug, Clone, PartialEq)]
 struct Local {
@@ -152,6 +159,8 @@ struct Local {
     size: u64,
     files: bool,
     network: bool,
+    /// Herramienta de desarrollo: carpeta personal real y órdenes de la cuenta.
+    development: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -198,6 +207,7 @@ fn rows(v: &Value) -> Vec<Row> {
         size: a["size"].as_u64().unwrap_or(0),
         files: a["files"].as_bool().unwrap_or(false),
         network: a["network"].as_bool().unwrap_or(false),
+        development: a["development"].as_bool().unwrap_or(false),
     };
     let entries = |p: &Value| p["entries"].as_array().unwrap_or(&empty).iter().filter_map(|e| e.as_str()).map(str::to_owned).collect();
     let mut out: Vec<Row> = list("items")
@@ -465,6 +475,7 @@ enum Action {
     ConfirmRemove,
     Files,
     Network,
+    Development,
     ConfirmFile,
     Extract,
     Submit,
@@ -1028,17 +1039,23 @@ impl Store {
         });
     }
 
-    fn permit(&mut self, files: bool) {
+    fn permit(&mut self, which: Permission) {
         match &mut self.modal {
-            Some(Modal::Review { files: f, network: n, .. }) => {
-                let v = if files { f } else { n };
-                *v = !*v;
-            }
+            Some(Modal::Review { files: f, network: n, .. }) => match which {
+                Permission::Files => *f = !*f,
+                Permission::Network => *n = !*n,
+                // Se concede después de instalar, desde su ficha.
+                Permission::Development => {}
+            },
             Some(Modal::Manage(id)) => {
                 let id = id.clone();
                 let Some(row) = self.rows.iter_mut().find(|r| r.id == id) else { return };
                 let Some(local) = &mut row.local else { return };
-                let (what, v) = if files { ("archivos", &mut local.files) } else { ("internet", &mut local.network) };
+                let (what, v) = match which {
+                    Permission::Files => ("archivos", &mut local.files),
+                    Permission::Network => ("internet", &mut local.network),
+                    Permission::Development => ("desarrollo", &mut local.development),
+                };
                 let on = if *v { "no" } else { "si" };
                 if Command::new(&self.cairn).args(["permit", &row.program, what, on]).stdout(Stdio::null()).status().is_ok_and(|s| s.success()) {
                     *v = !*v;
@@ -1130,8 +1147,9 @@ impl Store {
                     self.submit(Task::Remove { id, program, data }, title);
                 }
             }
-            Action::Files => self.permit(true),
-            Action::Network => self.permit(false),
+            Action::Files => self.permit(Permission::Files),
+            Action::Network => self.permit(Permission::Network),
+            Action::Development => self.permit(Permission::Development),
             Action::ConfirmFile => {
                 if let Some(Modal::Review { path, info, files, network }) = self.modal.take() {
                     self.submit(Task::File { path, files, network }, text(&info, "title"));
@@ -1755,7 +1773,7 @@ impl Store {
             facts.push((tr("Ocupa"), fmt_bytes(l.size)));
         }
         let w = 480.;
-        let extra = if row.local.is_some() { 152. } else { 44. };
+        let extra = if row.local.is_some() { 214. } else { 44. };
         let h = 118. + facts.len() as f32 * 32. + extra + if busy { 46. } else { 0. } + 80.;
         let r = self.sheet(p, window, w, h, Action::Close);
         let x = r.x + 24.;
@@ -1767,6 +1785,7 @@ impl Store {
         if let Some(l) = row.local.clone() {
             p.text(x, y + 20., tr("Permisos"), 12.5, 600., k.muted);
             y = self.permissions(p, x, y + 28., w - 48., l.files, l.network);
+            y = self.switch(p, x, y, w - 48., "Code", tr("Herramienta de desarrollo"), tr("Tu carpeta personal entera y tus órdenes: git, node, agentes"), l.development, Action::Development);
         } else {
             let note = match (row.source, row.version.is_some()) {
                 (Source::Flathub, _) => tr("Viene de Flathub y se abre aislada, con los permisos que indica su ficha."),

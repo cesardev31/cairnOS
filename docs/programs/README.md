@@ -43,3 +43,16 @@ pacman queda solo para los componentes del propio CairnOS (`docs/packages/README
 - Índice propio y firmado de nombres, para no depender de Hydra.
 - El canal cambia dos veces al año y hay que subirlo en `CHANNEL`.
 - `neovim` se instala desde `neovim-unwrapped`; no hay binarios de `terraform`, `claude-code` ni `firefox`.
+
+## Herramientas de desarrollo
+
+Las apps descargadas (.deb, .rpm, AppImage) corren encerradas: tienen una carpeta personal propia y ven solo tus carpetas (Documentos, Descargas…). Un IDE o una app de agentes así no sirve, porque no ve `git`, ni `claude`, ni tu `~/.gitconfig`.
+
+El permiso **desarrollo** se concede a cada app desde su ficha en la tienda («Herramienta de desarrollo») o con `cairn permit APP desarrollo si`. Viene apagado y no se concede solo al instalar. Con él, la app:
+
+- trabaja con tu carpeta personal real, incluidos los archivos ocultos;
+- encuentra las órdenes de tu sesión que viven en la carpeta personal o en `/nix`: los programas de `cairn`, `~/.local/bin`, nvm…;
+- recibe el agente SSH de la sesión y puede usar el llavero (`org.freedesktop.secrets`);
+- recibe las fuentes de CairnOS en `/run/host/fonts`, mediante `FONTCONFIG_FILE`, sin crear nada en tu carpeta personal.
+
+Sigue sin ver `/usr` del sistema, sus procesos ni los demás servicios del bus. Evidencia en `development-tools.json` y `development-tools.log`: Orca, con y sin el permiso.

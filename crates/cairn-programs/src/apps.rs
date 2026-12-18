@@ -25,6 +25,9 @@ pub struct App {
     pub appdir: Option<String>,
     pub files: bool,
     pub network: bool,
+    /// Herramienta de desarrollo: trabaja con la carpeta personal real y las
+    /// órdenes de la cuenta (git, node, agentes…). Solo si la persona lo permite.
+    pub development: bool,
     /// Entrada del escritorio principal (sin `.desktop`).
     pub entry: String,
     pub icon: String,
@@ -42,7 +45,7 @@ impl App {
     pub fn json(&self) -> Value {
         json!({"name": self.name, "title": self.title, "version": self.version, "summary": self.summary, "kind": self.kind,
                "command": self.command, "window": self.window, "chromium": self.chromium, "x11": self.x11, "appdir": self.appdir,
-               "files": self.files, "network": self.network, "entry": self.entry, "icon": self.icon,
+               "files": self.files, "network": self.network, "development": self.development, "entry": self.entry, "icon": self.icon,
                "outside": self.outside.iter().map(|p| p.to_string_lossy()).collect::<Vec<_>>(),
                "missing": self.missing, "origin": self.origin, "size": self.size, "lib32": self.lib32})
     }
@@ -64,6 +67,7 @@ impl App {
             appdir: text("appdir"),
             files: flag("files"),
             network: flag("network"),
+            development: flag("development"),
             entry: text("entry")?,
             icon: text("icon")?,
             outside: list("outside").into_iter().map(Into::into).collect(),
@@ -152,7 +156,8 @@ impl Apps {
         match what {
             "files" | "archivos" => app.files = on,
             "network" | "internet" => app.network = on,
-            _ => return Err("los permisos son: archivos, internet".into()),
+            "development" | "desarrollo" => app.development = on,
+            _ => return Err("los permisos son: archivos, internet, desarrollo".into()),
         }
         self.save(&app, &self.directory(name))
     }
@@ -231,6 +236,7 @@ impl Apps {
             appdir,
             files: old.as_ref().is_none_or(|a| a.files),
             network: old.as_ref().is_none_or(|a| a.network),
+            development: old.as_ref().is_some_and(|a| a.development),
             entry: String::new(),
             icon: String::new(),
             outside: Vec::new(),
@@ -752,7 +758,7 @@ mod tests {
         let app = App {
             name: "discord".into(), title: "Discord".into(), version: "1".into(), summary: String::new(), kind: "deb".into(),
             command: vec!["/usr/share/discord/Discord".into()], window: true, chromium: true, x11: false, appdir: None, files: true, lib32: false,
-            network: true, entry: "discord".into(), icon: "cairn-discord".into(), outside: vec!["/a b".into()], missing: vec![], origin: String::new(), size: 1,
+            network: true, development: true, entry: "discord".into(), icon: "cairn-discord".into(), outside: vec!["/a b".into()], missing: vec![], origin: String::new(), size: 1,
         };
         assert_eq!(App::parse(&app.json()), Some(app.clone()));
         let text = "[Desktop Entry]\nName=Discord\nExec=/usr/share/discord/Discord --url=\"a b\" %U\nTryExec=discord\nIcon=discord\nPath=/usr/bin\n[Desktop Action x]\nName=X\nExec=discord --x\n";
