@@ -30,6 +30,8 @@ pub struct SyncOptions {
     /// Consola serie del kernel (`ttyS0`…), para equipos sin pantalla. Sin ella,
     /// la ESP conserva la que tuviera; la pantalla es siempre la primera.
     pub console: Option<String>,
+    /// Medio live de solo lectura: GRUB no guarda la cuenta de arranques.
+    pub live: bool,
 }
 
 /// `ttyS0`…`ttyS9`: lo único que GRUB sabe abrir como consola serie.
@@ -339,6 +341,9 @@ pub fn sync(options: &SyncOptions) -> Result<(), String> {
         }
         environment.set("cairn_console", console);
     }
+    if options.live {
+        environment.set("cairn_live", "1");
+    }
     if let Some((loader, version)) = &artifacts.loader {
         install_loader(&esp.path, loader, version)?;
         environment.set("cairn_loader", version);
@@ -442,6 +447,7 @@ mod tests {
             root_uuid: Some("64183087-7912-45cd-9c90-fbd85f64f313".into()),
             esp_uuid: Some("ABCD-1234".into()),
             console: None,
+            live: false,
         })
         .unwrap();
     }
@@ -511,6 +517,7 @@ mod tests {
             root_uuid: Some("64183087-7912-45cd-9c90-fbd85f64f313".into()),
             esp_uuid: Some("ABCD-1234".into()),
             console: console.map(str::to_owned),
+            live: false,
         };
         sync(&options(None, "1.0")).unwrap();
         assert_eq!(env(&esp).get("cairn_console"), None);
