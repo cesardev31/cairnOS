@@ -1,0 +1,9 @@
+{
+  "what": "Memoria al descargar y convertir el índice de Nixpkgs (packages.json.br, canal 26.11)",
+  "command": "HOME=<vacío> cairn search xwayland-satellite (pico RSS medido con getrusage)",
+  "before": {"reader": "serde_json::Value completo", "peak_rss_mb": 2904, "seconds": 16.4},
+  "after": {"reader": "en flujo, un paquete cada vez", "peak_rss_mb": 76, "seconds": 12.4},
+  "catalog_lines": 25162,
+  "catalog_identical": true,
+  "found_in": "Monitor del sistema en el banco de pruebas: proceso cairn con 2.82 GB tras el primer inicio (la Tienda preparaba X11 para Brave)"
+}
