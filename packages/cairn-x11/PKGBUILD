@@ -1,0 +1,17 @@
+# Compatibilidad con X11 de CairnOS: Xwayland, xkbcomp, la parte GLX de libglvnd y
+# xwayland-satellite, compilados por build_x11.py contra las bibliotecas del sistema
+# (Mesa, libxcb, libX11…), que no se duplican. package_repo.py empaqueta los archivos
+# de docs/x11/files.json y fija pkgver con las versiones de Xwayland y del puente.
+pkgname=cairn-x11
+pkgver=0
+pkgrel=1
+pkgdesc='Compatibilidad con X11 para las apps que no hablan Wayland'
+arch=(x86_64)
+license=(MIT MPL-2.0)
+depends=()
+source=(x11.tar)
+sha256sums=(SKIP)
+
+package() {
+  cp -a usr "$pkgdir/usr"
+}
