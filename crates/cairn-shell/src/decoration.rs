@@ -127,12 +127,19 @@ fn shadow(spec: ShadowSpec) -> Shadow {
 }
 
 /// Dibuja la decoración completa para un contenido de `w`x`h`.
-pub fn draw_frame(
+pub fn draw_frame(content_w: i32, content_h: i32, style: &FrameStyle, theme: &ThemeTokens, text: &mut dyn TextPainter) -> Canvas {
+    let mut canvas = draw_frame_base(content_w, content_h, style, theme, text);
+    let header = draw_header(content_w, style, theme, text);
+    canvas.draw_canvas(&header, MARGIN.left, MARGIN.top);
+    canvas
+}
+
+pub fn draw_frame_base(
     content_w: i32,
     content_h: i32,
     style: &FrameStyle,
     theme: &ThemeTokens,
-    text: &mut dyn TextPainter,
+    _text: &mut dyn TextPainter,
 ) -> Canvas {
     let (cw, ch) = canvas_size(content_w, content_h);
     let mut canvas = Canvas::new(cw.max(1) as usize, ch.max(1) as usize);
@@ -173,10 +180,16 @@ pub fn draw_frame(
     let line = Rect::new(window.x + 1.0, window.y + TITLEBAR_H as f32 - 1.0, window.w - 2.0, 1.0);
     canvas.fill_rect_vgradient(line, &[(0.0, theme.line.into()), (1.0, theme.line.into())]);
 
+    canvas
+}
+
+/// Solo controles y título: no depende de la altura del contenido ni redibuja sombras.
+pub fn draw_header(content_w: i32, style: &FrameStyle, theme: &ThemeTokens, text: &mut dyn TextPainter) -> Canvas {
+    let mut canvas = Canvas::new(content_w.max(1) as usize, TITLEBAR_H as usize);
     // Semáforo.
-    let cy = window.y + TITLEBAR_H as f32 * 0.5;
+    let cy = TITLEBAR_H as f32 * 0.5;
     for (index, (_, hex, glyph)) in LIGHTS.iter().enumerate() {
-        let cx = window.x + light_center_x(index);
+        let cx = light_center_x(index);
         let color = if style.active {
             Color::hex(*hex)
         } else {
@@ -204,8 +217,8 @@ pub fn draw_frame(
             Color::from(theme.text).with_alpha(0.6)
         },
     };
-    let left = window.x + light_center_x(LIGHTS.len() - 1) + LIGHT * 0.5 + 12.0;
-    let right = window.x + window.w - PAD_X - 48.0;
+    let left = light_center_x(LIGHTS.len() - 1) + LIGHT * 0.5 + 12.0;
+    let right = content_w as f32 - PAD_X - 48.0;
     let available = right - left;
     if available > 8.0 {
         let title = fit(text, &style.title, title_style, available);

@@ -1,0 +1,415 @@
+{
+  "seconds": 5.116160088000015,
+  "logical_cpus": 8,
+  "cpu_units": "100% equivale a un núcleo; el proceso incluye hilos terminados durante la muestra",
+  "gpu_limit": "Solo clientes DRM legibles; motores separados, sin sumarlos entre sí; no mide esperas ni ancho de banda",
+  "processes": [
+    {
+      "pid": "1531",
+      "name": "cairn-composito",
+      "cpu_one_core_percent": 180.21,
+      "threads": [
+        {
+          "tid": "1531",
+          "name": "cairn-composito",
+          "cpu_one_core_percent": 35.38
+        },
+        {
+          "tid": "1539",
+          "name": "cairn-c:disk$0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1540",
+          "name": "cairn-comp:sh0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1541",
+          "name": "cairn-:traceq0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1542",
+          "name": "cairn-co:gdrv0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1628",
+          "name": "Shm dropping th",
+          "cpu_one_core_percent": 0.0
+        }
+      ]
+    },
+    {
+      "pid": "19738",
+      "name": "brave",
+      "cpu_one_core_percent": 15.64,
+      "threads": [
+        {
+          "tid": "19738",
+          "name": "brave",
+          "cpu_one_core_percent": 12.12
+        },
+        {
+          "tid": "19868",
+          "name": "Media",
+          "cpu_one_core_percent": 1.17
+        },
+        {
+          "tid": "19744",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.59
+        },
+        {
+          "tid": "8190",
+          "name": "AudioOutputDevi",
+          "cpu_one_core_percent": 0.59
+        },
+        {
+          "tid": "19827",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.39
+        },
+        {
+          "tid": "19748",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "19825",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "19826",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "19840",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "19918",
+          "name": "VideoFrameCompo",
+          "cpu_one_core_percent": 0.2
+        }
+      ]
+    },
+    {
+      "pid": "1547",
+      "name": "cairn-shell",
+      "cpu_one_core_percent": 2.74,
+      "threads": [
+        {
+          "tid": "1547",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 2.35
+        },
+        {
+          "tid": "1551",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1552",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1553",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1554",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1555",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1557",
+          "name": "zruntime",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1559",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "2717",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "25971",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "2390",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "6557",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        }
+      ]
+    },
+    {
+      "pid": "2907",
+      "name": "brave",
+      "cpu_one_core_percent": 1.56,
+      "threads": [
+        {
+          "tid": "8191",
+          "name": "ThreadPoolSingl",
+          "cpu_one_core_percent": 0.78
+        },
+        {
+          "tid": "2907",
+          "name": "brave",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "2961",
+          "name": "Chrome_ChildIOT",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "2962",
+          "name": "VizCompositorTh",
+          "cpu_one_core_percent": 0.2
+        }
+      ]
+    },
+    {
+      "pid": "25970",
+      "name": "cairn-monitor",
+      "cpu_one_core_percent": 1.17,
+      "threads": [
+        {
+          "tid": "25970",
+          "name": "cairn-monitor",
+          "cpu_one_core_percent": 0.78
+        },
+        {
+          "tid": "25972",
+          "name": "cairn-monitor",
+          "cpu_one_core_percent": 0.0
+        }
+      ]
+    },
+    {
+      "pid": "2769",
+      "name": "brave",
+      "cpu_one_core_percent": 0.98,
+      "threads": [
+        {
+          "tid": "2769",
+          "name": "brave",
+          "cpu_one_core_percent": 0.98
+        },
+        {
+          "tid": "2885",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.2
+        }
+      ]
+    },
+    {
+      "pid": "28118",
+      "name": "brave",
+      "cpu_one_core_percent": 0.98,
+      "threads": [
+        {
+          "tid": "28118",
+          "name": "brave",
+          "cpu_one_core_percent": 0.39
+        },
+        {
+          "tid": "28128",
+          "name": "ThreadPoolForeg",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "28137",
+          "name": "Compositor",
+          "cpu_one_core_percent": 0.2
+        }
+      ]
+    },
+    {
+      "pid": "5865",
+      "name": "brave",
+      "cpu_one_core_percent": 0.78,
+      "threads": [
+        {
+          "tid": "19919",
+          "name": "threaded-ml",
+          "cpu_one_core_percent": 0.59
+        }
+      ]
+    },
+    {
+      "pid": "2915",
+      "name": "brave",
+      "cpu_one_core_percent": 0.2,
+      "threads": [
+        {
+          "tid": "2923",
+          "name": "Chrome_ChildIOT",
+          "cpu_one_core_percent": 0.2
+        }
+      ]
+    },
+    {
+      "pid": "1525",
+      "name": "cairn-session",
+      "cpu_one_core_percent": 0.0,
+      "threads": [
+        {
+          "tid": "1525",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1532",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1545",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "1546",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        }
+      ]
+    }
+  ],
+  "gpu_clients": [
+    {
+      "client": "0000:00:02.0:3",
+      "process": "cairn-composito",
+      "pid": "1531",
+      "engine_percent": {
+        "render": 4.55,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:5",
+      "process": "brave",
+      "pid": "2769",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:7",
+      "process": "brave",
+      "pid": "2907",
+      "engine_percent": {
+        "render": 0.02,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:8",
+      "process": "brave",
+      "pid": "2907",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.71,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:10",
+      "process": "brave",
+      "pid": "2907",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:11",
+      "process": "brave",
+      "pid": "2907",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:39",
+      "process": "brave",
+      "pid": "2907",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:48",
+      "process": "brave",
+      "pid": "2907",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:52",
+      "process": "brave",
+      "pid": "2907",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    }
+  ],
+  "recording_context": "Compilación Rust concurrente; no es una medida en reposo ni tras instalar el cambio",
+  "compilation_processes_in_sample": [
+    {
+      "name": "rustc",
+      "cpu_one_core_percent": 99.68
+    },
+    {
+      "name": "rustc",
+      "cpu_one_core_percent": 99.29
+    }
+  ]
+}

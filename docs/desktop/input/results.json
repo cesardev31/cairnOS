@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-18",
+  "cargo_check": "passed: compositor all-features and shell wayland-layer-shell",
+  "shell_unit_tests": 156,
+  "decoration_invariant_tests": 1,
+  "compositor_unit_tests": 26,
+  "open_link_tests": 1,
+  "status": "source validated; not installed in the running session",
+  "limitations": [
+    "No physical touchpad/button gesture test with the modified compositor",
+    "No authentication flow completed",
+    "No nested/DRM image or signed package built in this checkout",
+    "Full shell suite runs sequentially because existing tests share the global language",
+    "Development compositor test uses compiler libc because the installed /usr/lib/libc.so references missing libc_nonshared.a; no system files changed"
+  ]
+}

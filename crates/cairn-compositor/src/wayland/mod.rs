@@ -164,6 +164,8 @@ pub struct CairnState {
     #[cfg(feature = "backend-drm")]
     pub touchpads: Vec<smithay::reexports::input::Device>,
     pub touchpad_off: bool,
+    /// Acumulación del gesto de tres dedos (unidades de libinput).
+    pub swipe: Option<(f64, f64)>,
 }
 
 impl CairnState {
@@ -438,6 +440,7 @@ impl CairnState {
             #[cfg(feature = "backend-drm")]
             touchpads: Vec::new(),
             touchpad_off: false,
+            swipe: None,
         })
     }
 

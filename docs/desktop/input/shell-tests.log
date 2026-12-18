@@ -1,0 +1,219 @@
+warning: unused imports: `tr` and `trf`
+ --> crates/cairn-shell/src/monitor.rs:2:19
+  |
+2 | use crate::i18n::{tr, trf};
+  |                   ^^  ^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `VecDeque`
+ --> crates/cairn-shell/src/monitor.rs:8:28
+  |
+8 |     collections::{HashMap, VecDeque},
+  |                            ^^^^^^^^
+
+warning: function `text` is never used
+   --> crates/cairn-shell/src/monitor.rs:156:4
+    |
+156 | fn text(
+    |    ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inside` is never used
+   --> crates/cairn-shell/src/monitor.rs:179:4
+    |
+179 | fn inside(r: Rect, x: f32, y: f32) -> bool {
+    |    ^^^^^^
+
+warning: `cairn-shell` (lib) generated 4 warnings (run `cargo fix --lib -p cairn-shell` to apply 2 suggestions)
+warning: unused variable: `path`
+ --> crates/cairn-shell/src/bin/cairn-onboarding.rs:9:17
+  |
+9 |     if let Some(path) = value("--render-ppm") {
+  |                 ^^^^ help: if this is intentional, prefix it with an underscore: `_path`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cairn-shell` (bin "cairn-onboarding") generated 1 warning (run `cargo fix --bin "cairn-onboarding" -p cairn-shell` to apply 1 suggestion)
+warning: `cairn-shell` (lib) generated 4 warnings (4 duplicates)
+warning: `cairn-shell` (lib test) generated 4 warnings (4 duplicates)
+warning: unused variable: `path`
+ --> crates/cairn-shell/src/bin/cairn-greeter.rs:9:17
+  |
+9 |     if let Some(path) = value("--render-ppm") {
+  |                 ^^^^ help: if this is intentional, prefix it with an underscore: `_path`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cairn-shell` (bin "cairn-greeter") generated 1 warning (run `cargo fix --bin "cairn-greeter" -p cairn-shell` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.06s
+     Running unittests src/lib.rs (build/cargo/release/deps/cairn_shell-df6249be147a5be9)
+
+running 156 tests
+test app_icons::tests::busca_el_mayor_png_de_hicolor_y_pixmaps ... ok
+test app_icons::tests::las_apps_nativas_no_cambian_de_icono ... ok
+test app_icons::tests::reescalar_conserva_color_y_transparencia ... ok
+test apps::tests::busqueda_sin_tildes ... ok
+test apps::tests::entrada_localizada ... ok
+test apps::tests::id_de_dock_por_app_id ... ok
+test apps::tests::la_huella_de_la_carpeta_no_cuenta ... ok
+test apps::tests::notificacion_encuentra_su_app ... ok
+test apps::tests::programa_cairn_conserva_el_id_fijado_y_su_icono ... ok
+test apps::tests::programas_de_consola_en_la_terminal ... ok
+test bluetooth::tests::apagar_deja_solo_los_emparejados_y_olvidar_los_quita ... ok
+test bluetooth::tests::conectados_y_emparejados_van_primero_y_los_cercanos_por_senal ... ok
+test bluetooth::tests::elegir_empareja_o_conecta_segun_haga_falta ... ok
+test bluetooth::tests::iconos_por_tipo ... ok
+test bluetooth::tests::rfkill_bloquea_solo_si_es_bluetooth ... ok
+test clipboard::tests::pinned_survive_a_round_trip ... ok
+test clipboard::tests::relative_time_matches_the_prototype ... ok
+test clipboard::tests::repeated_copy_moves_up_and_limit_drops_oldest_unpinned ... ok
+test clipboard::tests::search_ignores_case_and_accents ... ok
+test clipboard::tests::selection_stays_inside_the_list ... ok
+test clipboard::tests::sorts_pinned_first_filters_and_preserves_pinned_on_clear ... ok
+test clock::calendar_rollover_and_leap_years ... ok
+test clock::tests::twelve_hour_format ... ok
+test control_panel::tests::a_laptop_shows_brightness_and_battery_and_a_desktop_does_not ... ok
+test control_panel::tests::closing_apps_asks_in_the_middle_of_the_screen ... ok
+test control_panel::tests::draws_each_panel_and_grows_from_its_icon ... ok
+test control_panel::tests::every_panel_fits_and_its_items_do_not_overlap ... ok
+test control_panel::tests::long_copies_are_cut_to_three_lines ... ok
+test control_panel::tests::nothing_is_offered_that_the_machine_lacks ... ok
+test control_panel::tests::sliders_follow_the_pointer_and_the_speaker_icon_mutes ... ok
+test control_panel::tests::the_clipboard_lists_pinned_first_and_keeps_the_selection_in_view ... ok
+test controls::tests::a_desktop_has_neither_battery_nor_brightness ... ok
+test controls::tests::laptop_battery_reports_time_left_and_ignores_the_mouse ... ok
+test controls::tests::minutes_read_naturally ... ok
+test controls::tests::power_menu_hides_what_the_machine_cannot_do ... ok
+test cursor_theme::tests::nombres_heredados ... ok
+test cursor_theme::tests::punta_de_la_flecha_opaca ... ok
+test cursor_theme::tests::todos_los_cursores_se_dibujan_en_todos_los_tamanos ... ok
+test cursor_theme::tests::xcursor_ida_y_vuelta ... ok
+test decoration::tests::lienzo_con_sombra_y_cabecera ... ok
+test decoration::tests::zonas_de_la_cabecera ... ok
+test desktop_render::tests::desktop_render_places_dock_and_island_over_wallpaper ... ok
+test desktop_render::tests::ridges_match_the_prototype_generator ... ok
+test displays::tests::duplicar_y_solo_una ... ok
+test displays::tests::extender_pone_la_externa_al_lado_elegido ... ok
+test displays::tests::la_principal_puede_ser_la_externa ... ok
+test displays::tests::la_resolucion_elegida_se_respeta_si_existe ... ok
+test displays::tests::la_tecla_recorre_los_modos_y_las_lineas_van_y_vuelven ... ok
+test displays::tests::nombre_del_monitor_en_el_edid ... ok
+test displays::tests::una_sola_pantalla_siempre_se_usa ... ok
+test dock::geometry_tests::centros_a_1280x800 ... ok
+test dock::geometry_tests::icono_bajo_el_puntero_estable_con_magnificacion ... ok
+test dock::tests::apps_abiertas_sin_fijar_en_su_seccion ... ok
+test dock::tests::arrastrar_reordena_y_soltar_fuera_quita ... ok
+test dock::tests::cambiar_de_estilo_ajusta_tamano_y_geometria ... ok
+test dock::tests::dock_magnifies_under_pointer_and_disables_under_reduced_motion ... ok
+test dock::tests::fijar_y_quitar ... ok
+test dock::tests::guarda_y_lee_las_fijadas ... ok
+test dock::tests::icono_bajo_el_puntero_con_separador ... ok
+test dock::tests::los_iconos_se_deslizan_sin_saltos ... ok
+test dock::tests::pulsacion_marca_un_solo_icono ... ok
+test dock::tests::rebote_al_abrir_sube_y_vuelve ... ok
+test dock::tests::soltar_una_abierta_dentro_la_fija ... ok
+test dock::tests::tamano_base_segun_la_salida ... ok
+test dock::tests::tamano_elegido_en_ajustes ... ok
+test dock::tests::traer_una_app_de_la_caja_la_fija_donde_se_suelta ... ok
+test files::tests::navigates_creates_and_deletes_entries_on_filesystem ... ok
+test formats::tests::fecha_corta_segun_el_formato ... ok
+test formats::tests::regiones_con_nombre ... ok
+test ghost::tests::fuera_se_desvanece ... ok
+test ghost::tests::se_levanta_sigue_al_puntero_y_aterriza ... ok
+test greeter::tests::hits_follow_the_layout ... ok
+test greeter::tests::lists_only_people_with_a_login_shell ... ok
+test greeter::tests::submits_and_handles_verdicts ... ok
+test hotkeys::tests::el_lector_ve_solo_lo_nuevo_y_lineas_enteras ... ok
+test hotkeys::tests::los_nombres_van_y_vuelven ... ok
+test hotkeys::tests::los_pasos_caen_en_multiplos_y_no_se_salen ... ok
+test hotkeys::tests::recorre_ventanas_en_ambos_sentidos ... ok
+test i18n::tests::catalogo_completo ... ok
+test i18n::tests::plantillas_y_entorno ... ok
+test i18n::tests::tablas_traducidas ... ok
+test icon::tests::banderas_de_arco_pegadas ... ok
+test icon::tests::circulo_por_arcos ... ok
+test icon::tests::todos_los_iconos_se_aplanan ... ok
+test icon::tests::trazo_cubre_la_linea ... ok
+test icon_theme::tests::crc_y_adler_conocidos ... ok
+test icon_theme::tests::todos_los_glifos_existen ... ok
+test island::tests::ajustes_de_la_isla ... ok
+test island::tests::aviso_breve_vuelve_al_temporizador ... ok
+test island::tests::calendar_opens_first_and_resets_on_hover ... ok
+test island::tests::formato_mmss ... ok
+test island::tests::hover_abre_y_cierra_con_retardo ... ok
+test island::tests::island_expands_and_collapses_matching_jsx_geometry ... ok
+test island::tests::notificacion_crece_se_recoge_y_queda_sin_leer ... ok
+test island::tests::temporizador_cuenta_pausa_y_termina ... ok
+test island::tests::timer_done_switches_tab_to_timer ... ok
+test keyboards::tests::listas_y_variantes ... ok
+test keyboards::tests::nombres_traducidos ... ok
+test launch::tests::exec_sin_codigos_de_campo ... ok
+test launch::tests::todas_las_apps_tienen_identificador ... ok
+test launcher::tests::cada_vista_queda_dentro_de_la_pantalla_y_sobre_el_dock ... ok
+test launcher::tests::cuadricula_segun_la_salida ... ok
+test launcher::tests::entra_y_sale_de_forma_continua ... ok
+test launcher::tests::escribir_filtra_y_intro_abre ... ok
+test launcher::tests::flechas_y_paginas ... ok
+test media::tests::selection_follows_playback_and_preserves_paused_player ... ok
+test mime::tests::default_is_replaced_once_and_keeps_the_rest ... ok
+test mime::tests::numbers_sort_by_value ... ok
+test mime::tests::patterns ... ok
+test monitor::tests::memory_fields_use_kibibytes ... ok
+test monitor::tests::proc_stat_with_parentheses_in_name ... ok
+test notifications::tests::banners_auto_dismiss_pause_on_hover_and_support_swipe ... ok
+test paint::tests::bands_go_back_to_the_rounded_shapes_they_came_from ... ok
+test paint::tests::gradient_and_mix_follow_css_semantics ... ok
+test paint::tests::only_the_changed_area_of_each_third_is_damaged ... ok
+test paint::tests::polygon_coverage_is_partial_on_diagonal_edges ... ok
+test paint::tests::rounded_bands_cover_the_shape_and_merge_straight_rows ... ok
+test paint::tests::rounded_rect_is_opaque_inside_and_clear_at_corners ... ok
+test paint::tests::shadow_fades_with_distance ... ok
+test pending_apps::tests::browser_goes_first_and_bad_lines_are_ignored ... ok
+test preferences::tests::reads_installer_files_and_ignores_unknown_values ... ok
+test preferences::tests::render_and_parse_round_trip ... ok
+test previews::screen_tests::miniatura_en_la_salida_de_pruebas ... ok
+test previews::tests::miniatura_conserva_proporcion_y_promedia ... ok
+test previews::tests::panel_centrado_sobre_el_icono_y_dentro_de_la_salida ... ok
+test previews::tests::panel_junto_al_dock_lateral ... ok
+test recent::tests::iconos_por_extension ... ok
+test recent::tests::lee_el_registro_xbel_en_orden ... ok
+test recent::tests::sin_registro_usa_los_archivos_mas_nuevos ... ok
+test scene::tests::vertical_prototype_emits_window_dock_island_and_banner ... ok
+test settings_panel::tests::settings_panel_controls_all_subsystems_over_unix_socket ... ok
+test spaces::tests::manages_spaces_window_migration_and_switch_animation ... ok
+test spaces_panel::tests::draws_a_translucent_panel_with_thumbnails ... ok
+test spaces_panel::tests::hits_match_the_drawn_geometry ... ok
+test spaces_panel::tests::opens_with_a_spring_and_keeps_drawing_while_closing ... ok
+test spaces_panel::tests::panel_grows_from_the_switcher_and_fits_its_content ... ok
+test timezones::tests::desfase_vigente_en_cada_momento ... ok
+test timezones::tests::etiquetas_del_desfase ... ok
+test timezones::tests::lista_traducida_y_busqueda ... ok
+test timezones::tests::nombres_en_cada_idioma ... ok
+test timezones::tests::posicion_del_sol ... ok
+test topbar::tests::draws_three_glass_islands_without_touching_the_center ... ok
+test topbar::tests::hits_resolve_switcher_tray_and_pass_through_elsewhere ... ok
+test topbar::tests::indicators_keep_power_in_place ... ok
+test topbar::tests::islands_share_the_dynamic_island_row_and_never_overlap_it ... ok
+test topbar::tests::left_island_grows_with_the_title_and_stays_clamped ... ok
+test topbar::tests::privacy_appears_without_moving_the_buttons_and_leaves ... ok
+test topbar::tests::reduced_motion_jumps_without_animating ... ok
+test topbar::tests::switcher_pill_springs_to_the_active_space_and_title_crossfades ... ok
+test tray::tests::toggles_tray_popovers_with_contract_widths ... ok
+test welcome::tests::walks_all_eight_welcome_steps ... ok
+test wifi::tests::a_new_protected_network_asks_for_its_password_once ... ok
+test wifi::tests::a_rejected_password_is_asked_again_even_if_saved ... ok
+test wifi::tests::saved_and_open_networks_connect_at_once ... ok
+test wifi::tests::turning_it_off_empties_the_list ... ok
+test window::tests::window_enter_animation_respects_reduced_motion ... ok
+
+test result: ok. 156 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/decoration_comparison.rs (build/cargo/release/deps/decoration_comparison-54524b617d8a7148)
+
+running 2 tests
+test cambiar_titulo_foco_o_botones_conserva_el_fondo_del_marco ... ok
+test coste_de_actualizar_una_cabecera ... ignored, medición de CPU; ejecutar con --release --ignored --nocapture
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
