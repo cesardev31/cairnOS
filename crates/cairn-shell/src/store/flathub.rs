@@ -39,7 +39,9 @@ fn plain(html: &str) -> String {
 
 fn cached<T>(key: &str, url: &str, parse: impl Fn(&[u8]) -> Option<T>) -> Option<T> {
     static SERIAL: AtomicUsize = AtomicUsize::new(0);
-    let dir = PathBuf::from(std::env::var_os("HOME")?).join(".cache/cairn/tienda/flathub");
+    // Sin HOME (el asistente del medio de instalación puede no tenerlo) se usa /tmp.
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let dir = home.join(".cache/cairn/tienda/flathub");
     let path = dir.join(key);
     let old = std::fs::read(&path).ok().and_then(|b| parse(&b));
     if old.is_some()
@@ -111,7 +113,10 @@ pub(super) fn icon(id: &str, index: &Path) -> Option<Canvas> {
     if !valid(id) {
         return None;
     }
-    let local = std::fs::read(index.join(format!("{id}.png"))).ok().and_then(|b| png(&b));
+    let local = (!index.as_os_str().is_empty())
+        .then(|| std::fs::read(index.join(format!("{id}.png"))).ok())
+        .flatten()
+        .and_then(|b| png(&b));
     // Ghostty publica su icono en el proyecto, sin ficha en Flathub.
     local.or_else(|| match id {
         "com.mitchellh.ghostty" => cached(

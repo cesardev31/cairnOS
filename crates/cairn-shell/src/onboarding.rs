@@ -118,6 +118,9 @@ pub struct Onboarding {
     backdrop: Option<Canvas>,
     preview: Option<Canvas>,
     thumbs: Vec<Canvas>,
+    /// Iconos reales de Flathub ya escalados al mosaico, por id de Flathub.
+    /// Mientras no llegan (o sin red) se dibuja el color y el glifo del catálogo.
+    icons: std::collections::HashMap<String, Canvas>,
 }
 impl Default for Onboarding {
     fn default() -> Self {
@@ -160,6 +163,7 @@ impl Default for Onboarding {
             backdrop: None,
             preview: None,
             thumbs: Vec::new(),
+            icons: std::collections::HashMap::new(),
         }
     }
 }
@@ -168,6 +172,14 @@ impl Onboarding {
         if let Some(command) = self.wifi.press(press) {
             self.wifi_out.push(command);
         }
+    }
+    /// Ids de Flathub cuyos iconos aún faltan: primero los navegadores.
+    pub fn missing_icons(&self) -> Vec<String> {
+        self.browsers.iter().chain(&self.catalog).map(|c| c.flathub.to_string()).filter(|id| !self.icons.contains_key(id)).collect()
+    }
+    /// Guarda el icono descargado de una app, ya al tamaño del mosaico.
+    pub fn set_icon(&mut self, flathub_id: String, icon: &Canvas) {
+        self.icons.insert(flathub_id, crate::app_icons::scale(icon, TILE as usize, TILE as usize));
     }
     /// Nombre visible de cada app del catálogo, por id de Flathub.
     pub fn app_titles(&self) -> Vec<(String, String)> {
@@ -1133,7 +1145,7 @@ impl Onboarding {
             let sel = self.browser == Some(i);
             p.c.fill_rounded(r, 14., if sel { p.accent.with_alpha(0.22) } else if self.hot(id) { WHITE.with_alpha(0.09) } else { WHITE.with_alpha(0.055) });
             p.c.stroke_rounded(r, 14., if sel { 2. } else { 1. }, if sel { p.accent.lerp(WHITE, 0.35) } else { WHITE.with_alpha(0.12) });
-            app_tile(p.c, Rect::new(r.x + tw / 2. - 18., r.y + 13., 36., 36.), b.hue, b.glyph);
+            app_tile(p.c, Rect::new(r.x + tw / 2. - TILE / 2., r.y + 13., TILE, TILE), b.hue, b.glyph, self.icons.get(b.flathub));
             let name = ellipsis(p.t, b.title, tw - 14., 12.5, 600.);
             p.text_c(r.x + tw / 2., r.y + 70., &name, 12.5, 600., TEXT);
             if sel {
@@ -1197,7 +1209,7 @@ impl Onboarding {
             let id = self.push(r, Action::App(i), true, false);
             p.c.fill_rounded(r, 13., if on { p.accent.with_alpha(0.18) } else if self.hot(id) { WHITE.with_alpha(0.09) } else { WHITE.with_alpha(0.055) });
             p.c.stroke_rounded(r, 13., if on { 1.5 } else { 1. }, if on { p.accent.lerp(WHITE, 0.35) } else { WHITE.with_alpha(0.11) });
-            app_tile(p.c, Rect::new(r.x + 10., r.y + 10., 36., 36.), c.hue, c.glyph);
+            app_tile(p.c, Rect::new(r.x + 10., r.y + 10., TILE, TILE), c.hue, c.glyph, self.icons.get(c.flathub));
             let pill_w = 96.;
             let title = ellipsis(p.t, c.title, cw - 76. - pill_w, 13.5, 600.);
             p.text(r.x + 58., r.y + 24., &title, 13.5, 600., TEXT);
@@ -1293,8 +1305,15 @@ impl Onboarding {
     }
 }
 
-/// Mosaico de una app del catálogo: su color y su glifo, sin descargar nada.
-fn app_tile(c: &mut Canvas, r: Rect, hue: u32, glyph: &str) {
+/// Lado de los mosaicos de apps del paso de aplicaciones.
+const TILE: f32 = 36.;
+
+/// Mosaico de una app del catálogo: su icono de Flathub si ya llegó; si no,
+/// su color y su glifo.
+fn app_tile(c: &mut Canvas, r: Rect, hue: u32, glyph: &str, real: Option<&Canvas>) {
+    if let Some(image) = real {
+        return c.draw_canvas(image, r.x.round() as i32, r.y.round() as i32);
+    }
     let hue = Color::hex(hue);
     let light = hue.mix(WHITE, 0.66);
     c.fill_rounded_with(r, r.w * 0.26, |t| light.mix(hue, 1. - t));

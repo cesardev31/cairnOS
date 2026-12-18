@@ -226,7 +226,30 @@ pub fn run() -> Result<bool, String> {
     // Wi-Fi: el mismo servicio que usa Ajustes, en otro hilo.
     let wifi = crate::wifi::Client::spawn();
     let mut watching = false;
+    // Iconos reales de las apps: se piden a Flathub al llegar al paso de
+    // aplicaciones y, si faltan (sin red todavía), se reintenta cada 20 s.
+    let (icon_tx, icon_rx) = mpsc::channel::<(String, Option<crate::paint::Canvas>)>();
+    let mut icons_pending = 0usize;
+    let mut icons_asked: Option<std::time::Instant> = None;
     while !app.ui.close {
+        if app.ui.step == 6
+            && icons_pending == 0
+            && icons_asked.is_none_or(|t| t.elapsed().as_secs() >= 20)
+        {
+            let missing = app.ui.missing_icons();
+            if !missing.is_empty() {
+                icons_pending = missing.len();
+                icons_asked = Some(std::time::Instant::now());
+                fetch_icons(missing, icon_tx.clone());
+            }
+        }
+        while let Ok((id, icon)) = icon_rx.try_recv() {
+            icons_pending = icons_pending.saturating_sub(1);
+            if let Some(icon) = icon {
+                app.ui.set_icon(id, &icon);
+                app.dirty = true;
+            }
+        }
         let want = app.ui.step == 5 && !app.ui.installing;
         if want != watching {
             wifi.send(crate::wifi::Command::Watch(want));
@@ -283,6 +306,22 @@ pub fn run() -> Result<bool, String> {
     surface.destroy();
     conn.flush().map_err(|e| e.to_string())?;
     Ok(app.ui.done)
+}
+/// Descarga los iconos con cuatro hilos; cada resultado vuelve por `tx`.
+fn fetch_icons(ids: Vec<String>, tx: mpsc::Sender<(String, Option<crate::paint::Canvas>)>) {
+    let queue = std::sync::Arc::new(std::sync::Mutex::new(ids));
+    for _ in 0..4 {
+        let (queue, tx) = (queue.clone(), tx.clone());
+        std::thread::spawn(move || {
+            loop {
+                let Some(id) = queue.lock().ok().and_then(|mut q| (!q.is_empty()).then(|| q.remove(0))) else { return };
+                let icon = crate::store::flathub_icon(&id);
+                if tx.send((id, icon)).is_err() {
+                    return;
+                }
+            }
+        });
+    }
 }
 impl Dispatch<wl_registry::WlRegistry, ()> for App {
     fn event(

@@ -1,6 +1,6 @@
 //! Asistente de instalación de CairnOS.
 //!
-//! `cairn-onboarding --render-ppm RUTA [--step N] [--elegidas] [--buscar TEXTO] [--state instalando|instalado] [--size AxB]`
+//! `cairn-onboarding --render-ppm RUTA [--step N] [--elegidas] [--buscar TEXTO] [--iconos] [--state instalando|instalado] [--size AxB]`
 //! compone un paso en CPU para capturas de referencia, con discos de ejemplo.
 fn main() {
     cairn_shell::clock::follow_system_zone();
@@ -35,6 +35,14 @@ fn main() {
                 for i in [0, 4, 9] {
                     if let Some(on) = ui.picked.get_mut(i) {
                         *on = true;
+                    }
+                }
+            }
+            // Con `--iconos` descarga de Flathub los iconos reales, como el asistente.
+            if args.iter().any(|a| a == "--iconos") {
+                for id in ui.missing_icons() {
+                    if let Some(icon) = cairn_shell::store::flathub_icon(&id) {
+                        ui.set_icon(id, &icon);
                     }
                 }
             }
