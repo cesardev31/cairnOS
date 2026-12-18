@@ -37,7 +37,7 @@ DOCS = ROOT / 'docs/packages'
 KEY_NAME = 'Repositorio de CairnOS'
 BOOT = tomllib.loads((ROOT / 'config/resources.toml').read_text())['boot']
 # Paquetes que la imagen trae instalados y registrados en la base local de pacman.
-BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-desktop')
+BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-x11', 'cairn-desktop')
 # Programas propios que se actualizan con `cairn-desktop` (los compila build_compositor.py
 # y build_base.py en el sysroot). La sesión va en /usr/lib/cairn: /usr/bin/cairn-session
 # es un enlace fuera del paquete, porque los equipos ya instalados tienen ahí un script
@@ -185,6 +185,44 @@ def desktop_files():
     return [directory / 'binaries.tar'], time.strftime('%Y.%m.%d.%H%M', time.gmtime(newest))
 
 
+X11_FILES = ROOT / 'docs/x11/files.json'
+
+
+def x11_paths():
+    """Archivos de `cairn-x11` relativos a la raíz (los escribe build_x11.py)."""
+    if not X11_FILES.exists():
+        raise RuntimeError('Falta docs/x11/files.json; ejecuta `build_x11.py packages`')
+    return [record['file'] for record in json.loads(X11_FILES.read_text())['files']]
+
+
+def x11_files():
+    """Capa X11 en un tar, sin símbolos, y su versión: Xwayland y el puente."""
+    import tarfile
+    directory = WORK / 'artifacts/cairn-x11'
+    if directory.exists():
+        shutil.rmtree(directory)
+    directory.mkdir(parents=True)
+    records = json.loads(X11_FILES.read_text())['files']
+    for record in records:
+        source = ROOT / 'sysroot' / record['file']
+        target = directory / record['file']
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if 'link' in record:
+            target.symlink_to(record['link'])
+        elif hashlib.sha256(source.read_bytes()).hexdigest() != record['sha256']:
+            raise RuntimeError('Cambió desde build_x11.py: ' + record['file'])
+        else:
+            shutil.copy2(source, target)
+    binaries = [directory / r['file'] for r in records
+                if 'link' not in r and (r['file'].startswith('usr/bin/') or '.so' in r['file'])]
+    subprocess.run([str(ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-strip'), '--strip-unneeded',
+                    *map(str, binaries)], check=True)
+    with tarfile.open(directory / 'x11.tar', 'w') as archive:
+        archive.add(directory / 'usr', arcname='usr')
+    versions = {p['name']: p['version'] for p in json.loads((ROOT / 'config/x11-sources.json').read_text())}
+    return [directory / 'x11.tar'], f"{versions['xwayland']}.{versions['xwayland-satellite']}"
+
+
 KERNEL_BUILD = ROOT / 'config/boot/kernel-package.json'
 
 
@@ -245,6 +283,8 @@ def build():
             files = keyring_files(WORK / 'keyring')
         if recipe.name == 'cairn-desktop':
             files, version = desktop_files()
+        if recipe.name == 'cairn-x11':
+            files, version = x11_files()
         release = kernel_build() if recipe.name == 'cairn-kernel' else None
         packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files, version=version, release=release)
     repo_add(REPO, packages, fingerprint=fingerprint)
@@ -333,6 +373,10 @@ Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
         # La copia del sysroot ya trae los binarios del escritorio: el paquete los hace suyos.
         for name in DESKTOP:
             (root / 'usr/bin' / name).unlink(missing_ok=True)  # admite ../libexec/…
+        for relative in x11_paths():
+            path = root / relative
+            if path.is_symlink() or path.is_file():
+                path.unlink()
         subprocess.run(['fakeroot', *command, '-Sy', *BASE], env=env, check=True)
     trust_keyring(root)
     (database / 'sync').exists() and shutil.rmtree(database / 'sync')

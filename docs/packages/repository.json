@@ -12,7 +12,7 @@
       "signature": true
     },
     {
-      "file": "cairn-desktop-2026.12.18.0404-1-x86_64.pkg.tar.zst",
+      "file": "cairn-desktop-2026.12.18.0444-1-x86_64.pkg.tar.zst",
       "signature": true
     },
     {
@@ -21,6 +21,10 @@
     },
     {
       "file": "cairn-keyring-1-1-any.pkg.tar.zst",
+      "signature": true
+    },
+    {
+      "file": "cairn-x11-26.1.0.0.8.3-1-x86_64.pkg.tar.zst",
       "signature": true
     }
   ],
