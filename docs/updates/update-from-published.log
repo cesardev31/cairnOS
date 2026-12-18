@@ -1,0 +1,191 @@
+$ pacman -Q cairn-desktop
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+[?25lcairn-desktop 2026.12.18.1636-1
+[?25h(código 0)
+
+$ pacman -Q cairn-kernel
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+[?25lcairn-kernel 7.3.8-13
+[?25h(código 0)
+
+$ tail -n 40 /tmp/CAIRN_SUDO_15.log
+warning: database file for 'cairn' does not exist (use '-Sy' to download)
+
+Packages (1) cairn-bluetooth-5.88.2.2-1
+
+Total Removed Size:  25.99 MiB
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing cairn-bluetooth...
+:: Synchronizing package databases...
+ cairn downloading...
+:: Starting full system upgrade...
+warning: cairn-desktop: downgrading from version 2026.12.18.1636-1 to version 2026.12.18.0444-1
+warning: cairn-kernel: downgrading from version 7.3.8-13 to version 7.3.8-5
+resolving dependencies...
+looking for conflicting packages...
+
+Packages (2) cairn-desktop-2026.12.18.0444-1  cairn-kernel-7.3.8-5
+
+Total Download Size:   53.59 MiB
+Total Installed Size:  82.17 MiB
+Net Upgrade Size:      -2.26 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ cairn-kernel-7.3.8-5-x86_64 downloading...
+ cairn-desktop-2026.12.18.0444-1-x86_64 downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+checking available disk space...
+:: Processing package changes...
+downgrading cairn-desktop...
+downgrading cairn-kernel...
+:: Running post-transaction hooks...
+(1/1) Sincronizando kernel, initramfs y cargador en la ESP...
+cairn-boot: /etc/cairn/installed no marca un sistema instalado
+error: command failed to execute correctly
+(código 0)
+
+# sudo printf "Server = https://github.com/cesardev31/cairnOS/releases/download/cairn-x86_64\n" > /etc/pacman.d/mirrorlist && pacman -Rdd --noconfirm cairn-bluetooth && pacman -Syuu --noconfirm; sed -i "/^messagebus:/d" /etc/passwd /etc/group; rm -f /var/run && mkdir -p /var/run → 0
+
+$ pacman -Q cairn-desktop
+[?25lcairn-desktop 2026.12.18.0444-1
+[?25h(código 0)
+
+$ pacman -Q cairn-kernel
+[?25lcairn-kernel 7.3.8-5
+[?25h(código 0)
+
+$ pacman -Q cairn-bluetooth
+error: package 'cairn-bluetooth' was not found
+[?25l[?25h(código 1)
+
+$ test -d /var/run -a ! -L /var/run
+(código 0)
+
+$ tail -n 40 /tmp/CAIRN_SUDO_21.log
+@paso buscar
+@paso descargar
+@descarga 0 77552680
+@descarga 77552680 77552680
+@paso comprobar
+@paso instalar
+@avance 1000
+@paso terminar
+@listo reiniciar
+(código 0)
+
+# sudo printf "Server = http://10.0.2.2:42805\n" > /etc/pacman.d/mirrorlist && /usr/bin/cairn __system-update --store → 0
+
+$ pacman -Q cairn-desktop
+[?25lcairn-desktop 2026.12.18.1636-1
+[?25h(código 0)
+
+$ pacman -Q cairn-kernel
+[?25lcairn-kernel 7.3.8-13
+[?25h(código 0)
+
+$ pacman -Q cairn-bluetooth && test -x /usr/lib/bluetooth/bluetoothd
+[?25lcairn-bluetooth 5.88.2.2-1
+[?25h(código 0)
+
+$ ls /usr/lib/firmware/intel/ | grep -q "^ibt-"
+(código 0)
+
+$ grep -q "^messagebus:x:81:81:" /etc/passwd && grep -q "^messagebus:x:81:" /etc/group
+(código 0)
+
+$ test "$(readlink /var/run)" = ../run
+(código 0)
+
+$ test "$(stat -c %a /var/lib/bluetooth)" = 700
+(código 0)
+
+$ grep -q -- "--watch" /usr/bin/cairn
+(código 0)
+
+$ pacman -Qk cairn-desktop cairn-bluetooth cairn-kernel
+[?25lcairn-desktop: 23 total files, 0 missing files
+cairn-bluetooth: 350 total files, 0 missing files
+cairn-kernel: 7 total files, 0 missing files
+[?25h(código 0)
+
+Nuevo: {'cairn-desktop': '2026.12.18.1636-1', 'cairn-kernel': '7.3.8-13'}
+Publicado: {'cairn-desktop': '2026.12.18.0444-1', 'cairn-kernel': '7.3.8-5'}
+Tras actualizar: {'cairn-desktop': '2026.12.18.1636-1', 'cairn-kernel': '7.3.8-13'}
+
+cairn-kernel; echo CAIRN_STEP_18_"OUT" [K==$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+[?25lcairn-kernel 7.3.8-5
+[?25hCAIRN_STEP_18_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_19_"IN"; pacman -Q cairn-bluetooth; echo CAIRN_STEP_19_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; pacman -Q cairn-bluetooth; echo CAIRN_STEP_19_"O [KUUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+error: package 'cairn-bluetooth' was not found
+[?25l[?25hCAIRN_STEP_19_OUT=1
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_20_"IN"; test -d /var/run -a ! -L /var/run; echo CAIRN_STEP_20_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; test -d /var/run -a ! -L /var/run; echo CAIRN_ST [KEEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                sudo sh -c 'printf "Server = http://10.0.2.2:42805\n" > /etc/pacman.d/mirrorlist && /usr/bin/cairn __system-update --store' > /tmp/CAIRN_SUDO_21.log 2>&1; echo CAIRN_SUDO_21_"RC"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004hssudo sh -c 'printf "Server = http://10.0.2.2:42805\n" > /etc/pacman.d/mir [Krrorlist && /usr/bin/cairn __system-update --store' > /tmp/CAIRN_SUDO_21.log 2>&1 [K;; echo CAIRN_SUDO_21_"RC"=$?[?1l>[?2004l
+CAIRN_SUDO_21_RC=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_22_"IN"; tail -n 40 /tmp/CAIRN_SUDO_21.log; echo CAIRN_STEP_22_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; tail -n 40 /tmp/CAIRN_SUDO_21.log; echo CAIRN_ST [KEEP_22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+@paso buscar
+@paso descargar
+@descarga 0 77552680
+@descarga 77552680 77552680
+@paso comprobar
+@paso instalar
+@avance 1000
+@paso terminar
+@listo reiniciar
+CAIRN_STEP_22_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_23_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_23_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; pacman -Q cairn-desktop; echo CAIRN_STEP_23_"OUT [K""=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+[?25lcairn-desktop 2026.12.18.1636-1
+[?25hCAIRN_STEP_23_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_24_"IN"; pacman -Q cairn-kernel; echo CAIRN_STEP_24_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_24_"IN"; pacman -Q cairn-kernel; echo CAIRN_STEP_24_"OUT" [K==$?[?1l>[?2004l
+CAIRN_STEP_24_IN
+[?25lcairn-kernel 7.3.8-13
+[?25hCAIRN_STEP_24_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; pacman -Q cairn-bluetooth && test -x /usr/lib/bluetooth/bluetoothd; echo CAIRN_STEP_25_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; pacman -Q cairn-bluetooth && test -x /usr/lib/bl [Kuuetooth/bluetoothd; echo CAIRN_STEP_25_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_25_IN
+[?25lcairn-bluetooth 5.88.2.2-1
+[?25hCAIRN_STEP_25_OUT=0
+echo CAIRN_STEP_26_"IN"; ls /usr/lib/firmware/intel/ | grep -q "^ibt-"; echo CAIRN_STEP_26_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; ls /usr/lib/firmware/intel/ | grep -q "^ibt-"; e [Kccho CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_26_IN
+CAIRN_STEP_26_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_27_"IN"; grep -q "^messagebus:x:81:81:" /etc/passwd && grep -q "^messagebus:x:81:" /etc/group; echo CAIRN_STEP_27_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_27_"IN"; grep -q "^messagebus:x:81:81:" /etc/passwd && gr [Keep -q "^messagebus:x:81:" /etc/group; echo CAIRN_STEP_27_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_27_IN
+CAIRN_STEP_27_OUT=0
+echo CAIRN_STEP_28_"IN"; test "$(readlink /var/run)" = ../run; echo CAIRN_STEP_28_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; test "$(readlink /var/run)" = ../run; echo CAIRN [K__STEP_28_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_28_IN
+CAIRN_STEP_28_OUT=0
+echo CAIRN_STEP_29_"IN"; test "$(stat -c %a /var/lib/bluetooth)" = 700; echo CAIRN_STEP_29_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; test "$(stat -c %a /var/lib/bluetooth)" = 700; e [Kccho CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_29_IN
+CAIRN_STEP_29_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_30_"IN"; grep -q -- "--watch" /usr/bin/cairn; echo CAIRN_STEP_30_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; grep -q -- "--watch" /usr/bin/cairn; echo CAIRN_ [KSSTEP_30_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_30_IN
+CAIRN_STEP_30_OUT=0
+echo CAIRN_STEP_31_"IN"; pacman -Qk cairn-desktop cairn-bluetooth cairn-kernel; echo CAIRN_STEP_31_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_31_"IN"; pacman -Qk cairn-desktop cairn-bluetooth cairn-k [Keernel; echo CAIRN_STEP_31_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_31_IN
+[?25lcairn-desktop: 23 total files, 0 missing files
+cairn-bluetooth: 350 total files, 0 missing files
+cairn-kernel: 7 total files, 0 missing files
+[?25hCAIRN_STEP_31_OUT=0

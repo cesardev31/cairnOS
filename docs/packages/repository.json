@@ -4,6 +4,10 @@
   "signing_key": "A191413DBE59292406D95AE8132AF11659AB4735",
   "packages": [
     {
+      "file": "cairn-bluetooth-5.88.2.2-1-x86_64.pkg.tar.zst",
+      "signature": true
+    },
+    {
       "file": "cairn-boot-0.1.0-1-x86_64.pkg.tar.zst",
       "signature": true
     },
@@ -12,11 +16,11 @@
       "signature": true
     },
     {
-      "file": "cairn-desktop-2026.12.18.1555-1-x86_64.pkg.tar.zst",
+      "file": "cairn-desktop-2026.12.18.1636-1-x86_64.pkg.tar.zst",
       "signature": true
     },
     {
-      "file": "cairn-kernel-7.3.8-11-x86_64.pkg.tar.zst",
+      "file": "cairn-kernel-7.3.8-13-x86_64.pkg.tar.zst",
       "signature": true
     },
     {

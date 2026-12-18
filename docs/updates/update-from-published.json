@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": {
+    "back_to_published": true,
+    "old_has_no_bluetooth": true,
+    "update_succeeded": true,
+    "asks_to_restart": true,
+    "desktop_and_kernel_updated": true,
+    "bluetooth_installed": true,
+    "bluetooth_firmware": true,
+    "bus_user_added": true,
+    "var_run_is_link": true,
+    "bluetooth_state_dir": true,
+    "new_client_has_watch": true,
+    "files_from_packages": true
+  }
+}
