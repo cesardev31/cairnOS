@@ -265,6 +265,7 @@ dependencies = [
  "brotli-decompressor",
  "ed25519-dalek",
  "libc",
+ "serde",
  "serde_json",
  "sha2",
 ]

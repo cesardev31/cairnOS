@@ -70,41 +70,89 @@ fn alias(name: &str) -> &str {
     }
 }
 
-fn entries(json: &Value) -> Result<Vec<Entry>, String> {
-    let packages = json["packages"].as_object().ok_or("catálogo con formato desconocido")?;
-    let mut list = Vec::new();
-    for (name, p) in packages {
-        // Los conjuntos internos (python3Packages.x…) no son programas sueltos.
-        if name.contains('.') || name.contains(char::is_whitespace) {
-            continue;
-        }
-        let meta = &p["meta"];
-        let flag = |key: &str| meta[key].as_bool().unwrap_or(false);
-        let blocked = if flag("unfree") {
-            "es un programa propietario y Nixpkgs no lo distribuye ya compilado"
-        } else if flag("insecure") {
-            "tiene fallos de seguridad conocidos sin corregir"
-        } else if flag("broken") || meta["available"].as_bool() == Some(false) {
-            "no está disponible para este equipo"
-        } else {
-            ""
-        };
-        let mut outputs: Vec<String> = meta["outputsToInstall"]
-            .as_array()
-            .map(|a| a.iter().filter_map(|o| o.as_str().map(str::to_owned)).collect())
-            .unwrap_or_default();
-        if outputs.is_empty() {
-            outputs.push("out".into());
-        }
-        list.push(Entry {
-            name: name.clone(),
-            version: one_line(p["version"].as_str().filter(|v| !v.is_empty()).unwrap_or("-")).replace(' ', "_"),
-            command: one_line(meta["mainProgram"].as_str().unwrap_or("")),
-            blocked: blocked.into(),
-            outputs,
-            description: one_line(meta["description"].as_str().unwrap_or("")),
-        });
+/// Programa del índice de Nixpkgs; `None` para los conjuntos internos.
+fn entry(name: &str, p: &Value) -> Option<Entry> {
+    // Los conjuntos internos (python3Packages.x…) no son programas sueltos.
+    if name.contains('.') || name.contains(char::is_whitespace) {
+        return None;
     }
+    let meta = &p["meta"];
+    let flag = |key: &str| meta[key].as_bool().unwrap_or(false);
+    let blocked = if flag("unfree") {
+        "es un programa propietario y Nixpkgs no lo distribuye ya compilado"
+    } else if flag("insecure") {
+        "tiene fallos de seguridad conocidos sin corregir"
+    } else if flag("broken") || meta["available"].as_bool() == Some(false) {
+        "no está disponible para este equipo"
+    } else {
+        ""
+    };
+    let mut outputs: Vec<String> = meta["outputsToInstall"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|o| o.as_str().map(str::to_owned)).collect())
+        .unwrap_or_default();
+    if outputs.is_empty() {
+        outputs.push("out".into());
+    }
+    Some(Entry {
+        name: name.to_owned(),
+        version: one_line(p["version"].as_str().filter(|v| !v.is_empty()).unwrap_or("-")).replace(' ', "_"),
+        command: one_line(meta["mainProgram"].as_str().unwrap_or("")),
+        blocked: blocked.into(),
+        outputs,
+        description: one_line(meta["description"].as_str().unwrap_or("")),
+    })
+}
+
+/// Lee el índice de Nixpkgs en flujo: cada paquete se convierte en `Entry` y se
+/// suelta antes de leer el siguiente. Cargado entero como `Value` ocupaba varios
+/// GB, y en un equipo de 4 GB dejaba el sistema sin memoria.
+fn entries(reader: impl std::io::Read) -> Result<Vec<Entry>, String> {
+    use serde::de::{DeserializeSeed, Deserializer, IgnoredAny, MapAccess, Visitor};
+    struct Packages;
+    impl<'de> DeserializeSeed<'de> for Packages {
+        type Value = Vec<Entry>;
+        fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Vec<Entry>, D::Error> {
+            d.deserialize_map(self)
+        }
+    }
+    impl<'de> Visitor<'de> for Packages {
+        type Value = Vec<Entry>;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("los paquetes de Nixpkgs")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Vec<Entry>, A::Error> {
+            let mut list = Vec::new();
+            while let Some(name) = map.next_key::<String>()? {
+                let package: Value = map.next_value()?;
+                list.extend(entry(&name, &package));
+            }
+            Ok(list)
+        }
+    }
+    struct Root;
+    impl<'de> Visitor<'de> for Root {
+        type Value = Option<Vec<Entry>>;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("el índice de Nixpkgs")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut packages = None;
+            while let Some(key) = map.next_key::<String>()? {
+                if key == "packages" {
+                    packages = Some(map.next_value_seed(Packages)?);
+                } else {
+                    map.next_value::<IgnoredAny>()?;
+                }
+            }
+            Ok(packages)
+        }
+    }
+    let mut json = serde_json::Deserializer::from_reader(std::io::BufReader::new(reader));
+    let list = json
+        .deserialize_map(Root)
+        .map_err(|e| format!("catálogo dañado: {e}"))?
+        .ok_or("catálogo con formato desconocido")?;
     if list.is_empty() {
         return Err("el catálogo llegó vacío".into());
     }
@@ -150,9 +198,7 @@ impl Catalog {
         eprintln!("Actualizando el catálogo…");
         let packed = net::get(&format!("https://channels.nixos.org/nixos-{CHANNEL}/packages.json.br"), 64 << 20)?;
         let reader = brotli_decompressor::Decompressor::new(packed.as_slice(), 1 << 16);
-        let json: Value = serde_json::from_reader(std::io::BufReader::new(reader))
-            .map_err(|e| format!("catálogo dañado: {e}"))?;
-        let text: String = entries(&json)?
+        let text: String = entries(reader)?
             .iter()
             .map(|e| {
                 let outputs = e.outputs.join(" ");
@@ -254,13 +300,11 @@ mod tests {
 
     #[test]
     fn catalogo_y_busqueda() {
-        let json: Value = serde_json::from_str(
-            r#"{"packages":{"git":{"version":"2","meta":{"mainProgram":"git","description":"control\tde versiones","available":true}},
+        let json = br#"{"version":2,"packages":{"git":{"version":"2","meta":{"mainProgram":"git","description":"control\tde versiones","available":true}},
             "gitui":{"version":"1","meta":{"available":true}},"neovim":{"version":"1","meta":{"mainProgram":"nvim","available":true}},
-            "spotify":{"version":"1","meta":{"unfree":true}},"py.x":{"version":"1","meta":{}}}}"#,
-        )
-        .unwrap();
-        let c = Catalog { entries: entries(&json).unwrap() };
+            "spotify":{"version":"1","meta":{"unfree":true}},"py.x":{"version":"1","meta":{}}},"commit":"x"}"#;
+        let c = Catalog { entries: entries(&json[..]).unwrap() };
+        assert!(entries(&br#"{"version":2}"#[..]).unwrap_err().contains("formato"));
         assert_eq!(c.entries.len(), 4);
         assert_eq!(c.search("git")[0].name, "git");
         assert_eq!(c.find("nvim").unwrap().name, "neovim");
