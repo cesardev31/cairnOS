@@ -553,20 +553,15 @@ fn install(
         let _mounted_efi = Mounted(mountesp.clone());
         let root_dir = mountroot.to_str().ok_or("Ruta de raíz no válida")?;
         let esp_dir = mountesp.to_str().ok_or("Ruta de ESP no válida")?;
-        command(
-            "/usr/bin/cairn-boot",
-            &[
-                "sync",
-                "--root",
-                root_dir,
-                "--esp",
-                esp_dir,
-                "--root-uuid",
-                &root_uuid,
-                "--esp-uuid",
-                &format!("{}-{}", &fat[..4], &fat[4..]),
-            ],
-        )?;
+        let esp_uuid = format!("{}-{}", &fat[..4], &fat[4..]);
+        let mut sync = vec!["sync", "--root", root_dir, "--esp", esp_dir, "--root-uuid", &root_uuid, "--esp-uuid", &esp_uuid];
+        // Si el medio arrancó con consola serie (equipo sin pantalla), el sistema
+        // instalado la conserva; si no, solo la pantalla.
+        let console = std::fs::read_to_string("/proc/cmdline").ok().and_then(|line| serial_console(&line));
+        if let Some(console) = &console {
+            sync.extend(["--console", console.as_str()]);
+        }
+        command("/usr/bin/cairn-boot", &sync)?;
         let un = unmount(&mountesp);
         un?;
         install_apps(out, &mountroot, &a)?;
@@ -662,4 +657,24 @@ pub fn run() -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// La consola principal del kernel (la última `console=`) si es un puerto serie.
+fn serial_console(cmdline: &str) -> Option<String> {
+    let last = cmdline.split_whitespace().filter_map(|arg| arg.strip_prefix("console=")).last()?;
+    let name = last.split(',').next()?;
+    (name.len() == 5 && name.starts_with("ttyS") && name.as_bytes()[4].is_ascii_digit()).then(|| name.to_owned())
+}
+
+#[cfg(test)]
+mod console_tests {
+    use super::serial_console;
+
+    #[test]
+    fn hereda_solo_la_consola_serie_principal() {
+        assert_eq!(serial_console("console=tty0 console=ttyS0,115200 rdinit=/init"), Some("ttyS0".into()));
+        assert_eq!(serial_console("console=ttyS0,115200 console=tty0"), None);
+        assert_eq!(serial_console("console=tty0 rdinit=/init"), None);
+        assert_eq!(serial_console("rdinit=/init"), None);
+    }
 }
