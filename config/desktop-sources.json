@@ -80,6 +80,53 @@
     "build_system": "make"
   },
   {
+    "name": "sbc",
+    "version": "2.2",
+    "archive": "sbc-2.2.tar.xz",
+    "url": "https://www.kernel.org/pub/linux/bluetooth/sbc-2.2.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/bluetooth/sbc-2.2.tar.sign",
+    "license": "LGPL-2.1-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "a1ada76ef35e5af9c2fbd063754dc9e37a8d989417c6eb1ecebb089b1383ae9e",
+    "sha512": "1a0bd4629e5d0af768466ebfc2f9e71224888e3a877d74c368dea0dedb2f8523f37f45f784aa4650a5097ace276dea482b643adc1d924fbd6a6ffe6b6e41f488",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-tester",
+      "--disable-tools"
+    ]
+  },
+  {
+    "name": "bluez",
+    "version": "5.88",
+    "archive": "bluez-5.88.tar.xz",
+    "url": "https://www.kernel.org/pub/linux/bluetooth/bluez-5.88.tar.xz",
+    "signature": ".sign",
+    "signature_url": "https://www.kernel.org/pub/linux/bluetooth/bluez-5.88.tar.sign",
+    "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "6952c39eb5f8b0ee712cc50ab3bcff03be17c410dd97ca640f4849d9a1653ba3",
+    "sha512": "5ec4442c78b788b1ea319df90752a1031776b937197859108a01fbda80e24a6c7d9c8203315fdf6191cdb762b6410bce837bf9a56b89bfc1e496c319149358e0",
+    "build_system": "bluez",
+    "configure_options": [
+      "--libexecdir=/usr/lib",
+      "--disable-systemd",
+      "--disable-manpages",
+      "--enable-library",
+      "--disable-client",
+      "--disable-tools",
+      "--disable-obex",
+      "--disable-mesh",
+      "--disable-midi",
+      "--disable-cups",
+      "--enable-monitor",
+      "--with-dbusconfdir=/usr/share",
+      "--with-dbussystembusdir=/usr/share/dbus-1/system-services",
+      "--with-dbussessionbusdir=/usr/share/dbus-1/services",
+      "--with-udevdir=/usr/lib/udev"
+    ]
+  },
+  {
     "name": "pipewire",
     "version": "1.6.12",
     "archive": "pipewire-1.6.12.tar.bz2",
@@ -103,7 +150,7 @@
       "-Dpipewire-jack=disabled",
       "-Dpipewire-v4l2=disabled",
       "-Djack=disabled",
-      "-Dbluez5=disabled",
+      "-Dbluez5=enabled",
       "-Dalsa=enabled",
       "-Dudev=enabled",
       "-Dudevrulesdir=/usr/lib/udev/rules.d",
@@ -129,7 +176,17 @@
       "-Dsnap=disabled",
       "-Dlibffado=disabled",
       "-Dopus=disabled",
-      "-Dflatpak=enabled"
+      "-Dflatpak=enabled",
+      "-Dbluez5-backend-ofono=disabled",
+      "-Dbluez5-backend-hsphfpd=disabled",
+      "-Dbluez5-codec-aptx=disabled",
+      "-Dbluez5-codec-ldac=disabled",
+      "-Dbluez5-codec-ldac-dec=disabled",
+      "-Dbluez5-codec-aac=disabled",
+      "-Dbluez5-codec-lc3plus=disabled",
+      "-Dbluez5-codec-opus=disabled",
+      "-Dbluez5-codec-lc3=disabled",
+      "-Dbluez5-plc-spandsp=disabled"
     ]
   },
   {

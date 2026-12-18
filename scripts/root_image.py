@@ -119,13 +119,20 @@ def build(image=IMAGE, installer_payload=None):
         # Paquetes base del repositorio [cairn] registrados en la base local de pacman.
         from package_repo import install_base
         install_base(root)
-    for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/run', 'var/tmp', 'home/cairn', 'etc/zsh', 'etc/cairn'):
+    for directory in ('dev', 'proc', 'sys', 'run', 'tmp', 'mnt', 'root', 'var/log', 'var/tmp', 'home/cairn', 'etc/zsh', 'etc/cairn'):
         (root / directory).mkdir(parents=True, exist_ok=True)
+    # /var/run es /run, como en todo Linux: ahí buscan el bus del sistema muchos programas.
+    if (root / 'var/run').is_dir() and not (root / 'var/run').is_symlink():
+        shutil.rmtree(root / 'var/run')
+    if not (root / 'var/run').is_symlink():
+        (root / 'var/run').symlink_to('../run')
     (root / 'etc/passwd').write_text('root:x:0:0:Root:/root:/bin/sh\ncairn:x:1000:1000:Cairn:/home/cairn:/usr/bin/zsh\n'
                                   # pacman descarga sin privilegios con este usuario (DownloadUser).
                                   'alpm:x:946:946:Descargas de pacman:/var/lib/pacman:/bin/false\n'
                                   # Pantalla de inicio de sesión: sin contraseña ni shell; solo usa el asiento.
-                                  'cairn-greeter:x:960:960:Pantalla de inicio:/run/user/960:/bin/false\n')
+                                  'cairn-greeter:x:960:960:Pantalla de inicio:/run/user/960:/bin/false\n'
+                                  # Bus D-Bus del sistema (dbus-daemon baja a este usuario).
+                                  'messagebus:x:81:81:Bus del sistema:/run/dbus:/bin/false\n')
     (root / 'etc/group').write_text('root:x:0:\nprocmon:x:26:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\n'
                                  # Dispositivos de sonido (/dev/snd).
                                  'audio:x:63:cairn\n'
@@ -134,7 +141,7 @@ def build(image=IMAGE, installer_payload=None):
                                  # Grupos estándar que usan las reglas de dispositivos: discos,
                                  # impresoras, puertos serie (placas tipo Arduino), virtualización…
                                  'disk:x:6:\nlp:x:7:cairn\nkmem:x:9:\ncdrom:x:11:\ndialout:x:18:cairn\ntape:x:33:\nkvm:x:78:\nsgx:x:79:\n'
-                                 'cairn:x:1000:\nalpm:x:946:\ncairn-greeter:x:960:\n')
+                                 'cairn:x:1000:\nalpm:x:946:\ncairn-greeter:x:960:\nmessagebus:x:81:\n')
     (root / 'etc/shadow').write_text(shadow(HASH.read_text().strip() if HASH.exists() else '!'))
     (root / 'etc/shadow').chmod(0o600)
     (root / 'etc/securetty').write_text('')

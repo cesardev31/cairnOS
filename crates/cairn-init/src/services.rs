@@ -25,6 +25,8 @@ const CAP_CHOWN: u64 = 1 << 0;
 const CAP_KILL: u64 = 1 << 5;
 const CAP_DAC_OVERRIDE: u64 = 1 << 1;
 const CAP_FOWNER: u64 = 1 << 3;
+const CAP_SETGID: u64 = 1 << 6;
+const CAP_SETUID: u64 = 1 << 7;
 const CAP_SYS_ADMIN: u64 = 1 << 21;
 const CAP_SYS_TTY_CONFIG: u64 = 1 << 26;
 const CAP_MKNOD: u64 = 1 << 27;
@@ -202,6 +204,36 @@ pub(crate) const UNITS: &[Unit] = &[
         file_limit: 1024 * 1024,
         restart_limit: 3,
         restart_delay_ms: 500,
+        writable_sysfs: false,
+        full: false,
+    },
+    // Bus D-Bus del sistema: dbus-daemon abre su socket como root y baja a `messagebus`.
+    Unit {
+        group: 0,
+        name: b"system-bus",
+        pid_file: c"/run/cairn/system-bus.pid",
+        program: c"/bin/sh",
+        condition: Some(c"/usr/bin/dbus-daemon"),
+        args: &[c"sh", c"/etc/cairn/system-bus.sh"],
+        capabilities: CAP_SETUID | CAP_SETGID | CAP_CHOWN | CAP_DAC_OVERRIDE,
+        file_limit: 1024 * 1024,
+        restart_limit: 5,
+        restart_delay_ms: 500,
+        writable_sysfs: false,
+        full: false,
+    },
+    // Bluetooth: los mismos permisos que da su unidad de systemd.
+    Unit {
+        group: 0,
+        name: b"bluetooth",
+        pid_file: c"/run/cairn/bluetooth.pid",
+        program: c"/bin/sh",
+        condition: Some(c"/usr/lib/bluetooth/bluetoothd"),
+        args: &[c"sh", c"/etc/cairn/bluetooth-service.sh"],
+        capabilities: CAP_NET_ADMIN | CAP_NET_BIND_SERVICE,
+        file_limit: 1024 * 1024,
+        restart_limit: 5,
+        restart_delay_ms: 1000,
         writable_sysfs: false,
         full: false,
     },
