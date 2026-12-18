@@ -19,6 +19,9 @@ pub const NATIVE: [&str; 10] = [
     "ajustes", crate::dock::LAUNCHER_ID,
 ];
 
+/// Cada cuánto se vuelve a buscar un icono que faltaba.
+const RETRY: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// Tamaños buscados en `hicolor`, de mayor a menor (se reduce mejor que se amplía).
 const SIZES: [u32; 10] = [512, 256, 192, 128, 96, 64, 48, 32, 24, 16];
 
@@ -26,8 +29,10 @@ const SIZES: [u32; 10] = [512, 256, 192, 128, 96, 64, 48, 32, 24, 16];
 struct Registry {
     /// Id de dock → nombre o ruta del icono (`Icon=`).
     names: HashMap<String, String>,
-    /// Icono decodificado por nombre (`None` si no hay PNG utilizable).
-    images: HashMap<String, Option<Canvas>>,
+    /// Icono decodificado por nombre. Si no había PNG utilizable se guarda
+    /// cuándo se miró: puede llegar después (el índice de Flathub, una app que
+    /// termina de instalarse) y se vuelve a buscar pasado `RETRY`.
+    images: HashMap<String, Result<Canvas, std::time::Instant>>,
 }
 
 thread_local! {
@@ -61,7 +66,12 @@ pub fn image(id: &str, size: u32) -> Option<Canvas> {
     REGISTRY.with(|r| {
         let mut r = r.borrow_mut();
         let name = r.names.get(id)?.clone();
-        let source = r.images.entry(name.clone()).or_insert_with(|| load(&name)).as_ref()?;
+        let stale = matches!(r.images.get(&name), Some(Err(when)) if when.elapsed() >= RETRY);
+        if stale || !r.images.contains_key(&name) {
+            let found = load(&name).ok_or_else(std::time::Instant::now);
+            r.images.insert(name.clone(), found);
+        }
+        let source = r.images.get(&name)?.as_ref().ok()?;
         Some(scale(source, size as usize, size as usize))
     })
 }

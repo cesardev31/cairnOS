@@ -452,5 +452,20 @@ pub fn download_apps(home: &str, ids: &[String], lang: &str, mut progress: impl 
         };
         done.results.push((id.clone(), result));
     }
+    // Índice de Flathub en la cuenta nueva: trae los iconos de las apps que solo
+    // llevan un SVG, así el dock y Aplicaciones los muestran desde el primer inicio.
+    if done.results.iter().any(|(_, r)| r.is_none()) {
+        let _ = Command::new("/usr/bin/cairn")
+            .arg("__flathub")
+            .env("HOME", home)
+            .env("LANG", lang)
+            .env_remove("XDG_DATA_HOME")
+            .env_remove("XDG_CACHE_HOME")
+            .current_dir(home)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
     done
 }

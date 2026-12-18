@@ -320,6 +320,8 @@ enum Task {
     Remove { id: String, program: String, data: bool },
     File { path: PathBuf, files: bool, network: bool },
     Update,
+    /// Compatibilidad con X11 que pidió `program` al instalar CairnOS.
+    X11 { program: String },
 }
 
 impl Task {
@@ -335,6 +337,7 @@ impl Task {
             }
             Self::File { path, .. } => vec!["install".into(), path.to_string_lossy().into_owned()],
             Self::Update => vec!["update".into()],
+            Self::X11 { .. } => vec!["x11".into()],
         }
     }
 }
@@ -761,8 +764,15 @@ impl Store {
         self.pending_queued = true;
         for p in self.pending.clone() {
             let row = self.rows.iter().find(|r| r.flathub == p.id);
-            // Las de X11 ya están: se vuelven a pedir para que `cairn` prepare la compatibilidad.
-            if !p.x11 && row.is_some_and(|r| r.source == Source::Flathub && r.version.is_some()) {
+            let installed = row.is_some_and(|r| r.source == Source::Flathub && r.version.is_some());
+            // Ya instaladas al instalar CairnOS: a las de X11 solo les falta la
+            // compatibilidad, que se prepara sin volver a descargar la app.
+            if p.x11 && installed {
+                let title = row.map_or_else(|| p.id.clone(), |r| r.title.clone());
+                self.submit(Task::X11 { program: p.id.clone() }, trf("la compatibilidad con X11 de {}", &[&title]));
+                continue;
+            }
+            if installed {
                 self.pending.retain(|q| q.id != p.id);
                 self.pending_done(&p.id, p.browser);
                 continue;
@@ -840,7 +850,7 @@ impl Store {
         self.password = None;
         match result {
             Ok(()) => {
-                if let Task::Install { program, .. } = &job.task
+                if let Task::Install { program, .. } | Task::X11 { program } = &job.task
                     && let Some(i) = self.pending.iter().position(|p| p.id == *program)
                 {
                     let p = self.pending.remove(i);
@@ -2343,6 +2353,27 @@ mod tests {
         s.act(Action::Card(if shots { "flathub:com.valvesoftware.Steam".into() } else { card }));
         shot(&mut s, "ficha");
         assert!(matches!(s.modal, Some(Modal::Detail(_))));
+    }
+
+    #[test]
+    fn pending_x11_apps_are_prepared_not_reinstalled() {
+        let cairn = fake("sleep 2");
+        let mut s = store(cairn.to_str().unwrap());
+        s.load(&serde_json::json!({"items": [],
+            "flatpaks": [{"id": "com.brave.Browser", "title": "Brave", "summary": "", "version": "1", "entries": []}]}));
+        s.online = true;
+        s.pending = vec![
+            crate::pending_apps::Pending { id: "com.brave.Browser".into(), browser: false, x11: true },
+            crate::pending_apps::Pending { id: "org.test.Missing".into(), browser: false, x11: false },
+        ];
+        s.install_pending();
+        // La de X11 ya instalada solo prepara la compatibilidad; la que falta se instala.
+        assert_eq!(s.job.as_ref().map(|j| &j.task), Some(&Task::X11 { program: "com.brave.Browser".into() }));
+        assert_eq!(s.job.as_ref().unwrap().title, "la compatibilidad con X11 de Brave");
+        let queued: Vec<&Task> = s.queue.iter().map(|(t, _)| t).collect();
+        assert_eq!(queued, [&Task::Install { id: "flathub:org.test.Missing".into(), program: "org.test.Missing".into() }]);
+        assert_eq!(Task::X11 { program: "com.brave.Browser".into() }.arguments(), ["x11"]);
+        std::fs::remove_file(cairn).unwrap();
     }
 
     #[test]

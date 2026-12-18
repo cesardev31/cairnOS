@@ -744,6 +744,9 @@ fn run() -> Result<(), String> {
         "install" | "instalar" => install(rest),
         "remove" | "uninstall" | "rm" | "quitar" | "desinstalar" | "borrar" => remove(rest),
         "update" | "upgrade" | "actualizar" => update(),
+        // Compatibilidad con X11 para las apps de Flathub que la piden, sin
+        // reinstalarlas (las elegidas al instalar CairnOS la dejan para aquí).
+        "x11" => ensure_satellite(),
         "system" | "sistema" => match rest {
             [] => system::update(),
             [flag] if flag == "--check" || flag == "comprobar" => system::check(),

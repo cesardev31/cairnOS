@@ -291,7 +291,7 @@ La papelera está vacía	The trash is empty	A lixeira está vazia	La corbeille e
 Vaciar	Empty	Esvaziar	Vider	Leeren	Svuota
 Papelera vaciada.	Trash emptied.	Lixeira esvaziada.	Corbeille vidée.	Papierkorb geleert.	Cestino svuotato.
 No se pudo vaciar la papelera: {}	The trash couldn’t be emptied: {}	Não foi possível esvaziar a lixeira: {}	Impossible de vider la corbeille : {}	Der Papierkorb konnte nicht geleert werden: {}	Impossibile svuotare il cestino: {}
-Cifras reales del disco raíz. «Sistema y aplicaciones» suma los paquetes instalados con pacman.	Actual figures for the root disk. “System and apps” adds up the packages installed with pacman.	Valores reais do disco raiz. “Sistema e aplicativos” soma os pacotes instalados com o pacman.	Chiffres réels du disque racine. « Système et applications » additionne les paquets installés avec pacman.	Echte Werte des Systemlaufwerks. „System und Apps“ summiert die mit pacman installierten Pakete.	Dati reali del disco di sistema. «Sistema e app» somma i pacchetti installati con pacman.
+Cifras reales del disco raíz. «Sistema y aplicaciones» es CairnOS y los programas de Nixpkgs; las apps de Flathub cuentan en «Tus archivos».	Actual figures for the root disk. “System and apps” is CairnOS and the Nixpkgs programs; Flathub apps count under “Your files”.	Valores reais do disco raiz. “Sistema e aplicativos” é o CairnOS e os programas do Nixpkgs; os apps do Flathub contam em “Seus arquivos”.	Chiffres réels du disque racine. « Système et applications » regroupe CairnOS et les programmes Nixpkgs ; les applications Flathub comptent dans « Vos fichiers ».	Echte Werte des Systemlaufwerks. „System und Apps“ sind CairnOS und die Nixpkgs-Programme; Flathub-Apps zählen zu „Deine Dateien“.	Dati reali del disco di sistema. «Sistema e app» è CairnOS con i programmi di Nixpkgs; le app di Flathub contano in «I tuoi file».
 # Ajustes: privacidad
 Actualizaciones	Updates	Atualizações	Mises à jour	Updates	Aggiornamenti
 Paquetes firmados	Signed packages	Pacotes assinados	Paquets signés	Signierte Pakete	Pacchetti firmati
@@ -719,3 +719,4 @@ Al volver, todo sigue como lo dejaste.	When you come back, everything is as you 
 Un vídeo en reproducción la mantiene encendida.	A playing video keeps it on.	Um vídeo em reprodução a mantém ligada.	Une vidéo en lecture le garde allumé.	Ein laufendes Video hält ihn an.	Un video in riproduzione lo tiene acceso.
 Preguntar	Ask	Perguntar	Demander	Fragen	Chiedi
 No hacer nada	Do nothing	Não fazer nada	Ne rien faire	Nichts tun	Non fare nulla
+la compatibilidad con X11 de {}	X11 compatibility for {}	a compatibilidade com X11 de {}	la compatibilité X11 de {}	X11-Kompatibilität für {}	la compatibilità X11 di {}
