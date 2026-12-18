@@ -1,9 +1,20 @@
 # Monitor del sistema
 
-Aplicación nativa `cairn-monitor`, basada en el Monitor del prototipo de escritorio. Tarjetas y gráficas de CPU/memoria del último minuto, memoria disponible, caché, intercambio, tiempo activo y procesos reales. La pestaña Procesos permite buscar nombre/PID, ordenar por CPU o RAM y solicitar cierre con confirmación. Ctrl+F enfoca la búsqueda; Esc descarta una confirmación.
+Organizado como el Administrador de tareas de Windows, con el estilo de CairnOS:
 
-Lee `/proc` en un hilo independiente cada segundo. CPU de procesos se expresa como porcentaje de la capacidad total del equipo. La memoria global usa MemTotal menos MemAvailable; la columna por proceso es RSS y puede contener páginas compartidas, por lo que no se suma para calcular la memoria global.
+- **Procesos** (`procesos.png`): procesos con el mismo nombre y dueño en una fila
+  (`brave (20)`), separados en «Tus apps y procesos» y «Procesos del sistema». Las
+  columnas CPU, Memoria y Disco muestran arriba el total del equipo, ordenan al pulsarlas
+  y tiñen cada celda según lo que gasta. «Finalizar tarea» envía SIGTERM por pidfd a
+  todos los procesos de la fila, solo si son de la cuenta y no son de la sesión.
+- **Rendimiento** (`rendimiento.png`): CPU, Memoria, Disco y Red con minigráfica a la
+  izquierda; a la derecha, el gráfico del último minuto y sus datos (modelo de CPU,
+  subprocesos, tiempo activo, caché, lectura/escritura, envío/recepción).
 
-El montaje de proc mantiene hidepid=2 y permite lectura de estadísticas al grupo procmon (26). Solo Monitor se instala setgid con ese grupo; no hay miembros adicionales. Así puede listar servicios del sistema sin ejecutar la interfaz como root. Cerrar procesos depende de su UID real y usa pidfd con comprobación de identidad para evitar reutilización de PID. Se protegen el propio monitor, PID 1 y componentes de la sesión; no se eleva para terminar procesos de otras cuentas.
+Datos: `/proc/stat`, `/proc/meminfo`, `/proc/cpuinfo`, `/proc/diskstats` (discos con
+`/sys/block/*/device`), `/proc/net/dev` (sin `lo`) y `/proc/<pid>/io`, que el kernel solo
+deja leer en procesos propios.
 
-Verificación: `cargo test -p cairn-shell --features wayland-layer-shell --lib`, con pruebas del análisis de stat (incluidos nombres con paréntesis) y unidades de memoria. `python3 scripts/testbed_monitor.py` abre la interfaz en la VM, obtiene una muestra real con más de 40 procesos, busca sleep y lo termina tras confirmar. Capturas y resultados en este directorio. La aplicación se distribuye con `org.cairnos.Monitor.desktop` y aparece en Aplicaciones.
+Pruebas: `cargo test -p cairn-shell --features fonts --lib monitor`; con
+`CAIRN_MONITOR_PREVIEW=<dir>` la prueba `dibuja_procesos_y_rendimiento` guarda las dos
+pantallas.
