@@ -243,6 +243,9 @@ impl super::CairnState {
     /// Canal privado del shell: `list`, `pointer`, `terminal<TAB>acción` o
     /// `move<TAB>workspace<TAB>clave`.
     pub fn workspace_control(&mut self, command: &str) -> String {
+        if command.trim() == "prepare-exit" { return if self.restore_tick(true) { "ok\n" } else { "error guardando sesión\n" }.into(); }
+        if command.trim() == "lock" { self.lock_session(); return "ok\n".into(); }
+        if self.lock.active { return "error sesión bloqueada\n".into(); }
         if command.trim() == "pointer" {
             return format!("{}\t{}\n", self.pointer_location.x, self.pointer_location.y);
         }

@@ -30,3 +30,6 @@ cairn-shell = { path = "../cairn-shell", features = ["fonts"] }
 cairn-theme = { path = "../cairn-theme" }
 # ext-background-effect-v1 (staging): región de desenfoque declarada por los clientes.
 wayland-protocols = { version = "0.32.13", features = ["server", "staging"] }
+
+xkbcommon = "0.8"
+libc = "0.2"

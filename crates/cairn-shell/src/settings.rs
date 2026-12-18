@@ -511,6 +511,7 @@ pub enum DisplayPick {
 /// Opciones de Ajustes → Energía. `battery` distingue «con batería» de «enchufado».
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnergyPick {
+    Lock(u16),
     ScreenOff { battery: bool, minutes: u16 },
     Suspend { battery: bool, minutes: u16 },
     Lid { battery: bool, action: &'static str },
@@ -532,6 +533,7 @@ pub enum Switch {
     Motion,
     /// Perfil de ahorro solo con poca batería.
     AutoSaver,
+    RestoreSession,
 }
 
 impl Switch {
@@ -545,6 +547,7 @@ impl Switch {
             Self::IslandMedia => p.island_media,
             Self::Motion => !p.reduced_motion,
             Self::AutoSaver => p.auto_saver,
+            Self::RestoreSession => p.restore_session,
         }
     }
 
@@ -558,6 +561,7 @@ impl Switch {
             Self::IslandMedia => &mut p.island_media,
             Self::Motion => &mut p.reduced_motion,
             Self::AutoSaver => &mut p.auto_saver,
+            Self::RestoreSession => &mut p.restore_session,
         };
         *field = !*field;
     }
@@ -865,6 +869,7 @@ impl Settings {
             Action::Power(action) => return Effect::Power(action),
             Action::Energy(pick) => {
                 match pick {
+                    EnergyPick::Lock(minutes) => p.lock_minutes = minutes,
                     EnergyPick::ScreenOff { battery: true, minutes } => p.screen_off_battery = minutes,
                     EnergyPick::ScreenOff { battery: false, minutes } => p.screen_off_ac = minutes,
                     EnergyPick::Suspend { battery: true, minutes } => p.suspend_battery = minutes,
@@ -2098,7 +2103,14 @@ impl Settings {
             (tr("Aplicaciones aisladas"), tr("Cada app con ventana se abre en su propio encierro, con los permisos que ves en Aplicaciones."), Some(true)),
             (tr("Contraseña para cambiar el sistema"), tr("Actualizar CairnOS o arrancar servicios pide la contraseña de un administrador."), Some(true)),
         ];
-        let y = status_rows(p, x0, y0, cw, &rows) + 14.;
+        let mut y = status_rows(p, x0, y0, cw, &rows) + 14.;
+        let options = [0, 1, 5, 10, 15, 30].into_iter().map(|minutes| (
+            Action::Energy(EnergyPick::Lock(minutes)), energy::minutes_label(minutes), self.prefs.lock_minutes == minutes
+        )).collect();
+        y = self.group(p, (x0, y, cw), tr("Sesión"), vec![
+            Row { title: tr("Bloquear por inactividad"), desc: tr("Super + L bloquea ahora. Antes de suspender se bloquea siempre."), control: Control::Choice(options) },
+            switch(tr("Reabrir las ventanas al entrar"), tr("Recupera las apps y su colocación. Cada app recupera sus documentos si lo admite."), Switch::RestoreSession),
+        ]) + 14.;
         p.wrap(x0, y + 4., cw, tr("CairnOS no recopila datos: no sabe qué haces con tu equipo ni lo envía a ningún sitio."), 12., k.muted, 16.);
         y + 30.
     }

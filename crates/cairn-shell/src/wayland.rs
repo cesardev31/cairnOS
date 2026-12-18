@@ -418,6 +418,8 @@ struct App {
     panel_layout: Option<crate::spaces_panel::PanelLayout>,
     /// Ventanas del escritorio activo, en el orden de las filas del panel.
     panel_rows: Vec<WorkspaceWindow>,
+    restore_queue: Option<crate::session_restore::Queue>,
+    restore_load: crate::session_restore::Load,
     window_spaces: Vec<WorkspaceWindow>,
     workspace_previews: HashMap<String, Canvas>,
     /// Fondo reducido para las miniaturas de escritorio.
@@ -3253,6 +3255,21 @@ impl App {
         s.glass = None;
     }
 
+    fn shell_restore_enabled(&self)->bool { crate::preferences::cached().1.is_some_and(|p|p.restore_session) }
+    fn restore_apps(&mut self) {
+        if self.restore_queue.is_none() { return; }
+        if !self.shell_restore_enabled(){self.restore_queue=None;return;}
+        let observed:Vec<_>=self.toplevels.iter().map(|t|self.dock_id(&t.app_id)).collect();
+        let now=Instant::now();let busy=self.restore_load.busy(now);
+        if let Some(queue)=&mut self.restore_queue {
+            let launch=queue.tick(now,&observed,busy);
+            if queue.done(){self.restore_queue=None;}
+            if let Some(app)=launch {
+                if let Err(error)=crate::launch::launch_any(&app,&self.catalog){eprintln!("cairn-shell: restaurar {app}: {error}");}
+            }
+        }
+    }
+
     fn advance_timers(&mut self) {
         let now = Instant::now();
         let dt = now.duration_since(self.last_timers).as_secs_f32();
@@ -3536,6 +3553,8 @@ pub fn run(
         panel: Default::default(),
         panel_layout: None,
         panel_rows: Vec::new(),
+        restore_queue: None,
+        restore_load: Default::default(),
         window_spaces: Vec::new(),
         workspace_previews: HashMap::new(),
         mini_wallpaper: None,
@@ -3593,9 +3612,34 @@ pub fn run(
         }
     }
 
+    if app.shell_restore_enabled() {
+        use std::os::unix::fs::MetadataExt;
+        let socket = std::env::var_os("WAYLAND_DISPLAY").map(std::path::PathBuf::from);
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from);
+        if let (Some(socket),Some(runtime))=(socket,runtime) {
+            let socket=if socket.is_absolute(){socket}else{runtime.join(socket)};
+            let peer=std::os::unix::net::UnixStream::connect(&socket).ok()
+                .and_then(|stream|rustix::net::sockopt::socket_peercred(&stream).ok()).map(|cred|cred.pid.as_raw_nonzero().get());
+            let identity=peer.and_then(|pid|{
+                let stat=std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+                let started=stat.rsplit_once(") ")?.1.split_whitespace().nth(19)?;
+                let boot=std::fs::read_to_string("/proc/sys/kernel/random/boot_id").ok()?;
+                let meta=std::fs::metadata(&socket).ok()?;
+                Some(format!("{}:{pid}:{started}:{}:{}",boot.trim(),meta.dev(),meta.ino()))
+            }).unwrap_or_default();
+            let marker=runtime.join("cairn-session-restored");
+            if !identity.is_empty() && std::fs::read_to_string(&marker).unwrap_or_default()!=identity {
+                let windows=crate::session_restore::path().map_or_else(Vec::new,|path|crate::session_restore::load(&path));
+                let apps=windows.iter().map(|w|app.dock_id(&w.app)).filter(|id| app.catalog.iter().any(|a|a.id==*id)).collect::<Vec<_>>();
+                let _=std::fs::write(marker,identity);
+                app.restore_queue=Some(crate::session_restore::Queue::new(apps,Instant::now()));
+            }
+        }
+    }
     let mut announced = false;
     while !app.closed {
         app.advance_timers();
+        app.restore_apps();
         app.redraw(&qh);
         if !announced
             && app
@@ -3644,11 +3688,10 @@ pub fn run(
                     tv_sec: 0,
                     tv_nsec: 20_000_000,
                 }
+            } else if app.restore_queue.is_some() {
+                rustix::event::Timespec { tv_sec: 0, tv_nsec: 250_000_000 }
             } else {
-                rustix::event::Timespec {
-                    tv_sec: 1,
-                    tv_nsec: 0,
-                }
+                rustix::event::Timespec { tv_sec: 1, tv_nsec: 0 }
             };
             let timeout = match crate::wallpaper::delay() {
                 Some(d) if d.as_secs() == 0 && (timeout.tv_sec > 0 || i64::from(d.subsec_nanos()) < timeout.tv_nsec) =>

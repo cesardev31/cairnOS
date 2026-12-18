@@ -286,7 +286,74 @@ fn ask(request: &str) -> std::io::Result<bool> {
     Ok(reply.ends_with("ok\n"))
 }
 
+/// El servicio espera a que TODOS los compositores hayan presentado el bloqueo.
+/// Un error o timeout en una sesión activa impide dormir el equipo.
+fn active_users() -> std::collections::BTreeSet<u32> {
+    use std::os::unix::fs::MetadataExt;
+    fs::read_dir("/run/cairn/logins").into_iter().flatten().flatten().filter_map(|entry| {
+        let meta=entry.metadata().ok()?;
+        if meta.uid()!=0 || meta.mode()&0o022!=0 || meta.len()>128 {return None;}
+        let text=fs::read_to_string(entry.path()).ok()?;let mut fields=text.split_whitespace();
+        let _pid=fields.next()?.parse::<u32>().ok()?;let uid=fields.next()?.parse::<u32>().ok()?;
+        if !(1000..60000).contains(&uid){return None;}
+        // El registro lo escribe root. No omitir una sesión por falta de
+        // permiso para inspeccionar /proc: este servicio tiene capacidades cero.
+        Some(uid)
+    }).collect()
+}
+
+fn query_session(mut stream:UnixStream,uid:u32,request:&[u8],timeout:Duration)->std::io::Result<()> {
+    if peer(&stream)!=Some(uid){return Err(std::io::Error::other("propietario de sesión incorrecto"));}
+    stream.set_read_timeout(Some(timeout))?;stream.set_write_timeout(Some(Duration::from_secs(1)))?;
+    stream.write_all(request)?;let mut response=[0;3];stream.read_exact(&mut response)?;
+    if &response!=b"ok\n"{return Err(std::io::Error::other("sesión sin bloquear"));}
+    Ok(())
+}
+
+fn request_sessions(runtime: &Path, request: &[u8]) -> std::io::Result<()> {
+    use std::os::linux::net::SocketAddrExt;
+    let required=active_users();
+    let mut users=required.clone();
+    for entry in fs::read_dir(runtime)?.flatten(){
+        if let Some(uid)=entry.file_name().to_str().and_then(|name|name.parse::<u32>().ok())
+            && (1000..60000).contains(&uid){users.insert(uid);}
+    }
+    for uid in users {
+        let addr=std::os::unix::net::SocketAddr::from_abstract_name(format!("cairn-session-lock-{uid}"))?;
+        let stream=match UnixStream::connect_addr(&addr){
+            Ok(stream)=>stream,
+            Err(error) if !required.contains(&uid) && matches!(error.kind(),std::io::ErrorKind::NotFound|std::io::ErrorKind::ConnectionRefused)=>continue,
+            Err(error)=>return Err(error),
+        };
+        query_session(stream,uid,request,Duration::from_secs(4))?;
+    }
+    Ok(())
+}
+
+fn reload_service() -> std::io::Result<()> {
+    if unsafe { libc::geteuid() } != 0 { return Err(std::io::Error::other("necesita root")); }
+    let stream = match UnixStream::connect(SOCKET) {
+        Ok(stream) => stream,
+        Err(error) if matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused) => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    let mut cred: libc::ucred = unsafe { std::mem::zeroed() };
+    let mut size = size_of::<libc::ucred>() as libc::socklen_t;
+    let valid = unsafe { libc::getsockopt(stream.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED,
+        (&raw mut cred).cast(), &mut size) } == 0 && cred.uid == 0 && cred.pid > 1;
+    if !valid { return Err(std::io::Error::other("servicio de energía no válido")); }
+    if let (Ok(old),Ok(new))=(fs::read(format!("/proc/{}/exe",cred.pid)),std::env::current_exe().and_then(fs::read)) {
+        if old==new{return Ok(());}
+    }
+    if unsafe { libc::kill(cred.pid, libc::SIGTERM) } != 0 { return Err(std::io::Error::last_os_error()); }
+    Ok(())
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--reload-service") {
+        if let Err(error) = reload_service() { eprintln!("cairn-power: {error}"); std::process::exit(1); }
+        return;
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     if !args.is_empty() {
         match ask(&args.join(" ")) {
@@ -315,6 +382,7 @@ fn main() {
     };
     // Cualquiera conecta; quién puede pedir lo decide `allowed`.
     let _ = fs::set_permissions(SOCKET, fs::Permissions::from_mode(0o666));
+    let sleep_pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     for stream in listener.incoming() {
         let Ok(mut stream) = stream else { continue };
         if !peer(&stream).is_some_and(allowed) {
@@ -326,18 +394,27 @@ fn main() {
                 let _ = stream.write_all(text.as_bytes());
             }
             Action::Exit(code) => {
+                let _ = request_sessions(Path::new("/run/user"), b"prepare-exit\n");
                 let _ = stream.write_all(b"ok\n");
                 drop(stream);
                 std::process::exit(code);
             }
             Action::Suspend => {
-                let _ = stream.write_all(b"ok\n");
-                drop(stream);
-                eprintln!("cairn-power: suspendiendo");
-                match machine.suspend() {
-                    Ok(()) => eprintln!("cairn-power: despierto"),
-                    Err(e) => eprintln!("cairn-power: {e}"),
+                use std::sync::atomic::Ordering;
+                if sleep_pending.swap(true, Ordering::SeqCst) {
+                    let _=stream.write_all(b"error suspension pendiente\n");continue;
                 }
+                let pending=sleep_pending.clone();let machine=Machine {sys:machine.sys.clone()};
+                std::thread::spawn(move|| {
+                    if let Err(error)=request_sessions(Path::new("/run/user"),b"lock-ready\n") {
+                        let _=stream.write_all("error no se pudo bloquear la sesión\n".as_bytes());
+                        eprintln!("cairn-power: suspensión cancelada: {error}");
+                    } else {
+                        let _=stream.write_all(b"ok\n");drop(stream);
+                        if let Err(error)=machine.suspend(){eprintln!("cairn-power: {error}");}
+                    }
+                    pending.store(false,Ordering::SeqCst);
+                });
             }
         }
     }
@@ -452,4 +529,16 @@ mod tests {
         assert!(allowed(0) && allowed(960) && allowed(1000));
         assert!(!allowed(33) && !allowed(65534));
     }
+    #[test]
+    fn dormir_necesita_confirmacion_y_propietario_correcto() {
+        let uid=unsafe{libc::geteuid()};
+        let (client,mut server)=UnixStream::pair().unwrap();
+        let worker=std::thread::spawn(move||{let mut request=[0;11];server.read_exact(&mut request).unwrap();assert_eq!(&request,b"lock-ready\n");server.write_all(b"ok\n").unwrap();});
+        query_session(client,uid,b"lock-ready\n",Duration::from_millis(100)).unwrap();worker.join().unwrap();
+        let (client,_server)=UnixStream::pair().unwrap();
+        assert!(query_session(client,uid+1,b"lock-ready\n",Duration::from_millis(20)).is_err());
+        let (client,_server)=UnixStream::pair().unwrap();
+        assert!(query_session(client,uid,b"lock-ready\n",Duration::from_millis(20)).is_err());
+    }
+
 }

@@ -45,7 +45,7 @@ BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cair
 # Lo mismo con cairn-login, que la imagen trae en /usr/bin sin dueño.
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
            'cairn-settings', 'cairn-monitor', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
-           'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn')
+           'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-lock-auth', '../lib/cairn/cairn-power', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn')
 # Fecha fija de los paquetes para que dos construcciones den el mismo archivo.
 SOURCE_DATE_EPOCH = '1767225600'
 
@@ -439,6 +439,11 @@ Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
             if path.is_symlink() or path.is_file():
                 path.unlink()
         subprocess.run(['fakeroot', *command, '-Sy', *BASE], env=env, check=True)
+    for name in ('cairn-power', 'xdg-open'):
+        link = root / 'usr/bin' / name
+        if (root / 'usr/lib/cairn' / name).exists():
+            link.unlink(missing_ok=True)
+            link.symlink_to('/usr/lib/cairn/' + name)
     trust_keyring(root)
     (database / 'sync').exists() and shutil.rmtree(database / 'sync')
     (database / 'db.lck').unlink(missing_ok=True)

@@ -102,6 +102,7 @@ pub fn run(config: Config) -> Result<(), String> {
         state.sync_toplevels();
         state.popups.cleanup();
         state.clipboard_tick();
+        state.power_tick();
         import_dmabufs(&mut state, backend.renderer());
         state.metrics.begin_frame();
         let age = backend.buffer_age().unwrap_or(0);
@@ -120,6 +121,7 @@ pub fn run(config: Config) -> Result<(), String> {
         let _ = state.metrics.end_frame_and_maybe_log();
 
         state.presented()?;
+        if state.lock.active { state.lock.presented(&state.output.name()); }
         capture_if_due(&state, backend.renderer());
         process_captures(&mut state, backend.renderer());
         state.send_frame_callbacks();

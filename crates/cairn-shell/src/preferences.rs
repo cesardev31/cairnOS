@@ -132,6 +132,10 @@ pub struct Desktop {
     pub critical: String,
     /// Con poca batería, perfil de ahorro hasta volver a enchufar.
     pub auto_saver: bool,
+    /// Reabrir aplicaciones y colocar sus ventanas al iniciar sesión.
+    pub restore_session: bool,
+    /// Minutos de inactividad hasta bloquear; cero desactiva solo el bloqueo por tiempo.
+    pub lock_minutes: u16,
     /// Navegador predeterminado: id de Flathub (`org.mozilla.firefox`); vacío si no hay.
     pub browser: String,
     /// Varias pantallas: id de [`crate::displays::Arrangement`], lado de la
@@ -177,6 +181,8 @@ impl Default for Desktop {
             power_key: "ask".into(),
             critical: "suspend".into(),
             auto_saver: true,
+            restore_session: false,
+            lock_minutes: 5,
             browser: String::new(),
             displays: "extend".into(),
             display_side: "right".into(),
@@ -256,7 +262,7 @@ pub fn render(d: &Desktop) -> String {
          launcher={}\nlauncher_icons={}\ndock_size={}\ndock_magnify={}\ndock_hide={}\ndock_bounce={}\n\
          island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n\
          screen_off_ac={}\nscreen_off_battery={}\nsuspend_ac={}\nsuspend_battery={}\nlid_ac={}\nlid_battery={}\n\
-         power_key={}\ncritical={}\nauto_saver={}\nbrowser={}\n\
+         power_key={}\ncritical={}\nauto_saver={}\nrestore_session={}\nlock_minutes={}\nbrowser={}\n\
          displays={}\ndisplay_side={}\ndisplay_primary={}\ndisplay_modes={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
@@ -291,6 +297,8 @@ pub fn render(d: &Desktop) -> String {
         d.power_key,
         d.critical,
         d.auto_saver,
+        d.restore_session,
+        d.lock_minutes,
         d.browser,
         d.displays,
         d.display_side,
@@ -374,6 +382,8 @@ pub fn parse(text: &str) -> Desktop {
             "power_key" if POWER_KEY_ACTIONS.iter().any(|x| x.0 == v) => d.power_key = v.into(),
             "critical" if CRITICAL_ACTIONS.iter().any(|x| x.0 == v) => d.critical = v.into(),
             "auto_saver" => d.auto_saver = v != "false",
+            "restore_session" => d.restore_session = v == "true",
+            "lock_minutes" => minutes(v, &[0, 1, 2, 5, 10, 15, 30, 60], &mut d.lock_minutes),
             "browser" if v.is_empty() || app_id(v) => d.browser = v.into(),
             "displays" if crate::displays::Arrangement::parse(v).is_some() => d.displays = v.into(),
             "display_side" if crate::displays::Side::parse(v).is_some() => d.display_side = v.into(),
@@ -443,6 +453,8 @@ mod tests {
             power_key: "poweroff".into(),
             critical: "poweroff".into(),
             auto_saver: false,
+            restore_session: true,
+            lock_minutes: 10,
             browser: "org.mozilla.firefox".into(),
             displays: "mirror".into(),
             display_side: "left".into(),

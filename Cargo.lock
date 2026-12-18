@@ -209,8 +209,10 @@ version = "0.1.0"
 dependencies = [
  "cairn-shell",
  "cairn-theme",
+ "libc",
  "smithay",
  "wayland-protocols",
+ "xkbcommon",
 ]
 
 [[package]]

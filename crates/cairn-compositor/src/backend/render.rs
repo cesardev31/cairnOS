@@ -298,6 +298,7 @@ fn scene_elements(
             .into_iter()
             .map(CursorElement::from),
     );
+    if state.lock.active { return Ok(lock_elements(renderer, state, state.output_size.to_physical(1))); }
     let output_size = state
         .output
         .current_mode()
@@ -440,6 +441,13 @@ fn cursor_elements(
     }
 }
 
+fn lock_elements(renderer: &mut GlowRenderer, state: &CairnState, size: smithay::utils::Size<i32, Physical>) -> Vec<CursorElement> {
+    let mut elements = Vec::new();
+    if let Some(card) = state.lock.card_element(renderer, size) { elements.push(CursorElement::Named(card)); }
+    elements.push(CursorElement::Fallback(state.lock.background_element(size)));
+    elements
+}
+
 pub fn draw(
     state: &CairnState,
     renderer: &mut GlowRenderer,
@@ -473,6 +481,11 @@ pub fn draw_extra(
     mirror: bool,
     size: smithay::utils::Size<i32, Physical>,
 ) -> Result<(SyncPoint, bool), String> {
+    if state.lock.active {
+        let elements = lock_elements(renderer, state, size);
+        return damage.render_output(renderer, framebuffer, age, &elements, [0.025,0.03,0.065,1.0])
+            .map(|result| (result.sync, result.damage.is_some())).map_err(|e| format!("{e:?}"));
+    }
     let primary = state.output_size;
     let pointer = (state.pointer_location.x as i32, state.pointer_location.y as i32);
     let mut elements: Vec<ExtraElement> = Vec::new();
@@ -624,9 +637,8 @@ pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
     let serial = state.capture.scene;
     let pending = std::mem::take(&mut state.capture.pending);
     for request in pending {
-        if !request.frame.is_alive() {
-            continue;
-        }
+        if !request.frame.is_alive() { continue; }
+        if state.lock.active { request.frame.failed(FailureReason::Unknown); continue; }
         if request.seen.load(Ordering::Relaxed) == serial {
             state.capture.pending.push(request);
             continue;

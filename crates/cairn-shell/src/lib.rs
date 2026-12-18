@@ -94,3 +94,5 @@ pub mod file_dialog;
 pub mod prompt;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod store;
+
+pub mod session_restore;
