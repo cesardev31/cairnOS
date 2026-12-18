@@ -126,6 +126,11 @@ impl CairnState {
         if woke && matches!(event, InputEvent::PointerButton { .. } | InputEvent::PointerAxis { .. }) {
             return;
         }
+        // Bloqueada, la tecla que enciende la pantalla solo la enciende: si no,
+        // se colaría en la contraseña.
+        if woke && self.lock.active {
+            return;
+        }
         if self.lock.active && !matches!(event, InputEvent::Keyboard { .. }) { return; }
         match event {
             InputEvent::Keyboard { event } => self.on_keyboard_key::<B>(event),
