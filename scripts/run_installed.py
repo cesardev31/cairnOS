@@ -10,6 +10,8 @@ def main():
  p.add_argument('--memory',type=int,default=4096,help='MiB de RAM');p.add_argument('--cores',type=int,default=2);p.add_argument('--threads',type=int,default=2)
  p.add_argument('--fullscreen',action='store_true');p.add_argument('--no-sound',dest='sound',action='store_false',help='Sin altavoces ni micrófono');a=p.parse_args()
  if not a.image.is_file():raise SystemExit('El destino debe ser un archivo de disco virtual existente.')
+ with a.image.open('rb')as f:f.seek(512);gpt=f.read(8)==b'EFI PART'
+ if not gpt:raise SystemExit(f'{a.image} está vacío: primero termina la instalación con scripts/run_installer.py y cierra esa ventana.')
  acc,cpu,code,variables=qemu_host();work=ROOT/'build/installer/runtime';work.mkdir(parents=True,exist_ok=True);var=work/'OVMF.fd'
  if not var.exists():shutil.copy2(variables,var)
  display='none'if a.headless else('gtk,gl=on'if platform.system()=='Linux'else'cocoa')

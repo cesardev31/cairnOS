@@ -107,6 +107,7 @@ impl Scanout {
                     )
                     .map_err(|e| format!("no se pudo crear swapchain GBM: {e}"))?;
                     let output_mode = smithay::output::Mode::from(mode);
+                    let resized = state.output.current_mode() != Some(output_mode);
                     state.output_size = output_mode.size.to_logical(1);
                     state.pointer_location.x = state
                         .pointer_location
@@ -125,6 +126,9 @@ impl Scanout {
                     state.output.set_preferred(output_mode);
                     self.damage = OutputDamageTracker::from_output(&state.output);
                     self.surface = Some(surface);
+                    if resized {
+                        state.output_resized();
+                    }
                     eprintln!(
                         "cairn-compositor [drm]: conector={:?} crtc={:?} modo={:?}",
                         handle, crtc, mode
