@@ -601,10 +601,35 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
             return;
         }
     };
-    let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
     // La lectura de GL va de abajo arriba; la salida anidada ya se compone
     // volteada (Flipped180), así que solo en ese caso hay que invertir las filas.
     let reverse = flipped == (state.output.current_transform() == Transform::Flipped180);
+    if path.extension().is_some_and(|e| e == "png") {
+        // Capturas de Impr Pant: el PNG se codifica fuera del hilo gráfico.
+        let mut rgba = Vec::with_capacity(w * h * 4);
+        let rows: Box<dyn Iterator<Item = &[u8]>> = if reverse {
+            Box::new(pixels.chunks_exact(w * 4).rev())
+        } else {
+            Box::new(pixels.chunks_exact(w * 4))
+        };
+        for row in rows {
+            for px in row.as_chunks::<4>().0 {
+                rgba.extend_from_slice(&[px[0], px[1], px[2], 255]);
+            }
+        }
+        std::thread::spawn(move || match save_png(&path, w as u32, h as u32, &rgba) {
+            Ok(()) => {
+                eprintln!("{{\"screenshot\":{:?},\"size\":[{w},{h}]}}", path.display().to_string());
+                cairn_shell::hotkeys::send(cairn_shell::hotkeys::Hotkey::Screenshot);
+            }
+            Err(error) => {
+                let _ = std::fs::remove_file(&path);
+                eprintln!("cairn-compositor: captura {}: {error}", path.display());
+            }
+        });
+        return;
+    }
+    let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
     let rows: Box<dyn Iterator<Item = &[u8]>> = if reverse {
         Box::new(pixels.chunks_exact(w * 4).rev())
     } else {
@@ -622,6 +647,28 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
         ),
         Err(error) => eprintln!("cairn-compositor: captura {}: {error}", path.display()),
     }
+}
+
+/// PNG RGBA de 8 bits; se escribe a un temporal y se renombra al final.
+fn save_png(path: &std::path::Path, w: u32, h: u32, rgba: &[u8]) -> Result<(), String> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let temporary = path.with_extension("png.parcial");
+    let file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&temporary)
+        .map_err(|e| e.to_string())?;
+    let result = (|| {
+        let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), w, h);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(png::Compression::Fast);
+        let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
+        writer.write_image_data(rgba).map_err(|e| e.to_string())?;
+        writer.finish().map_err(|e| e.to_string())?;
+        std::fs::rename(&temporary, path).map_err(|e| e.to_string())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    result
 }
 
 /// Atiende las capturas pedidas por `ext-image-copy-capture-v1`: compone la

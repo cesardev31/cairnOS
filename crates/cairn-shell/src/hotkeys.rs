@@ -36,10 +36,12 @@ pub enum Hotkey {
     Overview,
     WindowNext,
     WindowPrevious,
+    /// La captura de pantalla ya está guardada (la manda el compositor).
+    Screenshot,
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 17] = [
+    const ALL: [(Self, &'static str); 18] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -57,6 +59,7 @@ impl Hotkey {
         (Self::Overview, "overview"),
         (Self::WindowNext, "window-next"),
         (Self::WindowPrevious, "window-previous"),
+        (Self::Screenshot, "screenshot"),
     ];
 
     pub fn name(self) -> &'static str {
