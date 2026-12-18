@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-18",
+  "package": "cairn-desktop",
+  "version": "2026.12.18.1803-1",
+  "source_commit": "0fc3e53",
+  "release": "https://github.com/cesardev31/cairnOS/releases/tag/cairn-x86_64",
+  "signing_fingerprint": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "published_download_matches_local": true,
+  "published_signatures_verified": true,
+  "unchanged_other_packages": true,
+  "elf_audit": "docs/graphics/compositor-build.json",
+  "gpu_validation": "docs/desktop/performance/renderer-results.json",
+  "packaged_portable_self_test": "passed; synthetic metrics, not a DRM benchmark",
+  "installed_client_detection": "2026.12.18.1745-1 -> 2026.12.18.1803-1",
+  "physical_session_validation": "pending installation and new session",
+  "sha256": {
+    "cairn.db.sig": "763642788242fd4217ba377d9cb525ffa6e1cfd96ac52e6ed8cb17103aa40dc1",
+    "cairn-desktop-2026.12.18.1803-1-x86_64.pkg.tar.zst.sig": "dd533db08b9d2db6bf37437bcaf7b250bba8aad8865432da2dddd70006f61400",
+    "cairn.db": "b2ae5fa08ec1720e7df4ff54598edc5fd77c855cb60e28c07f1e3cdfc1e392ed",
+    "cairn-desktop-2026.12.18.1803-1-x86_64.pkg.tar.zst": "c77c01dc4b639b0f59a9608511445d6f3e5404c8441ed25bf5b3e21831df1055"
+  }
+}

@@ -1,0 +1,76 @@
+gpg: Signature made Fri Dec 18 11:36:42 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:10 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:12 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:14 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:28 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:36 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:37 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:41 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+Construyendo cairn-desktop 2026.12.18.1803
+==> Making package: cairn-desktop 2026.12.18.1803-1 (Fri Dec 18 13:04:02 2026)
+==> WARNING: Skipping dependency checks.
+==> Retrieving sources...
+  -> Found binaries.tar
+==> Validating source files with sha256sums...
+    binaries.tar ... Skipped
+==> Extracting sources...
+  -> Extracting binaries.tar with bsdtar
+==> Entering fakeroot environment...
+==> Starting package()...
+==> Tidying install...
+  -> Removing libtool files...
+  -> Removing static library files...
+  -> Purging unwanted files...
+  -> Compressing man and info pages...
+==> Checking for packaging issues...
+==> Creating package "cairn-desktop"...
+  -> Generating .PKGINFO file...
+  -> Generating .BUILDINFO file...
+  -> Adding install file...
+  -> Generating .MTREE file...
+  -> Compressing package...
+==> Leaving fakeroot environment.
+==> Signing package(s)...
+  -> Created signature file cairn-desktop-2026.12.18.1803-1-x86_64.pkg.tar.zst.sig.
+==> Finished making: cairn-desktop 2026.12.18.1803-1 (Fri Dec 18 13:04:13 2026)
+gpg: Signature made Fri Dec 18 13:04:14 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:10 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:12 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:14 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 13:04:13 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:36 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:37 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:41 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+Repositorio preparado y verificado: 2026.12.18.1803

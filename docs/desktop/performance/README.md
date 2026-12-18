@@ -115,3 +115,16 @@ principal, no los trabajadores. Tiene en cuenta los segmentos ELF al convertir
 las direcciones PIE. Necesita permisos perf del kernel y los símbolos del mismo
 binario que esté ejecutándose. `inspect_desktop.py` complementa esas muestras con
 CPU de todo el proceso y contadores DRM deduplicados.
+
+
+La optimización se publicó como `cairn-desktop 2026.12.18.1803-1`, con fuentes en
+`0fc3e53`. Sus firmas y bytes descargados de GitHub se comprobaron, y el cliente
+instalado detectó el paso desde `2026.12.18.1745-1`. El cambio se activa en el
+compositor al volver a entrar, sin necesidad de reiniciar el PC. La medición de
+la segunda versión en una sesión interactiva sigue pendiente.
+Evidencia de publicación en `../../updates/optimized-desktop.json`.
+
+También se revisó la [caché de sombras y nine-patch de KWin](https://github.com/KDE/kwin/blob/master/src/scene/shadowitem.cpp),
+que conserva texturas y ajusta geometría al estado de la ventana. La implementación
+de CairnOS usa un shader propio de una sola llamada y pruebas de equivalencia de
+píxeles; no se copió el código de KWin.
