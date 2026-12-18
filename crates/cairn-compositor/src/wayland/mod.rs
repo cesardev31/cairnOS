@@ -165,6 +165,9 @@ pub struct CairnState {
     /// Paneles táctiles que entrega libinput; la tecla Fn del panel los apaga.
     #[cfg(feature = "backend-drm")]
     pub touchpads: Vec<smithay::reexports::input::Device>,
+    /// Teclados conectados: reciben las luces (Bloq Mayús, Bloq Num).
+    pub keyboard_devices: Vec<smithay::reexports::input::Device>,
+    pub leds: smithay::input::keyboard::LedState,
     pub touchpad_off: bool,
     pub lock: lock::Lock,
     restore: restore::Restore,
@@ -456,6 +459,8 @@ impl CairnState {
             power: power::Power::default(),
             #[cfg(feature = "backend-drm")]
             touchpads: Vec::new(),
+            keyboard_devices: Vec::new(),
+            leds: Default::default(),
             touchpad_off: false,
             lock: lock::Lock::default(),
             restore: restore::Restore::new(),
@@ -1227,6 +1232,14 @@ impl SeatHandler for CairnState {
 
     fn seat_state(&mut self) -> &mut SeatState<Self> {
         &mut self.seat_state
+    }
+
+    /// Bloq Mayús o Bloq Num cambiaron: se encienden o apagan las luces de cada teclado.
+    fn led_state_changed(&mut self, _seat: &Seat<Self>, led_state: smithay::input::keyboard::LedState) {
+        self.leds = led_state;
+        for keyboard in &mut self.keyboard_devices {
+            keyboard.led_update(led_state.into());
+        }
     }
 
     fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&Self::KeyboardFocus>) {
