@@ -3,6 +3,7 @@
 pub mod animation;
 pub mod background_effect;
 pub mod capture;
+pub mod clipboard;
 pub mod cursor;
 pub mod decoration;
 pub mod displays;
@@ -129,6 +130,8 @@ pub struct CairnState {
     pub seat_state: SeatState<Self>,
     pub data_device_state: DataDeviceState,
     pub primary_selection_state: PrimarySelectionState,
+    /// Copias de texto para el historial del escritorio.
+    pub clipboard: clipboard::Clipboard,
 
     pub space: Space<Window>,
     pub popups: smithay::desktop::PopupManager,
@@ -397,6 +400,7 @@ impl CairnState {
             seat_state,
             data_device_state,
             primary_selection_state,
+            clipboard: Default::default(),
             space,
             popups: smithay::desktop::PopupManager::default(),
             seat,
@@ -1195,14 +1199,51 @@ impl SeatHandler for CairnState {
 }
 
 impl SelectionHandler for CairnState {
-    type SelectionUserData = ();
+    /// Texto que el escritorio volvió a poner en el portapapeles.
+    type SelectionUserData = std::sync::Arc<[u8]>;
 
-    fn new_selection(
+    fn new_selection(&mut self, ty: SelectionTarget, source: Option<SelectionSource>, _seat: Seat<Self>) {
+        if ty == SelectionTarget::Clipboard {
+            // Aún no está en el asiento: se lee en el próximo ciclo.
+            self.clipboard.pending = source.and_then(|s| clipboard::pick(&s.mime_types()));
+        }
+    }
+
+    fn send_selection(
         &mut self,
         _ty: SelectionTarget,
-        _source: Option<SelectionSource>,
+        _mime_type: String,
+        fd: std::os::fd::OwnedFd,
         _seat: Seat<Self>,
+        user_data: &Self::SelectionUserData,
     ) {
+        clipboard::send(user_data.clone(), fd);
+    }
+}
+
+impl CairnState {
+    /// Historial del portapapeles: lee lo copiado y pone lo que elige el escritorio.
+    pub fn clipboard_tick(&mut self) {
+        use smithay::wayland::selection::data_device as dd;
+        let seat = self.seat.clone();
+        let dh = self.display_handle.clone();
+        let mut clip = std::mem::take(&mut self.clipboard);
+        clip.tick(
+            |mime, fd| match dd::request_data_device_client_selection::<Self>(&seat, mime, fd) {
+                Ok(()) => true,
+                Err(e) => {
+                    eprintln!("{{\"clipboard\":\"request\",\"error\":{:?}}}", e.to_string());
+                    false
+                }
+            },
+            |data| {
+                let mimes = clipboard::TEXT_MIMES.iter().map(|m| (*m).to_owned()).collect();
+                dd::set_data_device_selection::<Self>(&dh, &seat, mimes, data);
+            },
+        );
+        // Una copia que llegó mientras tanto no se pierde.
+        clip.pending = clip.pending.take().or(self.clipboard.pending.take());
+        self.clipboard = clip;
     }
 }
 

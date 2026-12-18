@@ -32,9 +32,15 @@ const TRAY_PAD: f32 = 5.0;
 /// Separación mínima con la isla dinámica.
 const CENTER_GAP: f32 = 16.0;
 
-/// Botones fijos de la isla derecha: centro de control y energía. Las
-/// notificaciones viven en la isla dinámica (pestaña Avisos).
-pub const TRAY: [&str; 2] = ["SlidersHorizontal", "Power"];
+/// Botones fijos de la isla derecha: portapapeles, centro de control y energía.
+/// Las notificaciones viven en la isla dinámica (pestaña Avisos).
+pub const TRAY: [&str; 3] = ["ClipboardList", "SlidersHorizontal", "Power"];
+/// Índices de los botones en [`TopbarLayout::slots`].
+pub const CLIPBOARD_SLOT: usize = 0;
+pub const CONTROL_SLOT: usize = 1;
+pub const POWER_SLOT: usize = 2;
+/// Hueco del aviso de actualización para el resalte de la bandeja.
+pub const UPDATE_SLOT: usize = usize::MAX;
 /// Hueco del indicador de privacidad en [`TopbarLayout::slots`].
 pub const PRIVACY_SLOT: usize = TRAY.len();
 /// Lo que ocupa cada icono del indicador de privacidad.
@@ -52,11 +58,14 @@ const SWITCHER_SPRING: SpringSpec = SpringSpec {
 pub enum TopbarHit {
     /// Selector de escritorios (abre el panel).
     Spaces,
+    Clipboard,
     Control,
     Power,
     Indicator(usize),
     /// Micrófono, cámara o pantalla en uso; solo existe mientras dura.
     Privacy,
+    /// Hay una versión nueva de CairnOS: solo existe mientras la haya.
+    Update,
     /// Resto de la isla izquierda.
     Left,
 }
@@ -69,6 +78,8 @@ pub struct TopbarLayout {
     pub right: Rect,
     pub slots: Vec<Rect>,
     pub indicators: Vec<Rect>,
+    /// Aviso de actualización, si hay versión nueva.
+    pub update: Option<Rect>,
 }
 
 impl TopbarLayout {
@@ -78,7 +89,10 @@ impl TopbarLayout {
             return Some(TopbarHit::Spaces);
         }
         if let Some(i) = self.slots.iter().position(inside) {
-            return Some([TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy][i]);
+            return Some([TopbarHit::Clipboard, TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy][i]);
+        }
+        if self.update.as_ref().is_some_and(inside) {
+            return Some(TopbarHit::Update);
         }
         if let Some(i) = self.indicators.iter().position(inside) {
             return Some(TopbarHit::Indicator(i));
@@ -128,7 +142,7 @@ pub fn layout(output_w: f32, left_w: f32, space_count: usize, privacy_w: f32) ->
     if privacy_w > 1.0 {
         slots.push(Rect::new(right.x + TRAY_PAD, right.y + 4.0, privacy_w, BAR_H - 8.0));
     }
-    TopbarLayout { left, switcher, right, slots, indicators: Vec::new() }
+    TopbarLayout { left, switcher, right, slots, indicators: Vec::new(), update: None }
 }
 
 /// Lo que muestra la barra en este cuadro.
@@ -142,6 +156,8 @@ pub struct TopbarModel<'a> {
     pub sensors: &'a [Sensor],
     /// Batería casi vacía: un punto rojo en el centro de control.
     pub low_battery: bool,
+    /// El sistema vio una versión nueva de CairnOS.
+    pub update_available: bool,
 }
 
 /// Estado animado de la barra.
@@ -244,7 +260,7 @@ impl TopbarState {
         if slot == self.tray_hover {
             return;
         }
-        if let Some(Rect { x, w, .. }) = slot.and_then(|i| if i > PRIVACY_SLOT { layout.indicators.get(i-PRIVACY_SLOT-1) } else { layout.slots.get(i) }).copied() {
+        if let Some(Rect { x, w, .. }) = slot.and_then(|i| if i == UPDATE_SLOT { layout.update.as_ref() } else if i > PRIVACY_SLOT { layout.indicators.get(i-PRIVACY_SLOT-1) } else { layout.slots.get(i) }).copied() {
             if self.tray_alpha.value < 0.05 {
                 // Aparece en su sitio; después se desliza de un icono a otro.
                 self.tray_x.value = x;
@@ -380,12 +396,17 @@ pub fn draw_with_indicators(
     accent: Color, text: &mut dyn TextPainter, count: usize,
 ) -> TopbarLayout {
     let mut layout = layout(output_w, state.left_w.value, model.space_count, state.privacy_w.value.max(0.0));
-    let extra = SLOT_W * count as f32;
+    let update = usize::from(model.update_available);
+    let extra = SLOT_W * (count + update) as f32;
     layout.right.x -= extra;
     layout.right.w += extra;
     for i in 0..count {
         layout.indicators.push(Rect::new(layout.right.x + TRAY_PAD + i as f32 * SLOT_W,
             BAR_Y + 4., SLOT_W, BAR_H - 8.));
+    }
+    // El aviso de actualización va junto a los botones fijos.
+    if update == 1 {
+        layout.update = Some(Rect::new(layout.right.x + TRAY_PAD + count as f32 * SLOT_W, BAR_Y + 4., SLOT_W, BAR_H - 8.));
     }
     let [li, ri] = [state.intro[0].value.clamp(0.0, 1.2), state.intro[1].value.clamp(0.0, 1.2)];
     let drop = |v: f32| (1.0 - v.min(1.0)) * -14.0;
@@ -484,7 +505,7 @@ pub fn draw_with_indicators(
             1.7,
             Color::WHITE.with_alpha((0.72 + near * 0.28) * ra),
         );
-        if i == 0 && model.low_battery {
+        if i == CONTROL_SLOT && model.low_battery {
             canvas.fill_circle(x + size, right.y + 10.0, 3.0, Color::hex(0xff5f57).with_alpha(ra));
         }
     }
@@ -499,7 +520,16 @@ pub fn draw_with_indicators(
             Color::WHITE.with_alpha(0.14 * shown * ra),
         );
     }
-    TopbarLayout { left, switcher, right, slots: layout.slots, indicators: layout.indicators }
+    if let Some(slot) = layout.update {
+        // Flecha de descarga en el color de acento, con un punto que la señala.
+        let near = if state.tray_hover == Some(UPDATE_SLOT) { ta } else { 0.0 };
+        let size = 16.0 + near * 1.5;
+        let x = slot.x + (SLOT_W - size) * 0.5;
+        let light = accent.mix(Color::WHITE, 0.45);
+        crate::icon::draw(canvas, "Download", Rect::new(x, right.y + (BAR_H - size) * 0.5, size, size), 1.9, light.with_alpha(ra));
+        canvas.fill_circle(x + size, right.y + 10.0, 3.0, accent.with_alpha(ra));
+    }
+    TopbarLayout { left, switcher, right, slots: layout.slots, indicators: layout.indicators, update: layout.update }
 }
 
 /// Iconos de color de los sensores en uso, uno junto a otro desde `x`.
@@ -537,7 +567,7 @@ mod tests {
     use crate::island::ISLAND_IDLE_WIDTH;
 
     fn model(title: &str, spaces: usize, active: usize) -> TopbarModel<'_> {
-        TopbarModel { app: "Terminal", title, space_count: spaces, active_space: active, panel_open: false, sensors: &[], low_battery: false }
+        TopbarModel { app: "Terminal", title, space_count: spaces, active_space: active, panel_open: false, sensors: &[], low_battery: false, update_available: false }
     }
 
     #[test]
@@ -560,7 +590,7 @@ mod tests {
         let s = l.switcher;
         assert_eq!(l.hit(s.x + 4.0, s.y + 4.0), Some(TopbarHit::Spaces));
         assert_eq!(l.hit(l.left.x + 20.0, l.left.y + 10.0), Some(TopbarHit::Left));
-        for (slot, hit) in l.slots.iter().zip([TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy]) {
+        for (slot, hit) in l.slots.iter().zip([TopbarHit::Clipboard, TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy]) {
             assert_eq!(l.hit(slot.x + slot.w * 0.5, slot.y + 4.0), Some(hit));
         }
         // Entre islas y bajo la barra no hay nada: el clic pasa a las ventanas.
@@ -574,10 +604,18 @@ mod tests {
     fn indicators_keep_power_in_place() {
         let mut c = Canvas::new(1280, 60);
         let l = draw_with_indicators(&mut c, &TopbarState::new(), &model("",1,0), 1280., Color::WHITE, &mut NoText, 3);
-        assert_eq!(l.slots[1].x, layout(1280., 220., 1, 0.).slots[1].x);
+        assert_eq!(l.slots[POWER_SLOT].x, layout(1280., 220., 1, 0.).slots[POWER_SLOT].x);
         for (i, r) in l.indicators.iter().enumerate() {
             assert_eq!(l.hit(r.x + 8., r.y + 10.), Some(TopbarHit::Indicator(i)));
         }
+        // Con versión nueva aparece el aviso, sin mover los botones fijos.
+        let mut m = model("", 1, 0);
+        m.update_available = true;
+        let u = draw_with_indicators(&mut c, &TopbarState::new(), &m, 1280., Color::WHITE, &mut NoText, 3);
+        let r = u.update.expect("aviso de actualización");
+        assert_eq!(u.hit(r.x + 8., r.y + 10.), Some(TopbarHit::Update));
+        assert_eq!(u.slots, l.slots);
+        assert!(r.x > u.indicators[2].x && r.x < u.slots[CLIPBOARD_SLOT].x);
     }
 
     #[test]
@@ -619,12 +657,12 @@ mod tests {
         state.sync(&m, 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
         state.tick(1.0, true);
         let before = layout(1280.0, 300.0, 1, state.privacy_w.value);
-        assert_eq!(before.slots.len(), 2);
+        assert_eq!(before.slots.len(), TRAY.len());
         m.sensors = &[Sensor::Microphone, Sensor::Screen];
         state.sync(&m, 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);
         state.tick(1.0, true);
         let shown = layout(1280.0, 300.0, 1, state.privacy_w.value);
-        assert_eq!(shown.slots[..2], before.slots[..]);
+        assert_eq!(shown.slots[..TRAY.len()], before.slots[..]);
         assert!(shown.slots[PRIVACY_SLOT].w > 40.0 && shown.right.w > before.right.w);
         m.sensors = &[];
         state.sync(&m, 1280.0, ISLAND_IDLE_WIDTH, &mut text, true);

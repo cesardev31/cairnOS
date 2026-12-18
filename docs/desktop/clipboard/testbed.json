@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "checks": {
+    "update_service_checked": true,
+    "compositor_captured_two": true,
+    "panel_opened": true,
+    "shell_received_two": true,
+    "set_requested": true,
+    "compositor_owns_selection": true,
+    "pasted_the_chosen_entry": true,
+    "indicator_seen": true,
+    "indicator_in_bar": true,
+    "indicator_opens_settings": true
+  }
+}

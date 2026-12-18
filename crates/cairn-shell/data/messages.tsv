@@ -778,3 +778,16 @@ Solo hay una pantalla	There’s only one display	Só há uma tela	Il n’y a qu�
 Pantallas: {}	Displays: {}	Telas: {}	Écrans : {}	Bildschirme: {}	Schermi: {}
 Llevar la ventana a la otra pantalla	Move the window to the other display	Levar a janela para a outra tela	Envoyer la fenêtre sur l’autre écran	Fenster auf den anderen Bildschirm verschieben	Spostare la finestra sull’altro schermo
 Extender o duplicar las pantallas	Extend or mirror the displays	Estender ou duplicar as telas	Étendre ou dupliquer les écrans	Bildschirme erweitern oder spiegeln	Estendere o duplicare gli schermi
+Hay una versión nueva de CairnOS	A new version of CairnOS is available	Há uma versão nova do CairnOS	Une nouvelle version de CairnOS est disponible	Eine neue Version von CairnOS ist verfügbar	È disponibile una nuova versione di CairnOS
+Portapapeles	Clipboard	Área de transferência	Presse-papiers	Zwischenablage	Appunti
+Buscar en el historial	Search history	Pesquisar no histórico	Rechercher dans l’historique	Verlauf durchsuchen	Cerca nella cronologia
+Copia texto (Ctrl+C) y aparecerá aquí.	Copy text (Ctrl+C) and it will show up here.	Copie um texto (Ctrl+C) e ele aparecerá aqui.	Copiez du texte (Ctrl+C) et il apparaîtra ici.	Kopiere Text (Strg+C), dann erscheint er hier.	Copia del testo (Ctrl+C) e apparirà qui.
+Sin resultados.	No results.	Nenhum resultado.	Aucun résultat.	Keine Ergebnisse.	Nessun risultato.
+{} caracteres	{} characters	{} caracteres	{} caractères	{} Zeichen	{} caratteri
+Mostrando {} de {}	Showing {} of {}	Mostrando {} de {}	{} sur {} affichés	{} von {} angezeigt	{} di {} mostrati
+Copiado al portapapeles	Copied to clipboard	Copiado para a área de transferência	Copié dans le presse-papiers	In die Zwischenablage kopiert	Copiato negli appunti
+ahora	now	agora	maintenant	jetzt	ora
+hace {} min	{} min ago	há {} min	il y a {} min	vor {} Min.	{} min fa
+hace {} h	{} h ago	há {} h	il y a {} h	vor {} Std.	{} h fa
+ayer	yesterday	ontem	hier	gestern	ieri
+Historial del portapapeles	Clipboard history	Histórico da área de transferência	Historique du presse-papiers	Verlauf der Zwischenablage	Cronologia degli appunti

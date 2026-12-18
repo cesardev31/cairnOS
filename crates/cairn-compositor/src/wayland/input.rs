@@ -217,6 +217,11 @@ impl CairnState {
                         hotkey = Some(cairn_shell::hotkeys::Hotkey::Displays);
                         return FilterResult::Intercept(());
                     }
+                    // Super + V: historial del portapapeles (Ctrl + Mayús + V pega en las terminales).
+                    if latin == Keysym::v || latin == Keysym::V {
+                        hotkey = Some(cairn_shell::hotkeys::Hotkey::Clipboard);
+                        return FilterResult::Intercept(());
+                    }
                     // Super + Mayús + ← / →: la ventana pasa a la otra pantalla.
                     if modifiers.shift && (sym == Keysym::Left || sym == Keysym::Right) {
                         display_move = Some(if sym == Keysym::Left { -1 } else { 1 });

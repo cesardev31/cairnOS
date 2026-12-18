@@ -23,6 +23,8 @@ pub enum Panel {
     Privacy,
     /// Pregunta antes de cerrar las aplicaciones, en el centro de la pantalla.
     Confirm,
+    /// Historial del portapapeles (Super + V).
+    Clipboard,
 }
 
 impl Panel {
@@ -32,6 +34,7 @@ impl Panel {
             Self::Power => 264.0,
             Self::Privacy => 320.0,
             Self::Confirm => 400.0,
+            Self::Clipboard => crate::clipboard::CLIPBOARD_PANEL_WIDTH_PX,
         }
     }
 }
@@ -55,6 +58,12 @@ pub enum Hit {
     Power(Power),
     Cancel,
     Confirm(Power),
+    /// Vuelve a copiar una entrada del historial.
+    ClipCopy(u64),
+    ClipPin(u64),
+    ClipRemove(u64),
+    /// Vacía lo que no está fijado.
+    ClipClear,
     Inside,
     Outside,
 }
@@ -68,6 +77,8 @@ pub struct View<'a> {
     pub confirm: Option<Power>,
     /// Adaptador Bluetooth y equipos, si el equipo lo tiene.
     pub bluetooth: Option<&'a crate::bluetooth::Report>,
+    /// Historial del portapapeles y la hora (ms) para decir «hace 5 min».
+    pub clipboard: Option<(&'a crate::clipboard::ClipboardPanel, u64)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -84,6 +95,13 @@ enum Kind {
     Sensor { sensor: Sensor, title: String, detail: String },
     Button(String),
     Danger(String),
+    Title(String),
+    /// Botón pequeño con icono; apagado si no hay nada que hacer.
+    Small { icon: &'static str, label: String, enabled: bool },
+    Search { query: String, placeholder: String },
+    Clip { id: u64, text: String, lines: usize, meta: String, selected: bool },
+    ClipIcon { id: u64, icon: &'static str, on: bool },
+    Empty(String),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,6 +118,8 @@ pub struct Layout {
     pub rect: Rect,
     anchor: (f32, f32),
     items: Vec<Item>,
+    /// Primera entrada del portapapeles que cabe; las de antes quedan arriba.
+    pub clip_start: usize,
 }
 
 pub fn sensor_icon(sensor: Sensor) -> &'static str {
@@ -321,20 +341,108 @@ fn privacy(stack: &mut Stack, view: &View) {
     }
 }
 
+/// Caracteres que caben, más o menos, en una línea de una entrada.
+const CLIP_CHARS: usize = 40;
+const CLIP_LINE: f32 = 17.0;
+
+/// Líneas (1–3) que ocupa un texto copiado, como `WebkitLineClamp: 3`.
+fn clip_lines(text: &str) -> usize {
+    let mut n = 0;
+    for line in text.trim_end().split('\n') {
+        n += line.chars().count().div_ceil(CLIP_CHARS).max(1);
+        if n >= 3 {
+            return 3;
+        }
+    }
+    n.max(1)
+}
+
+/// Portapapeles: título, «Vaciar», buscador y las entradas que caben a partir
+/// de la elegida. Devuelve la primera entrada mostrada.
+fn clipboard(stack: &mut Stack, view: &View, output_h: f32) -> usize {
+    let Some((clip, now)) = view.clipboard else { return 0 };
+    let head = stack.row(28.0, Kind::Title(tr("Portapapeles").into()), Hit::Inside);
+    let enabled = clip.has_unpinned();
+    let small = Rect::new(head.x + head.w - 84.0, head.y, 84.0, 28.0);
+    stack.items.push(Item {
+        rect: small,
+        kind: Kind::Small { icon: "Trash2", label: tr("Vaciar").into(), enabled },
+        hit: if enabled { Hit::ClipClear } else { Hit::Inside },
+    });
+    stack.row(32.0, Kind::Search { query: clip.query.clone(), placeholder: tr("Buscar en el historial").into() }, Hit::Inside);
+    let list = clip.visible_entries();
+    if list.is_empty() {
+        let text = if clip.query.is_empty() { "Copia texto (Ctrl+C) y aparecerá aquí." } else { "Sin resultados." };
+        stack.row(110.0, Kind::Empty(tr(text).into()), Hit::Inside);
+        return 0;
+    }
+    let max = (output_h - 200.0).clamp(120.0, 330.0);
+    let heights: Vec<f32> = list.iter().map(|e| clip_lines(&e.text) as f32 * CLIP_LINE + 31.0).collect();
+    let selected = clip.selected.min(list.len() - 1);
+    let fits = |start: usize| -> usize {
+        let (mut used, mut n) = (0.0, 0);
+        for h in &heights[start..] {
+            if n > 0 && used + h > max {
+                break;
+            }
+            used += h + 6.0;
+            n += 1;
+        }
+        n
+    };
+    // La elegida siempre se ve.
+    let mut start = clip.scroll.min(selected).min(list.len() - 1);
+    while start < selected && start + fits(start) <= selected {
+        start += 1;
+    }
+    let count = fits(start);
+    for entry in &list[start..start + count] {
+        let lines = clip_lines(&entry.text);
+        let height = lines as f32 * CLIP_LINE + 31.0;
+        // Lo que no cabe en tres líneas no hace falta llevarlo al dibujo.
+        let text: String = entry.text.chars().take(CLIP_CHARS * 4 + 40).collect();
+        let meta = format!(
+            "{} · {}",
+            crate::clipboard::relative_time(entry.timestamp_ms, now),
+            trf("{} caracteres", &[&entry.text.chars().count()]),
+        );
+        let row = stack.row(height, Kind::Clip {
+            id: entry.id,
+            text,
+            lines,
+            meta,
+            selected: list.get(selected).is_some_and(|e| e.id == entry.id),
+        }, Hit::ClipCopy(entry.id));
+        stack.y -= GAP - 6.0;
+        let pin = Rect::new(row.x + row.w - 58.0, row.y + 6.0, 24.0, 24.0);
+        let close = Rect::new(row.x + row.w - 30.0, row.y + 6.0, 24.0, 24.0);
+        stack.items.push(Item { rect: pin, kind: Kind::ClipIcon { id: entry.id, icon: "Pin", on: entry.pinned }, hit: Hit::ClipPin(entry.id) });
+        stack.items.push(Item { rect: close, kind: Kind::ClipIcon { id: entry.id, icon: "X", on: false }, hit: Hit::ClipRemove(entry.id) });
+    }
+    stack.y += GAP - 6.0;
+    if start + count < list.len() || start > 0 {
+        let more = trf("Mostrando {} de {}", &[&(start + count), &list.len()]);
+        stack.row(14.0, Kind::Label(more), Hit::Inside);
+    }
+    start
+}
+
 /// `icon`: icono del que nace. `above`: el panel va encima (barra inferior).
 pub fn layout(panel: Panel, view: &View, output: (f32, f32), icon: Rect, above: bool) -> Layout {
     let width = panel.width().min(output.0 - 24.0);
     let mut stack = Stack { width, y: PAD, items: Vec::new() };
+    let mut clip_start = 0;
     match panel {
         Panel::Control => control(&mut stack, view),
         Panel::Power => power(&mut stack, view),
         Panel::Privacy => privacy(&mut stack, view),
         Panel::Confirm => confirm(&mut stack, view),
+        Panel::Clipboard => clip_start = clipboard(&mut stack, view, output.1),
     }
     let height = stack.y - GAP + PAD;
     if panel == Panel::Confirm {
         let rect = Rect::new(((output.0 - width) * 0.5).round(), ((output.1 - height) * 0.5).round(), width, height);
-        return Layout { panel, rect, anchor: (output.0 * 0.5, output.1 * 0.5), items: stack.items };
+        return Layout { panel, rect, anchor: (output.0 * 0.5, output.1 * 0.5), items: stack.items, clip_start };
     }
     let x = (icon.x + icon.w * 0.5 - width * 0.5).clamp(12.0, (output.0 - width - 12.0).max(12.0));
     let y = if above { icon.y - height - 16.0 } else { icon.y + icon.h + 14.0 };
@@ -343,6 +451,7 @@ pub fn layout(panel: Panel, view: &View, output: (f32, f32), icon: Rect, above: 
         rect: Rect::new(x, y.max(8.0), width, height),
         anchor: (icon.x + icon.w * 0.5, icon.y + icon.h * 0.5),
         items: stack.items,
+        clip_start,
     }
 }
 
@@ -461,6 +570,54 @@ fn fit(text: &mut dyn TextPainter, value: &str, s: TextStyle, limit: f32) -> Str
         }
     }
     String::new()
+}
+
+/// Parte `value` en hasta `max` líneas que caben en `width`; la última acaba
+/// en «…» si sobra texto.
+fn wrap(text: &mut dyn TextPainter, value: &str, s: TextStyle, width: f32, max: usize) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut cut = false;
+    'lines: for para in value.trim_end().split('\n') {
+        let mut line = String::new();
+        for ch in para.replace('\t', "    ").chars() {
+            line.push(ch);
+            if text.measure(&line, s) > width {
+                line.pop();
+                if out.len() + 1 == max {
+                    cut = true;
+                    out.push(line);
+                    break 'lines;
+                }
+                // Corta en el último espacio si lo hay.
+                let rest = match line.rfind(' ') {
+                    Some(i) if i > 0 => {
+                        let rest = line[i + 1..].to_owned();
+                        line.truncate(i);
+                        rest
+                    }
+                    _ => String::new(),
+                };
+                out.push(std::mem::replace(&mut line, rest));
+                line.push(ch);
+            }
+        }
+        if out.len() == max {
+            cut = true;
+            break;
+        }
+        out.push(line);
+    }
+    if out.len() > max {
+        out.truncate(max);
+        cut = true;
+    }
+    if cut && let Some(last) = out.last_mut() {
+        *last = fit(text, &format!("{last}…"), s, width);
+        if !last.ends_with('…') {
+            last.push('…');
+        }
+    }
+    out
 }
 
 /// Dibuja el panel; devuelve su vidrio (rectángulo y radio).
@@ -626,6 +783,70 @@ fn draw_body(c: &mut Canvas, layout: &Layout, anim: &Anim, p: f32, accent: Color
                 let detail = fit(text, detail, ds, b.w - 58.0);
                 text.draw(c, b.x + 52.0, cy + 14.0, &detail, ds);
             }
+            Kind::Title(title) => {
+                let ts = TextStyle { size_px: 15.0, weight: 700.0, display: true, color: ink(1.0) };
+                text.draw(c, b.x + 2.0, cy + 5.0, title, ts);
+            }
+            Kind::Small { icon, label, enabled } => {
+                let a = if *enabled { 1.0 } else { 0.4 };
+                c.fill_rounded(b, b.h * 0.5, white.with_alpha((0.10 + h * 0.06) * t * a));
+                c.inset_highlight(b, b.h * 0.5, white.with_alpha(0.08 * t * a));
+                let s = style(12.0, 600.0, ink(0.92 * a));
+                let w = text.measure(label, s);
+                let x = b.x + (b.w - w - 18.0) * 0.5;
+                crate::icon::draw(c, icon, Rect::new(x, cy - 6.5, 13.0, 13.0), 1.9, s.color);
+                text.draw(c, x + 18.0, cy + 4.2, label, s);
+            }
+            Kind::Search { query, placeholder } => {
+                c.fill_rounded(b, b.h * 0.5, Color::BLACK.with_alpha(0.22 * t));
+                c.stroke_rounded(b, b.h * 0.5, 1.0, accent.mix(white, 0.4).with_alpha(0.45 * t));
+                crate::icon::draw(c, "Search", Rect::new(b.x + 12.0, cy - 6.5, 13.0, 13.0), 1.9, ink(0.55));
+                let (value, s) = if query.is_empty() {
+                    (placeholder.as_str(), style(12.5, 500.0, ink(0.45)))
+                } else {
+                    (query.as_str(), style(12.5, 500.0, ink(0.95)))
+                };
+                let value = fit(text, value, s, b.w - 48.0);
+                let w = text.draw(c, b.x + 32.0, cy + 4.4, &value, s);
+                // Cursor: se escribe directamente, sin pulsar en el campo.
+                let x = if query.is_empty() { b.x + 32.0 } else { b.x + 33.0 + w };
+                c.fill_rect(Rect::new(x, cy - 7.0, 1.5, 14.0), light.with_alpha(0.9 * t));
+            }
+            Kind::Clip { id, text: value, lines, meta, selected } => {
+                let row_hover = matches!(anim.hover, Hit::ClipCopy(i) | Hit::ClipPin(i) | Hit::ClipRemove(i) if i == *id);
+                let hv = if row_hover { anim.hover_t.value.clamp(0.0, 1.0) } else { 0.0 };
+                c.fill_rounded(b, 12.0, white.with_alpha((0.06 + hv * 0.05 + if *selected { 0.05 } else { 0.0 }) * t));
+                c.inset_highlight(b, 12.0, white.with_alpha((0.06 + hv * 0.06) * t));
+                if *selected {
+                    c.stroke_rounded(b, 12.0, 1.2, light.with_alpha(0.65 * t));
+                }
+                let s = style(12.5, 500.0, ink(0.95));
+                let wrapped = wrap(text, value, s, b.w - 12.0 - 64.0, *lines);
+                for (n, line) in wrapped.iter().enumerate() {
+                    text.draw(c, b.x + 12.0, b.y + 20.0 + n as f32 * CLIP_LINE, line, s);
+                }
+                let ms = style(10.5, 500.0, ink(0.55));
+                let meta = fit(text, meta, ms, b.w - 24.0);
+                text.draw(c, b.x + 12.0, b.y + b.h - 9.0, &meta, ms);
+            }
+            Kind::ClipIcon { id, icon, on } => {
+                let row_hover = matches!(anim.hover, Hit::ClipCopy(i) | Hit::ClipPin(i) | Hit::ClipRemove(i) if i == *id);
+                let selected = layout.items.iter().any(|i| matches!(i.kind, Kind::Clip { id: other, selected: true, .. } if other == *id));
+                // La X solo aparece en la fila señalada, como en el prototipo.
+                let a = if *icon == "X" && !row_hover && !selected { 0.0 } else { 1.0 };
+                if hovered {
+                    c.fill_circle(b.x + b.w * 0.5, cy, 12.0, ink(0.12 * h));
+                }
+                let color = if *on { light.with_alpha(t) } else { ink(0.70 * a) };
+                crate::icon::draw(c, icon, Rect::new(b.x + 5.5, cy - 6.5, 13.0, 13.0), 1.9, color);
+            }
+            Kind::Empty(message) => {
+                crate::icon::draw(c, "ClipboardList", Rect::new(b.x + b.w * 0.5 - 13.0, b.y + 26.0, 26.0, 26.0), 1.8, ink(0.5));
+                let s = style(12.5, 500.0, ink(0.6));
+                let message = fit(text, message, s, b.w - 16.0);
+                let w = text.measure(&message, s);
+                text.draw(c, b.x + (b.w - w) * 0.5, b.y + 80.0, &message, s);
+            }
             Kind::Button(label) => {
                 card(c, 12.0, 0.10);
                 let s = style(12.5, 650.0, ink(0.95));
@@ -676,7 +897,7 @@ mod tests {
     const OUTPUT: (f32, f32) = (1280.0, 800.0);
 
     fn view(status: &Status) -> View<'_> {
-        View { status, dark: true, do_not_disturb: false, confirm: None, bluetooth: None }
+        View { status, dark: true, do_not_disturb: false, confirm: None, bluetooth: None, clipboard: None }
     }
 
     fn at(panel: Panel, v: &View) -> Layout {
@@ -784,5 +1005,46 @@ mod tests {
             let px = canvas.data[(l.rect.y + l.rect.h * 0.5) as usize * 1280 + (l.rect.x + 6.0) as usize];
             assert!(px[3] > 0.6 && px[3] < 0.99, "vidrio translúcido: {px:?}");
         }
+    }
+
+    #[test]
+    fn the_clipboard_lists_pinned_first_and_keeps_the_selection_in_view() {
+        let status = Status::default();
+        let mut clip = crate::clipboard::ClipboardPanel::default();
+        let empty = View { clipboard: Some((&clip, 0)), ..view(&status) };
+        let l = at(Panel::Clipboard, &empty);
+        assert!(l.items.iter().any(|i| matches!(&i.kind, Kind::Empty(_))), "sin copias enseña cómo empezar");
+        assert!(l.center(Hit::ClipClear).is_none(), "nada que vaciar");
+        let first = clip.push("primero", 1_000);
+        for i in 0..30u64 {
+            clip.push(format!("entrada {i} con algo de texto"), 2_000 + i);
+        }
+        clip.toggle_pin(first);
+        let v = View { clipboard: Some((&clip, 600_000)), ..view(&status) };
+        let l = at(Panel::Clipboard, &v);
+        assert!(l.rect.w == 372.0 && l.rect.y + l.rect.h < OUTPUT.1);
+        let ids: Vec<u64> = l.items.iter().filter_map(|i| match i.kind { Kind::Clip { id, .. } => Some(id), _ => None }).collect();
+        assert_eq!(ids[0], first, "lo fijado va primero");
+        assert!(ids.len() < 31, "no caben todas");
+        let (x, y) = l.center(Hit::ClipPin(first)).unwrap();
+        assert_eq!(l.hit(x, y), Hit::ClipPin(first), "la chincheta está sobre su fila");
+        let (x, y) = l.center(Hit::ClipCopy(first)).unwrap();
+        assert_eq!(l.hit(x - 60.0, y), Hit::ClipCopy(first));
+        clip.selected = 25;
+        let v = View { clipboard: Some((&clip, 600_000)), ..view(&status) };
+        let l = at(Panel::Clipboard, &v);
+        assert!(l.clip_start > 0);
+        assert!(l.items.iter().any(|i| matches!(i.kind, Kind::Clip { selected: true, .. })));
+        let mut anim = Anim::default();
+        anim.set(Some(Panel::Clipboard), true);
+        let mut canvas = Canvas::new(1280, 800);
+        draw(&mut canvas, &l, &anim, Color::hex(0x6366f1), &mut NoText);
+    }
+
+    #[test]
+    fn long_copies_are_cut_to_three_lines() {
+        assert_eq!(clip_lines("corto"), 1);
+        assert_eq!(clip_lines("a\nb"), 2);
+        assert_eq!(clip_lines(&"x".repeat(500)), 3);
     }
 }

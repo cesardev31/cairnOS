@@ -1180,6 +1180,7 @@ pub fn render_desktop(
         panel_open: false,
         sensors: &[],
         low_battery: false,
+        update_available: false,
     };
     let mut topbar = crate::topbar::TopbarState::new();
     topbar.sync(&model, w, shell.island.rect(w).w, text, true);

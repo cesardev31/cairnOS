@@ -383,6 +383,9 @@ struct App {
     power_menu_stamp: Option<std::time::SystemTime>,
     /// Teclas de volumen, brillo, multimedia y Fn que anota el compositor.
     hotkeys: crate::hotkeys::Reader,
+    /// Versiones nuevas que vio el servicio del sistema (aviso en la barra).
+    system_updates: Vec<(String, String, String)>,
+    system_updates_read: Option<Instant>,
     /// Vista elegida para el botón Aplicaciones.
     launcher_view: crate::launcher::View,
     /// Icono en vuelo, y casilla de la caja a la que vuelve si se suelta fuera.
@@ -428,6 +431,10 @@ struct App {
     status: crate::controls::Status,
     quick: control_panel::Anim,
     quick_layout: Option<control_panel::Layout>,
+    /// Historial del portapapeles: lo que copian las apps, para volver a pegarlo.
+    clipboard: crate::clipboard::ClipboardPanel,
+    clipboard_read: Option<Instant>,
+    update_logged: Option<[f32; 4]>,
     /// Icono del que nace el panel, en coordenadas de la salida.
     quick_icon: Rect,
     quick_confirm: Option<crate::controls::Power>,
@@ -514,15 +521,17 @@ fn dock_mode(id: &str) -> DockMode {
     }
 }
 
-/// Avisa cuando Ajustes guarda las preferencias o cambia el teclado activo,
-/// para aplicarlo sin esperar al siguiente segundo.
+/// Avisa cuando Ajustes guarda las preferencias o cambia el teclado activo, y
+/// cuando el compositor anota una tecla (`cairn-keys`) o una copia nueva, para
+/// atenderlo sin esperar al siguiente segundo.
 fn watch_preferences() -> Option<std::os::fd::OwnedFd> {
     use rustix::fs::inotify::{CreateFlags, WatchFlags, add_watch, init};
     let watch = init(CreateFlags::NONBLOCK | CreateFlags::CLOEXEC).ok()?;
-    for file in [crate::preferences::path(), crate::keyboards::active_path()].into_iter().flatten() {
-        let dir = file.parent()?;
-        let _ = std::fs::create_dir_all(dir);
-        if let Err(error) = add_watch(&watch, dir, WatchFlags::MOVED_TO | WatchFlags::CLOSE_WRITE) {
+    let files = [crate::preferences::path(), crate::keyboards::active_path(), crate::hotkeys::path()];
+    let dirs = files.into_iter().flatten().filter_map(|f| f.parent().map(|d| d.to_path_buf()));
+    for dir in dirs.chain(crate::clipboard::spool_dir()) {
+        let _ = std::fs::create_dir_all(&dir);
+        if let Err(error) = add_watch(&watch, &dir, WatchFlags::MOVED_TO | WatchFlags::CLOSE_WRITE) {
             eprintln!("cairn-shell: {}: {error}", dir.display());
         }
     }
@@ -826,6 +835,7 @@ impl App {
             panel_open: self.panel.open,
             sensors: &sensors,
             low_battery: self.status.battery.is_some_and(|b| b.percent <= 15 && !b.charging && !b.full),
+            update_available: !self.system_updates.is_empty(),
         };
         let center_w = self.shell.island.rect(ow).w;
         let reduced = self.shell.reduced_motion;
@@ -834,6 +844,13 @@ impl App {
         let room = ((ow - center_w) * 0.5 - 174.).max(0.);
         let count = self.indicators.items.len().min((room / 32.) as usize);
         self.topbar_layout = crate::topbar::draw_with_indicators(canvas, &self.topbar, &model, ow, accent, self.text.as_mut(), count);
+        // Para las pruebas: dónde quedó el aviso de actualización.
+        let update = self.topbar_layout.update.map(|r| [r.x.round(), r.y.round(), r.w.round(), r.h.round()]);
+        if update != self.update_logged {
+            self.update_logged = update;
+            let rect = update.map_or("null".to_string(), |r| format!("[{},{},{},{}]", r[0], r[1], r[2], r[3]));
+            eprintln!("{{\"shell\":\"update-slot\",\"rect\":{rect}}}");
+        }
         for (item, slot) in self.indicators.items.iter().zip(&self.topbar_layout.indicators) {
             item.draw(canvas, *slot, &self.catalog);
         }
@@ -848,10 +865,14 @@ impl App {
             do_not_disturb: self.do_not_disturb,
             confirm: self.quick_confirm,
             bluetooth: Some(&self.bluetooth_state.report),
+            clipboard: Some((&self.clipboard, now_ms())),
         };
         let above = self.shell.dock.mode == DockMode::FullBar;
         let layout = control_panel::layout(self.quick.shown, &view, output, self.quick_icon, above);
         let glass = control_panel::draw(canvas, &layout, &self.quick, self.shell.theme.accent.into(), self.text.as_mut());
+        if layout.panel == Panel::Clipboard {
+            self.clipboard.scroll = layout.clip_start;
+        }
         self.quick_layout = Some(layout);
         glass
     }
@@ -1778,6 +1799,26 @@ impl App {
         }
     }
 
+    /// Lo que vio el servicio de actualizaciones del sistema. Al aparecer una
+    /// versión nueva sale el aviso en la barra y la isla lo cuenta una vez.
+    fn system_updates(&mut self) {
+        if self.system_updates_read.is_some_and(|at| at.elapsed() < std::time::Duration::from_secs(10)) {
+            return;
+        }
+        self.system_updates_read = Some(Instant::now());
+        let now = crate::settings::update::published_offer().unwrap_or_default();
+        if now == self.system_updates {
+            return;
+        }
+        let new = self.system_updates.is_empty() && !now.is_empty();
+        eprintln!("{{\"shell\":\"system-updates\",\"newer\":{}}}", now.len());
+        self.system_updates = now;
+        if new {
+            self.shell.island.flash(tr("Hay una versión nueva de CairnOS").to_string(), self.shell.reduced_motion);
+        }
+        self.surfaces[Kind::Island as usize].dirty = true;
+    }
+
     /// Teclas especiales: el cambio se pide con los controles del panel rápido y
     /// se enseña en la isla.
     fn hotkeys(&mut self) {
@@ -1834,6 +1875,10 @@ impl App {
                         self.bluetooth.send(order);
                     }
                     tr(if wifi.enabled { "Modo avión desactivado" } else { "Modo avión activado" }).to_string()
+                }
+                Hotkey::Clipboard => {
+                    self.toggle_clipboard();
+                    continue;
                 }
                 Hotkey::TouchpadOn => tr("Panel táctil activado").to_string(),
                 Hotkey::TouchpadOff => tr("Panel táctil desactivado").to_string(),
@@ -2279,8 +2324,10 @@ impl App {
             let reduced = self.shell.reduced_motion;
             let hit = self.topbar_layout.hit(x, y);
             let slot = match hit {
-                Some(TopbarHit::Control) => Some(0),
-                Some(TopbarHit::Power) => Some(1),
+                Some(TopbarHit::Clipboard) => Some(crate::topbar::CLIPBOARD_SLOT),
+                Some(TopbarHit::Control) => Some(crate::topbar::CONTROL_SLOT),
+                Some(TopbarHit::Power) => Some(crate::topbar::POWER_SLOT),
+                Some(TopbarHit::Update) => Some(crate::topbar::UPDATE_SLOT),
                 Some(TopbarHit::Indicator(i)) => Some(crate::topbar::PRIVACY_SLOT + 1 + i),
                 Some(TopbarHit::Privacy) => Some(crate::topbar::PRIVACY_SLOT),
                 _ => None,
@@ -2347,6 +2394,14 @@ impl App {
             Some(TopbarHit::Spaces) => {
                 self.topbar.press(self.shell.reduced_motion);
                 self.set_spaces_panel(!self.panel.open);
+                return;
+            }
+            Some(TopbarHit::Clipboard) => return self.toggle_clipboard(),
+            Some(TopbarHit::Update) => {
+                // Ajustes → Actualizaciones ya enseña lo que vio el sistema.
+                crate::settings::request_section("actualizaciones");
+                self.activate_or_launch("ajustes", false);
+                eprintln!("{{\"shell\":\"update-indicator\",\"opened\":true}}");
                 return;
             }
             Some(TopbarHit::Control) => return self.toggle_quick(Panel::Control),
@@ -2486,6 +2541,87 @@ impl App {
         }
     }
 
+    /// Super + V o el icono de la barra: abre el historial con la búsqueda vacía.
+    fn toggle_clipboard(&mut self) {
+        if self.quick.open != Some(Panel::Clipboard) {
+            self.copied();
+            self.clipboard.query.clear();
+            self.clipboard.selected = 0;
+            self.clipboard.scroll = 0;
+        }
+        self.toggle_quick(Panel::Clipboard);
+    }
+
+    /// Recoge lo que copiaron las apps desde la última vez.
+    fn copied(&mut self) {
+        let texts = crate::clipboard::take_copied();
+        if texts.is_empty() {
+            return;
+        }
+        let now = now_ms();
+        for text in texts {
+            eprintln!("{{\"shell\":\"clipboard-copied\",\"chars\":{}}}", text.chars().count());
+            self.clipboard.push(text, now);
+        }
+        if self.quick.open == Some(Panel::Clipboard) {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+    }
+
+    fn poll_clipboard(&mut self) {
+        if self.clipboard_read.is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(400)) {
+            return;
+        }
+        self.clipboard_read = Some(Instant::now());
+        self.copied();
+    }
+
+    /// Vuelve a poner una entrada en el portapapeles y cierra el panel.
+    fn clipboard_copy(&mut self, id: u64) {
+        let Some(text) = self.clipboard.get(id).map(|e| e.text.clone()) else { return };
+        let ok = crate::clipboard::request_set(&text);
+        eprintln!("{{\"shell\":\"clipboard-set\",\"chars\":{},\"ok\":{ok}}}", text.chars().count());
+        self.clipboard.push(text, now_ms());
+        self.set_quick(None);
+        let reduced = self.shell.reduced_motion;
+        self.shell.island.flash(tr("Copiado al portapapeles").to_string(), reduced);
+        self.surfaces[Kind::Island as usize].dirty = true;
+    }
+
+    /// Teclas con el historial abierto: se escribe para buscar, flechas para
+    /// elegir e Intro para copiar.
+    fn clipboard_key(&mut self, key: crate::launcher::LauncherKey) {
+        use crate::launcher::LauncherKey;
+        match key {
+            LauncherKey::Escape => return self.set_quick(None),
+            LauncherKey::Enter => {
+                if let Some(id) = self.clipboard.selected_id() {
+                    self.clipboard_copy(id);
+                }
+                return;
+            }
+            LauncherKey::Up | LauncherKey::Left => self.clipboard.select(-1),
+            LauncherKey::Down | LauncherKey::Right => self.clipboard.select(1),
+            LauncherKey::PageUp => self.clipboard.select(-5),
+            LauncherKey::PageDown => self.clipboard.select(5),
+            LauncherKey::Backspace => {
+                self.clipboard.query.pop();
+                self.clipboard.selected = 0;
+                self.clipboard.scroll = 0;
+            }
+            LauncherKey::Text(text) => {
+                let text: String = text.chars().filter(|c| !c.is_control()).collect();
+                if text.is_empty() {
+                    return;
+                }
+                self.clipboard.query.push_str(&text);
+                self.clipboard.selected = 0;
+                self.clipboard.scroll = 0;
+            }
+        }
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
     fn toggle_quick(&mut self, panel: Panel) {
         let same = self.quick.open == Some(panel);
         self.set_quick((!same).then_some(panel));
@@ -2511,14 +2647,17 @@ impl App {
                     Panel::Privacy => desktop_render::BarHit::Privacy,
                     // Sale en el centro, no de un icono.
                     Panel::Confirm => desktop_render::BarHit::Power,
+                    // La barra completa no tiene su icono: nace junto a la bandeja.
+                    Panel::Clipboard => desktop_render::BarHit::Control,
                 };
                 let (ox, oy) = self.origin(Kind::Dock);
                 self.bar_hits.iter().find(|(_, h)| *h == wanted).map_or(self.quick_icon, |(r, _)| Rect::new(r.x + ox, r.y + oy, r.w, r.h))
             } else {
                 let slot = match panel {
-                    Panel::Control => 0,
-                    Panel::Power | Panel::Confirm => 1,
+                    Panel::Control => crate::topbar::CONTROL_SLOT,
+                    Panel::Power | Panel::Confirm => crate::topbar::POWER_SLOT,
                     Panel::Privacy => crate::topbar::PRIVACY_SLOT,
+                    Panel::Clipboard => crate::topbar::CLIPBOARD_SLOT,
                 };
                 self.topbar_layout.slots.get(slot).copied().unwrap_or(self.quick_icon)
             };
@@ -2571,6 +2710,24 @@ impl App {
             eprintln!("{{\"shell\":\"quick-click\",\"hit\":\"{hit:?}\"}}");
         }
         match hit {
+            Hit::ClipCopy(id) => self.clipboard_copy(id),
+            Hit::ClipPin(id) => {
+                self.clipboard.toggle_pin(id);
+                crate::clipboard::save_pinned(&self.clipboard);
+            }
+            Hit::ClipRemove(id) => {
+                let pinned = self.clipboard.get(id).is_some_and(|e| e.pinned);
+                self.clipboard.remove(id);
+                self.clipboard.select(0);
+                if pinned {
+                    crate::clipboard::save_pinned(&self.clipboard);
+                }
+            }
+            Hit::ClipClear => {
+                self.clipboard.clear_unpinned();
+                self.clipboard.selected = 0;
+                self.clipboard.scroll = 0;
+            }
             Hit::Cancel => self.set_quick(None),
             Hit::Confirm(_) => self.accept_power(),
             Hit::Outside if self.quick.open == Some(Panel::Confirm) => self.set_quick(None),
@@ -2589,6 +2746,7 @@ impl App {
                     })
                 } else {
                     match self.topbar_layout.hit(x, y) {
+                        Some(TopbarHit::Clipboard) => Some(Panel::Clipboard),
                         Some(TopbarHit::Control) => Some(Panel::Control),
                         Some(TopbarHit::Power) => Some(Panel::Power),
                         Some(TopbarHit::Privacy) => Some(Panel::Privacy),
@@ -3335,6 +3493,8 @@ pub fn run(
         launcher_stamp: launcher_stamp(),
         power_menu_stamp: power_menu_stamp(),
         hotkeys: crate::hotkeys::Reader::new(),
+        system_updates: Vec::new(),
+        system_updates_read: None,
         launcher_view: Default::default(),
         ghost: None,
         ghost_home: None,
@@ -3371,6 +3531,9 @@ pub fn run(
         status: Default::default(),
         quick: Default::default(),
         quick_layout: None,
+        clipboard: crate::clipboard::load(),
+        clipboard_read: None,
+        update_logged: None,
         quick_icon: Rect::new(0.0, 0.0, 0.0, 0.0),
         quick_confirm: None,
         quick_drag: None,
@@ -3521,6 +3684,8 @@ pub fn run(
         app.launcher_request();
         app.power_menu_request();
         app.hotkeys();
+        app.system_updates();
+        app.poll_clipboard();
         app.drain_bluetooth();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
@@ -3769,6 +3934,17 @@ impl Dispatch<WlPointer, ()> for App {
                 axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
                 value,
                 ..
+            } if app.pointer_on == Some(Kind::Launcher) && app.quick.open == Some(Panel::Clipboard) => {
+                // La rueda recorre el historial.
+                if value.abs() >= 1.0 {
+                    app.clipboard.select(if value > 0.0 { 1 } else { -1 });
+                    app.surfaces[Kind::Launcher as usize].dirty = true;
+                }
+            }
+            wl_pointer::Event::Axis {
+                axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
+                value,
+                ..
             } if app.pointer_on == Some(Kind::Launcher) && app.quick.open.is_some() => {
                 // La rueda sobre un deslizador lo mueve de 5 en 5.
                 let level = match app.quick.hover {
@@ -3912,6 +4088,21 @@ impl Dispatch<WlKeyboard, ()> for App {
                 }
                 if key == 1 && app.quick.open.is_some() {
                     app.set_quick(None);
+                    return;
+                }
+                if app.quick.open == Some(Panel::Clipboard) {
+                    let key = match key {
+                        14 => LauncherKey::Backspace,
+                        28 | 96 => LauncherKey::Enter,
+                        103 => LauncherKey::Up,
+                        108 => LauncherKey::Down,
+                        104 => LauncherKey::PageUp,
+                        109 => LauncherKey::PageDown,
+                        _ => LauncherKey::Text(
+                            app.keyboard.as_ref().map(|s| s.key_get_utf8(xkb::Keycode::new(key + 8))).unwrap_or_default(),
+                        ),
+                    };
+                    app.clipboard_key(key);
                     return;
                 }
                 if key == 1 && app.panel.open {
@@ -4334,4 +4525,9 @@ mod topbar_tests {
         let open = crate::island::ISLAND_TOP_MARGIN + crate::island::ISLAND_OPEN_HEIGHT;
         assert!(TOPBAR_SURFACE_H as f32 >= open);
     }
+}
+
+/// Milisegundos desde 1970, para la hora de cada copia.
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }

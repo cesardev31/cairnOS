@@ -101,6 +101,7 @@ pub fn run(config: Config) -> Result<(), String> {
         state.space.refresh();
         state.sync_toplevels();
         state.popups.cleanup();
+        state.clipboard_tick();
         import_dmabufs(&mut state, backend.renderer());
         state.metrics.begin_frame();
         let age = backend.buffer_age().unwrap_or(0);

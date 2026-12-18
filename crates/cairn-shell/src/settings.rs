@@ -2073,6 +2073,8 @@ impl Settings {
     }
 
     fn paint_updates(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        // Lo que ya vio el sistema por su cuenta: sin pulsar «Buscar».
+        self.update.preload();
         let y = self.paint_update(p, x0, y0, cw) + 12.;
         let rows = [
             (
@@ -2341,6 +2343,7 @@ impl Settings {
                     (tr("Buscar aplicaciones"), &["Super", tr("Espacio")]),
                     (tr("Cambiar de teclado"), &["Super", tr("Mayús"), tr("Espacio")]),
                     (tr("Extender o duplicar las pantallas"), &["Super", "P"]),
+                    (tr("Historial del portapapeles"), &["Super", "V"]),
                     (tr("Cambiar a la consola 1–12"), &["Ctrl", "Alt", "F1–F12"]),
                     (tr("Cerrar la sesión"), &["Super", "Q"]),
                 ],
