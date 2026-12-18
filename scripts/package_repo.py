@@ -37,7 +37,7 @@ DOCS = ROOT / 'docs/packages'
 KEY_NAME = 'Repositorio de CairnOS'
 BOOT = tomllib.loads((ROOT / 'config/resources.toml').read_text())['boot']
 # Paquetes que la imagen trae instalados y registrados en la base local de pacman.
-BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-x11', 'cairn-desktop')
+BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-x11', 'cairn-bluetooth', 'cairn-desktop')
 # Programas propios que se actualizan con `cairn-desktop` (los compila build_compositor.py
 # y build_base.py en el sysroot). La sesión va en /usr/lib/cairn: /usr/bin/cairn-session
 # es un enlace fuera del paquete, porque los equipos ya instalados tienen ahí un script
@@ -223,6 +223,55 @@ def x11_files():
     return [directory / 'x11.tar'], f"{versions['xwayland']}.{versions['xwayland-satellite']}"
 
 
+# Archivos de `cairn-bluetooth`: del sysroot y, los servicios, de config/base.
+BLUETOOTH_SYSROOT = ('usr/lib/bluetooth/*', 'usr/lib/libbluetooth.so*', 'usr/lib/libsbc.so*',
+                     'usr/lib/spa-0.2/bluez5/*', 'usr/share/dbus-1/system.d/bluetooth.conf',
+                     'usr/lib/firmware/intel/ibt-*', 'usr/lib/firmware/rtl_bt/*',
+                     'usr/lib/firmware/mediatek/BT_RAM_CODE_*', 'usr/lib/firmware/qca/*')
+BLUETOOTH_CONFIG = ('etc/cairn/system-bus.sh', 'etc/cairn/bluetooth-service.sh')
+
+
+def bluetooth_paths():
+    """Archivos y enlaces de `cairn-bluetooth`, relativos a la raíz."""
+    found = set()
+    for pattern in BLUETOOTH_SYSROOT:
+        for path in (ROOT / 'sysroot').glob(pattern):
+            if path.is_symlink() or path.is_file():
+                found.add(str(path.relative_to(ROOT / 'sysroot')))
+    if not any(p.startswith('usr/lib/bluetooth/') for p in found):
+        raise RuntimeError('Falta BlueZ en el sysroot; ejecuta `build_desktop.py packages`')
+    return sorted(found) + list(BLUETOOTH_CONFIG)
+
+
+def bluetooth_files():
+    """Bluetooth en un tar, sin símbolos, y su versión: la de BlueZ y la de sbc."""
+    import tarfile
+    directory = WORK / 'artifacts/cairn-bluetooth'
+    if directory.exists():
+        shutil.rmtree(directory)
+    directory.mkdir(parents=True)
+    binaries = []
+    for relative in bluetooth_paths():
+        source = (ROOT / 'config/base' if relative.startswith('etc/') else ROOT / 'sysroot') / relative
+        target = directory / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_symlink():
+            target.symlink_to(os.readlink(source))
+            continue
+        shutil.copy2(source, target)
+        if relative.startswith('etc/'):
+            target.chmod(0o755)
+        elif '/firmware/' not in relative and target.read_bytes()[:4] == b'\x7fELF':
+            binaries.append(target)
+    subprocess.run([str(ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-strip'), '--strip-unneeded',
+                    *map(str, binaries)], check=True)
+    with tarfile.open(directory / 'bluetooth.tar', 'w') as archive:
+        archive.add(directory / 'usr', arcname='usr')
+        archive.add(directory / 'etc', arcname='etc')
+    versions = {p['name']: p['version'] for p in json.loads((ROOT / 'config/desktop-sources.json').read_text())}
+    return [directory / 'bluetooth.tar'], f"{versions['bluez']}.{versions['sbc']}"
+
+
 KERNEL_BUILD = ROOT / 'config/boot/kernel-package.json'
 
 
@@ -285,6 +334,8 @@ def build():
             files, version = desktop_files()
         if recipe.name == 'cairn-x11':
             files, version = x11_files()
+        if recipe.name == 'cairn-bluetooth':
+            files, version = bluetooth_files()
         release = kernel_build() if recipe.name == 'cairn-kernel' else None
         packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files, version=version, release=release)
     repo_add(REPO, packages, fingerprint=fingerprint)
@@ -373,7 +424,7 @@ Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
         # La copia del sysroot ya trae los binarios del escritorio: el paquete los hace suyos.
         for name in DESKTOP:
             (root / 'usr/bin' / name).unlink(missing_ok=True)  # admite ../libexec/…
-        for relative in x11_paths():
+        for relative in [*x11_paths(), *bluetooth_paths()]:
             path = root / relative
             if path.is_symlink() or path.is_file():
                 path.unlink()
