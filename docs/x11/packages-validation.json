@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "completed_at": "2026-12-18T04:44:38.446474+00:00",
+  "packages": [
+    "xcb-util",
+    "xcb-util-renderutil",
+    "xcb-util-image",
+    "xcb-util-cursor",
+    "libxkbfile",
+    "xkbcomp",
+    "libfontenc",
+    "libXfont2",
+    "libxshmfence",
+    "libxcvt",
+    "libglvnd",
+    "xwayland",
+    "xwayland-satellite"
+  ],
+  "sources_lock_sha256": "8c0eb8c1be0c2d0b7b634b6385b582021414eeddedebb920a9473566f2ccc600",
+  "sysroot": "/home/cesar/orca/workspaces/cairnOS/rudd/sysroot"
+}

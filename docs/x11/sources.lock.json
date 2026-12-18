@@ -1,0 +1,287 @@
+{
+  "xcb-util": {
+    "name": "xcb-util",
+    "version": "0.4.1",
+    "archive": "xcb-util-0.4.1.tar.xz",
+    "url": "https://www.x.org/releases/individual/xcb/xcb-util-0.4.1.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "5abe3bbbd8e54f0fa3ec945291b7e8fa8cfd3cccc43718f8758430f94126e512",
+    "sha512": "da67f2f017d2a1788dcf35f28d6956e171303a622a1dd085cd3d69fdb2ed77965d83c557cc926ebf9b32e905eb2cbb5921987250192d78a2f5edc4d437ed7d2b",
+    "build_system": "autotools",
+    "size_bytes": 267396,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "xcb-util-renderutil": {
+    "name": "xcb-util-renderutil",
+    "version": "0.3.10",
+    "archive": "xcb-util-renderutil-0.3.10.tar.xz",
+    "url": "https://www.x.org/releases/individual/xcb/xcb-util-renderutil-0.3.10.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba",
+    "sha512": "9cfa9201be2df7c0b832e1e1fe506e7c7a1e0f2b1b1d4a4b58620eadc241190a36478fa3ea27c32047fa79bf199f17dcd0b106853dbf5eda8cd584f3fc2b0c15",
+    "build_system": "autotools",
+    "size_bytes": 262028,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "xcb-util-image": {
+    "name": "xcb-util-image",
+    "version": "0.4.1",
+    "archive": "xcb-util-image-0.4.1.tar.xz",
+    "url": "https://www.x.org/releases/individual/xcb/xcb-util-image-0.4.1.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d",
+    "sha512": "9b47ba38b91196d76541b6ccabeaf291d3b91036f15422909cd6a79b3fd1a9786d5b1728e411bc41cfdf3d60a253485f4ef7c65ffa6ae646fa93439ec782746e",
+    "build_system": "autotools",
+    "size_bytes": 289016,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "xcb-util-cursor": {
+    "name": "xcb-util-cursor",
+    "version": "0.1.6",
+    "archive": "xcb-util-cursor-0.1.6.tar.xz",
+    "url": "https://www.x.org/releases/individual/xcb/xcb-util-cursor-0.1.6.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933",
+    "sha512": "5cdf2f942e3aad9662456cf6b5c2be2ff1837d73348046f6d8b72aeabf005c481a5f00ee169d9ccd18878697cb1744f0b274d0caa85955979c8e4f92d2cc3f72",
+    "build_system": "autotools",
+    "size_bytes": 273084,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "libxkbfile": {
+    "name": "libxkbfile",
+    "version": "1.2.0",
+    "archive": "libxkbfile-1.2.0.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libxkbfile-1.2.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "7f71884e5faf56fb0e823f3848599cf9b5a9afce51c90982baeb64f635233ebf",
+    "sha512": "772035b6bc1d692e8141e095fc2a8cf2ba7daed1d7148def862103160e0d7706f46865367befbbe4c777e7311b224d2cd4474f399d747b122dd395deac3e7cb7",
+    "build_system": "meson",
+    "size_bytes": 57856,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "xkbcomp": {
+    "name": "xkbcomp",
+    "version": "1.5.0",
+    "archive": "xkbcomp-1.5.0.tar.xz",
+    "url": "https://www.x.org/releases/individual/app/xkbcomp-1.5.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "2ac31f26600776db6d9cd79b3fcd272263faebac7eb85fb2f33c7141b8486060",
+    "sha512": "d8ef4906261251e2600b3650660fbe88ed99a44694f1e59b433e0811f1ab5234c4f2f0b3647fa5372fb0f46b56eac60c0219a762bf1af0ab06226b63e4a6b081",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dxkb-config-root=/usr/share/X11/xkb"
+    ],
+    "size_bytes": 247996,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "libfontenc": {
+    "name": "libfontenc",
+    "version": "1.1.10",
+    "archive": "libfontenc-1.1.10.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libfontenc-1.1.10.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "daa186a49e3cc2b6fc585ca09971351e6f010f618abc6a164eda82e42e4aa4d6",
+    "sha512": "5908e6a68cdf2af2078454086f408ccff82d08ca7b9a49213d7a1fd6fbd5682742bd000b354e961d1be0654ab73fd59707bdcb4f1b9e19743e2e8fd1b9806e71",
+    "build_system": "meson",
+    "size_bytes": 288648,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "libXfont2": {
+    "name": "libXfont2",
+    "version": "2.0.10",
+    "archive": "libXfont2-2.0.10.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libXfont2-2.0.10.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "cef1f4ad9cd69f439bb1ac484bdc8f9d7f8e70215b92d8ca86b96e31513e5f9c",
+    "sha512": "46ee0d4859cafd691b69936ad416d83e3867ea93aee05419fec15cbdabab42f3c9eccef12eb150cfcd8ced78a65f3dcd81532fae755d16e8b43ea82266f8a058",
+    "build_system": "autotools",
+    "configure_options": [
+      "--disable-devel-docs",
+      "--without-xmlto",
+      "--without-fop",
+      "--disable-selective-werror"
+    ],
+    "size_bytes": 479120,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "libxshmfence": {
+    "name": "libxshmfence",
+    "version": "1.3.3",
+    "archive": "libxshmfence-1.3.3.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libxshmfence-1.3.3.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "d4a4df096aba96fea02c029ee3a44e11a47eb7f7213c1a729be83e85ec3fde10",
+    "sha512": "2261b840ea621cf4ce31961ec9df17aa2e253b268afe289dfb97c240aee27b9f443fe36de5de52a2e1210b69092efde21871e20556bac9b4f1d8a3ead1b4c498",
+    "build_system": "autotools",
+    "configure_options": [
+      "--with-shared-memory-dir=/dev/shm"
+    ],
+    "size_bytes": 264860,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "libxcvt": {
+    "name": "libxcvt",
+    "version": "0.1.3",
+    "archive": "libxcvt-0.1.3.tar.xz",
+    "url": "https://www.x.org/releases/individual/lib/libxcvt-0.1.3.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "a929998a8767de7dfa36d6da4751cdbeef34ed630714f2f4a767b351f2442e01",
+    "sha512": "2fecc784375e69b6e8e46608618a5f5a8ad20ecd5229fd093883fe401dd6ea231d8b77c6753756fff01f3040bef2db60a042d40fc349769ef5348e5cd9ed1f28",
+    "build_system": "meson",
+    "size_bytes": 9680,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "xwayland": {
+    "name": "xwayland",
+    "version": "26.1.0",
+    "archive": "xwayland-26.1.0.tar.xz",
+    "url": "https://www.x.org/releases/individual/xserver/xwayland-26.1.0.tar.xz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "signature_checked": "gpg-maintainer-key",
+    "sha256": "3ae08c201dd7fcdb6bb4f34a9dda502431b3b4159fa5f7ddc5dd78af43445850",
+    "sha512": "fe3a3caedf82d2f7e7f7dc307ea7bb772021f3db5e3d42877839b24c36af4e566bbc79a6aa43c8ec4a01feb2ce29c469f9343beb969a9df4006e22aa3de538f8",
+    "build_system": "meson",
+    "meson_options": [
+      "-Dglamor=true",
+      "-Dglx=true",
+      "-Dglx_dri=false",
+      "-Dxvfb=false",
+      "-Dxdmcp=false",
+      "-Dxdm-auth-1=false",
+      "-Dxwayland_ei=false",
+      "-Dlibdecor=false",
+      "-Dxselinux=false",
+      "-Dsystemd_notify=false",
+      "-Dlibunwind=false",
+      "-Ddocs=false",
+      "-Ddevel-docs=false",
+      "-Ddocs-pdf=false",
+      "-Dsha1=libcrypto",
+      "-Ddefault_font_path=built-ins",
+      "-Dxkb_dir=/usr/share/X11/xkb",
+      "-Dxkb_bin_dir=/usr/bin",
+      "-Dxkb_output_dir=/var/lib/xkb",
+      "-Dvendor_name=CairnOS"
+    ],
+    "size_bytes": 1391712,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "COPYING"
+    ]
+  },
+  "xwayland-satellite": {
+    "name": "xwayland-satellite",
+    "version": "0.8.3",
+    "archive": "xwayland-satellite-0.8.3.tar.gz",
+    "url": "https://github.com/Supreeeme/xwayland-satellite/archive/refs/tags/v0.8.3.tar.gz",
+    "license": "MPL-2.0",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "8b32873d7d740143ce9efa3cfb43c17d0176b89d2e8ffaa497db709f154fc478",
+    "sha512": "75c1a7e38bfc1e84c7d1ebcaeb5c69614e7d33821510c28e564849d45ce24bfacf382c82056b0a63bf3f8d90407ae50119a9db9dccd0295ad0fe569939e722ae",
+    "build_system": "cargo",
+    "size_bytes": 223057,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  "libglvnd": {
+    "name": "libglvnd",
+    "version": "1.7.1",
+    "archive": "libglvnd-v1.7.1.tar.gz",
+    "url": "https://gitlab.freedesktop.org/glvnd/libglvnd/-/archive/v1.7.1/libglvnd-v1.7.1.tar.gz",
+    "license": "MIT",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "35e2829c5ade9191a27b11eb152c61ea7886fbb7b6ea76e46a88dd9dcc32b34a",
+    "sha512": "9b64cf0a09a6b02f93e9d6a4eb610dc37375eb47df240f3383bf709a10b2e68333a4e5af58257942776b439e3c0a2faf831f38ead5e7d9c1c538e5f6eb59432f",
+    "build_system": "meson",
+    "meson_options": [
+      "-Degl=false",
+      "-Dglx=enabled",
+      "-Dx11=enabled",
+      "-Dgles1=false",
+      "-Dgles2=false",
+      "-Dheaders=false"
+    ],
+    "size_bytes": 847058,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": []
+  }
+}
