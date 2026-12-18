@@ -1,0 +1,116 @@
+$ test -S /run/dbus/system_bus_socket
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.bluez | grep -q true
+(código 0)
+
+$ grep -ac /home/ /usr/lib/bluetooth/bluetoothd
+0
+(código 1)
+
+$ ls /usr/lib/firmware/intel/ibt-0040-0041.sfi.xz /usr/lib/firmware/intel/ibt-17-16-1.sfi.xz
+/usr/lib/firmware/intel/ibt-0040-0041.sfi.xz
+/usr/lib/firmware/intel/ibt-17-16-1.sfi.xz
+(código 0)
+
+$ ls /usr/lib/firmware/rtl_bt/rtl8761bu_fw.bin.xz
+/usr/lib/firmware/rtl_bt/rtl8761bu_fw.bin.xz
+(código 0)
+
+$ ls /usr/lib/spa-0.2/bluez5/libspa-bluez5.so
+[0m[01;32m/usr/lib/spa-0.2/bluez5/libspa-bluez5.so[0m
+(código 0)
+
+$ test -e /sys/class/bluetooth/hci0 && test -e /sys/class/bluetooth/hci1
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci1 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1 string:Address 2>&1
+method return time=1797606800.455921 sender=:1.0 -> destination=:1.7 serial=42 reply_serial=2
+   variant       string "00:AA:01:01:00:01"
+(código 0)
+
+Dispositivo de prueba: /org/bluez/hci0/dev_00_AA_01_01_00_01
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1 string:Powered 2>&1
+method return time=1797606809.019718 sender=:1.0 -> destination=:1.13 serial=121 reply_serial=2
+   variant       boolean true
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1 string:Discovering | grep -q true
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get string:org.bluez.Device1 string:Name | grep -q "Cairn prueba"
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get string:org.bluez.Device1 string:Paired | grep -q true
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get string:org.bluez.Device1 string:Trusted 2>&1
+method return time=1797606815.597795 sender=:1.0 -> destination=:1.17 serial=193 reply_serial=2
+   variant       boolean true
+(código 0)
+
+$ grep -q '"order":"Pair(' /tmp/settings.log
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1 string:Powered | grep -q false
+(código 0)
+
+$ dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1 string:Powered | grep -q true
+(código 0)
+
+$ ! dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get string:org.bluez.Device1 string:Paired 2>/dev/null | grep -q true
+(código 0)
+
+$ cat /tmp/settings.log | grep bluetooth | tail -20
+{"settings":"bluetooth","update":"Report(Report { adapter: true, powered: true, blocked: false, discovering: true, devices: [Device { path: \"/org/bluez/hci0/dev_00_AA_01_01_00_01\", address: \"00:AA:01:01:00:01\", name: \"Cairn prueba\", kind: \"\", paired: false, connected: false, rssi: Some(-60), battery: None }] })"}
+{"shell":"bluetooth","order":"Pair(\"/org/bluez/hci0/dev_00_AA_01_01_00_01\")","ok":true}
+{"settings":"bluetooth","update":"Done(\"/org/bluez/hci0/dev_00_AA_01_01_00_01\", Ok(()))"}
+(código 0)
+
+N_STEP_12_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_12_IN
+CAIRN_STEP_12_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_13_"IN"; printf bluetooth > $XDG_RUNTIME_DIR/cairn-settin [Kggs.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_13_"OUT"=$ [K?[?1l>[?2004l
+CAIRN_STEP_13_IN
+CAIRN_STEP_13_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_14_"IN"; dbus-send --system --print-reply --dest=org.blue [Kzz /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1  [Ksstring:Powered 2>&1; echo CAIRN_STEP_14_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_14_IN
+method return time=1797606809.019718 sender=:1.0 -> destination=:1.13 serial=121 reply_serial=2
+   variant       boolean true
+CAIRN_STEP_14_OUT=0
+echo CAIRN_STEP_15_"IN"; dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1 string:Discovering | grep -q true; echo CAIRN_STEP_15_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; dbus-send --system --print-reply --dest=org.blue [Kzz /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1  [Ksstring:Discovering | grep -q true; echo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_15_IN
+CAIRN_STEP_15_OUT=0
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_16_"IN"; dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get string:org.bluez.Device1 string:Name | grep -q "Cairn prueba"; echo CAIRN_STEP_16_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; dbus-send --system --print-reply --dest=org.blue [Kzz /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get stri [Knng:org.bluez.Device1 string:Name | grep -q "Cairn prueba"; echo CAIRN_STEP_16_"O [KUUT"=$?[?1l>[?2004l
+CAIRN_STEP_16_IN
+CAIRN_STEP_16_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_17_"IN"; dbus-send --system --print-reply --dest=org.blue [Kzz /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get stri [Knng:org.bluez.Device1 string:Paired | grep -q true; echo CAIRN_STEP_17_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_17_IN
+CAIRN_STEP_17_OUT=0
+echo CAIRN_STEP_18_"IN"; dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DB[1m[7m%[m[1m[0m                                                                                us.Properties.Get string:org.bluez.Device1 string:Trusted 2>&1; echo CAIRN_STEP_18_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_18_"IN"; dbus-send --system --print-reply --dest=org.blue [Kzz /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get stri [Knng:org.bluez.Device1 string:Trusted 2>&1; echo CAIRN_STEP_18_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_18_IN
+method return time=1797606815.597795 sender=:1.0 -> destination=:1.17 serial=193 reply_serial=2
+   variant       boolean true
+CAIRN_STEP_18_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_19_"IN"; grep -q '"order":"Pair(' /tmp/settings.log; echo [K  CAIRN_STEP_19_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_19_IN
+CAIRN_STEP_19_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_20_"IN"; dbus-send --system --print-reply --dest=org.blue [Kzz /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1  [Ksstring:Powered | grep -q false; echo CAIRN_STEP_20_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_20_IN
+CAIRN_STEP_20_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_21_"IN"; dbus-send --system --print-reply --dest=org.blue [Kzz /org/bluez/hci0 org.freedesktop.DBus.Properties.Get string:org.bluez.Adapter1  [Ksstring:Powered | grep -q true; echo CAIRN_STEP_21_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_21_IN
+CAIRN_STEP_21_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_22_"IN"; ! dbus-send --system --print-reply --dest=org.bl [Kuuez /org/bluez/hci0/dev_00_AA_01_01_00_01 org.freedesktop.DBus.Properties.Get st [Krring:org.bluez.Device1 string:Paired 2>/dev/null | grep -q true; echo CAIRN_STEP [K__22_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_22_IN
+CAIRN_STEP_22_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_23_"IN"; cat /tmp/settings.log | grep bluetooth | tail -2 [K00; echo CAIRN_STEP_23_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_23_IN
+{"settings":"bluetooth","update":"Report(Report { adapter: true, powered: true, blocked: false, discovering: true, devices: [Device { path: \"/org/bluez/hci0/dev_00_AA_01_01_00_01\", address: \"00:AA:01:01:00:01\", name: \"Cairn prueba\", kind: \"\", paired: false, connected: false, rssi: Some(-60), battery: None }] })"}
+{"shell":"bluetooth","order":"Pair(\"/org/bluez/hci0/dev_00_AA_01_01_00_01\")","ok":true}
+{"settings":"bluetooth","update":"Done(\"/org/bluez/hci0/dev_00_AA_01_01_00_01\", Ok(()))"}
+CAIRN_STEP_23_OUT=0

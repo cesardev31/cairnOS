@@ -303,7 +303,10 @@ pub fn run(config: Config) -> Result<(), String> {
         .handle()
         .insert_source(
             LibinputInputBackend::new(input.clone()),
-            |event, _, state| state.handle_input_event(event),
+            |event, _, state| {
+                state.track_touchpad(&event);
+                state.handle_input_event(event)
+            },
         )
         .map_err(|e| e.to_string())?;
     let flip = scanout.clone();

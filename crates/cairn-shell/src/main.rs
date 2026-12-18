@@ -365,7 +365,7 @@ fn draw_quick(
         "privacidad" => (Panel::Privacy, topbar::PRIVACY_SLOT, None),
         _ => (Panel::Control, 0, None),
     };
-    let view = control_panel::View { status: &status, dark: true, do_not_disturb: false, confirm };
+    let view = control_panel::View { status: &status, dark: true, do_not_disturb: false, confirm, bluetooth: None };
     let layout = control_panel::layout(panel, &view, (w, h), bar.slots[slot], false);
     let mut anim = control_panel::Anim::default();
     anim.set(Some(panel), true);

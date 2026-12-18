@@ -14,7 +14,70 @@ use super::CairnState;
 /// Botón izquierdo (`BTN_LEFT` de linux/input-event-codes.h).
 const BTN_LEFT: u32 = 0x110;
 
+/// Qué hace una tecla especial.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Special {
+    /// La atiende el escritorio (volumen, brillo, multimedia, modo avión).
+    Desktop(cairn_shell::hotkeys::Hotkey),
+    Touchpad,
+    Sleep,
+}
+
+fn special_key(sym: Keysym) -> Option<Special> {
+    use cairn_shell::hotkeys::Hotkey;
+    Some(match sym {
+        Keysym::XF86_AudioRaiseVolume => Special::Desktop(Hotkey::VolumeUp),
+        Keysym::XF86_AudioLowerVolume => Special::Desktop(Hotkey::VolumeDown),
+        Keysym::XF86_AudioMute => Special::Desktop(Hotkey::Mute),
+        Keysym::XF86_AudioMicMute => Special::Desktop(Hotkey::MicMute),
+        Keysym::XF86_MonBrightnessUp => Special::Desktop(Hotkey::BrightnessUp),
+        Keysym::XF86_MonBrightnessDown => Special::Desktop(Hotkey::BrightnessDown),
+        Keysym::XF86_AudioPlay | Keysym::XF86_AudioPause => Special::Desktop(Hotkey::PlayPause),
+        Keysym::XF86_AudioNext => Special::Desktop(Hotkey::Next),
+        Keysym::XF86_AudioPrev => Special::Desktop(Hotkey::Previous),
+        Keysym::XF86_RFKill | Keysym::XF86_WLAN => Special::Desktop(Hotkey::Airplane),
+        Keysym::XF86_TouchpadToggle => Special::Touchpad,
+        Keysym::XF86_Sleep | Keysym::XF86_Suspend => Special::Sleep,
+        _ => return None,
+    })
+}
+
 impl CairnState {
+    /// Recuerda los paneles táctiles que conecta libinput. Si el panel estaba
+    /// apagado con su tecla, el que se conecte de nuevo sigue apagado.
+    #[cfg(feature = "backend-drm")]
+    pub fn track_touchpad<B: InputBackend<Device = smithay::reexports::input::Device>>(
+        &mut self,
+        event: &InputEvent<B>,
+    ) {
+        use smithay::reexports::input::SendEventsMode;
+        match event {
+            InputEvent::DeviceAdded { device } if device.config_tap_finger_count() > 0 => {
+                if self.touchpad_off {
+                    let _ = device.config_send_events_set_mode(SendEventsMode::DISABLED);
+                }
+                self.touchpads.push(device.clone());
+            }
+            InputEvent::DeviceRemoved { device } => self.touchpads.retain(|d| d != device),
+            _ => {}
+        }
+    }
+
+    /// Tecla Fn del panel táctil: lo apaga o lo enciende y dice cómo quedó.
+    fn toggle_touchpad(&mut self) -> cairn_shell::hotkeys::Hotkey {
+        use cairn_shell::hotkeys::Hotkey;
+        self.touchpad_off = !self.touchpad_off;
+        #[cfg(feature = "backend-drm")]
+        {
+            use smithay::reexports::input::SendEventsMode;
+            let mode = if self.touchpad_off { SendEventsMode::DISABLED } else { SendEventsMode::ENABLED };
+            for device in &mut self.touchpads {
+                let _ = device.config_send_events_set_mode(mode);
+            }
+        }
+        if self.touchpad_off { Hotkey::TouchpadOff } else { Hotkey::TouchpadOn }
+    }
+
     /// Procesa un evento de entrada genérico (winit o libinput).
     pub fn handle_input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
         self.wake();
@@ -65,6 +128,9 @@ impl CairnState {
         let mut next_keyboard = false;
         let mut find_apps = false;
         let mut power_key = false;
+        let mut hotkey = None;
+        let mut toggle_touchpad = false;
+        let mut sleep_key = false;
         let allow_vt_switch = self.allow_vt_switch;
         let mut requested_vt = None;
         let mut workspace_action = None;
@@ -99,6 +165,17 @@ impl CairnState {
                         requested_vt = Some(number as i32);
                         return FilterResult::Intercept(());
                     }
+                }
+                // Teclas de volumen, brillo, multimedia y Fn: no llegan a las apps.
+                if let Some(action) = special_key(sym) {
+                    if key_state == smithay::backend::input::KeyState::Pressed {
+                        match action {
+                            Special::Desktop(key) => hotkey = Some(key),
+                            Special::Touchpad => toggle_touchpad = true,
+                            Special::Sleep => sleep_key = true,
+                        }
+                    }
+                    return FilterResult::Intercept(());
                 }
                 if sym == Keysym::XF86_PowerOff {
                     power_key = key_state == smithay::backend::input::KeyState::Pressed;
@@ -152,6 +229,16 @@ impl CairnState {
         }
         if power_key {
             self.power.power_key();
+        }
+        if toggle_touchpad {
+            hotkey = Some(self.toggle_touchpad());
+        }
+        if let Some(key) = hotkey {
+            let sent = cairn_shell::hotkeys::send(key);
+            eprintln!("{{\"input\":\"hotkey\",\"key\":\"{}\",\"sent\":{sent}}}", key.name());
+        }
+        if sleep_key {
+            self.power.suspend();
         }
         if find_apps {
             // El escritorio vigila esa carpeta y abre o cierra el buscador.
