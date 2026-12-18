@@ -1,0 +1,44 @@
+== libfontenc-1.1.10.tar.xz
+gpg: Firmado el mar 17 nov 2026 19:44:27 -05
+gpg:                usando DSA clave 3C2C43D9447D5938EF4551EBE23B7E70B467F0BF
+gpg: Firma correcta de "Peter Hutterer <peter.hutterer@who-t.net>" [desconocido]
+== libxcvt-0.1.3.tar.xz
+gpg: Firmado el vie 13 dic 2024 20:48:29 -05
+gpg:                usando RSA clave 2F7DBCAD5B30E668BBD516C1CFDF148828C642A7
+gpg: Firma correcta de "Alan Coopersmith <alan.coopersmith@oracle.com>" [desconocido]
+== libXfont2-2.0.10.tar.xz
+gpg: Firmado el mar 17 nov 2026 19:57:37 -05
+gpg:                usando DSA clave 3C2C43D9447D5938EF4551EBE23B7E70B467F0BF
+gpg: Firma correcta de "Peter Hutterer <peter.hutterer@who-t.net>" [desconocido]
+== libxkbfile-1.2.0.tar.xz
+gpg: Firmado el dom 25 ene 2026 18:56:51 -05
+gpg:                usando RSA clave 3AB285232C46AE43D8E192F4DAB0F78EA6E7E2D2
+gpg: Firma correcta de "Alan Coopersmith <alan.coopersmith@oracle.com>" [desconocido]
+== libxshmfence-1.3.3.tar.xz
+gpg: Firmado el vie 13 dic 2024 21:05:42 -05
+gpg:                usando RSA clave 2F7DBCAD5B30E668BBD516C1CFDF148828C642A7
+gpg: Firma correcta de "Alan Coopersmith <alan.coopersmith@oracle.com>" [desconocido]
+== xcb-util-0.4.1.tar.xz
+gpg: Firmado el lun 19 dic 2022 21:12:20 -05
+gpg:                usando RSA clave CFDF148828C642A7
+gpg: Firma correcta de "Alan Coopersmith <alan.coopersmith@oracle.com>" [desconocido]
+== xcb-util-cursor-0.1.6.tar.xz
+gpg: Firmado el lun 01 sep 2025 17:45:01 -05
+gpg:                usando RSA clave 3AB285232C46AE43D8E192F4DAB0F78EA6E7E2D2
+gpg: Firma correcta de "Alan Coopersmith <alan.coopersmith@oracle.com>" [desconocido]
+== xcb-util-image-0.4.1.tar.xz
+gpg: Firmado el mar 18 oct 2022 14:50:59 -05
+gpg:                usando RSA clave CFDF148828C642A7
+gpg: Firma correcta de "Alan Coopersmith <alan.coopersmith@oracle.com>" [desconocido]
+== xcb-util-renderutil-0.3.10.tar.xz
+gpg: Firmado el mar 18 oct 2022 20:46:26 -05
+gpg:                usando RSA clave CFDF148828C642A7
+gpg: Firma correcta de "Alan Coopersmith <alan.coopersmith@oracle.com>" [desconocido]
+== xkbcomp-1.5.0.tar.xz
+gpg: Firmado el mar 02 dic 2025 23:04:31 -05
+gpg:                usando DSA clave 3C2C43D9447D5938EF4551EBE23B7E70B467F0BF
+gpg: Firma correcta de "Peter Hutterer <peter.hutterer@who-t.net>" [desconocido]
+== xwayland-26.1.0.tar.xz
+gpg: Firmado el mié 16 dic 2026 08:52:10 -05
+gpg:                usando DSA clave 67DC86F2623FC5FD4BB5225D14706DBE1E4B4540
+gpg: Firma correcta de "Olivier Fourdan <ofourdan@redhat.com>" [desconocido]

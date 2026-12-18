@@ -1,0 +1,1198 @@
+{
+  "files": [
+    {
+      "file": "usr/bin/Xwayland",
+      "sha256": "122f42ff55fcbf9df8afaf57c695cb12702d8bbd617626f446e445799123638f"
+    },
+    {
+      "file": "usr/bin/xkbcomp",
+      "sha256": "50437463cbd9fcb82a0daefa9176f87695b6dc12a4a18bbab21c9a8d74236038"
+    },
+    {
+      "file": "usr/bin/xwayland-satellite",
+      "sha256": "5c97a086899869b628056bd86b761e83c809d108917323963ff6a3ed5ec07928"
+    },
+    {
+      "file": "usr/lib/libXfont2.so",
+      "link": "libXfont2.so.2.0.0"
+    },
+    {
+      "file": "usr/lib/libXfont2.so.2",
+      "link": "libXfont2.so.2.0.0"
+    },
+    {
+      "file": "usr/lib/libXfont2.so.2.0.0",
+      "sha256": "32346f2539bf4bb12905491c92d43d3627590845224b39d88c4cc876d7fc946c"
+    },
+    {
+      "file": "usr/lib/libfontenc.so",
+      "link": "libfontenc.so.1"
+    },
+    {
+      "file": "usr/lib/libfontenc.so.1",
+      "link": "libfontenc.so.1.0.0"
+    },
+    {
+      "file": "usr/lib/libfontenc.so.1.0.0",
+      "sha256": "e4c1053c03bff70f817f778ea430a4ab7c396b1289ac144b351e3df7d5e72940"
+    },
+    {
+      "file": "usr/lib/libxcb-cursor.so",
+      "link": "libxcb-cursor.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-cursor.so.0",
+      "link": "libxcb-cursor.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-cursor.so.0.0.0",
+      "sha256": "f66de608f1949d7cc308904b1e5986fe786eda9d63e8ef8628ccaeacc74e8d92"
+    },
+    {
+      "file": "usr/lib/libxcb-image.so",
+      "link": "libxcb-image.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-image.so.0",
+      "link": "libxcb-image.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-image.so.0.0.0",
+      "sha256": "17196ebd16ab95b573ee1cbf7167ec0cc89c46f908c886c6b14144e37e169173"
+    },
+    {
+      "file": "usr/lib/libxcb-render-util.so",
+      "link": "libxcb-render-util.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-render-util.so.0",
+      "link": "libxcb-render-util.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-render-util.so.0.0.0",
+      "sha256": "fc7d178fd465ef81f621ec51da376f58ca2939c7319b0f227a8a1f1701f095fb"
+    },
+    {
+      "file": "usr/lib/libxcb-util.so",
+      "link": "libxcb-util.so.1.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-util.so.1",
+      "link": "libxcb-util.so.1.0.0"
+    },
+    {
+      "file": "usr/lib/libxcb-util.so.1.0.0",
+      "sha256": "f35f3b2ab3e35dc153bd5858746b81e0177fd8fd2792b6bb75badde2f6786f9e"
+    },
+    {
+      "file": "usr/lib/libxcvt.so",
+      "link": "libxcvt.so.0"
+    },
+    {
+      "file": "usr/lib/libxcvt.so.0",
+      "link": "libxcvt.so.0.1.3"
+    },
+    {
+      "file": "usr/lib/libxcvt.so.0.1.3",
+      "sha256": "d76f3a9e01a26f56e76b5ec23a9a8645103bd06e7c2ce1e1d332146a36b41d48"
+    },
+    {
+      "file": "usr/lib/libxkbfile.so",
+      "link": "libxkbfile.so.1"
+    },
+    {
+      "file": "usr/lib/libxkbfile.so.1",
+      "link": "libxkbfile.so.1.0.2"
+    },
+    {
+      "file": "usr/lib/libxkbfile.so.1.0.2",
+      "sha256": "aeb0f1e5b80b895c1e28ebb1e00687fb7688b6b95687902d84b03370dc8ef543"
+    },
+    {
+      "file": "usr/lib/libxshmfence.so",
+      "link": "libxshmfence.so.1.0.0"
+    },
+    {
+      "file": "usr/lib/libxshmfence.so.1",
+      "link": "libxshmfence.so.1.0.0"
+    },
+    {
+      "file": "usr/lib/libxshmfence.so.1.0.0",
+      "sha256": "c183cd25da30e2b8721fad3e6c18e3aff802af8e98b08522a13db380dd6edae7"
+    },
+    {
+      "file": "usr/lib/xorg/protocol.txt",
+      "sha256": "88b141646fc68627338443a820eeb949149ba73d4ddc925d4717d56a92e7e138"
+    },
+    {
+      "file": "usr/lib/xwayland/libGL.so",
+      "link": "libGL.so.1"
+    },
+    {
+      "file": "usr/lib/xwayland/libGL.so.1",
+      "link": "libGL.so.1.7.0"
+    },
+    {
+      "file": "usr/lib/xwayland/libGL.so.1.7.0",
+      "sha256": "fca72c98a74c33e808d120080b15dfef3c2f69f3ec1be9c2c2e1b2ced1ab4424"
+    },
+    {
+      "file": "usr/lib/xwayland/libGLX.so",
+      "link": "libGLX.so.0"
+    },
+    {
+      "file": "usr/lib/xwayland/libGLX.so.0",
+      "link": "libGLX.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/xwayland/libGLX.so.0.0.0",
+      "sha256": "a757920cf561dc4b25020c2529ccba0080fad5a53fb8a80eb1ab856408bf6fff"
+    },
+    {
+      "file": "usr/lib/xwayland/libGLdispatch.so",
+      "link": "libGLdispatch.so.0"
+    },
+    {
+      "file": "usr/lib/xwayland/libGLdispatch.so.0",
+      "link": "libGLdispatch.so.0.0.0"
+    },
+    {
+      "file": "usr/lib/xwayland/libGLdispatch.so.0.0.0",
+      "sha256": "ce2d962d44265eed871f1bb3934a8bbfb55399990aae59fc1d297d0c77cb7ca0"
+    },
+    {
+      "file": "usr/share/licenses/x11/libXfont2/COPYING",
+      "sha256": "f9f1eee9a051133b1b0f1c71085ef5df09dd52e0d9c5dea6054ade99459d764d"
+    },
+    {
+      "file": "usr/share/licenses/x11/libfontenc/COPYING",
+      "sha256": "a4dda7a643b517794bfa23dc9605da030055df38ac8a5b9e1905e690975a59c4"
+    },
+    {
+      "file": "usr/share/licenses/x11/libxcvt/COPYING",
+      "sha256": "4849851554bdeda9a2a85ce93946b786605e009685941b8b907a9a36b02ae068"
+    },
+    {
+      "file": "usr/share/licenses/x11/libxkbfile/COPYING",
+      "sha256": "e1b3fdad8037ab3f986ef9caaa7c8da47d8d55875e680c7d6011f6c07363ea7c"
+    },
+    {
+      "file": "usr/share/licenses/x11/libxshmfence/COPYING",
+      "sha256": "64a579d1a0b3347301d87c94698a58ea7933d0ae6ca7e8fdd702fde2ea376301"
+    },
+    {
+      "file": "usr/share/licenses/x11/xcb-util/COPYING",
+      "sha256": "325b64f0b0284e08bbb7a78ae3e55c1edc2a7cd77f603225ae4b8ffc35423e37"
+    },
+    {
+      "file": "usr/share/licenses/x11/xcb-util-cursor/COPYING",
+      "sha256": "0dde91ae1d443105dc9e13cbaed6674c36683b7095836ad9ddfce26be270aad5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xcb-util-image/COPYING",
+      "sha256": "19672c6153d8c4870abe734fa4dd2197481a311f4788d02ad729be07e116b26b"
+    },
+    {
+      "file": "usr/share/licenses/x11/xcb-util-renderutil/COPYING",
+      "sha256": "271169dd66674e9c396697af0b4822d1c59ccd2342b7740864d667a02963068b"
+    },
+    {
+      "file": "usr/share/licenses/x11/xkbcomp/COPYING",
+      "sha256": "6b833fdc05906ce57f016dc791db86830d49ee4da2861ce45806c50b3f4dda9e"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland/COPYING",
+      "sha256": "d01f1382433426aff5b9fe31bd1aee50aee1011423d2a2f0ae660a0230bb4473"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/LICENSE",
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ab_glyph-0.2.32/LICENSE",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ab_glyph_rasterizer-0.1.10/LICENSE",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/adler2-2.0.1/LICENSE-0BSD",
+      "sha256": "861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/adler2-2.0.1/LICENSE-APACHE",
+      "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/adler2-2.0.1/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ahash-0.8.12/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ahash-0.8.12/LICENSE-MIT",
+      "sha256": "0444c6991eead6822f7b9102e654448d51624431119546492e8b231db42c48bb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/aho-corasick-1.1.4/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/aho-corasick-1.1.4/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/allocator-api2-0.2.21/LICENSE-APACHE",
+      "sha256": "20fe7b00e904ed690e3b9fd6073784d3fc428141dbd10b81c01fd143d0797f58"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/allocator-api2-0.2.21/LICENSE-MIT",
+      "sha256": "36516aefdc84c5d5a1e7485425913a22dbda69eb1930c5e84d6ae4972b5194b9"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/anyhow-1.0.100/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/anyhow-1.0.100/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/arrayref-0.3.9/LICENSE",
+      "sha256": "1bc7e6f475b3ec99b7e2643411950ae2368c250dd4c5c325f80f9811362a94a1"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/arrayvec-0.7.6/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/arrayvec-0.7.6/LICENSE-MIT",
+      "sha256": "4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bindgen-0.72.1/LICENSE",
+      "sha256": "c23953d9deb0a3312dbeaf6c128a657f3591acee45067612fa68405eaa4525db"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bitflags-1.3.2/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bitflags-1.3.2/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bitflags-2.10.0/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bitflags-2.10.0/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bytemuck-1.24.0/LICENSE-APACHE",
+      "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bytemuck-1.24.0/LICENSE-MIT",
+      "sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/bytemuck-1.24.0/LICENSE-ZLIB",
+      "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cc-1.2.48/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cc-1.2.48/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cexpr-0.6.0/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cexpr-0.6.0/LICENSE-MIT",
+      "sha256": "d9771b8c6cf4426d3846de54c1febe20907f1eeadf7adfb5ade89a83bd9ea77f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cfg-if-1.0.4/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cfg-if-1.0.4/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/clang-sys-1.8.1/LICENSE.txt",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/crc32fast-1.5.0/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/crc32fast-1.5.0/LICENSE-MIT",
+      "sha256": "61d383b05b87d78f94d2937e2580cce47226d17823c0430fbcad09596537efcf"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cursor-icon-1.2.0/LICENSE-APACHE",
+      "sha256": "b59affd015e517ed998dd735757f9a3693643cd389609947ed54074234a10784"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cursor-icon-1.2.0/LICENSE-MIT",
+      "sha256": "c138726a726ac37bae09d0f8a48e74e8e3aa8a8952fcd10fae0fb224cc1c05f1"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/cursor-icon-1.2.0/LICENSE-ZLIB",
+      "sha256": "01e533bd94e8f1c32b2c2531e2c398de7d35d7804add3d574b4e1fe581d53537"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/darling-0.20.11/LICENSE",
+      "sha256": "8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/darling_core-0.20.11/LICENSE",
+      "sha256": "8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/darling_macro-0.20.11/LICENSE",
+      "sha256": "8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/deranged-0.5.5/LICENSE-Apache",
+      "sha256": "edd65bdd88957a205c47d53fa499eed8865a70320f0f03f6391668cb304ea376"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/deranged-0.5.5/LICENSE-MIT",
+      "sha256": "231c837c45eb53f108fb48929e488965bc4fcc14e9ea21d35f50e6b99d98685b"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/derive_builder-0.20.2/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/derive_builder-0.20.2/LICENSE-MIT",
+      "sha256": "8c9612877aacfa1b42f5e80b679e6c3c93a7ba2bb99dfaf6e87e200dca4b4e6c"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/derive_builder_core-0.20.2/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/derive_builder_core-0.20.2/LICENSE-MIT",
+      "sha256": "8c9612877aacfa1b42f5e80b679e6c3c93a7ba2bb99dfaf6e87e200dca4b4e6c"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/derive_builder_macro-0.20.2/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/derive_builder_macro-0.20.2/LICENSE-MIT",
+      "sha256": "8c9612877aacfa1b42f5e80b679e6c3c93a7ba2bb99dfaf6e87e200dca4b4e6c"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/downcast-rs-1.2.1/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/downcast-rs-1.2.1/LICENSE-MIT",
+      "sha256": "fb252fecf98d9af8f1d9201c5860319a514f5a8a24700dc84fc6ea287a7a4958"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/either-1.15.0/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/either-1.15.0/LICENSE-MIT",
+      "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/env_logger-0.10.2/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/env_logger-0.10.2/LICENSE-MIT",
+      "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/equivalent-1.0.2/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/equivalent-1.0.2/LICENSE-MIT",
+      "sha256": "7365cc8878a1d7ce155a58c4ca09c3d7a6be413efa5334a80ea842912b669349"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/errno-0.3.14/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/errno-0.3.14/LICENSE-MIT",
+      "sha256": "8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/fdeflate-0.3.7/LICENSE-APACHE",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/fdeflate-0.3.7/LICENSE-MIT",
+      "sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/find-msvc-tools-0.1.5/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/find-msvc-tools-0.1.5/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/flate2-1.1.5/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/flate2-1.1.5/LICENSE-MIT",
+      "sha256": "75d3bf11a47fed60aee0a6cc56a97b896b470ee8fb52d6cd553bd8348337f422"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/fnv-1.0.7/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/fnv-1.0.7/LICENSE-MIT",
+      "sha256": "65fdb6c76cd61612070c066eec9ecdb30ee74fb27859d0d9af58b9f499fd0c3e"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/foldhash-0.1.5/LICENSE",
+      "sha256": "b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/fontdue-0.9.3/LICENSE-APACHE",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/fontdue-0.9.3/LICENSE-MIT",
+      "sha256": "a72354dd6206c20dff7c9fd45b137261e00a31f71ffb8fe67d5ca0c8170b5fd5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/fontdue-0.9.3/LICENSE-ZLIB",
+      "sha256": "d829cfa632d2a44fe9e303ff293add677ed70e4b8f5e2176aa7a19d0936e61ac"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/glob-0.3.3/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/glob-0.3.3/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hashbrown-0.14.5/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hashbrown-0.14.5/LICENSE-MIT",
+      "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hashbrown-0.15.5/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hashbrown-0.15.5/LICENSE-MIT",
+      "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hashbrown-0.16.1/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hashbrown-0.16.1/LICENSE-MIT",
+      "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hecs-0.10.5/LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hecs-0.10.5/LICENSE-MIT",
+      "sha256": "10e619056312012c40e4900844f3f892551ee716bbd44eeecb7d6ba2682b6dec"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hecs-macros-0.10.0/LICENSE-DECLARATION.toml",
+      "sha256": "32741d39b8bc67f52a3d5cf6f8182b209b0476052a920bc3fd605b422fa74e7c"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/hostname-0.4.2/LICENSE",
+      "sha256": "2e4213e573312c8c75e6e7e2c55a45283427e759432b56014afaf3c7d950a568"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/humantime-2.3.0/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/humantime-2.3.0/LICENSE-MIT",
+      "sha256": "f6deca8261a8f4a3403dc74c725c46051157fd36c27cd4b100277eb1f303ad11"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ident_case-1.0.1/LICENSE",
+      "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/indexmap-2.12.1/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/indexmap-2.12.1/LICENSE-MIT",
+      "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/is-terminal-0.4.17/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/is-terminal-0.4.17/LICENSE-MIT-atty",
+      "sha256": "bab426a663ce3d5bbbcea9cdc300da74e94d76c3c79e46699a953f967a08e533"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/itertools-0.13.0/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/itertools-0.13.0/LICENSE-MIT",
+      "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/itoa-1.0.15/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/itoa-1.0.15/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/libc-0.2.177/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/libc-0.2.177/LICENSE-MIT",
+      "sha256": "a8d47ff51ca256f56a8932dba07660672dbfe3004257ca8de708aac1415937a1"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/libloading-0.8.9/LICENSE",
+      "sha256": "b29f8b01452350c20dd1af16ef83b598fea3053578ccc1c7a0ef40e57be2620f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/linux-raw-sys-0.11.0/COPYRIGHT",
+      "sha256": "3290ae0fbc9ddb77d2239121d710f0bb9d31b3b4744e6d97fe01e652b4c1870b"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/linux-raw-sys-0.11.0/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/linux-raw-sys-0.11.0/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/linux-raw-sys-0.11.0/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/log-0.4.28/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/log-0.4.28/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/memchr-2.7.6/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/memchr-2.7.6/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/memmap2-0.9.9/LICENSE-APACHE",
+      "sha256": "04ea4849dba9dcae07113850c6f1b1a69052c625210639914eee352023f750ad"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/memmap2-0.9.9/LICENSE-MIT",
+      "sha256": "0d25d03b5ab49576178ad0cae7a2648d12c17ad0452fe49c07e55e4b59aa5257"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/minimal-lexical-0.2.1/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/minimal-lexical-0.2.1/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/minimal-lexical-0.2.1/LICENSE.md",
+      "sha256": "dbe1fff0fb1314b6af94f161511406275cf01c5a32441fbf24528a57a051d599"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/miniz_oxide-0.8.9/LICENSE",
+      "sha256": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/miniz_oxide-0.8.9/LICENSE-APACHE.md",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/miniz_oxide-0.8.9/LICENSE-MIT.md",
+      "sha256": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/miniz_oxide-0.8.9/LICENSE-ZLIB.md",
+      "sha256": "0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/nom-7.1.3/LICENSE",
+      "sha256": "4dbda04344456f09a7a588140455413a9ac59b6b26a1ef7cdf9c800c012d87f0"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num-conv-0.1.0/LICENSE-Apache",
+      "sha256": "c0fd5f9df8d17e13587f8fe403d2326b835e60d532817d0b42ae4aea44209251"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num-conv-0.1.0/LICENSE-MIT",
+      "sha256": "af85fff507d80e6c7ff242acfc4b0a7f5de9a72286bb3c883c782772ca4b4402"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_enum-0.7.5/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_enum-0.7.5/LICENSE-BSD",
+      "sha256": "0be96d891d00e0ae0df75d7f3289b12871c000a1f5ac744f3b570768d4bb277c"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_enum-0.7.5/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_enum_derive-0.7.5/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_enum_derive-0.7.5/LICENSE-BSD",
+      "sha256": "0be96d891d00e0ae0df75d7f3289b12871c000a1f5ac744f3b570768d4bb277c"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_enum_derive-0.7.5/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_threads-0.1.7/LICENSE-Apache",
+      "sha256": "c69b72788ec261765e460532016b4bb78372f238e449b5e70e3268ec1e18fd15"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/num_threads-0.1.7/LICENSE-MIT",
+      "sha256": "b4bf94a9fceb8846320fda938ee53fc16b506572609da5cf1d2d289a5597a8f8"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/once_cell-1.21.3/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/once_cell-1.21.3/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/owned_ttf_parser-0.25.1/LICENSE",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/pkg-config-0.3.32/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/pkg-config-0.3.32/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/png-0.17.16/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/png-0.17.16/LICENSE-MIT",
+      "sha256": "eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/powerfmt-0.2.0/LICENSE-Apache",
+      "sha256": "155420c6403d4e0fca34105e3c03fdd6939b64c393c7ec6f95f5b72c5474eab0"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/powerfmt-0.2.0/LICENSE-MIT",
+      "sha256": "070dbc7dda03a29296f2d58bdb9b7331af90f2abc9f31df22875d1eabaf29852"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/pretty_env_logger-0.5.0/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/pretty_env_logger-0.5.0/LICENSE-MIT",
+      "sha256": "7b033f57f23fffca5bee9406cf453ce31e919c1b867df54bfa7487e73d8c9c1f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/prettyplease-0.2.37/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/prettyplease-0.2.37/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/proc-macro-crate-3.4.0/LICENSE-APACHE",
+      "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/proc-macro-crate-3.4.0/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/proc-macro2-1.0.103/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/proc-macro2-1.0.103/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/quick-xml-0.30.0/LICENSE-MIT.md",
+      "sha256": "5b2c207dcf571267ebe0bbdd5bf321f561ddc22ff597e7b363e96f4539507a29"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/quick-xml-0.37.5/LICENSE-MIT.md",
+      "sha256": "5b2c207dcf571267ebe0bbdd5bf321f561ddc22ff597e7b363e96f4539507a29"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/quote-1.0.42/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/quote-1.0.42/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/regex-1.12.2/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/regex-1.12.2/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/regex-automata-0.4.13/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/regex-automata-0.4.13/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/regex-syntax-0.8.8/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/regex-syntax-0.8.8/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustc-hash-2.1.1/LICENSE-APACHE",
+      "sha256": "95bd3988beee069fa2848f648dab43cc6e0b2add2ad6bcb17360caf749802bcc"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustc-hash-2.1.1/LICENSE-MIT",
+      "sha256": "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustix-1.1.2/COPYRIGHT",
+      "sha256": "377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustix-1.1.2/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustix-1.1.2/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustix-1.1.2/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustversion-1.0.22/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/rustversion-1.0.22/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/serde-1.0.228/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/serde-1.0.228/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/serde_core-1.0.228/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/serde_core-1.0.228/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/shlex-1.3.0/LICENSE-APACHE",
+      "sha256": "553fffcd9b1cb158bc3e9edc35da85ca5c3b3d7d2e61c883ebcfa8a65814b583"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/shlex-1.3.0/LICENSE-MIT",
+      "sha256": "4455bf75a91154108304cb283e0fea9948c14f13e20d60887cf2552449dea3b1"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/simd-adler32-0.3.7/LICENSE.md",
+      "sha256": "42a35170233e83e18856792e748de4c1ce4a63b2afce9a370c89ef3fe23f9f2d"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/smallvec-1.15.1/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/smallvec-1.15.1/LICENSE-MIT",
+      "sha256": "0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/smithay-client-toolkit-0.20.0/LICENSE.txt",
+      "sha256": "13c0147abe1c7607fde840e2dffcde75bf925aea504b2845b7be4869a5af2afc"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/spin-0.9.8/LICENSE",
+      "sha256": "6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/strict-num-0.1.1/LICENSE",
+      "sha256": "3085885678bb161f6c472bbd331f66a2550b555eb76128f7f8247779128199c0"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/strsim-0.11.1/LICENSE",
+      "sha256": "1e697ce8d21401fbf1bddd9b5c3fd4c4c79ae1e3bdf51f81761c85e11d5a89cd"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/syn-2.0.111/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/syn-2.0.111/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/syslog-7.0.0/LICENSE",
+      "sha256": "2e34df5d0e1ba3e203250718f9f691df1dfeffc39a882bcfc98d70dbf0516aa4"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/termcolor-1.4.1/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/termcolor-1.4.1/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/thiserror-2.0.17/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/thiserror-2.0.17/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/thiserror-impl-2.0.17/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/thiserror-impl-2.0.17/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/time-0.3.44/LICENSE-Apache",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/time-0.3.44/LICENSE-MIT",
+      "sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/time-core-0.1.6/LICENSE-Apache",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/time-core-0.1.6/LICENSE-MIT",
+      "sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/time-macros-0.2.24/LICENSE-Apache",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/time-macros-0.2.24/LICENSE-MIT",
+      "sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/tiny-skia-0.11.4/LICENSE",
+      "sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/tiny-skia-path-0.11.4/LICENSE",
+      "sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/toml_datetime-0.7.3/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/toml_datetime-0.7.3/LICENSE-MIT",
+      "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/toml_edit-0.23.7/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/toml_edit-0.23.7/LICENSE-MIT",
+      "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/toml_parser-1.0.4/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/toml_parser-1.0.4/LICENSE-MIT",
+      "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ttf-parser-0.21.1/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ttf-parser-0.21.1/LICENSE-MIT",
+      "sha256": "f3c9fe731c701ed77fd5fbaac573872af04dc5869385eb9bd5e3c73c42713814"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ttf-parser-0.25.1/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/ttf-parser-0.25.1/LICENSE-MIT",
+      "sha256": "f3c9fe731c701ed77fd5fbaac573872af04dc5869385eb9bd5e3c73c42713814"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/unicode-ident-1.0.22/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/unicode-ident-1.0.22/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/unicode-ident-1.0.22/LICENSE-UNICODE",
+      "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/vergen-9.0.6/LICENSE-APACHE",
+      "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/vergen-9.0.6/LICENSE-MIT",
+      "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/vergen-gitcl-1.0.8/LICENSE-APACHE",
+      "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/vergen-gitcl-1.0.8/LICENSE-MIT",
+      "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/vergen-lib-0.1.6/LICENSE-APACHE",
+      "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/vergen-lib-0.1.6/LICENSE-MIT",
+      "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/version_check-0.9.5/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/version_check-0.9.5/LICENSE-MIT",
+      "sha256": "b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-backend-0.3.11/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-client-0.31.11/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-csd-frame-0.3.0/LICENSE",
+      "sha256": "c138726a726ac37bae09d0f8a48e74e8e3aa8a8952fcd10fae0fb224cc1c05f1"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-cursor-0.31.11/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-protocols-0.32.9/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-protocols-experimental-20250721.0.1/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-protocols-misc-0.3.9/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-protocols-wlr-0.3.9/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-scanner-0.31.7/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-server-0.31.10/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/wayland-sys-0.31.7/LICENSE.txt",
+      "sha256": "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/winapi-util-0.1.11/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/winapi-util-0.1.11/LICENSE-MIT",
+      "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/windows-link-0.2.1/license-apache-2.0",
+      "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/windows-link-0.2.1/license-mit",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/windows-sys-0.61.2/license-apache-2.0",
+      "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/windows-sys-0.61.2/license-mit",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/winnow-0.7.14/LICENSE-MIT",
+      "sha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xcb-1.7.0/LICENSE",
+      "sha256": "e355254448b818e666ae0409aebbc812f4eac7abbd16e807600d943e911067ab"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xcb-util-cursor-0.4.0/LICENSE-APACHE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xcb-util-cursor-0.4.0/LICENSE-MIT",
+      "sha256": "30351d10b426b05c6358bcb9b489bc9f487dad3b70e189411bb6235221eb50ab"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xcb-util-cursor-sys-0.2.0/LICENSE-APACHE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xcb-util-cursor-sys-0.2.0/LICENSE-MIT",
+      "sha256": "30351d10b426b05c6358bcb9b489bc9f487dad3b70e189411bb6235221eb50ab"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xcursor-0.3.10/LICENSE",
+      "sha256": "31dc8e96da19f1bb02bb4b6cd18d35c50287fa778c4722efd349ae2f2d5938be"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xkeysym-0.2.1/LICENSE-APACHE",
+      "sha256": "d4aca2f5936fa638b062f0585df37eec086ca8620d437b2d6be2c95f01199d1a"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xkeysym-0.2.1/LICENSE-MIT",
+      "sha256": "875e64a5df9f892ebd29c71ad0b58a765b5789d7e9142aa70ec07fae74a67686"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/xkeysym-0.2.1/LICENSE-ZLIB",
+      "sha256": "319736510aa7dbd6f49546f6ee57c787dbe2c7dfa0507dfbd543375f86a4416d"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/zerocopy-0.8.31/LICENSE-APACHE",
+      "sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/zerocopy-0.8.31/LICENSE-BSD",
+      "sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32"
+    },
+    {
+      "file": "usr/share/licenses/x11/xwayland-satellite/cargo/zerocopy-0.8.31/LICENSE-MIT",
+      "sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df"
+    }
+  ],
+  "needed": {
+    "usr/bin/Xwayland": [
+      "libpixman-1.so.0",
+      "libXfont2.so.2",
+      "libwayland-client.so.0",
+      "libm.so.6",
+      "libxcvt.so.0",
+      "libxshmfence.so.1",
+      "libdrm.so.2",
+      "libepoxy.so.0",
+      "libgbm.so.1",
+      "libcrypto.so.3",
+      "libXau.so.6",
+      "libGL.so.1",
+      "libc.so.6"
+    ],
+    "usr/bin/xkbcomp": [
+      "libxkbfile.so.1",
+      "libX11.so.6",
+      "libc.so.6"
+    ],
+    "usr/bin/xwayland-satellite": [
+      "libxcb-cursor.so.0",
+      "libxcb.so.1",
+      "libgcc_s.so.1",
+      "libm.so.6",
+      "libc.so.6",
+      "ld-linux-x86-64.so.2"
+    ]
+  }
+}
