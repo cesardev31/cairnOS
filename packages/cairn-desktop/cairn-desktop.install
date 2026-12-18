@@ -11,7 +11,30 @@ link_program() {
   fi
 }
 
+# Las cuentas de personas (uid 1000-59999) entran en `video` para usar la cámara
+# (/dev/video*, root:video 0660). Los equipos instalados antes no las tenían. Se
+# reescribe /etc/group de golpe; vale al volver a iniciar sesión.
+camera_access() {
+  grep -q '^video:' /etc/group || return 0
+  people=$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }' /etc/passwd)
+  [ -n "$people" ] || return 0
+  awk -F: -v OFS=: -v people="$people" '
+    $1 == "video" {
+      n = split(people, add, "\n")
+      for (i = 1; i <= n; i++) {
+        found = 0
+        m = split($4, have, ",")
+        for (j = 1; j <= m; j++) if (have[j] == add[i]) found = 1
+        if (!found) $4 = ($4 == "" ? add[i] : $4 "," add[i])
+      }
+    }
+    { print }' /etc/group > /etc/.group.nuevo &&
+    chmod 644 /etc/.group.nuevo &&
+    mv -f /etc/.group.nuevo /etc/group
+}
+
 post_install() {
+  camera_access
   link_program cairn-session
   link_program cairn-login
   link_program xdg-open
@@ -22,6 +45,7 @@ post_install() {
 }
 
 post_upgrade() {
+  camera_access
   link_program cairn-session
   link_program cairn-login
   link_program xdg-open

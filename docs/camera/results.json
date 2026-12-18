@@ -1,0 +1,7 @@
+{
+  "device": {"usb": "1bcf:2b98", "name": "Integrated_Webcam_HD", "driver": "uvcvideo", "nodes": ["/dev/video0", "/dev/video1"], "mode": "crw-rw---- root video"},
+  "before": {"user_groups": "cesar lp wheel dialout render seat audio", "in_video": false},
+  "camera_access_hook": {"test": "copias de passwd/group: añade cesar a video junto a ana, ignora cuentas con /bin/false, idempotente", "result": "video:x:27:ana,cesar"},
+  "flatpak_devices_all": ["com.brave.Browser", "com.slack.Slack", "com.visualstudio.code"],
+  "pipewire_v4l2": "disabled (pendiente)"
+}
