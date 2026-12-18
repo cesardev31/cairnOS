@@ -1,0 +1,8 @@
+
+running 2 tests
+test backend::frame::tests::el_dano_parcial_del_vidrio_conserva_el_resultado_completo ... {"blur_gpu_cases":4,"maximum_channel_error":0}
+ok
+test backend::frame::tests::la_plantilla_gpu_conserva_los_pixeles_del_marco ... {"gpu_cases":6,"maximum_channel_error":0}
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.93s

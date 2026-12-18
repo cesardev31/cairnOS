@@ -106,10 +106,11 @@ pub struct Blur {
     glass: GlesTexProgram,
     size: Size<i32, Physical>,
     scene: Option<GlesTexture>,
+    scene_damage: Option<OutputDamageTracker>,
     levels: Vec<GlesTexture>,
     /// Estado de lo que hay debajo en el último desenfoque: si no cambia, se
     /// reutiliza el resultado y los elementos no generan daño.
-    key: Vec<(Id, CommitCounter, Rectangle<i32, Physical>)>,
+    key: Vec<(Id, CommitCounter, Rectangle<i32, Physical>, u32, Transform, Rectangle<f64, Buffer>)>,
     /// Identificadores estables por región; se renuevan al recalcular.
     ids: Vec<Id>,
     /// Primera región libre en este cuadro: varias llamadas a `elements` (una
@@ -136,6 +137,7 @@ impl Blur {
             ])?,
             size: Size::from((0, 0)),
             scene: None,
+            scene_damage: None,
             levels: Vec::new(),
             key: Vec::new(),
             ids: Vec::new(),
@@ -152,6 +154,7 @@ impl Blur {
                 .map_err(|e| format!("textura de vidrio: {e}"))
         };
         self.scene = Some(create(renderer, size.w / 2, size.h / 2)?);
+        self.scene_damage = Some(OutputDamageTracker::new((size.w / 2, size.h / 2), 0.5, Transform::Normal));
         self.levels.clear();
         for level in 1..=LEVELS {
             let div = 2 << level;
@@ -174,20 +177,23 @@ impl Blur {
         let scale = Scale::from(1.0);
         let key: Vec<_> = below
             .iter()
-            .map(|e| (e.id().clone(), e.current_commit(), e.geometry(scale)))
+            .map(|e| (e.id().clone(), e.current_commit(), e.geometry(scale), e.alpha().to_bits(), e.transform(), e.src()))
             .collect();
         if !resized && key == self.key {
             return Ok(());
         }
         self.key = key;
-        self.ids.clear();
         let scene = self.scene.as_mut().expect("textura de escena");
         {
             let mut target = renderer.bind(scene).map_err(|e| e.to_string())?;
-            OutputDamageTracker::new((size.w / 2, size.h / 2), 0.5, Transform::Normal)
-                .render_output(renderer, &mut target, 0, below, BACKGROUND_RGBA)
-                .map_err(|e| format!("escena de vidrio: {e:?}"))?;
+            // La textura persiste entre cuadros: edad 1, sin volver a dibujar
+            // las regiones que siguen iguales o que están completamente tapadas.
+            let changed = self.scene_damage.as_mut().expect("daño de la escena")
+                .render_output(renderer, &mut target, 1, below, BACKGROUND_RGBA)
+                .map_err(|e| format!("escena de vidrio: {e:?}"))?.damage.is_some();
+            if !changed { return Ok(()); }
         }
+        self.ids.clear();
         let gles: &mut GlesRenderer = renderer.borrow_mut();
         let scene = self.scene.as_ref().expect("textura de escena");
         pass(gles, scene, &mut self.levels[0], &self.down)?;

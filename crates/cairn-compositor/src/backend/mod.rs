@@ -55,3 +55,6 @@ pub fn run(config: Config) -> Result<(), String> {
         BackendKind::Auto => unreachable!(),
     }
 }
+
+#[cfg(any(feature = "backend-drm", feature = "backend-winit"))]
+pub(crate) mod frame;

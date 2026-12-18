@@ -1,0 +1,93 @@
+{
+  "pid": 15531,
+  "seconds": 5.0,
+  "samples": 701,
+  "lost": 0,
+  "scope": "Hilo principal, IP de usuario, reloj CPU; no equivale a porcentaje de CPU global",
+  "libraries": [
+    [
+      "/usr/bin/cairn-compositor",
+      361
+    ],
+    [
+      "/usr/lib/libgallium-26.3.2.so",
+      242
+    ],
+    [
+      "/usr/lib/libc.so.6",
+      93
+    ],
+    [
+      "/usr/lib/libEGL.so.1.0.0",
+      4
+    ],
+    [
+      "/usr/lib/libgcc_s.so.1",
+      1
+    ]
+  ],
+  "functions": [
+    [
+      "cairn_shell::paint::rounded_bands",
+      17
+    ],
+    [
+      "<cairn_shell::paint::Canvas>::write_argb8888",
+      15
+    ],
+    [
+      "<smithay::backend::renderer::gles::GlesFrame>::render_texture::<core::iter::adapters::flatten::FlatMap<core::slice::iter::Iter<smithay::utils::geometry::Rectangle<i32, smithay::utils::geometry::Physical>>, [f32; 4], <smithay::backend::renderer::gles::GlesFrame>::render_texture_from_to::{closure#0}::{closure#0}>>",
+      6
+    ],
+    [
+      "<hashbrown::table::HashTable<usize>>::find::<indexmap::inner::equivalent<smithay::backend::renderer::element::Id, smithay::backend::renderer::damage::ElementState, smithay::backend::renderer::element::Id>::{closure#0}>",
+      5
+    ],
+    [
+      "roundf",
+      5
+    ],
+    [
+      "<core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write",
+      5
+    ],
+    [
+      "<wayland_backend::rs::map::ObjectMap<wayland_backend::rs::server_impl::Data<cairn_compositor::wayland::CairnState>>>::find",
+      5
+    ],
+    [
+      "<polling::Poller>::wait_impl",
+      5
+    ],
+    [
+      "<smithay::backend::renderer::element::memory::MemoryRenderBufferInner>::import_texture::<smithay::backend::renderer::glow::GlowRenderer>",
+      4
+    ],
+    [
+      "<smithay::utils::geometry::Rectangle<f64, smithay::utils::geometry::Logical>>::upscale::<smithay::utils::geometry::Scale<f64>>",
+      4
+    ],
+    [
+      "round",
+      4
+    ],
+    [
+      "<cairn_shell::paint::Canvas>::blend_mask",
+      4
+    ],
+    [
+      "<smithay::backend::renderer::damage::shaper::DamageShaper<16>>::shape_damage_impl",
+      4
+    ],
+    [
+      "<hashbrown::map::HashMap<smithay::backend::renderer::ErasedContextId, alloc::boxed::Box<dyn core::any::Any + core::marker::Send>, std::hash::random::RandomState>>::rustc_entry",
+      4
+    ],
+    [
+      "<alloc::raw_vec::RawVecInner>::finish_grow",
+      4
+    ]
+  ],
+  "symbol_file_sha256": "1bb5d5528e08bc5e54d788ceec656ca072af72b186495897b461c50ac9976e6c",
+  "installed_file_sha256": "8884ab4bcf33860f998ced1d47473ce6063b9df737814a3d1fd0c49bd6802165"
+}

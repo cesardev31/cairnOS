@@ -26,6 +26,7 @@ use smithay::wayland::shell::xdg::ToplevelSurface;
 use smithay::wayland::shell::xdg::decoration::XdgDecorationHandler;
 
 use super::CairnState;
+use crate::backend::frame::{self, FrameElement};
 use super::animation::{AnimationKind, frame_of};
 
 /// Intervalo máximo entre clics para el doble clic en la cabecera.
@@ -188,7 +189,7 @@ impl CairnState {
         renderer: &mut GlowRenderer,
         window: &Window,
         scale: f64,
-    ) -> Option<Vec<MemoryRenderBufferRenderElement<GlowRenderer>>> {
+    ) -> Option<Vec<FrameElement>> {
         let content = self.content_rect(window)?;
         self.decoration_element_at(renderer, window, content, scale, 1.0)
     }
@@ -202,7 +203,7 @@ impl CairnState {
         content: Rectangle<i32, Logical>,
         scale: f64,
         alpha: f32,
-    ) -> Option<Vec<MemoryRenderBufferRenderElement<GlowRenderer>>> {
+    ) -> Option<Vec<FrameElement>> {
         if is_fullscreen(window) {
             return None;
         }
@@ -238,18 +239,21 @@ impl CairnState {
             ));
             return MemoryRenderBufferRenderElement::from_buffer(
                 renderer, origin.to_physical(scale), buffer, Some(alpha), None, None, Kind::Unspecified,
-            ).ok().map(|element| vec![element]);
+            ).ok().map(|element| vec![FrameElement::plain(element)]);
         }
         data.faded.borrow_mut().take();
+        let template = decoration::frame_template_size(content.size.w, content.size.h);
+        let program = if template != (content.size.w, content.size.h) { frame::program(renderer) } else { None };
+        let base_size = if program.is_some() { template.into() } else { content.size };
         let mut cache = data.cache.borrow_mut();
         let (stamp, prefs) = cairn_shell::preferences::cached();
-        let mut base_style = style.clone();
-        base_style.title.clear();
-        base_style.active = false;
-        base_style.lights_hover = false;
+        let base_style = FrameStyle {
+            title: String::new(), active: false, lights_hover: false,
+            maximized: style.maximized, fill: style.fill,
+        };
         let fresh = cache
             .as_ref()
-            .is_some_and(|(s, size, t, _)| *s == base_style && *size == content.size && *t == stamp);
+            .is_some_and(|(s, size, t, _)| *s == base_style && *size == base_size && *t == stamp);
         if !fresh {
             let canvas = with_text(|text| {
                 let theme = prefs
@@ -263,7 +267,7 @@ impl CairnState {
                             true,
                         )
                     });
-                decoration::draw_frame_base(content.size.w, content.size.h, &base_style, &theme, text)
+                decoration::draw_frame_base(base_size.w, base_size.h, &base_style, &theme, text)
             });
             let mut bytes = vec![0u8; canvas.width * canvas.height * 4];
             canvas.write_argb8888(&mut bytes);
@@ -275,17 +279,24 @@ impl CairnState {
                 Transform::Normal,
                 None,
             );
-            *cache = Some((base_style, content.size, stamp, buffer));
+            *cache = Some((base_style, base_size, stamp, buffer));
         }
         let (_, _, _, buffer) = cache.as_ref()?;
         let origin = Point::<f64, Logical>::from((
             (content.loc.x - MARGIN.left) as f64,
             (content.loc.y - TITLEBAR_H - MARGIN.top) as f64,
         ));
+        let source: Size<i32, Logical> = decoration::canvas_size(base_size.w, base_size.h).into();
+        let target: Size<i32, Logical> = decoration::canvas_size(content.size.w, content.size.h).into();
         let base = MemoryRenderBufferRenderElement::from_buffer(
-            renderer, origin.to_physical(scale), buffer,
-            (alpha < 1.0).then_some(alpha), None, None, Kind::Unspecified,
+            renderer, origin.to_physical(scale), buffer, None,
+            Some(Rectangle::from_size(source.to_f64())), Some(target), Kind::Unspecified,
         ).ok()?;
+        let base = if let Some(program) = program {
+            FrameElement::sliced(base, program, source, target)
+        } else {
+            FrameElement::plain(base)
+        };
         let mut header = data.header.borrow_mut();
         let header_size = Size::from((content.size.w, TITLEBAR_H));
         if !header.as_ref().is_some_and(|(s, size, t, _)| *s == style && *size == header_size && *t == stamp) {
@@ -307,7 +318,7 @@ impl CairnState {
             (alpha < 1.0).then_some(alpha), None, None, Kind::Unspecified,
         ).ok()?;
         // Orden del renderer: de delante hacia atrás.
-        Some(vec![header, base])
+        Some(vec![FrameElement::plain(header), base])
     }
 
     /// Pulsación en la cabecera de `window`.

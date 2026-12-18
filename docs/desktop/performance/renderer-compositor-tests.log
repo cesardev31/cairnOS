@@ -1,0 +1,32 @@
+
+running 28 tests
+test backend::frame::tests::el_dano_parcial_del_vidrio_conserva_el_resultado_completo ... ignored, requiere un render node; compara desenfoque parcial con recomposición completa
+test backend::frame::tests::la_plantilla_gpu_conserva_los_pixeles_del_marco ... ignored, requiere acceso a un render node de GPU; no cambia DRM/KMS ni la sesión
+test config::tests::parses_valid_cli_options ... ok
+test config::tests::rejects_invalid_backend_and_zero_window ... ok
+test metrics::tests::computes_exact_percentiles_and_dropped_frames ... ok
+test metrics::tests::evicts_old_samples_from_rolling_window ... ok
+test metrics::tests::writes_jsonl_to_log_file ... ok
+test scene::tests::cascades_windows_and_wraps_inside_output ... ok
+test wayland::animation::tests::cambio_de_espacio_usa_resorte_y_funde_la_ventana_saliente ... ok
+test wayland::animation::tests::marco_incluye_la_cabecera ... ok
+test wayland::animation::tests::minimizar_va_del_marco_al_icono_y_se_desvanece ... ok
+test wayland::animation::tests::restaurar_y_maximizar_terminan_opacos_en_su_sitio ... ok
+test wayland::clipboard::tests::captures_what_the_app_writes ... ok
+test wayland::clipboard::tests::picks_text_and_skips_secrets ... ok
+test wayland::input::tests::solo_el_deslizamiento_vertical_completo_abre_el_panel ... ok
+test wayland::power::tests::a_playing_video_keeps_the_screen_on_and_never_means_never ... ok
+test wayland::power::tests::reads_fields_of_the_power_service ... ok
+test wayland::power::tests::reads_laptops_and_desktops_from_sys ... ok
+test wayland::power::tests::screen_and_suspend_follow_the_supply ... ok
+test wayland::resize::tests::bordes_y_esquinas ... ok
+test wayland::resize::tests::cursores_por_borde ... ok
+test wayland::workspace::tests::a_first_move_can_create_its_adjacent_destination ... ok
+test wayland::workspace::tests::control_line_waits_for_newline_and_rejects_oversized_input ... ok
+test wayland::workspace::tests::control_pump_never_blocks_and_closes_on_eof_or_garbage ... ok
+test wayland::workspace::tests::moving_a_window_changes_its_membership ... ok
+test wayland::workspace::tests::new_windows_are_assigned_to_the_active_space ... ok
+test wayland::workspace::tests::removing_a_space_reassigns_windows_and_protects_the_last_space ... ok
+test wayland::workspace::tests::switching_spaces_changes_the_active_space_and_adjacent_target ... ok
+
+test result: ok. 26 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
