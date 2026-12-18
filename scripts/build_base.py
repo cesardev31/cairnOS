@@ -257,8 +257,10 @@ def firmware(source):
             link, target = line[5:].split('->')
             links[link.strip()] = target.strip()
     output = SYSROOT / 'usr/lib/firmware'
-    for directory in ('amdgpu', 'i915', 'rtl_nic', 'intel/iwlwifi'):
+    for directory in ('amdgpu', 'i915', 'rtl_nic', 'intel/iwlwifi', 'rtl_bt', 'mediatek', 'qca'):
         shutil.rmtree(output / directory, ignore_errors=True)
+    for old in output.glob('intel/ibt-*'):
+        old.unlink()
     for old in output.glob('iwlwifi-*'):
         old.unlink()
     families = ('amdgpu/', 'i915/', 'rtl_nic/', 'iwlwifi-', 'intel/iwlwifi/')
@@ -269,6 +271,13 @@ def firmware(source):
         radeon = whence.split('Driver: amdgpu - AMD Radeon', 1)[1].split('Licence:', 1)[0]
         wanted.update(line.split()[1] for line in radeon.splitlines()
                       if line.startswith(('File: amdgpu/', 'Link: amdgpu/')))
+    # Bluetooth: los controladores arman el nombre con la versión que les da el
+    # chip al arrancar (`intel/ibt-0040-0041.sfi`), así que no lo declaran. Van
+    # todos los de los adaptadores que maneja btusb/btintel_pcie.
+    bluetooth = ('intel/ibt-', 'rtl_bt/', 'mediatek/BT_RAM_CODE_', 'qca/')
+    wanted |= {str(f.relative_to(source)) for f in source.rglob('*')
+               if (f.is_file() or f.is_symlink()) and str(f.relative_to(source)).startswith(bluetooth)}
+    wanted |= {link for link in links if link.startswith(bluetooth)}
     # Las radios AX210 y posteriores leen además su tabla de plataforma.
     wanted |= {re.sub(r'-c?\d+\.ucode$', '.pnvm', n) for n in wanted if n.endswith('.ucode')}
     installed, missing = [], []
