@@ -9,7 +9,7 @@
         "no_writes_before_confirmation": true,
         "install_requires_confirmation": true,
         "installation_complete": true,
-        "live_clean_shutdown": true,
+        "live_reboots_after_install": true,
         "installed_from_iso": true,
         "uefi_root_boot": true,
         "new_account_login": true,
@@ -128,7 +128,7 @@
         "-qmp",
         "unix:/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/simple-installed-qmp.sock,server=on,wait=off"
       ],
-      "root_uuid": "ca53daae-e0d1-433e-bc9c-f35fd617dc66",
+      "root_uuid": "d496f929-ee4d-44f9-af81-2dd38d57ca4d",
       "disk_image": "/home/cesar/orca/workspaces/cairnOS/rudd/build/installer/testbed/simple.img",
       "mode": "simple"
     }

@@ -105,9 +105,9 @@ def install(mode,medium='disk'):
     for line in vm.clean().splitlines():
      if line.startswith('CAIRN_INSTALLATION_COMPLETE root_uuid='):root_uuid=line.split('root_uuid=')[1].strip()
     checks['installation_complete']=bool(root_uuid)
-    # «Finalizar» cierra el asistente y apaga el medio, sin dejar la pantalla en negro.
+    # «Reiniciar» cierra el asistente y reinicia el equipo para arrancar desde el disco.
     click(s,768,489)
-  vm.wait('CAIRN_POWEROFF',30);vm.p.wait(timeout=15);checks['live_clean_shutdown']=vm.p.returncode==0
+  vm.wait('CAIRN_REBOOT',30);vm.p.wait(timeout=15);checks['live_reboots_after_install']=vm.p.returncode==0 and b'CAIRN_POWEROFF' not in vm.data
  finally:vm.stop(mode+'-installer.log')
  if medium=='iso':checks['installed_from_iso']=b'CAIRN_LIVE_MEDIUM=iso' in vm.data
  boot=boot_installed(target,password,root_uuid,mode);checks.update(boot['checks'])
