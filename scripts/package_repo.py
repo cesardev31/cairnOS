@@ -179,6 +179,16 @@ def desktop_files():
     # Igual que en la imagen: sin símbolos, con el strip del toolchain propio.
     subprocess.run([str(ROOT / 'build/toolchain/bin/x86_64-cairn-linux-gnu-strip'), '--strip-unneeded',
                     *(str(directory / c) for c in copies)], check=True)
+    # El abridor de enlaces también se actualiza con el escritorio. Su entrada
+    # antigua en /usr/bin no pertenece a ningún paquete: el hook la migra a un
+    # enlace igual que cairn-session. No pasar scripts por strip.
+    opener = ROOT / 'config/base/usr/bin/xdg-open'
+    relative = Path('usr/lib/cairn/xdg-open')
+    (directory / relative).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(opener, directory / relative)
+    (directory / relative).chmod(0o755)
+    copies.append(relative)
+    newest = max(newest, opener.stat().st_mtime)
     with tarfile.open(directory / 'binaries.tar', 'w') as archive:
         for relative in sorted(copies):
             archive.add(directory / relative, arcname=str(relative))

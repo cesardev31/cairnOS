@@ -186,3 +186,20 @@ dueño. Ahora:
 `image-client-update.json`. Con `CAIRN_TEST_MIRROR=http://10.0.2.2:PUERTO` usa un
 repositorio local servido desde el anfitrión, para probar antes de publicar; la
 firma se comprueba igual.
+
+
+## El abridor de enlaces también se actualiza
+
+`cairn-desktop` incluye `config/base/usr/bin/xdg-open` como
+`/usr/lib/cairn/xdg-open`. Su hook cambia la entrada antigua sin dueño en
+`/usr/bin/xdg-open` por un enlace, igual que hace con la sesión y el login.
+Así la corrección que usa `cairn run` para abrir el navegador llega también a
+los equipos instalados y evita un conflicto de archivos con clientes antiguos.
+El empaquetador no pasa ese script por `strip` y lo tiene en cuenta al calcular
+la versión del paquete.
+
+`python3 scripts/test_package_desktop.py` comprueba el contenido y permisos del
+tar y simula instalar y actualizar sobre una entrada antigua. Las dos pruebas
+pasan; registro en `desktop-opener-tests.log` y resultado en
+`desktop-opener-results.json`. Esta prueba no publica una release ni sustituye
+la construcción y firma con el sysroot y la clave original.

@@ -1,6 +1,6 @@
 # /usr/bin/cairn-session es el punto de entrada de la sesión (lo llaman cairn-login y
-# zprofile) y /usr/bin/cairn-login el inicio de sesión que lanza cairn-init. Los dos
-# quedan fuera del paquete: en los equipos instalados son archivos sin dueño, y un
+# zprofile), /usr/bin/cairn-login el inicio de sesión que lanza cairn-init y
+# /usr/bin/xdg-open el abridor de enlaces. Las entradas antiguas quedan fuera del paquete: en los equipos instalados son archivos sin dueño, y un
 # paquete que los trajera chocaría con ellos. Se cambian por enlaces al programa del
 # paquete, de golpe (rename), para que quien los abra justo ahora encuentre uno u
 # otro, nunca nada. El inicio de sesión que ya corre sigue con su copia.
@@ -14,9 +14,11 @@ link_program() {
 post_install() {
   link_program cairn-session
   link_program cairn-login
+  link_program xdg-open
 }
 
 post_upgrade() {
   link_program cairn-session
   link_program cairn-login
+  link_program xdg-open
 }
