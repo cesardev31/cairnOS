@@ -609,6 +609,14 @@ impl CairnState {
     pub fn focus_window(&mut self, window: &Window, serial: Serial) {
         if self.lock.active { return; }
         self.space.raise_element(window, true);
+        // `raise_element` marca la activa y desactiva las demás solo en el estado
+        // pendiente: hay que enviarlo. Sin esto, Chromium y Electron creen que su
+        // ventana no tiene el foco y rechazan, por ejemplo, el botón de copiar.
+        for other in self.space.elements() {
+            if let Some(toplevel) = other.toplevel() {
+                toplevel.send_pending_configure();
+            }
+        }
         if let Some(keyboard) = self.seat.get_keyboard()
             && let Some(toplevel) = window.toplevel()
         {
