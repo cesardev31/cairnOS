@@ -1,18 +1,20 @@
 {
   "passed": true,
-  "completed_at": "2026-12-17T00:43:41.539681+00:00",
+  "completed_at": "2026-12-18T15:01:56.262941+00:00",
   "packages": [
     "json-glib",
     "fuse",
     "libcap",
     "bubblewrap",
     "lua",
+    "sbc",
+    "bluez",
     "pipewire",
     "wireplumber",
     "xdg-desktop-portal",
     "shared-mime-info",
     "desktop-file-utils"
   ],
-  "sources_lock_sha256": "e616550ecc67b9458e0111a62c79d4517a9ab6d7b5671b418bfa4eead6a52607",
+  "sources_lock_sha256": "7b57f73690569620eb786bf9ad11356876514021de0521e23aed74e9c9fab478",
   "sysroot": "/home/cesar/orca/workspaces/cairnOS/rudd/sysroot"
 }

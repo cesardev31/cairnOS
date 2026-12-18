@@ -51,6 +51,17 @@ def build_libcap(p, source, build, env):
             archive.unlink()
 
 
+def build_bluez(p, source, build, env):
+    """Autotools como los demás, pero sin la ruta de compilación en sus mensajes
+    (bluetoothd nombra el archivo fuente en cada aviso)."""
+    env = {**env, 'CFLAGS': env.get('CFLAGS', '') + f' -ffile-prefix-map={source}={source.name}'}
+    graphics.run([source / 'configure', '--prefix=/usr', f'--host={TARGET}', '--build=x86_64-pc-linux-gnu',
+                  '--disable-static', '--libdir=/usr/lib', '--sysconfdir=/etc', '--localstatedir=/var',
+                  *p.get('configure_options', [])], build, p['name'], env)
+    graphics.run(['make', '-j4'], build, p['name'], env)
+    graphics.run(['make', f'DESTDIR={graphics.SYSROOT}', 'install'], build, p['name'], env)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Servicios de escritorio de CairnOS')
     parser.add_argument('action', choices=['sources', 'packages'])
@@ -59,7 +70,7 @@ def main():
         directory.mkdir(parents=True, exist_ok=True)
     graphics.PACKAGES = apps.PACKAGES = PACKAGES
     graphics.DOCS = DOCS
-    graphics.CUSTOM_BUILDS.update({'make': build_lua, 'libcap': build_libcap})
+    graphics.CUSTOM_BUILDS.update({'make': build_lua, 'libcap': build_libcap, 'bluez': build_bluez})
     if args.action == 'sources':
         graphics.sources(verify_gpg=False)
     else:

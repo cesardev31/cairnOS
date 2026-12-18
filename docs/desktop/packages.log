@@ -295,3 +295,168 @@ Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/deskt
 Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/desktop-file-utils/man/desktop-file-edit.1 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/man/man1
 Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/desktop-file-utils-0.28/misc/desktop-entry-mode.el to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/emacs/site-lisp
 Installing symlink pointing to desktop-file-install to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/desktop-file-edit
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/sbc-2.2/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-tester --disable-tools
+returncode=0
+config.status: creating Makefile
+config.status: creating sbc/sbc.pc
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+	sbc 2.2
+
+
+$ make -j4
+returncode=0
+  CC       sbc/sbc.lo
+  CC       sbc/sbc_primitives.lo
+  CC       sbc/sbc_primitives_sse.lo
+  CC       sbc/sbc_primitives_mmx.lo
+  CC       sbc/sbc_primitives_iwmmxt.lo
+  CC       sbc/sbc_primitives_neon.lo
+  CC       sbc/sbc_primitives_armv6.lo
+  CCLD     sbc/libsbc.la
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /bin/bash ./libtool   --mode=install /usr/bin/install -c   sbc/libsbc.la '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib'
+ /usr/bin/install -c -m 644 sbc/sbc.pc '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/pkgconfig'
+ /usr/bin/install -c -m 644 /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/sbc-2.2/sbc/sbc.h '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/include/sbc'
+libtool: install: /usr/bin/install -c sbc/.libs/libsbc.so.1.3.2 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libsbc.so.1.3.2
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libsbc.so.1.3.2 libsbc.so.1 || { rm -f libsbc.so.1 && ln -s libsbc.so.1.3.2 libsbc.so.1; }; })
+libtool: install: (cd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib && { ln -s -f libsbc.so.1.3.2 libsbc.so || { rm -f libsbc.so && ln -s libsbc.so.1.3.2 libsbc.so; }; })
+libtool: install: /usr/bin/install -c sbc/.libs/libsbc.lai /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libsbc.la
+libtool: warning: remember to run 'libtool --finish /usr/lib'
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/bluez-5.88/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --libexecdir=/usr/lib --disable-systemd --disable-manpages --enable-library --disable-client --disable-tools --disable-obex --disable-mesh --disable-midi --disable-cups --enable-monitor --with-dbusconfdir=/usr/share --with-dbussystembusdir=/usr/share/dbus-1/system-services --with-dbussessionbusdir=/usr/share/dbus-1/services --with-udevdir=/usr/lib/udev
+returncode=0
+config.status: creating obexd/src/org.bluez.obex.service
+config.status: creating doc/bluetoothd.rst
+config.status: creating src/bluetooth.service
+config.status: creating tools/bluetooth-logger.service
+config.status: creating tools/mpris-proxy.service
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+$ make -j4
+returncode=0
+  CC       gdbus/polkit.lo
+  CCLD     src/libshared-glib.la
+  CCLD     lib/libbluetooth.la
+  CCLD     lib/libbluetooth-internal.la
+  CCLD     src/libshared-mainloop.la
+  CCLD     gdbus/libgdbus-internal.la
+  CCLD     src/bluetoothd
+  CCLD     monitor/btmon
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth'
+  /bin/bash ./libtool   --mode=install /usr/bin/install -c monitor/btmon '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin'
+  /bin/bash ./libtool   --mode=install /usr/bin/install -c src/bluetoothd '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth'
+make --no-print-directory install-data-hook
+libtool: install: /usr/bin/install -c src/bluetoothd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth/bluetoothd
+libtool: install: /usr/bin/install -c monitor/btmon /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/btmon
+install -dm755 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/bluetooth
+install -dm700 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/var/lib/bluetooth
+
+$ meson setup /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pipewire /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pipewire-1.6.12 --cross-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-cross-x86_64.ini --native-file=/home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/meson-native.ini --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var --wrap-mode=nofallback --buildtype=release -Ddebug=false -Dsession-managers=[] -Dsystemd-user-service=disabled -Dlibsystemd=disabled -Dlogind=disabled -Dselinux=disabled -Dtests=disabled -Dexamples=disabled -Ddocs=disabled -Dman=disabled -Dpipewire-alsa=enabled -Dpipewire-jack=disabled -Dpipewire-v4l2=disabled -Djack=disabled -Dbluez5=enabled -Dalsa=enabled -Dudev=enabled -Dudevrulesdir=/usr/lib/udev/rules.d -Dgstreamer=disabled -Dgstreamer-device-provider=disabled -Dv4l2=disabled -Dlibcamera=disabled -Dsdl2=disabled -Dsndfile=disabled -Dpw-cat=disabled -Dlibmysofa=disabled -Dlibpulse=disabled -Droc=disabled -Davahi=disabled -Decho-cancel-webrtc=disabled -Dlibusb=disabled -Draop=disabled -Dlv2=disabled -Dx11=disabled -Dlibcanberra=disabled -Dreadline=disabled -Davb=disabled -Dsnap=disabled -Dlibffado=disabled -Dopus=disabled -Dflatpak=enabled -Dbluez5-backend-ofono=disabled -Dbluez5-backend-hsphfpd=disabled -Dbluez5-codec-aptx=disabled -Dbluez5-codec-ldac=disabled -Dbluez5-codec-ldac-dec=disabled -Dbluez5-codec-aac=disabled -Dbluez5-codec-lc3plus=disabled -Dbluez5-codec-opus=disabled -Dbluez5-codec-lc3=disabled -Dbluez5-plc-spandsp=disabled
+returncode=0
+    tests                                   : disabled
+    udev                                    : enabled
+    udevrulesdir                            : /usr/lib/udev/rules.d
+    v4l2                                    : disabled
+    wrap_mode                               : nofallback
+    x11                                     : disabled
+
+Found ninja-1.13.2.git.kitware.jobserver-pipe-1 at /opt/build-tools/bin/ninja
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pipewire -j4
+returncode=0
+[836/843] Linking target src/modules/libpipewire-module-rtp-source.so
+[837/843] Linking target src/modules/libpipewire-module-vban-send.so
+[838/843] Linking target src/modules/libpipewire-module-rtp-sink.so
+[839/843] Linking target src/modules/libpipewire-module-fallback-sink.so
+[840/843] Linking target src/modules/libpipewire-module-vban-recv.so
+[841/843] Linking target pipewire-alsa/alsa-plugins/libasound_module_pcm_pipewire.so
+[842/843] Linking target pipewire-alsa/tests/pw-test-pipewire-alsa-stress
+[843/843] Linking target pipewire-alsa/alsa-plugins/libasound_module_ctl_pipewire.so
+
+$ ninja -C /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pipewire install
+returncode=0
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/objects/pipewire/src/modules/module-rt/25-pw-rlimits.conf to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/security/limits.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pipewire-1.6.12/pipewire-alsa/conf/50-pipewire.conf to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/alsa/alsa.conf.d
+Installing /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/pipewire-1.6.12/pipewire-alsa/conf/99-pipewire-default.conf to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/share/alsa/alsa.conf.d
+Installing symlink pointing to libpipewire-0.3.so.0.1612.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libpipewire-0.3.so.0
+Installing symlink pointing to libpipewire-0.3.so.0 to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/libpipewire-0.3.so
+Installing symlink pointing to pipewire to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/pipewire-pulse
+Installing symlink pointing to pipewire to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/pipewire-avb
+Installing symlink pointing to pipewire to /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/pipewire-aes67
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/bluez-5.88/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --libexecdir=/usr/lib --disable-systemd --disable-manpages --enable-library --disable-client --disable-tools --disable-obex --disable-mesh --disable-midi --disable-cups --enable-monitor --with-dbusconfdir=/usr/share --with-dbussystembusdir=/usr/share/dbus-1/system-services --with-dbussessionbusdir=/usr/share/dbus-1/services --with-udevdir=/usr/lib/udev
+returncode=0
+config.status: creating doc/bluetoothd.rst
+config.status: creating src/bluetooth.service
+config.status: creating tools/bluetooth-logger.service
+config.status: creating tools/mpris-proxy.service
+config.status: creating config.h
+config.status: config.h is unchanged
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+$ make -j4
+returncode=0
+config.status: creating config.h
+config.status: config.h is unchanged
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+$ make -j4
+  GEN      ell/shared
+make --no-print-directory all-am
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth'
+  /bin/bash ./libtool   --mode=install /usr/bin/install -c monitor/btmon '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin'
+  /bin/bash ./libtool   --mode=install /usr/bin/install -c src/bluetoothd '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth'
+make --no-print-directory install-data-hook
+libtool: install: /usr/bin/install -c src/bluetoothd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth/bluetoothd
+libtool: install: /usr/bin/install -c monitor/btmon /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/btmon
+install -dm755 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/bluetooth
+install -dm700 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/var/lib/bluetooth
+
+$ /home/cesar/orca/workspaces/cairnOS/rudd/build/graphics/sources/bluez-5.88/configure --prefix=/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu --disable-static --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --libexecdir=/usr/lib --disable-systemd --disable-manpages --enable-library --disable-client --disable-tools --disable-obex --disable-mesh --disable-midi --disable-cups --enable-monitor --with-dbusconfdir=/usr/share --with-dbussystembusdir=/usr/share/dbus-1/system-services --with-dbussessionbusdir=/usr/share/dbus-1/services --with-udevdir=/usr/lib/udev
+returncode=0
+config.status: creating obexd/src/org.bluez.obex.service
+config.status: creating doc/bluetoothd.rst
+config.status: creating src/bluetooth.service
+config.status: creating tools/bluetooth-logger.service
+config.status: creating tools/mpris-proxy.service
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing libtool commands
+
+$ make -j4
+returncode=0
+  CC       gdbus/polkit.lo
+  CCLD     src/libshared-glib.la
+  CCLD     lib/libbluetooth.la
+  CCLD     lib/libbluetooth-internal.la
+  CCLD     src/libshared-mainloop.la
+  CCLD     gdbus/libgdbus-internal.la
+  CCLD     src/bluetoothd
+  CCLD     monitor/btmon
+
+$ make DESTDIR=/home/cesar/orca/workspaces/cairnOS/rudd/sysroot install
+returncode=0
+ /usr/bin/mkdir -p '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth'
+  /bin/bash ./libtool   --mode=install /usr/bin/install -c monitor/btmon '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin'
+  /bin/bash ./libtool   --mode=install /usr/bin/install -c src/bluetoothd '/home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth'
+make --no-print-directory install-data-hook
+libtool: install: /usr/bin/install -c monitor/btmon /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/bin/btmon
+libtool: install: /usr/bin/install -c src/bluetoothd /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/usr/lib/bluetooth/bluetoothd
+install -dm755 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/etc/bluetooth
+install -dm700 /home/cesar/orca/workspaces/cairnOS/rudd/sysroot/var/lib/bluetooth
