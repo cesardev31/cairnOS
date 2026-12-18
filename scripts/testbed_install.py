@@ -44,7 +44,7 @@ def text(s,value):
   qmp_call(s,'input-send-event',{'events':[{'type':'key','data':{'down':d,'key':{'type':'qcode','data':code}}}for d in(True,False)]});time.sleep(.055)
 def screenshot(s,name):
  p=WORK/(name+'.ppm');qmp_call(s,'screendump',{'filename':str(p),'device':'video0','head':0});w,h,pixels=read_ppm(p);(DOCS/(name+'.png')).write_bytes(to_png(w,h,pixels))
-def install(mode):
+def install(mode,medium='disk'):
  WORK.mkdir(parents=True,exist_ok=True);DOCS.mkdir(parents=True,exist_ok=True)
  live=WORK/'live.ext4';subprocess.run(['cp','--sparse=always','--reflink=auto',ROOT/'images/cairn-live.ext4',live],check=True)
  target=WORK/(mode+'.img')
@@ -52,7 +52,14 @@ def install(mode):
  target.chmod(0o600)
  password=''.join(secrets.choice('abcdefghijklmnopqrstuvwxyz0123456789')for _ in range(24))
  qmp=WORK/'install-qmp.sock';qmp.unlink(missing_ok=True)
- args=live_command(live);args+=['-vga','none','-device','virtio-vga,id=video0','-device','virtio-keyboard-pci','-device','virtio-tablet-pci','-drive',f'file={target},format=raw,if=none,id=destination','-device','virtio-blk-pci,drive=destination,serial=CAIRN_DESTINATION','-qmp',f'unix:{qmp},server=on,wait=off']
+ if medium=='iso':
+  # Como en un PC: la ISO grabada en una memoria USB, arrancada por UEFI. El banco
+  # pide la consola serie en el grubenv de su copia para leer las marcas.
+  iso=WORK/'cairnos.iso';shutil.copy2(ROOT/'images/cairnos.iso',iso);serial_console(iso)
+  accel,cpu,code,variables=qemu_host();iso_vars=WORK/'iso-OVMF.fd';shutil.copy2(variables,iso_vars)
+  args=[qemu_binary('qemu-system-x86_64'),'-machine',f'q35,accel={accel}','-cpu',cpu,'-m','4096','-smp','4','-display','none','-serial','stdio','-monitor','none','-no-reboot','-drive',f'if=pflash,format=raw,readonly=on,file={code}','-drive',f'if=pflash,format=raw,file={iso_vars}','-device','qemu-xhci,id=xhci','-drive',f'file={iso},format=raw,if=none,id=medium','-device','usb-storage,bus=xhci.0,drive=medium,bootindex=1','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0','-device','virtio-rng-pci','-rtc','base=utc,clock=host']
+ else:args=live_command(live)
+ args+=['-vga','none','-device','virtio-vga,id=video0','-device','virtio-keyboard-pci','-device','virtio-tablet-pci','-drive',f'file={target},format=raw,if=none,id=destination','-device','virtio-blk-pci,drive=destination,serial=CAIRN_DESTINATION','-qmp',f'unix:{qmp},server=on,wait=off']
  vm=VM(args,password);checks={};root_uuid=None
  try:
   vm.wait('CAIRN_ONBOARDING_READY');vm.pump(1)
@@ -102,6 +109,7 @@ def install(mode):
     click(s,768,489)
   vm.wait('CAIRN_POWEROFF',30);vm.p.wait(timeout=15);checks['live_clean_shutdown']=vm.p.returncode==0
  finally:vm.stop(mode+'-installer.log')
+ if medium=='iso':checks['installed_from_iso']=b'CAIRN_LIVE_MEDIUM=iso' in vm.data
  boot=boot_installed(target,password,root_uuid,mode);checks.update(boot['checks'])
  checks.update(inspect_disk(target,mode))
  if all(checks.values()):
@@ -141,9 +149,9 @@ def inspect_disk(target,mode):
   f.seek(target.stat().st_size-512);backup=bytearray(f.read(512));back_crc=struct.unpack_from('<I',backup,16)[0];backup[16:20]=b'\0'*4
  return {'gpt_primary_crc':zlib.crc32(header[:92])==crc,'gpt_backup_crc':zlib.crc32(backup[:92])==back_crc,'gpt_table_crc':zlib.crc32(table)==struct.unpack_from('<I',header,88)[0],'root_filesystem_fills_partition':block_count*block_size==(last-first+1)*512,'partition_sizes':(esp_last-esp_first+1)*512==(1024 if mode=='advanced'else 512)*1024**2 and (mode!='advanced'or(last-first+1)*512==8*1024**3)}
 def main():
- p=argparse.ArgumentParser();p.add_argument('--mode',choices=['simple','advanced','both'],default='both');a=p.parse_args();modes=['simple','advanced']if a.mode=='both'else[a.mode];results={}
+ p=argparse.ArgumentParser();p.add_argument('--mode',choices=['simple','advanced','both'],default='both');p.add_argument('--medio',choices=['disco','iso'],default='disco',help='iso: arranca images/cairnos.iso como memoria USB');a=p.parse_args();modes=['simple','advanced']if a.mode=='both'else[a.mode];results={}
  for mode in modes:
-  try:results[mode]=install(mode)
+  try:results[mode]=install(mode,'iso' if a.medio=='iso' else 'disk')
   except Exception as e:results[mode]={'passed':False,'error':str(e)}
  if all(r['passed']for r in results.values()):
   selected='simple'if'simple'in results else'advanced'

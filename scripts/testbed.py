@@ -63,37 +63,47 @@ def qemu_host():
 GRUBENV = b'# GRUB Environment Block\n'
 
 
-def serial_console(image, scan=2 * 1024**3):
-    """Pide la consola serie en el `grubenv` de la ESP de una imagen de disco.
+def serial_console(image, scan=4 * 1024**3):
+    """Pide la consola serie en el `grubenv` de una imagen de disco o ISO.
 
     El sistema arranca con la pantalla como consola; el banco de pruebas lee sus
-    marcas por el puerto serie. El bloque mide siempre 1024 bytes: se reescribe en
-    su sitio, sin tocar la FAT. Devuelve 'estaba', 'añadida' o None si la imagen
-    no tiene grubenv.
+    marcas por el puerto serie. Cada bloque mide siempre 1024 bytes: se reescribe
+    en su sitio, sin tocar el sistema de archivos. Se cambian todas las copias (una
+    ISO lleva una en su sistema de archivos y otra en la partición EFI). Devuelve
+    'estaba', 'añadida' o None si la imagen no tiene grubenv.
     """
     line = b'cairn_console=ttyS0\n'
     chunk = 64 * 1024**2
+    found = []
     with open(image, 'r+b') as stream:
         offset = 0
         while offset < scan:
             stream.seek(offset)
             data = stream.read(chunk + 1024)
             if not data:
-                return None
+                break
             at = data.find(GRUBENV)
-            if at >= 0 and at + 1024 <= len(data):
+            while 0 <= at < chunk:
                 block = data[at:at + 1024]
-                if line in block:
-                    return 'estaba'
-                end = block.index(b'#', len(GRUBENV))
-                body = block[:end] + line
-                if len(body) > 1024:
-                    raise RuntimeError('grubenv lleno')
-                stream.seek(offset + at)
-                stream.write(body + b'#' * (1024 - len(body)))
-                return 'añadida'
+                # Un grubenv de verdad: texto y relleno '#' hasta el final (el
+                # binario de GRUB también contiene la firma).
+                valid = len(block) == 1024 and block.endswith(b'#') and all(9 < b < 127 for b in block)
+                if valid:
+                    if line in block:
+                        found.append('estaba')
+                    else:
+                        end = block.index(b'#', len(GRUBENV))
+                        body = block[:end] + line
+                        if len(body) > 1024:
+                            raise RuntimeError('grubenv lleno')
+                        stream.seek(offset + at)
+                        stream.write(body + b'#' * (1024 - len(body)))
+                        found.append('añadida')
+                at = data.find(GRUBENV, at + 1)
             offset += chunk
-    return None
+    if not found:
+        return None
+    return 'añadida' if 'añadida' in found else 'estaba'
 
 
 def qemu(mode, test, profile="rescue"):

@@ -29,7 +29,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),7(lp),10(wheel),1
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=6c90c08e-dfb5-418a-9baf-761099bc6b23
+root_uuid=ca53daae-e0d1-433e-bc9c-f35fd617dc66
 name=cairn test
 mode=light
 dark=false
@@ -46,19 +46,16 @@ org.mozilla.firefox: instalada
 com.discordapp.Discord: instalada
 CAIRN_BROWSER_INSTALLED
 CAIRN_APP_INSTALLED
-x11=org.mozilla.firefox
-x11=com.discordapp.Discord
+cat: /home/cairnuser/.config/cairn/pending-apps: No such file or directory
 CAIRN_NOTHING_PENDING
 CAIRN_NO_BUILTIN_BROWSER
 CAIRN_INSTALLED_DESKTOP_RC=0
 {"shell":"glass","available":true}
 {"shell":"privacy","microphone":[],"camera":[],"screen":false}
-{"shell":"app-icons","own":["org.mozilla.firefox"]}
+{"shell":"app-icons","own":["com.discordapp.Discord", "org.mozilla.firefox"]}
 {"shell":"started","surfaces":7}
-{"shell":"pending-apps","store":true}
 {"shell":"notifications","bus":true}
 {"shell":"mapped","output":[1280,800]}
-{"shell":"dock-state","app":"tienda","running":true,"minimized":false,"pinned":true}
 CAIRN_INSTALLED_SESSION_COMPLETE
 CAIRN_SESSION_CLOSED
 CAIRN_SERVICES_STOPPING
