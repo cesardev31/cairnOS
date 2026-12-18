@@ -128,6 +128,12 @@ pub fn choices() -> Vec<Choice> {
         .collect()
 }
 
+/// Icono publicado en Flathub para `flathub_id`: de la caché de la Tienda o de la red.
+/// Bloquea mientras descarga; el asistente lo llama desde sus propios hilos.
+pub fn flathub_icon(flathub_id: &str) -> Option<Canvas> {
+    flathub::icon(flathub_id, Path::new(""))
+}
+
 /// Extensiones que se ofrecen en «Instalar archivo».
 const PACKAGES: &str = "glob:*.deb\tglob:*.rpm\tglob:*.AppImage\tglob:*.appimage\tglob:*.tar\tglob:*.tar.*\tglob:*.tgz\tglob:*.txz\tglob:*.tbz\tglob:*.tbz2\tglob:*.tzst";
 
