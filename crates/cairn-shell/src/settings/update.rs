@@ -95,7 +95,45 @@ impl Default for Panel {
     }
 }
 
+/// Lo que el sistema sabe de las actualizaciones, para todas las cuentas: lo
+/// escribe el servicio `cairn system --watch` (ver `cairn_programs::system::STATUS`).
+pub const STATUS: &str = "/run/cairn-updates";
+
+/// Versiones nuevas que vio el sistema la última vez que miró: `None` si aún no
+/// ha mirado (sin red o recién arrancado).
+pub fn published_offer() -> Option<Vec<(String, String, String)>> {
+    parse_status(&std::fs::read_to_string(STATUS).ok()?)
+}
+
+fn parse_status(text: &str) -> Option<Vec<(String, String, String)>> {
+    let mut lines = text.lines();
+    lines.next()?.strip_prefix("checked ")?;
+    Some(
+        lines
+            .filter_map(|line| {
+                let mut words = line.strip_prefix("nueva ")?.split(' ');
+                Some((words.next()?.to_owned(), words.next()?.to_owned(), words.next()?.to_owned()))
+            })
+            .collect(),
+    )
+}
+
 impl Panel {
+    /// Al abrir Ajustes ya se sabe lo que vio el sistema: no hace falta buscar.
+    pub fn preload(&mut self) {
+        if self.state != State::Unknown {
+            return;
+        }
+        match published_offer() {
+            Some(offer) if offer.is_empty() => self.state = State::UpToDate,
+            Some(offer) => {
+                self.offer = offer;
+                self.state = State::Available;
+            }
+            None => {}
+        }
+    }
+
     pub fn busy(&self) -> bool {
         matches!(self.state, State::Checking | State::Working { .. })
     }
@@ -287,6 +325,13 @@ fn reason(stderr: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lee_lo_que_vio_el_sistema() {
+        assert_eq!(parse_status("checked 9\nnueva cairn-desktop 1 2\n"), Some(vec![("cairn-desktop".into(), "1".into(), "2".into())]));
+        assert_eq!(parse_status("checked 9\n"), Some(vec![]));
+        assert_eq!(parse_status(""), None);
+    }
 
     fn lines(panel: &mut Panel, all: &[&str]) {
         all.iter().for_each(|l| panel.receive(Event::Line((*l).into())));
