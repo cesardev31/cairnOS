@@ -303,6 +303,10 @@ pub fn run() -> Result<(), String> {
             app.dirty = true;
         }
         // Al abrir Actualizaciones se mira una vez si hay versión nueva.
+        if app.ui.section == crate::settings::Section::Updates {
+            // Lo que ya vio el servicio del sistema; si aún no ha mirado, se busca aquí.
+            app.ui.update.preload();
+        }
         if app.ui.section == crate::settings::Section::Updates && app.ui.update.state == crate::settings::update::State::Unknown {
             app.action(Action::Update(crate::settings::update::Press::Check));
         }

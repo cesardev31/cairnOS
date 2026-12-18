@@ -764,6 +764,7 @@ fn run() -> Result<(), String> {
         "system" | "sistema" => match rest {
             [] => system::update(),
             [flag] if flag == "--check" || flag == "comprobar" => system::check(),
+            [flag] if flag == "--watch" => system::watch(),
             _ => Err("uso: cairn system [--check]".into()),
         },
         "__system-update" => system::run_as_root(rest.first().is_some_and(|f| f == "--store")),

@@ -238,6 +238,23 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: true,
         full: false,
     },
+    // Mira solo si hay versión nueva de CairnOS y lo deja en /run/cairn-updates
+    // para el escritorio de cada cuenta. Solo lee: no instala nada.
+    Unit {
+        group: 0,
+        name: b"updates",
+        pid_file: c"/run/cairn/updates.pid",
+        program: c"/usr/bin/cairn",
+        condition: Some(c"/usr/bin/cairn"),
+        args: &[c"cairn", c"system", c"--watch"],
+        capabilities: 0,
+        // Límite de tamaño de archivo (RLIMIT_FSIZE): cabe la lista del repositorio.
+        file_limit: 64 * 1024 * 1024,
+        restart_limit: 5,
+        restart_delay_ms: 1000,
+        writable_sysfs: false,
+        full: false,
+    },
     // Servicios opcionales que traen los programas instalados (Docker). Los arranca,
     // vigila y confina `cairn-services`; necesita root completo para dárselo a quien
     // lo requiere, como los contenedores.

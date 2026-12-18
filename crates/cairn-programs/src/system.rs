@@ -23,8 +23,18 @@ const KEYRING: &str = "/usr/share/pacman/keyrings/cairn.gpg";
 const LOCAL: &str = "/var/lib/pacman/local";
 const CACHE: &str = "/var/cache/pacman/pkg";
 const REPO: &str = "cairn";
-/// Paquetes que solo cambian de verdad al reiniciar.
-const BOOT: &[&str] = &["cairn-kernel", "cairn-boot", "cairn-bootloader"];
+/// Paquetes que solo cambian de verdad al reiniciar (Bluetooth: sus servicios
+/// los arranca cairn-init).
+const BOOT: &[&str] = &["cairn-kernel", "cairn-boot", "cairn-bootloader", "cairn-bluetooth"];
+/// Lo que sabe el sistema de las actualizaciones, para todas las cuentas. Lo
+/// escribe `cairn system --watch` (servicio de cairn-init) y lo lee el
+/// escritorio (`cairn_shell::settings::update::STATUS`).
+pub const STATUS: &str = "/run/cairn-updates";
+/// Cada cuánto se mira el repositorio; si no hay red, se reintenta antes.
+const EVERY: Duration = Duration::from_secs(6 * 3600);
+const RETRY: Duration = Duration::from_secs(15 * 60);
+/// Al arrancar se espera un poco: la red tarda en estar.
+const FIRST: Duration = Duration::from_secs(60);
 
 const LIVE: &str = "en la sesión live del USB no se actualiza: los cambios se pierden al apagar. Instala CairnOS para actualizarlo";
 
@@ -120,15 +130,7 @@ pub fn check() -> Result<(), String> {
         }
         return Err(LIVE.into());
     }
-    let remote = published()?;
-    let mut newer = Vec::new();
-    for (name, old) in installed() {
-        if let Some(new) = remote.get(&name)
-            && older(&old, new)?
-        {
-            newer.push((name, old, new.clone()));
-        }
-    }
+    let newer = newer(&published()?)?;
     if store {
         newer.iter().for_each(|(n, a, b)| println!("@nueva {n} {a} {b}"));
         if newer.is_empty() {
@@ -142,6 +144,92 @@ pub fn check() -> Result<(), String> {
         println!("Actualiza con: cairn system");
     }
     Ok(())
+}
+
+/// Paquetes con versión nueva: nombre, instalada y publicada.
+fn newer(remote: &BTreeMap<String, String>) -> Result<Vec<(String, String, String)>, String> {
+    let mut out = Vec::new();
+    for (name, old) in installed() {
+        if let Some(new) = remote.get(&name)
+            && older(&old, new)?
+        {
+            out.push((name, old, new.clone()));
+        }
+    }
+    Ok(out)
+}
+
+/// `checked SEGUNDOS` y una línea `nueva NOMBRE INSTALADA PUBLICADA` por paquete.
+fn status_text(checked: u64, newer: &[(String, String, String)]) -> String {
+    let mut text = format!("checked {checked}\n");
+    for (name, old, new) in newer {
+        text.push_str(&format!("nueva {name} {old} {new}\n"));
+    }
+    text
+}
+
+fn write_status(newer: &[(String, String, String)]) {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let partial = format!("{STATUS}.new");
+    let written = fs::write(&partial, status_text(now, newer)).and_then(|_| {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&partial, fs::Permissions::from_mode(0o644))?;
+        fs::rename(&partial, STATUS)
+    });
+    match written {
+        Ok(()) => println!("{{\"updates\":\"status\",\"newer\":{}}}", newer.len()),
+        Err(e) => eprintln!("cairn system --watch: {STATUS}: {e}"),
+    }
+}
+
+fn local_stamp() -> Option<std::time::SystemTime> {
+    fs::metadata(LOCAL).and_then(|m| m.modified()).ok()
+}
+
+/// `cairn system --watch`: servicio del sistema. Mira solo si hay versión nueva
+/// de CairnOS al arrancar y cada pocas horas, y lo deja en [`STATUS`] para el
+/// escritorio de cada cuenta. Cuando se instala algo (cambia la base de pacman)
+/// lo vuelve a comparar sin bajar nada.
+pub fn watch() -> Result<(), String> {
+    if live() {
+        println!("{{\"updates\":\"live\"}}");
+        // Nada que vigilar, pero sin salir: cairn-init lo volvería a arrancar.
+        loop {
+            std::thread::sleep(Duration::from_secs(3600));
+        }
+    }
+    let mut remote: Option<BTreeMap<String, String>> = None;
+    let mut next = std::time::Instant::now() + FIRST;
+    let mut stamp = local_stamp();
+    loop {
+        let now = std::time::Instant::now();
+        let mut compare = false;
+        if now >= next {
+            match published() {
+                Ok(found) => {
+                    remote = Some(found);
+                    next = now + EVERY;
+                    compare = true;
+                }
+                Err(e) => {
+                    eprintln!("cairn system --watch: {e}");
+                    next = now + RETRY;
+                }
+            }
+        }
+        let current = local_stamp();
+        if current != stamp {
+            stamp = current;
+            compare = true;
+        }
+        if compare && let Some(remote) = &remote {
+            match newer(remote) {
+                Ok(list) => write_status(&list),
+                Err(e) => eprintln!("cairn system --watch: {e}"),
+            }
+        }
+        std::thread::sleep(Duration::from_secs(30));
+    }
 }
 
 /// `cairn system`: pide permiso y actualiza.
@@ -280,6 +368,10 @@ pub fn run_as_root(store: bool) -> Result<(), String> {
     if !ok {
         return Err("no se completó la actualización; CairnOS sigue como estaba".into());
     }
+    // Recién actualizado: el indicador del escritorio se apaga ya, sin esperar al vigilante.
+    if Path::new(STATUS).exists() {
+        write_status(&[]);
+    }
     let what = outcome(&before, &after);
     if store {
         println!("@listo {what}");
@@ -382,6 +474,13 @@ mod tests {
         assert_eq!(counter("(2/5) upgrading cairn-desktop"), Some((2, 5)));
         assert_eq!(counter("( 1/12) checking keys in keyring"), Some((1, 12)));
         assert_eq!(counter("upgrading x"), None);
+    }
+
+    #[test]
+    fn status_lists_each_newer_package() {
+        let list = vec![("cairn-desktop".to_owned(), "1".to_owned(), "2".to_owned())];
+        assert_eq!(status_text(7, &list), "checked 7\nnueva cairn-desktop 1 2\n");
+        assert_eq!(status_text(7, &[]), "checked 7\n");
     }
 
     #[test]
