@@ -7,8 +7,8 @@ Pass 4: Checking reference counts
 Pass 5: Checking group summary information
 
 CAIRN_ROOT: ***** FILE SYSTEM WAS MODIFIED *****
-CAIRN_ROOT: 21892/1572864 files (0.1% non-contiguous), 250565/6291456 blocks
+CAIRN_ROOT: 22271/1572864 files (0.1% non-contiguous), 258271/6291456 blocks
 resize2fs 1.47.2 (1-Jan-2025)
-Resizing the filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/images/cairn-live.ext4 to 203527 (4k) blocks.
-The filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/images/cairn-live.ext4 is now 203527 (4k) blocks long.
+Resizing the filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/images/cairn-live.ext4 to 211217 (4k) blocks.
+The filesystem on /home/cesar/orca/workspaces/cairnOS/rudd/images/cairn-live.ext4 is now 211217 (4k) blocks long.
 

@@ -4,7 +4,10 @@ BdsDxe: starting Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x1,0x0)
 
 
 
-CairnOS: PID 1 en Rust
+acer_wmi: No or unsupported WMI interface, unable to load
+dell_smbios: Unable to run on non-Dell system
+msi_wmi: This machine doesn't have neither MSI-hotkeys nor backlight through WMI
+CairnOS: PID 1 en Rust
 CAIRN_PERSISTENT_ROOT_READY
 CAIRN_HARDENING_READY
 CAIRN_SERVICE_STARTED bootstatus
@@ -16,6 +19,8 @@ CAIRN_SERVICE_STARTED timesync
 CAIRN_SERVICE_STARTED devices
 CAIRN_SERVICE_STARTED power
 CAIRN_SERVICE_STARTED seat
+CAIRN_SERVICE_STARTED system-bus
+CAIRN_SERVICE_STARTED bluetooth
 CAIRN_SERVICE_STARTED services
 CAIRN_BASE_READY
 
@@ -29,7 +34,7 @@ uid=1000(cairnuser) gid=1000(cairnuser) groups=1000(cairnuser),7(lp),10(wheel),1
 CAIRN_ACCOUNT_OK
 CAIRN_INSTALLED_ROOT_OK
 CAIRN_INSTALL_MEDIA_ABSENT
-root_uuid=d496f929-ee4d-44f9-af81-2dd38d57ca4d
+root_uuid=2baacbf8-55d0-4101-b2e2-9a25eecb0c66
 name=cairn test
 mode=light
 dark=false
