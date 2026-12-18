@@ -56,6 +56,17 @@ impl CairnState {
         event: &InputEvent<B>,
     ) {
         use smithay::reexports::input::{ClickMethod, ScrollMethod, SendEventsMode};
+        if let InputEvent::DeviceAdded { device } = event
+            && device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard)
+        {
+            // Uno que se conecta con Bloq Mayús ya activo enciende su luz.
+            let mut keyboard = device.clone();
+            keyboard.led_update(self.leds.into());
+            self.keyboard_devices.push(keyboard);
+        }
+        if let InputEvent::DeviceRemoved { device } = event {
+            self.keyboard_devices.retain(|d| d != device);
+        }
         match event {
             InputEvent::DeviceAdded { device } if device.config_tap_finger_count() > 0 => {
                 let mut device = device.clone();
