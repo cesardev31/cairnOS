@@ -133,7 +133,10 @@ def build(image=IMAGE, installer_payload=None):
                                   'cairn-greeter:x:960:960:Pantalla de inicio:/run/user/960:/bin/false\n'
                                   # Bus D-Bus del sistema (dbus-daemon baja a este usuario).
                                   'messagebus:x:81:81:Bus del sistema:/run/dbus:/bin/false\n')
-    (root / 'etc/group').write_text('root:x:0:\nprocmon:x:26:\ntty:x:5:\nvideo:x:27:\nrender:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\n'
+    (root / 'etc/group').write_text('root:x:0:\nprocmon:x:26:\ntty:x:5:\n'
+                                 # Cámaras (/dev/video*): las abren los navegadores y las apps de videollamada.
+                                 'video:x:27:cairn\n'
+                                 'render:x:28:cairn,cairn-greeter\ninput:x:29:\nseat:x:30:cairn,cairn-greeter\n'
                                  # Dispositivos de sonido (/dev/snd).
                                  'audio:x:63:cairn\n'
                                  # Administradores: pueden usar sudo con su contraseña.
