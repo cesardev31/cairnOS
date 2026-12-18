@@ -828,3 +828,22 @@ En uso · En caché · Libre	In use · Cached · Free	Em uso · Em cache · Livr
 Tiempo activo: {} h {} min	Up time: {} h {} min	Tempo ativo: {} h {} min	Temps d’activité : {} h {} min	Betriebszeit: {} h {} min	Tempo di attività: {} h {} min
 {} procesos	{} processes	{} processos	{} processus	{} Prozesse	{} processi
 {} · {} procesos	{} · {} processes	{} · {} processos	{} · {} processus	{} · {} Prozesse	{} · {} processi
+Desconectado	Disconnected	Desconectado	Déconnecté	Getrennt	Disconnesso
+% de uso de cada procesador lógico	% utilization of each logical processor	% de uso de cada processador lógico	% d’utilisation de chaque processeur logique	% Auslastung jedes logischen Prozessors	% di utilizzo di ogni processore logico
+General	Overall	Geral	Global	Gesamt	Generale
+Por núcleo	Per core	Por núcleo	Par cœur	Pro Kern	Per core
+Temperatura	Temperature	Temperatura	Température	Temperatur	Temperatura
+Velocidad base	Base speed	Velocidade base	Vitesse de base	Basisgeschwindigkeit	Velocità di base
+Velocidad máxima	Maximum speed	Velocidade máxima	Vitesse maximale	Maximale Geschwindigkeit	Velocità massima
+Sockets	Sockets	Soquetes	Sockets	Sockel	Socket
+Núcleos	Cores	Núcleos	Cœurs	Kerne	Core
+Caché L1	L1 cache	Cache L1	Cache L1	L1-Cache	Cache L1
+Caché L2	L2 cache	Cache L2	Cache L2	L2-Cache	Cache L2
+Caché L3	L3 cache	Cache L3	Cache L3	L3-Cache	Cache L3
+Total	Total	Total	Total	Gesamt	Totale
+Capacidad	Capacity	Capacidade	Capacité	Kapazität	Capacità
+Dispositivo	Device	Dispositivo	Périphérique	Gerät	Dispositivo
+Adaptador	Adapter	Adaptador	Carte	Adapter	Scheda
+Estado	Status	Estado	État	Status	Stato
+Dirección IPv4	IPv4 address	Endereço IPv4	Adresse IPv4	IPv4-Adresse	Indirizzo IPv4
+Composición de memoria	Memory composition	Composição da memória	Composition de la mémoire	Speicherzusammensetzung	Composizione della memoria
