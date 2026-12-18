@@ -312,6 +312,7 @@ fn bus(base: &Base, run: &Path) -> Option<(Helper, PathBuf)> {
 }
 
 /// Servidor X11 propio para los programas que no hablan Wayland.
+/// `satellite` es el programa `xwayland-satellite`.
 pub fn x11(satellite: &Path, run: &Path) -> Result<(Helper, String), String> {
     let directory = Path::new("/tmp/.X11-unix");
     if !directory.is_dir() {
@@ -326,20 +327,26 @@ pub fn x11(satellite: &Path, run: &Path) -> Result<(Helper, String), String> {
             continue;
         }
         let log = fs::File::create(run.join("x11.log")).map_err(|e| e.to_string())?;
-        let mut command = Command::new(satellite.join("bin/xwayland-satellite"));
-        // Su Xwayland corre fuera del encierro, donde no existe /run/opengl-driver:
-        // sin estas rutas arranca sin OpenGL (sin GLX) y las apps que dibujan con
-        // él, como Steam, no pueden abrir su ventana.
+        let mut command = Command::new(satellite);
+        command.arg(format!(":{number}")); // La pantalla va primero: así la lee el puente.
+        // El de Nix (equipos aún sin `cairn-x11`) trae su Xwayland, que corre fuera
+        // del encierro, donde no existe /run/opengl-driver: sin estas rutas arranca
+        // sin OpenGL (sin GLX) y apps como Steam no pueden abrir su ventana. El del
+        // sistema usa el Mesa del sistema y no las necesita.
         let graphics = Path::new(crate::store::GRAPHICS);
-        if graphics.join("lib").is_dir() {
+        if satellite.starts_with("/nix") && graphics.join("lib").is_dir() {
             command
                 .env("LD_LIBRARY_PATH", graphics.join("lib"))
                 .env("LIBGL_DRIVERS_PATH", graphics.join("lib/dri"))
                 .env("GBM_BACKENDS_PATH", graphics.join("lib/gbm"))
                 .env("__EGL_VENDOR_LIBRARY_DIRS", "/etc/glvnd/egl_vendor.d");
+        } else if !satellite.starts_with("/nix") {
+            // Mesa del sistema va sin glvnd: Xwayland acelera con OpenGL ES, que
+            // resuelve con el EGL de Mesa. Con OpenGL de escritorio libepoxy iría
+            // al libGL de glvnd, sin proveedor, y caería a dibujar por software.
+            command.args(["-glamor", "es"]);
         }
         let mut child = command
-            .arg(format!(":{number}"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(log)

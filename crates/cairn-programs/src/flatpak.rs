@@ -112,9 +112,28 @@ fn sockets(metadata: &str) -> Vec<&str> {
     metadata.lines().find_map(|l| l.strip_prefix("sockets=")).map(|l| l.split(';').collect()).unwrap_or_default()
 }
 
-/// ¿Necesita un servidor X11? `fallback-x11` no cuenta: esas apps hablan Wayland.
+/// ¿Necesita un servidor X11? Solo si pide X11 y no Wayland: las que piden los dos
+/// (Brave, Firefox, Discord…) y las de `fallback-x11` abren en Wayland.
 fn wants_x11(metadata: &str) -> bool {
-    sockets(metadata).contains(&"x11")
+    let sockets = sockets(metadata);
+    sockets.contains(&"x11") && !sockets.contains(&"wayland")
+}
+
+/// Navegadores basados en Chromium: piden Wayland y X11, pero sin esta opción
+/// eligen X11. Con ella usan Wayland si está (siempre, en CairnOS).
+const CHROMIUM: [&str; 8] = ["com.brave.Browser", "com.google.Chrome", "com.google.ChromeDev", "org.chromium.Chromium",
+    "io.github.ungoogled_software.ungoogled_chromium", "com.microsoft.Edge", "com.vivaldi.Vivaldi", "com.opera.Opera"];
+const OZONE: &str = "--ozone-platform-hint=auto";
+
+/// Argumentos de `flatpak run` con la opción de Wayland tras el id, si hace falta.
+fn with_wayland(args: &[String], id: &str, metadata: &str) -> Vec<String> {
+    let mut out = args.to_vec();
+    if CHROMIUM.contains(&id) && sockets(metadata).contains(&"wayland") && !args.iter().any(|a| a.starts_with("--ozone-platform")) {
+        if let Some(at) = args.iter().position(|a| !a.starts_with('-')) {
+            out.insert(at + 1, OZONE.into());
+        }
+    }
+    out
 }
 
 /// Comprueba que la app existe y dice si necesita X11.
@@ -155,6 +174,7 @@ pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
     let id = args.iter().find(|a| !a.starts_with('-')).ok_or("uso: cairn run APP")?;
     let base = id.split('/').next().unwrap_or(id);
     let metadata = root().map(|p| p.join("app").join(base).join("current/active/metadata")).and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+    let args = with_wayland(args, base, &metadata);
     let mut words = vec!["run"];
     words.extend(args.iter().map(String::as_str));
     let mut cmd = command(&words);
@@ -164,10 +184,8 @@ pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
     if !wants_x11(&metadata) || std::env::var_os("DISPLAY").is_some() {
         return Err(format!("Flatpak: {}", cmd.exec()));
     }
-    let wayland = sockets(&metadata).contains(&"wayland");
     let Some(satellite) = satellite else {
-        if wayland { return Err(format!("Flatpak: {}", cmd.exec())); }
-        return Err(format!("falta la compatibilidad con X11; repárala con: cairn install {base}"));
+        return Err("falta la compatibilidad con X11; repárala con: cairn x11".into());
     };
     let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).ok_or("falta XDG_RUNTIME_DIR")?;
     let directory = runtime.join(format!("cairn-x11-{}", std::process::id()));
@@ -315,6 +333,23 @@ fn only_apps_enter_the_catalog() {
 
 #[test]
 fn x11_is_only_for_apps_that_need_it() {
-    assert!(wants_x11("[Context]\nsockets=x11;wayland;pulseaudio;\n"));
+    assert!(wants_x11("[Context]\nsockets=x11;pulseaudio;\n"));
+    assert!(!wants_x11("[Context]\nsockets=x11;wayland;pulseaudio;\n"));
     assert!(!wants_x11("[Context]\nsockets=fallback-x11;wayland;\n"));
+}
+
+#[test]
+fn chromium_browsers_open_in_wayland() {
+    let both = "[Context]\nsockets=x11;wayland;\n";
+    let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let exported = args(&["--branch=stable", "--command=brave", "com.brave.Browser", "@@u", "%U", "@@"]);
+    assert_eq!(with_wayland(&exported, "com.brave.Browser", both),
+        args(&["--branch=stable", "--command=brave", "com.brave.Browser", OZONE, "@@u", "%U", "@@"]));
+    // Otras apps, las que no piden Wayland o las que ya traen la opción, no cambian.
+    let firefox = args(&["org.mozilla.firefox"]);
+    assert_eq!(with_wayland(&firefox, "org.mozilla.firefox", both), firefox);
+    let chrome = args(&["com.google.Chrome"]);
+    assert_eq!(with_wayland(&chrome, "com.google.Chrome", "[Context]\nsockets=x11;\n"), chrome);
+    let own = args(&["com.google.Chrome", "--ozone-platform=x11"]);
+    assert_eq!(with_wayland(&own, "com.google.Chrome", both), own);
 }
