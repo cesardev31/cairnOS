@@ -35,8 +35,16 @@ pub struct Sample {
     pub uptime: u64,
     pub cores: usize,
     pub processes: Vec<Process>,
-    pub model: String,
+    pub info: CpuInfo,
     pub threads: u32,
+    /// Uso de cada procesador lógico, en %.
+    pub core_usage: Vec<f32>,
+    /// Velocidad media actual en MHz.
+    pub mhz: f32,
+    /// Temperatura del procesador, si el kernel tiene su sensor.
+    pub temp: Option<f32>,
+    pub disks: Vec<Disk>,
+    pub nets: Vec<Net>,
     /// Bytes por segundo leídos y escritos en los discos.
     pub disk_read: f32,
     pub disk_write: f32,
@@ -45,39 +53,219 @@ pub struct Sample {
     pub net_tx: f32,
     ticks: u64,
     idle: u64,
-    disk_bytes: (u64, u64),
-    net_bytes: (u64, u64),
+    core_ticks: Vec<(u64, u64)>,
     at: Option<std::time::Instant>,
 }
 
-/// Sectores leídos y escritos (en bytes) de los discos físicos.
-fn disks(text: &str) -> (u64, u64) {
+/// Datos fijos del procesador: se leen una vez.
+#[derive(Clone, Debug, Default)]
+pub struct CpuInfo {
+    pub model: String,
+    pub base_mhz: f32,
+    pub max_mhz: f32,
+    pub cores: usize,
+    pub sockets: usize,
+    /// Cachés L1, L2 y L3 en bytes, sumadas en todo el procesador.
+    pub cache: [u64; 3],
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Disk {
+    pub name: String,
+    pub model: String,
+    pub size: u64,
+    pub read: f32,
+    pub write: f32,
+    /// Parte del tiempo con lecturas o escrituras en curso, en %.
+    pub active: f32,
+    bytes: (u64, u64),
+    busy_ms: u64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Net {
+    pub name: String,
+    pub wireless: bool,
+    pub up: bool,
+    pub ipv4: String,
+    pub rx: f32,
+    pub tx: f32,
+    bytes: (u64, u64),
+}
+
+/// Discos físicos (con dispositivo en /sys/block): bytes leídos y escritos y
+/// milisegundos con E/S en curso.
+fn disks(text: &str, sys: &std::path::Path) -> Vec<Disk> {
     text.lines()
         .filter_map(|l| {
             let f: Vec<&str> = l.split_whitespace().collect();
             let name = *f.get(2)?;
-            // Solo discos enteros con dispositivo real, no particiones ni loop.
-            if !std::path::Path::new(&format!("/sys/block/{name}/device")).exists() {
+            let dir = sys.join(name);
+            if !dir.join("device").exists() {
                 return None;
             }
-            Some((f.get(5)?.parse::<u64>().ok()? * 512, f.get(9)?.parse::<u64>().ok()? * 512))
+            let number = |i: usize| f.get(i).and_then(|v| v.parse::<u64>().ok());
+            Some(Disk {
+                name: name.to_owned(),
+                model: fs::read_to_string(dir.join("device/model")).unwrap_or_default().trim().to_owned(),
+                size: fs::read_to_string(dir.join("size")).ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(0) * 512,
+                bytes: (number(5)? * 512, number(9)? * 512),
+                busy_ms: number(12)?,
+                ..Default::default()
+            })
         })
-        .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+        .collect()
 }
 
-/// Bytes recibidos y enviados por todas las interfaces menos `lo`.
-fn network(text: &str) -> (u64, u64) {
+/// Adaptadores de red físicos (con dispositivo en /sys/class/net).
+fn networks(text: &str, sys: &std::path::Path) -> Vec<Net> {
     text.lines()
         .skip(2)
         .filter_map(|l| {
             let (name, rest) = l.split_once(':')?;
-            if name.trim() == "lo" {
+            let name = name.trim();
+            let dir = sys.join(name);
+            if name == "lo" || !dir.join("device").exists() {
                 return None;
             }
             let f: Vec<u64> = rest.split_whitespace().filter_map(|v| v.parse().ok()).collect();
-            Some((*f.first()?, *f.get(8)?))
+            Some(Net {
+                name: name.to_owned(),
+                wireless: dir.join("wireless").exists(),
+                up: fs::read_to_string(dir.join("operstate")).is_ok_and(|v| v.trim() == "up"),
+                bytes: (*f.first()?, *f.get(8)?),
+                ..Default::default()
+            })
         })
-        .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+        .collect()
+}
+
+/// Primera dirección IPv4 de cada interfaz.
+fn ipv4_addresses() -> HashMap<String, String> {
+    #[repr(C)]
+    struct IfAddrs {
+        next: *mut IfAddrs,
+        name: *const std::ffi::c_char,
+        flags: u32,
+        addr: *const SockAddrIn,
+        netmask: *const SockAddrIn,
+        broadcast: *const SockAddrIn,
+        data: *const std::ffi::c_void,
+    }
+    #[repr(C)]
+    struct SockAddrIn {
+        family: u16,
+        port: u16,
+        addr: [u8; 4],
+    }
+    unsafe extern "C" {
+        fn getifaddrs(list: *mut *mut IfAddrs) -> i32;
+        fn freeifaddrs(list: *mut IfAddrs);
+    }
+    let mut found = HashMap::new();
+    let mut list = std::ptr::null_mut();
+    if unsafe { getifaddrs(&mut list) } != 0 {
+        return found;
+    }
+    let mut item = list;
+    while !item.is_null() {
+        let entry = unsafe { &*item };
+        if !entry.addr.is_null() && !entry.name.is_null() && unsafe { (*entry.addr).family } == 2 {
+            let name = unsafe { std::ffi::CStr::from_ptr(entry.name) }.to_string_lossy().into_owned();
+            let a = unsafe { (*entry.addr).addr };
+            found.entry(name).or_insert_with(|| format!("{}.{}.{}.{}", a[0], a[1], a[2], a[3]));
+        }
+        item = entry.next;
+    }
+    unsafe { freeifaddrs(list) };
+    found
+}
+
+/// Tamaño de caché («48K», «8192K») en bytes.
+fn cache_size(text: &str) -> u64 {
+    let t = text.trim();
+    let (n, unit) = t.split_at(t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len()));
+    n.parse::<u64>().unwrap_or(0) * match unit { "K" => 1024, "M" => 1 << 20, _ => 1 }
+}
+
+/// Cuántas CPU nombra una lista como «0,4» o «0-7».
+fn cpu_count(list: &str) -> u64 {
+    list.trim()
+        .split(',')
+        .filter(|p| !p.is_empty())
+        .map(|p| match p.split_once('-') {
+            Some((a, b)) => b.parse::<u64>().unwrap_or(0).saturating_sub(a.parse().unwrap_or(0)) + 1,
+            None => 1,
+        })
+        .sum()
+}
+
+fn cpu_info(cpuinfo: &str, sys: &std::path::Path) -> CpuInfo {
+    let mut info = CpuInfo::default();
+    let mut cores = std::collections::BTreeSet::new();
+    let mut sockets = std::collections::BTreeSet::new();
+    let mut socket = "0";
+    let mut logical = 0u64;
+    for line in cpuinfo.lines() {
+        let Some((key, value)) = line.split_once(':') else { continue };
+        let (key, value) = (key.trim(), value.trim());
+        match key {
+            "model name" if info.model.is_empty() => info.model = value.split_whitespace().collect::<Vec<_>>().join(" "),
+            "processor" => logical += 1,
+            "physical id" => {
+                socket = value;
+                sockets.insert(value.to_owned());
+            }
+            "core id" => {
+                cores.insert(format!("{socket}:{value}"));
+            }
+            _ => {}
+        }
+    }
+    info.cores = cores.len().max(1);
+    info.sockets = sockets.len().max(1);
+    let khz = |f: &str| fs::read_to_string(sys.join("cpu0/cpufreq").join(f)).ok().and_then(|v| v.trim().parse::<f32>().ok());
+    info.max_mhz = khz("cpuinfo_max_freq").unwrap_or(0.) / 1000.;
+    info.base_mhz = khz("base_frequency").map_or(info.max_mhz, |v| v / 1000.);
+    if let Ok(entries) = fs::read_dir(sys.join("cpu0/cache")) {
+        for e in entries.flatten() {
+            let read = |f: &str| fs::read_to_string(e.path().join(f)).unwrap_or_default();
+            let Ok(level) = read("level").trim().parse::<usize>() else { continue };
+            if !(1..=3).contains(&level) {
+                continue;
+            }
+            // Cada caché la comparten varias CPU: hay tantas copias como grupos.
+            let shared = cpu_count(&read("shared_cpu_list")).max(1);
+            info.cache[level - 1] += cache_size(&read("size")) * (logical.max(1) / shared).max(1);
+        }
+    }
+    info
+}
+
+/// Temperatura del paquete: coretemp, k10temp o zenpower; si no, la zona térmica del paquete.
+fn temperature() -> Option<f32> {
+    let read = |p: std::path::PathBuf| fs::read_to_string(p).ok()?.trim().parse::<f32>().ok().map(|v| v / 1000.);
+    for e in fs::read_dir("/sys/class/hwmon").ok()?.flatten() {
+        let name = fs::read_to_string(e.path().join("name")).unwrap_or_default();
+        if matches!(name.trim(), "coretemp" | "k10temp" | "zenpower") {
+            return read(e.path().join("temp1_input"));
+        }
+    }
+    for e in fs::read_dir("/sys/class/thermal").ok()?.flatten() {
+        let kind = fs::read_to_string(e.path().join("type")).unwrap_or_default();
+        if kind.trim() == "x86_pkg_temp" {
+            return read(e.path().join("temp"));
+        }
+    }
+    None
+}
+
+/// Velocidad media actual de los procesadores en MHz.
+fn current_mhz(sys: &std::path::Path, cores: usize) -> f32 {
+    let values: Vec<f32> = (0..cores)
+        .filter_map(|i| fs::read_to_string(sys.join(format!("cpu{i}/cpufreq/scaling_cur_freq"))).ok()?.trim().parse::<f32>().ok())
+        .collect();
+    if values.is_empty() { 0. } else { values.iter().sum::<f32>() / values.len() as f32 / 1000. }
 }
 
 fn io_bytes(text: &str) -> u64 {
@@ -87,13 +275,6 @@ fn io_bytes(text: &str) -> u64 {
         .sum()
 }
 
-fn cpu_model() -> String {
-    fs::read_to_string("/proc/cpuinfo")
-        .unwrap_or_default()
-        .lines()
-        .find_map(|l| l.strip_prefix("model name")?.split_once(':').map(|(_, v)| v.trim().to_owned()))
-        .unwrap_or_default()
-}
 fn memory(text: &str, key: &str) -> u64 {
     text.lines()
         .find_map(|l| {
@@ -127,15 +308,39 @@ impl Sample {
             .and_then(|p| p.at)
             .map_or(0., |at| now.duration_since(at).as_secs_f32());
         let rate = |new: u64, old: u64| if seconds > 0. { new.saturating_sub(old) as f32 / seconds } else { 0. };
-        s.model = previous.map_or_else(cpu_model, |p| p.model.clone());
-        s.disk_bytes = disks(&fs::read_to_string("/proc/diskstats").unwrap_or_default());
-        s.net_bytes = network(&fs::read_to_string("/proc/net/dev").unwrap_or_default());
-        if let Some(p) = previous {
-            s.disk_read = rate(s.disk_bytes.0, p.disk_bytes.0);
-            s.disk_write = rate(s.disk_bytes.1, p.disk_bytes.1);
-            s.net_rx = rate(s.net_bytes.0, p.net_bytes.0);
-            s.net_tx = rate(s.net_bytes.1, p.net_bytes.1);
+        let cpu_sys = std::path::Path::new("/sys/devices/system/cpu");
+        s.info = previous.map_or_else(
+            || cpu_info(&fs::read_to_string("/proc/cpuinfo").unwrap_or_default(), cpu_sys),
+            |p| p.info.clone(),
+        );
+        s.temp = temperature();
+        s.disks = disks(&fs::read_to_string("/proc/diskstats").unwrap_or_default(), std::path::Path::new("/sys/block"));
+        s.nets = networks(&fs::read_to_string("/proc/net/dev").unwrap_or_default(), std::path::Path::new("/sys/class/net"));
+        let addresses = ipv4_addresses();
+        for n in &mut s.nets {
+            n.ipv4 = addresses.get(&n.name).cloned().unwrap_or_default();
         }
+        if let Some(p) = previous {
+            for d in &mut s.disks {
+                if let Some(o) = p.disks.iter().find(|o| o.name == d.name) {
+                    d.read = rate(d.bytes.0, o.bytes.0);
+                    d.write = rate(d.bytes.1, o.bytes.1);
+                    if seconds > 0. {
+                        d.active = (d.busy_ms.saturating_sub(o.busy_ms) as f32 / (seconds * 10.)).clamp(0., 100.);
+                    }
+                }
+            }
+            for n in &mut s.nets {
+                if let Some(o) = p.nets.iter().find(|o| o.name == n.name) {
+                    n.rx = rate(n.bytes.0, o.bytes.0);
+                    n.tx = rate(n.bytes.1, o.bytes.1);
+                }
+            }
+        }
+        s.disk_read = s.disks.iter().map(|d| d.read).sum();
+        s.disk_write = s.disks.iter().map(|d| d.write).sum();
+        s.net_rx = s.nets.iter().map(|n| n.rx).sum();
+        s.net_tx = s.nets.iter().map(|n| n.tx).sum();
         let m = fs::read_to_string("/proc/meminfo").unwrap_or_default();
         s.total = memory(&m, "MemTotal");
         s.available = memory(&m, "MemAvailable").min(s.total);
@@ -147,10 +352,28 @@ impl Sample {
             .and_then(|v| v.split_whitespace().next()?.parse::<f64>().ok())
             .unwrap_or(0.) as u64;
         let cpu = fs::read_to_string("/proc/stat").unwrap_or_default();
-        s.cores = cpu
+        // Una línea por procesador lógico: «cpu0 user nice system idle iowait …».
+        s.core_ticks = cpu
             .lines()
             .filter(|l| l.starts_with("cpu") && l.as_bytes().get(3).is_some_and(u8::is_ascii_digit))
-            .count();
+            .map(|l| {
+                let f: Vec<u64> = l.split_whitespace().skip(1).take(8).filter_map(|v| v.parse().ok()).collect();
+                (f.iter().sum(), f.get(3).unwrap_or(&0) + f.get(4).unwrap_or(&0))
+            })
+            .collect();
+        s.cores = s.core_ticks.len();
+        s.core_usage = s
+            .core_ticks
+            .iter()
+            .enumerate()
+            .map(|(i, (total, idle))| {
+                previous.and_then(|p| p.core_ticks.get(i)).map_or(0., |(t0, i0)| {
+                    let d = total.saturating_sub(*t0);
+                    if d == 0 { 0. } else { (100. * (1. - idle.saturating_sub(*i0) as f32 / d as f32)).clamp(0., 100.) }
+                })
+            })
+            .collect();
+        s.mhz = current_mhz(cpu_sys, s.cores);
         let fields: Vec<u64> = cpu
             .lines()
             .next()
@@ -284,12 +507,12 @@ pub enum Page {
     Performance,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Resource {
     Cpu,
     Memory,
-    Disk,
-    Network,
+    Disk(String),
+    Network(String),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -304,6 +527,7 @@ pub enum Column {
 enum Action {
     Page(Page),
     Resource(Resource),
+    Cores(bool),
     Sort(Column),
     Search,
     Select(String),
@@ -378,8 +602,11 @@ pub struct View {
     pub sample: Sample,
     cpu: VecDeque<f32>,
     ram: VecDeque<f32>,
-    disk: VecDeque<f32>,
-    net: VecDeque<f32>,
+    /// Por disco: tiempo activo (%) y transferencia (bytes/s); por red, bytes/s.
+    series: HashMap<String, VecDeque<f32>>,
+    cores: Vec<VecDeque<f32>>,
+    /// CPU: un gráfico por procesador lógico en vez del general.
+    pub per_core: bool,
     pub page: Page,
     pub resource: Resource,
     pub sort: Column,
@@ -399,8 +626,9 @@ impl View {
             sample: Sample::default(),
             cpu: VecDeque::new(),
             ram: VecDeque::new(),
-            disk: VecDeque::new(),
-            net: VecDeque::new(),
+            series: HashMap::new(),
+            cores: Vec::new(),
+            per_core: false,
             page: Page::Processes,
             resource: Resource::Cpu,
             sort: Column::Cpu,
@@ -416,17 +644,25 @@ impl View {
     }
 
     pub fn push(&mut self, s: Sample) {
-        let ram = if s.total > 0 { 100. * s.total.saturating_sub(s.available) as f32 / s.total as f32 } else { 0. };
-        for (history, value) in [
-            (&mut self.cpu, s.cpu),
-            (&mut self.ram, ram),
-            (&mut self.disk, s.disk_read + s.disk_write),
-            (&mut self.net, s.net_rx + s.net_tx),
-        ] {
+        fn add(history: &mut VecDeque<f32>, value: f32) {
             history.push_back(value);
             if history.len() > HISTORY {
                 history.pop_front();
             }
+        }
+        let ram = if s.total > 0 { 100. * s.total.saturating_sub(s.available) as f32 / s.total as f32 } else { 0. };
+        add(&mut self.cpu, s.cpu);
+        add(&mut self.ram, ram);
+        self.cores.resize_with(s.core_usage.len(), VecDeque::new);
+        for (history, value) in self.cores.iter_mut().zip(&s.core_usage) {
+            add(history, *value);
+        }
+        for d in &s.disks {
+            add(self.series.entry(format!("active:{}", d.name)).or_default(), d.active);
+            add(self.series.entry(format!("io:{}", d.name)).or_default(), d.read + d.write);
+        }
+        for n in &s.nets {
+            add(self.series.entry(format!("net:{}", n.name)).or_default(), n.rx + n.tx);
         }
         self.sample = s;
     }
@@ -460,6 +696,7 @@ impl View {
                 self.scroll = 0.;
             }
             Some(Action::Resource(r)) => self.resource = r,
+            Some(Action::Cores(on)) => self.per_core = on,
             Some(Action::Sort(c)) => self.sort = c,
             Some(Action::Search) => self.focus = true,
             Some(Action::Select(key)) => {
@@ -693,124 +930,235 @@ impl View {
         let mem_ink = Color::hex(0xb267e6);
         let disk_ink = Color::hex(0x3fb37f);
         let net_ink = Color::hex(0xe0883a);
-        let resources = [
-            (Resource::Cpu, "Cpu", "CPU".to_owned(), format!("{:.0} %", s.cpu), cpu_ink, &self.cpu, Scale::Percent),
-            (Resource::Memory, "Layers", tr("Memoria").to_owned(), format!("{mem_pct:.0} % · {}", bytes(used)), mem_ink, &self.ram, Scale::Percent),
-            (Resource::Disk, "HardDrive", tr("Disco").to_owned(), speed(s.disk_read + s.disk_write), disk_ink, &self.disk, Scale::Auto),
-            (Resource::Network, "Wifi", tr("Red").to_owned(), format!("↓ {}  ↑ {}", speed(s.net_rx), speed(s.net_tx)), net_ink, &self.net, Scale::Auto),
+        let series = |key: String| self.series.get(&key).cloned().unwrap_or_default();
+
+        // Recursos de la lista: CPU, memoria, cada disco y cada adaptador de red.
+        struct Item {
+            res: Resource,
+            icon: &'static str,
+            title: String,
+            value: String,
+            color: Color,
+            history: VecDeque<f32>,
+            scale: Scale,
+        }
+        let mut items = vec![
+            Item { res: Resource::Cpu, icon: "Cpu", title: "CPU".into(), value: format!("{:.0} %  {:.2} GHz", s.cpu, s.mhz / 1000.), color: cpu_ink, history: self.cpu.clone(), scale: Scale::Percent },
+            Item { res: Resource::Memory, icon: "Layers", title: tr("Memoria").into(), value: format!("{} / {} ({mem_pct:.0} %)", short(used), short(s.total)), color: mem_ink, history: self.ram.clone(), scale: Scale::Percent },
         ];
-        // Lista de recursos con su minigráfica.
+        for (i, d) in s.disks.iter().enumerate() {
+            items.push(Item {
+                res: Resource::Disk(d.name.clone()),
+                icon: "HardDrive",
+                title: format!("{} {i} ({})", tr("Disco"), d.name),
+                value: format!("{} · {:.0} %", if d.name.starts_with("nvme") { "SSD NVMe" } else { "SATA" }, d.active),
+                color: disk_ink,
+                history: series(format!("active:{}", d.name)),
+                scale: Scale::Percent,
+            });
+        }
+        for n in &s.nets {
+            items.push(Item {
+                res: Resource::Network(n.name.clone()),
+                icon: if n.wireless { "Wifi" } else { "Network" },
+                title: if n.wireless { "Wi-Fi".into() } else { "Ethernet".into() },
+                value: if n.up { format!("↓ {}  ↑ {}", speed(n.rx), speed(n.tx)) } else { tr("Desconectado").into() },
+                color: net_ink,
+                history: series(format!("net:{}", n.name)),
+                scale: Scale::Auto,
+            });
+        }
+        if !items.iter().any(|i| i.res == self.resource) {
+            self.resource = Resource::Cpu;
+        }
+
         let x0 = SIDEBAR + 16.;
         let list_w = 232.;
-        let mut hits = Vec::new();
-        for (i, (res, icon, label, value, color, history, scale)) in resources.iter().enumerate() {
-            let r = Rect::new(x0, 22. + i as f32 * 76., list_w, 68.);
-            let on = self.resource == *res;
-            c.fill_rounded(r, 12., if on { color.with_alpha(0.14) } else { ink.soft });
+        let item_h = ((hf - 30.) / items.len() as f32).clamp(52., 68.);
+        for (i, it) in items.iter().enumerate() {
+            let r = Rect::new(x0, 18. + i as f32 * item_h, list_w, item_h - 8.);
+            let on = self.resource == it.res;
+            c.fill_rounded(r, 12., if on { it.color.with_alpha(0.14) } else { ink.soft });
             if on {
-                c.stroke_rounded(r, 12., 1., color.with_alpha(0.5));
+                c.stroke_rounded(r, 12., 1., it.color.with_alpha(0.5));
             }
-            let spark = Rect::new(r.x + 12., r.y + 12., 64., 44.);
-            c.fill_rounded(spark, 6., ink.soft);
-            chart(c, spark, history, *color, *scale, false);
-            crate::icon::draw(c, icon, Rect::new(r.x + 88., r.y + 14., 15., 15.), 1.7, *color);
-            text(c, t, r.x + 110., r.y + 27., label, 13., 620., ink.fg);
-            let mut v: String = value.chars().take(24).collect();
-            if v.chars().count() < value.chars().count() {
-                v.push('…');
-            }
-            text(c, t, r.x + 88., r.y + 50., &v, 11., 480., ink.muted);
-            hits.push((r, Action::Resource(*res)));
+            let spark = Rect::new(r.x + 10., r.y + 8., 58., r.h - 16.);
+            c.fill_rect(spark, it.color.with_alpha(0.06));
+            chart(c, spark, &it.history, it.color, it.scale, false);
+            c.stroke_rounded(spark, 0., 1., it.color.with_alpha(0.45));
+            crate::icon::draw(c, it.icon, Rect::new(r.x + 80., r.y + r.h / 2. - 17., 14., 14.), 1.7, it.color);
+            let title: String = it.title.chars().take(20).collect();
+            text(c, t, r.x + 100., r.y + r.h / 2. - 5., &title, 12.5, 620., ink.fg);
+            let value: String = it.value.chars().take(26).collect();
+            text(c, t, r.x + 80., r.y + r.h / 2. + 14., &value, 11., 480., ink.muted);
+            self.hits.push((r, Action::Resource(it.res.clone())));
         }
-        self.hits.extend(hits);
 
         // Panel del recurso elegido.
         let px = x0 + list_w + 24.;
         let pw = wf - px - 24.;
-        let (_, _, title, _, color, history, scale) = resources.iter().find(|r| r.0 == self.resource).unwrap();
-        text(c, t, px, 46., title, 24., 650., ink.fg);
-        let subtitle = match self.resource {
-            Resource::Cpu => s.model.clone(),
-            Resource::Memory => format!("{} {}", bytes(s.total), tr("en total")),
-            Resource::Disk => tr("Todos los discos").to_owned(),
-            Resource::Network => tr("Todas las conexiones").to_owned(),
+        let it = items.iter().find(|i| i.res == self.resource).unwrap();
+        let (title, subtitle) = match &self.resource {
+            Resource::Cpu => ("CPU".to_owned(), s.info.model.clone()),
+            Resource::Memory => (tr("Memoria").to_owned(), format!("{} {}", bytes(s.total), tr("en total"))),
+            Resource::Disk(name) => {
+                let d = s.disks.iter().find(|d| &d.name == name);
+                (it.title.clone(), d.map(|d| d.model.clone()).unwrap_or_default())
+            }
+            Resource::Network(name) => (it.title.clone(), name.clone()),
         };
+        text(c, t, px, 46., &title, 24., 650., ink.fg);
         let sw = t.measure(&subtitle, TextStyle { size_px: 12.5, weight: 500., display: false, color: ink.muted });
-        text(c, t, (px + pw - sw).max(px + 120.), 44., &subtitle, 12.5, 500., ink.muted);
-        let top_label = match scale {
-            Scale::Percent => "100 %".to_owned(),
-            Scale::Auto => speed(peak(history)),
-        };
-        let what = match self.resource {
+        text(c, t, (px + pw - sw).max(px + 200.), 44., &subtitle, 12.5, 500., ink.muted);
+
+        let graph_h = (hf - 316.).max(150.);
+        let g = Rect::new(px, 92., pw, graph_h);
+        let caption = match &self.resource {
+            Resource::Cpu if self.per_core => tr("% de uso de cada procesador lógico"),
             Resource::Cpu => tr("% de uso"),
             Resource::Memory => tr("Uso de memoria"),
-            Resource::Disk => tr("Lectura y escritura"),
-            Resource::Network => tr("Envío y recepción"),
+            Resource::Disk(_) => tr("Tiempo activo"),
+            Resource::Network(_) => tr("Envío y recepción"),
         };
-        text(c, t, px, 76., what, 11.5, 500., ink.muted);
-        let tw = t.measure(&top_label, TextStyle { size_px: 11.5, weight: 500., display: false, color: ink.muted });
-        text(c, t, px + pw - tw, 76., &top_label, 11.5, 500., ink.muted);
-        let graph_h = (hf - 300.).max(150.);
-        let g = Rect::new(px, 86., pw, graph_h);
-        c.fill_rect(g, color.with_alpha(0.04));
-        for i in 1..10 {
-            c.fill_rect(Rect::new(g.x + g.w * i as f32 / 10., g.y, 1., g.h), color.with_alpha(0.10));
+        text(c, t, px, 80., caption, 11.5, 500., ink.muted);
+        if self.resource == Resource::Cpu {
+            // Selector como el menú «Cambiar gráfico a» de Windows.
+            for (i, (label, on)) in [(tr("General"), false), (tr("Por núcleo"), true)].into_iter().enumerate() {
+                let b = Rect::new(px + pw - 196. + i as f32 * 100., 62., 96., 24.);
+                let active = self.per_core == on;
+                c.fill_rounded(b, 7., if active { it.color.with_alpha(0.22) } else { ink.soft });
+                let lw = t.measure(label, TextStyle { size_px: 11.5, weight: 560., display: false, color: ink.fg });
+                text(c, t, b.x + (b.w - lw) / 2., b.y + 16., label, 11.5, 560., if active { ink.fg } else { ink.muted });
+                self.hits.push((b, Action::Cores(on)));
+            }
+        } else {
+            let top = match it.scale {
+                Scale::Percent => "100 %".to_owned(),
+                Scale::Auto => speed(peak(&it.history)),
+            };
+            let tw = t.measure(&top, TextStyle { size_px: 11.5, weight: 500., display: false, color: ink.muted });
+            text(c, t, px + pw - tw, 80., &top, 11.5, 500., ink.muted);
         }
-        for i in 1..5 {
-            c.fill_rect(Rect::new(g.x, g.y + g.h * i as f32 / 5., g.w, 1.), color.with_alpha(0.10));
+        if self.resource == Resource::Cpu && self.per_core && !self.cores.is_empty() {
+            // Cuadrícula de procesadores lógicos.
+            let n = self.cores.len();
+            let cols = ((n as f32 * g.w / g.h).sqrt().ceil() as usize).clamp(1, n);
+            let rows = n.div_ceil(cols);
+            let gap = 6.;
+            let cw = (g.w - gap * (cols - 1) as f32) / cols as f32;
+            let ch = (g.h - gap * (rows - 1) as f32) / rows as f32;
+            for (i, history) in self.cores.iter().enumerate() {
+                let cell = Rect::new(g.x + (i % cols) as f32 * (cw + gap), g.y + (i / cols) as f32 * (ch + gap), cw, ch);
+                grid(c, cell, it.color, 4, 2);
+                chart(c, cell, history, it.color, Scale::Percent, true);
+                c.stroke_rounded(cell, 0., 1., it.color.with_alpha(0.55));
+                let label = format!("{i} · {:.0} %", s.core_usage.get(i).copied().unwrap_or(0.));
+                text(c, t, cell.x + 6., cell.y + 15., &label, 10.5, 560., ink.muted);
+            }
+        } else {
+            grid(c, g, it.color, 10, 5);
+            chart(c, g, &it.history, it.color, it.scale, true);
+            c.stroke_rounded(g, 0., 1., it.color.with_alpha(0.55));
         }
-        chart(c, g, history, *color, *scale, true);
-        c.stroke_rounded(g, 0., 1., color.with_alpha(0.55));
-        text(c, t, px, g.y + g.h + 18., tr("60 segundos"), 11., 450., ink.muted);
-        text(c, t, px + pw - 8., g.y + g.h + 18., "0", 11., 450., ink.muted);
+        text(c, t, px, g.y + g.h + 16., tr("60 segundos"), 11., 450., ink.muted);
+        text(c, t, px + pw - 8., g.y + g.h + 16., "0", 11., 450., ink.muted);
 
-        // Datos, en dos filas como en Windows: grandes los principales.
-        let stats: Vec<(String, String)> = match self.resource {
-            Resource::Cpu => vec![
-                (tr("Uso").into(), format!("{:.0} %", s.cpu)),
-                (tr("Procesos").into(), s.processes.len().to_string()),
-                (tr("Subprocesos").into(), s.threads.to_string()),
-                (tr("Procesadores lógicos").into(), s.cores.to_string()),
-                (tr("Tiempo activo").into(), format!("{}:{:02}:{:02}", s.uptime / 3600, s.uptime / 60 % 60, s.uptime % 60)),
-            ],
-            Resource::Memory => vec![
-                (tr("En uso").into(), bytes(used)),
-                (tr("Disponible").into(), bytes(s.available)),
-                (tr("En caché").into(), bytes(s.cached)),
-                (tr("Intercambio").into(), format!("{} / {}", bytes(s.swap), bytes(s.swap_total))),
-            ],
-            Resource::Disk => vec![
-                (tr("Lectura").into(), speed(s.disk_read)),
-                (tr("Escritura").into(), speed(s.disk_write)),
-            ],
-            Resource::Network => vec![
-                (tr("Recepción").into(), speed(s.net_rx)),
-                (tr("Envío").into(), speed(s.net_tx)),
-            ],
+        // Datos: a la izquierda los que cambian (grandes), a la derecha los fijos.
+        let ghz = |mhz: f32| if mhz > 0. { format!("{:.2} GHz", mhz / 1000.) } else { "—".into() };
+        let (live, fixed): (Vec<(String, String)>, Vec<(String, String)>) = match &self.resource {
+            Resource::Cpu => (
+                vec![
+                    (tr("Uso").into(), format!("{:.0} %", s.cpu)),
+                    (tr("Velocidad").into(), ghz(s.mhz)),
+                    (tr("Procesos").into(), s.processes.len().to_string()),
+                    (tr("Subprocesos").into(), s.threads.to_string()),
+                    (tr("Temperatura").into(), s.temp.map_or("—".into(), |v| format!("{v:.0} °C"))),
+                    (tr("Tiempo activo").into(), format!("{}:{:02}:{:02}", s.uptime / 3600, s.uptime / 60 % 60, s.uptime % 60)),
+                ],
+                vec![
+                    (tr("Velocidad base").into(), ghz(s.info.base_mhz)),
+                    (tr("Velocidad máxima").into(), ghz(s.info.max_mhz)),
+                    (tr("Sockets").into(), s.info.sockets.to_string()),
+                    (tr("Núcleos").into(), s.info.cores.to_string()),
+                    (tr("Procesadores lógicos").into(), s.cores.to_string()),
+                    (tr("Caché L1").into(), short(s.info.cache[0])),
+                    (tr("Caché L2").into(), short(s.info.cache[1])),
+                    (tr("Caché L3").into(), short(s.info.cache[2])),
+                ],
+            ),
+            Resource::Memory => (
+                vec![
+                    (tr("En uso").into(), bytes(used)),
+                    (tr("Disponible").into(), bytes(s.available)),
+                    (tr("En caché").into(), bytes(s.cached)),
+                    (tr("Intercambio").into(), format!("{} / {}", short(s.swap), short(s.swap_total))),
+                ],
+                vec![(tr("Total").into(), bytes(s.total)), (tr("En uso").into(), format!("{mem_pct:.0} %"))],
+            ),
+            Resource::Disk(name) => {
+                let d = s.disks.iter().find(|d| &d.name == name).cloned().unwrap_or_default();
+                (
+                    vec![
+                        (tr("Tiempo activo").into(), format!("{:.0} %", d.active)),
+                        (tr("Lectura").into(), speed(d.read)),
+                        (tr("Escritura").into(), speed(d.write)),
+                    ],
+                    vec![
+                        (tr("Capacidad").into(), short(d.size)),
+                        (tr("Tipo").into(), if d.name.starts_with("nvme") { "SSD NVMe".into() } else { "SATA".into() }),
+                        (tr("Dispositivo").into(), format!("/dev/{}", d.name)),
+                    ],
+                )
+            }
+            Resource::Network(name) => {
+                let n = s.nets.iter().find(|n| &n.name == name).cloned().unwrap_or_default();
+                (
+                    vec![(tr("Envío").into(), speed(n.tx)), (tr("Recepción").into(), speed(n.rx))],
+                    vec![
+                        (tr("Adaptador").into(), n.name.clone()),
+                        (tr("Estado").into(), if n.up { tr("Conectado").into() } else { tr("Desconectado").into() }),
+                        (tr("Dirección IPv4").into(), if n.ipv4.is_empty() { "—".into() } else { n.ipv4.clone() }),
+                    ],
+                )
+            }
         };
-        let sy = g.y + g.h + 44.;
-        let cw = (pw / 4.).max(120.);
-        for (i, (label, value)) in stats.iter().enumerate() {
-            let (col, row) = (i % 4, i / 4);
-            let x = px + col as f32 * cw;
-            let y = sy + row as f32 * 64.;
-            if y + 40. > hf {
+        let sy = g.y + g.h + 40.;
+        let left_w = pw * 0.56;
+        let cw = left_w / 3.;
+        for (i, (label, value)) in live.iter().enumerate() {
+            let (x, y) = (px + (i % 3) as f32 * cw, sy + (i / 3) as f32 * 56.);
+            if y + 30. > hf {
                 break;
             }
-            text(c, t, x, y, label, 11.5, 500., ink.muted);
-            text(c, t, x, y + 28., value, 20., 560., ink.fg);
+            text(c, t, x, y, label, 11., 500., ink.muted);
+            text(c, t, x, y + 25., value, 19., 560., ink.fg);
         }
-        // Memoria: barra de composición, como «Composición de memoria».
+        let fx = px + left_w + 16.;
+        let widest = fixed
+            .iter()
+            .map(|(label, _)| t.measure(label, TextStyle { size_px: 11.5, weight: 480., display: false, color: ink.muted }))
+            .fold(0., f32::max);
+        let vx = fx + widest + 14.;
+        for (i, (label, value)) in fixed.iter().enumerate() {
+            let y = sy + i as f32 * 20.;
+            if y + 6. > hf {
+                break;
+            }
+            text(c, t, fx, y, label, 11.5, 480., ink.muted);
+            text(c, t, vx, y, value, 11.5, 560., ink.fg);
+        }
         if self.resource == Resource::Memory && s.total > 0 {
-            let y = sy + 70.;
+            // Composición de memoria.
+            let y = sy + 128.;
             if y + 26. < hf {
-                let bar = Rect::new(px, y, pw, 22.);
-                c.fill_rounded(bar, 6., ink.soft);
-                let used_w = pw * used as f32 / s.total as f32;
-                let cache_w = (pw * s.cached as f32 / s.total as f32).min(pw - used_w);
-                c.fill_rounded(Rect::new(bar.x, bar.y, used_w, bar.h), 6., mem_ink.with_alpha(0.75));
-                c.fill_rect(Rect::new(bar.x + used_w, bar.y, cache_w, bar.h), mem_ink.with_alpha(0.25));
-                text(c, t, px, y + 42., tr("En uso · En caché · Libre"), 11., 450., ink.muted);
+                let bar = Rect::new(px, y, left_w - 16., 22.);
+                c.fill_rect(bar, ink.soft);
+                let used_w = bar.w * used as f32 / s.total as f32;
+                let cache_w = (bar.w * s.cached as f32 / s.total as f32).min(bar.w - used_w);
+                c.fill_rect(Rect::new(bar.x, bar.y, used_w, bar.h), mem_ink.with_alpha(0.75));
+                c.fill_rect(Rect::new(bar.x + used_w, bar.y, cache_w, bar.h), mem_ink.with_alpha(0.3));
+                c.stroke_rounded(bar, 0., 1., mem_ink.with_alpha(0.6));
+                text(c, t, px, y - 8., tr("Composición de memoria"), 11., 500., ink.muted);
             }
         }
     }
@@ -851,6 +1199,23 @@ enum Scale {
     Percent,
     /// Se ajusta al máximo del último minuto (mínimo 1 MB/s).
     Auto,
+}
+
+/// Rejilla de fondo de un gráfico.
+fn grid(c: &mut Canvas, r: Rect, color: Color, columns: usize, rows: usize) {
+    c.fill_rect(r, color.with_alpha(0.04));
+    for i in 1..columns {
+        c.fill_rect(Rect::new(r.x + r.w * i as f32 / columns as f32, r.y, 1., r.h), color.with_alpha(0.10));
+    }
+    for i in 1..rows {
+        c.fill_rect(Rect::new(r.x, r.y + r.h * i as f32 / rows as f32, r.w, 1.), color.with_alpha(0.10));
+    }
+}
+
+/// Tamaño corto, sin decimales de más: «31 GB», «1,3 MB», «8 MB».
+pub fn short(n: u64) -> String {
+    let (v, unit) = if n >= 1 << 30 { (n as f64 / (1u64 << 30) as f64, "GB") } else if n >= 1 << 20 { (n as f64 / (1u64 << 20) as f64, "MB") } else { (n as f64 / 1024., "KB") };
+    if v >= 10. || v.fract() < 0.05 { format!("{v:.0} {unit}") } else { format!("{v:.1} {unit}") }
 }
 
 fn peak(history: &VecDeque<f32>) -> f32 {
@@ -1088,7 +1453,17 @@ mod tests {
     #[test]
     fn lee_la_red_sin_lo() {
         let dev = "Inter-|\n face |bytes\n    lo: 500 1 0 0 0 0 0 0 500 1 0 0 0 0 0 0\n  wlan0: 1000 2 0 0 0 0 0 0 300 2 0 0 0 0 0 0\n";
-        assert_eq!(network(dev), (1000, 300));
+        let dir = std::env::temp_dir().join(format!("cairn-net-{}", std::process::id()));
+        for n in ["lo", "wlan0"] {
+            std::fs::create_dir_all(dir.join(n).join("device")).unwrap();
+        }
+        std::fs::create_dir_all(dir.join("wlan0/wireless")).unwrap();
+        let nets = networks(dev, &dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(nets.len(), 1);
+        assert_eq!((nets[0].name.as_str(), nets[0].wireless, nets[0].bytes), ("wlan0", true, (1000, 300)));
+        assert_eq!((cache_size("48K"), cache_size("8192K")), (48 * 1024, 8 << 20));
+        assert_eq!((cpu_count("0,4"), cpu_count("0-7"), cpu_count("0-1,4-5")), (2, 8, 4));
         assert_eq!(io_bytes("rchar: 9\nread_bytes: 4096\nwrite_bytes: 512\n"), 4608);
         assert_eq!(speed(2048.), "2 KB/s");
     }
@@ -1105,8 +1480,17 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(150));
         }
         let mut text = crate::text::FontText::new().unwrap();
-        for (page, name) in [(Page::Processes, "procesos"), (Page::Performance, "rendimiento")] {
+        let disk = view.sample.disks.first().map(|d| Resource::Disk(d.name.clone()));
+        for (page, resource, cores, name) in [
+            (Page::Processes, Resource::Cpu, false, "procesos"),
+            (Page::Performance, Resource::Cpu, false, "rendimiento"),
+            (Page::Performance, Resource::Cpu, true, "nucleos"),
+            (Page::Performance, Resource::Memory, false, "memoria"),
+            (Page::Performance, disk.clone().unwrap_or(Resource::Memory), false, "disco"),
+        ] {
             view.page = page;
+            view.resource = resource;
+            view.per_core = cores;
             let c = view.paint(1060, 660, &mut text);
             assert!(view.hovering(40., 95.), "la barra lateral responde");
             if let Some(dir) = std::env::var_os("CAIRN_MONITOR_PREVIEW") {
