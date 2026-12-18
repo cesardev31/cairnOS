@@ -91,7 +91,36 @@ fn drain_console() {
 fn fail(message: &[u8]) -> ! {
     write(message);
     write(b"CAIRN_INIT_FAILED\n");
+    // En pantalla hay una persona delante: que pueda leer el motivo antes de que
+    // el equipo se apague. Con consola serie (servidor o banco de pruebas), no.
+    if !serial_console() {
+        write(b"\nCairnOS no pudo arrancar (motivo arriba). El equipo se apagara en 60 s.\n");
+        if message == b"CAIRN_ROOT_UUID_NOT_FOUND\n" {
+            write(b"No aparece la particion del sistema. Si arrancaste desde Ventoy, graba\n");
+            write(b"cairnos-usb.img directamente en la memoria USB.\n");
+        }
+        linux::pause(60_000);
+    }
     poweroff()
+}
+
+/// ¿La consola principal es un puerto serie? Sin fallar si /proc no está.
+fn serial_console() -> bool {
+    let fd = linux::open(c"/proc/cmdline", 0, 0);
+    if fd < 0 {
+        return false;
+    }
+    let mut buffer = [0u8; 2048];
+    let length = call(0, [fd as usize, buffer.as_mut_ptr() as usize, buffer.len(), 0, 0, 0]);
+    call(3, [fd as usize, 0, 0, 0, 0, 0]);
+    if length <= 0 {
+        return false;
+    }
+    let last = buffer[..length as usize]
+        .split(|b| *b == b' ' || *b == b'\n')
+        .filter(|arg| arg.starts_with(b"console="))
+        .last();
+    last.is_some_and(|arg| arg.starts_with(b"console=ttyS"))
 }
 
 fn kernel_arg(expected: &[u8]) -> bool {
@@ -165,10 +194,8 @@ extern "C" fn cairn_start() -> ! {
     }
     if child == 0 {
         call(112, [0; 6]); // setsid
-        let mut fd = call(2, [c"/dev/ttyS0".as_ptr() as usize, 2, 0, 0, 0, 0]);
-        if fd < 0 {
-            fd = call(2, [c"/dev/console".as_ptr() as usize, 2, 0, 0, 0, 0]);
-        }
+        // La consola principal: la pantalla, o la serie si el arranque la pidió.
+        let fd = process::console_fd(2);
         if fd < 0 {
             call(60, [126, 0, 0, 0, 0, 0]);
         }

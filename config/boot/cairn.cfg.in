@@ -9,15 +9,24 @@ insmod part_msdos
 insmod fat
 insmod ext2
 insmod loadenv
-serial --unit=0 --speed=115200
-terminal_input console serial
-terminal_output console serial
 set timeout=0
 if [ -z "$esp" ]; then
   search --no-floppy --file --set=esp /EFI/BOOT/cairn.cfg
 fi
 if [ -f ($esp)/EFI/BOOT/grubenv ]; then
   load_env -f ($esp)/EFI/BOOT/grubenv
+fi
+# La consola es la pantalla. La serie solo si la ESP la pide (`cairn_console`,
+# lo escribe `cairn-boot sync --console ttyS0`): un servidor sin pantalla o el
+# banco de pruebas. Entonces es la última `console=` y /dev/console va por ella.
+# Sin la variable no se toca el puerto serie ni sale ningún error.
+set cairn_kernel_console=
+if [ -n "$cairn_console" ]; then
+  if serial --unit=0 --speed=115200; then
+    terminal_input console serial
+    terminal_output console serial
+  fi
+  set cairn_kernel_console="console=${cairn_console},115200"
 fi
 if [ -z "$cairn_state" ]; then
   set cairn_state=current
@@ -48,17 +57,17 @@ fi
 save_env -f ($esp)/EFI/BOOT/grubenv cairn_state
 
 menuentry 'CairnOS' --id cairn-current {
-  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@CURRENT@ @EXTRA_ARGS@
+  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 ${cairn_kernel_console} rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@CURRENT@ @EXTRA_ARGS@
   initrd ($esp)/cairn/initramfs-@CURRENT@
 }
 
 menuentry 'CairnOS (versión anterior)' --id cairn-previous {
-  linux ($esp)/cairn/kernel-@PREVIOUS@ console=tty0 console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@PREVIOUS@ @EXTRA_ARGS@
+  linux ($esp)/cairn/kernel-@PREVIOUS@ console=tty0 ${cairn_kernel_console} rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@PREVIOUS@ @EXTRA_ARGS@
   initrd ($esp)/cairn/initramfs-@PREVIOUS@
 }
 
 menuentry 'CairnOS (consola de recuperación)' --id cairn-rescue {
-  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 console=ttyS0,115200 rdinit=/bin/sh loglevel=4 panic=-1
+  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 ${cairn_kernel_console} rdinit=/bin/sh loglevel=4 panic=-1
   initrd ($esp)/cairn/initramfs-@CURRENT@
 }
 

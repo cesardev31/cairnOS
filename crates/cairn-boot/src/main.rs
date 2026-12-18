@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 fn usage() -> ! {
     eprintln!(
-        "uso: cairn-boot sync [--root DIR] [--esp DIR] [--root-uuid UUID] [--esp-uuid UUID]\n\
+        "uso: cairn-boot sync [--root DIR] [--esp DIR] [--root-uuid UUID] [--esp-uuid UUID] [--console ttyS0]\n\
          \x20     cairn-boot mark-good\n\
          \x20     cairn-boot status [--esp DIR]"
     );
@@ -39,6 +39,7 @@ fn main() {
                 esp: None,
                 root_uuid: None,
                 esp_uuid: None,
+                console: None,
             };
             while let Some(arg) = args.next() {
                 match arg.as_str() {
@@ -46,6 +47,7 @@ fn main() {
                     "--esp" => options.esp = Some(PathBuf::from(value(&mut args, "--esp"))),
                     "--root-uuid" => options.root_uuid = Some(value(&mut args, "--root-uuid")),
                     "--esp-uuid" => options.esp_uuid = Some(value(&mut args, "--esp-uuid")),
+                    "--console" => options.console = Some(value(&mut args, "--console")),
                     other => {
                         eprintln!("opción desconocida: {other}");
                         usage();

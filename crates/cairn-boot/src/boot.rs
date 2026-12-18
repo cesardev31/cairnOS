@@ -27,6 +27,14 @@ pub struct SyncOptions {
     pub esp: Option<PathBuf>,
     pub root_uuid: Option<String>,
     pub esp_uuid: Option<String>,
+    /// Consola serie del kernel (`ttyS0`…), para equipos sin pantalla. Sin ella,
+    /// la ESP conserva la que tuviera; la pantalla es siempre la primera.
+    pub console: Option<String>,
+}
+
+/// `ttyS0`…`ttyS9`: lo único que GRUB sabe abrir como consola serie.
+pub fn valid_console(name: &str) -> bool {
+    name.len() == 5 && name.starts_with("ttyS") && name.as_bytes()[4].is_ascii_digit()
 }
 
 struct Artifacts {
@@ -325,6 +333,12 @@ pub fn sync(options: &SyncOptions) -> Result<(), String> {
     environment.set("cairn_previous", &previous);
     environment.set("cairn_state", "current");
     environment.set("cairn_esp_uuid", &esp_uuid.text());
+    if let Some(console) = &options.console {
+        if !valid_console(console) {
+            return Err(format!("consola no válida: {console} (se espera ttyS0…ttyS9)"));
+        }
+        environment.set("cairn_console", console);
+    }
     if let Some((loader, version)) = &artifacts.loader {
         install_loader(&esp.path, loader, version)?;
         environment.set("cairn_loader", version);
@@ -427,6 +441,7 @@ mod tests {
             esp: Some(esp.to_owned()),
             root_uuid: Some("64183087-7912-45cd-9c90-fbd85f64f313".into()),
             esp_uuid: Some("ABCD-1234".into()),
+            console: None,
         })
         .unwrap();
     }
@@ -482,6 +497,33 @@ mod tests {
         assert_eq!(data.len(), 1024);
         assert!(data.starts_with(crate::env::SIGNATURE.as_bytes()));
         assert!(data.ends_with(b"#"));
+    }
+
+    #[test]
+    fn consola_serie_solo_si_se_pide_y_se_conserva() {
+        let base = std::env::temp_dir().join(format!("cairn-boot-consola-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let esp = base.join("esp");
+        fs::create_dir_all(&esp).unwrap();
+        let options = |console: Option<&str>, version| SyncOptions {
+            root: root(&base, version),
+            esp: Some(esp.clone()),
+            root_uuid: Some("64183087-7912-45cd-9c90-fbd85f64f313".into()),
+            esp_uuid: Some("ABCD-1234".into()),
+            console: console.map(str::to_owned),
+        };
+        sync(&options(None, "1.0")).unwrap();
+        assert_eq!(env(&esp).get("cairn_console"), None);
+        sync(&options(Some("ttyS0"), "1.0")).unwrap();
+        assert_eq!(env(&esp).get("cairn_console"), Some("ttyS0"));
+        // Una actualización posterior no la pierde.
+        sync(&options(None, "1.1")).unwrap();
+        assert_eq!(env(&esp).get("cairn_console"), Some("ttyS0"));
+        assert!(sync(&options(Some("tty0 rdinit=/bin/sh"), "1.1")).is_err());
+        assert!(!valid_console("ttyS") && !valid_console("ttyUSB0") && valid_console("ttyS1"));
+        let config = fs::read_to_string(esp.join(ESP_BOOT).join(CONFIG_FILE)).unwrap();
+        assert!(!config.contains("console=ttyS"), "la serie solo llega por la variable");
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
