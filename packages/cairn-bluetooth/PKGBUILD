@@ -1,0 +1,20 @@
+# Bluetooth de CairnOS: BlueZ (bluetoothd), sbc, el módulo Bluetooth de PipeWire, el
+# firmware de los adaptadores (Intel, Realtek, MediaTek y Qualcomm) y los servicios
+# que arranca cairn-init (bus D-Bus del sistema y bluetoothd). package_repo.py
+# empaqueta los archivos del sysroot y de config/base y fija pkgver con las versiones
+# de BlueZ y sbc. Va en un paquete propio para que llegue también, con la
+# actualización, a los equipos instalados antes de que hubiera Bluetooth.
+pkgname=cairn-bluetooth
+pkgver=0
+pkgrel=1
+pkgdesc='Bluetooth: BlueZ, firmware de los adaptadores y audio Bluetooth'
+arch=(x86_64)
+license=(GPL-2.0-or-later LGPL-2.1-or-later LicenseRef-linux-firmware)
+depends=()
+source=(bluetooth.tar)
+sha256sums=(SKIP)
+install=cairn-bluetooth.install
+
+package() {
+  cp -a usr etc "$pkgdir/"
+}

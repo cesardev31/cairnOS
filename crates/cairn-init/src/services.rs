@@ -222,7 +222,8 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: false,
         full: false,
     },
-    // Bluetooth: los mismos permisos que da su unidad de systemd.
+    // Bluetooth: los mismos permisos que da su unidad de systemd, y /sys escribible
+    // para volver a enlazar el adaptador cuando ya se puede leer su firmware.
     Unit {
         group: 0,
         name: b"bluetooth",
@@ -234,7 +235,7 @@ pub(crate) const UNITS: &[Unit] = &[
         file_limit: 1024 * 1024,
         restart_limit: 5,
         restart_delay_ms: 1000,
-        writable_sysfs: false,
+        writable_sysfs: true,
         full: false,
     },
     // Servicios opcionales que traen los programas instalados (Docker). Los arranca,

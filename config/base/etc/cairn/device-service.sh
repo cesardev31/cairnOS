@@ -22,13 +22,5 @@ for device in /sys/bus/pci/devices/* /sys/bus/usb/devices/*:*; do
         printf '%s' "${device##*/}" > "/sys/bus/${bus%%/*}/drivers_probe" 2>/dev/null || :
     fi
 done
-# Los adaptadores Bluetooth cargan su firmware al arrancar el controlador, antes
-# de la raíz: se vuelven a enlazar para que lo encuentren.
-for device in /sys/bus/usb/drivers/btusb/*:*; do
-    if test -e "$device"; then
-        printf '%s' "${device##*/}" > /sys/bus/usb/drivers/btusb/unbind 2>/dev/null || :
-        printf '%s' "${device##*/}" > /sys/bus/usb/drivers/btusb/bind 2>/dev/null || :
-    fi
-done
 printf 'CAIRN_DEVICES_READY\n'
 wait "$daemon"
