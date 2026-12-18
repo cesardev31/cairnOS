@@ -13,8 +13,8 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling crypto-common v0.1.7
    Compiling digest v0.10.7
    Compiling sha2 v0.10.9
-   Compiling wayland-server v0.31.14
    Compiling wayland-client v0.31.15
+   Compiling wayland-server v0.31.14
    Compiling wayland-protocols v0.32.13
    Compiling getrandom v0.4.4
    Compiling serde_json v1.0.145
@@ -23,16 +23,16 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling bytemuck_derive v1.12.1
    Compiling bytemuck v1.25.2
    Compiling zocket v0.2.1
-   Compiling xkbcommon v0.8.0
    Compiling zruntime v0.2.5
+   Compiling xkbcommon v0.8.0
    Compiling serde_repr v0.1.21
    Compiling async-trait v0.1.92
    Compiling serde v1.0.230
    Compiling zcheapstr v1.4.0
    Compiling zbus_utils v6.2.0
    Compiling cairn-installer v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-installer)
-   Compiling zbus_macros v6.6.0
    Compiling uuid v1.29.3
+   Compiling zbus_macros v6.6.0
    Compiling socket2 v0.6.7
    Compiling image v0.25.10
    Compiling cairn-wifi v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-wifi)
@@ -41,14 +41,14 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling libudev-sys v0.1.4
    Compiling io-lifetimes v1.0.11
    Compiling tracing-attributes v0.1.32
-   Compiling zbus v6.6.0
    Compiling syn v2.0.119
+   Compiling zbus v6.6.0
    Compiling wayland-protocols-wlr v0.3.12
    Compiling tracing v0.1.44
    Compiling profiling-procmacros v1.0.18
+   Compiling udev v0.9.3
    Compiling drm v0.14.1
    Compiling cairn-shell v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-shell)
-   Compiling udev v0.9.3
    Compiling rand_chacha v0.9.0
    Compiling gbm-sys v0.4.0
    Compiling thiserror-impl v2.0.21
@@ -57,8 +57,8 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling calloop v0.14.5
    Compiling libseat v0.2.4
    Compiling thiserror v2.0.21
-   Compiling gbm v0.18.0
    Compiling input v0.9.1
+   Compiling gbm v0.18.0
    Compiling rand v0.9.5
    Compiling profiling v1.0.18
    Compiling wayland-protocols-misc v0.3.12
@@ -67,4 +67,4 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/xdg-desktop-portal-cairn)
    Compiling cairn-wayland-check v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-wayland-check)
    Compiling cairn-compositor v0.1.0 (/home/cesar/orca/workspaces/cairnOS/rudd/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 1m 25s
+    Finished `release` profile [optimized] target(s) in 1m 24s

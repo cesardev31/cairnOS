@@ -60,6 +60,42 @@ def qemu_host():
     return accelerator, cpu, code, vars_file
 
 
+GRUBENV = b'# GRUB Environment Block\n'
+
+
+def serial_console(image, scan=2 * 1024**3):
+    """Pide la consola serie en el `grubenv` de la ESP de una imagen de disco.
+
+    El sistema arranca con la pantalla como consola; el banco de pruebas lee sus
+    marcas por el puerto serie. El bloque mide siempre 1024 bytes: se reescribe en
+    su sitio, sin tocar la FAT. Devuelve 'estaba', 'añadida' o None si la imagen
+    no tiene grubenv.
+    """
+    line = b'cairn_console=ttyS0\n'
+    chunk = 64 * 1024**2
+    with open(image, 'r+b') as stream:
+        offset = 0
+        while offset < scan:
+            stream.seek(offset)
+            data = stream.read(chunk + 1024)
+            if not data:
+                return None
+            at = data.find(GRUBENV)
+            if at >= 0 and at + 1024 <= len(data):
+                block = data[at:at + 1024]
+                if line in block:
+                    return 'estaba'
+                end = block.index(b'#', len(GRUBENV))
+                body = block[:end] + line
+                if len(body) > 1024:
+                    raise RuntimeError('grubenv lleno')
+                stream.seek(offset + at)
+                stream.write(body + b'#' * (1024 - len(body)))
+                return 'añadida'
+            offset += chunk
+    return None
+
+
 def qemu(mode, test, profile="rescue"):
     accelerator, cpu, code, vars_file = qemu_host()
     disk = IMAGES / 'cairn-test.qcow2'

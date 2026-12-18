@@ -165,7 +165,7 @@ def build_esp():
     directory.mkdir(parents=True)
     tree = build_boot.boot_root('updates')
     run([ROOT / 'images/cairn-boot', 'sync', '--root', tree, '--esp', directory,
-         '--root-uuid', ROOT_UUID, '--esp-uuid', f'{fat[:4]}-{fat[4:]}'])
+         '--root-uuid', ROOT_UUID, '--esp-uuid', f'{fat[:4]}-{fat[4:]}', '--console', 'ttyS0'])
     run(['mcopy', '-i', esp, '-s', *sorted(directory.iterdir()), '::/'])
     return esp
 
