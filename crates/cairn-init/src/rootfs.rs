@@ -30,7 +30,7 @@ fn mount(
 
 // Discos SATA y USB (sd*), virtuales, NVMe y tarjetas: en un portátil con NVMe
 // y SATA, un USB de arranque suele ser sdb o sdc.
-const ROOT_CANDIDATES: &[&CStr] = &[
+pub(crate) const ROOT_CANDIDATES: &[&CStr] = &[
     c"/dev/sda",
     c"/dev/sda1",
     c"/dev/sda2",
@@ -93,7 +93,7 @@ const ROOT_CANDIDATES: &[&CStr] = &[
     c"/dev/mmcblk1p4",
 ];
 
-fn matches_uuid(fd: isize, expected: &[u8]) -> bool {
+pub(crate) fn matches_uuid(fd: isize, expected: &[u8]) -> bool {
     let mut stored = [0u8; 16];
     if call(
         17,
@@ -213,17 +213,19 @@ fn release_early_root() {
     close(root);
 }
 
-/// Medio live: la raíz del USB se monta en solo lectura y los cambios de la
-/// sesión van a una capa en memoria (overlayfs). El instalador copia esa misma
-/// partición, que no cambia mientras la sesión está abierta.
-fn live_root(device: &CStr) {
+/// Medio live: la raíz del medio se monta en solo lectura (ver medium.rs) y los
+/// cambios de la sesión van a una capa en memoria (overlayfs). El instalador
+/// copia esa misma raíz, que no cambia mientras la sesión está abierta.
+fn live_root(uuid: &[u8]) {
     call(83, [c"/live".as_ptr() as usize, 0o700, 0, 0, 0, 0]);
     mount(Some(c"tmpfs"), c"/live", Some(c"tmpfs"), 4, Some(c"mode=0700"));
-    for directory in [c"/live/lower", c"/live/upper", c"/live/work"] {
+    for directory in [c"/live/upper", c"/live/work"] {
         call(83, [directory.as_ptr() as usize, 0o755, 0, 0, 0, 0]);
     }
-    // MS_RDONLY|MS_NODEV; `noload` no repasa el diario: el disco no se escribe.
-    mount(Some(device), c"/live/lower", Some(c"ext4"), 1 | 4, Some(c"noload"));
+    // MS_RDONLY|MS_NODEV; `noload` no repasa el diario: el medio no se escribe.
+    if !crate::medium::find(uuid) {
+        fail(b"CAIRN_ROOT_UUID_NOT_FOUND\n");
+    }
     mount(
         Some(c"overlay"),
         c"/newroot",
@@ -235,14 +237,14 @@ fn live_root(device: &CStr) {
 }
 
 pub(crate) fn activate(uuid: &str) {
-    let Some(device) = find_root(uuid.as_bytes()) else {
-        fail(b"CAIRN_ROOT_UUID_NOT_FOUND\n");
-    };
     call(83, [c"/newroot".as_ptr() as usize, 0o755, 0, 0, 0, 0]);
     let live = crate::kernel_arg(b"cairn.live=1");
     if live {
-        live_root(device);
+        live_root(uuid.as_bytes());
     } else {
+        let Some(device) = find_root(uuid.as_bytes()) else {
+            fail(b"CAIRN_ROOT_UUID_NOT_FOUND\n");
+        };
         // nodev; sin nosuid porque `sudo` es setuid (el único: lo comprueba security-root.sh).
         mount(Some(device), c"/newroot", Some(c"ext4"), 4, None);
     }
