@@ -22,6 +22,8 @@ enum Special {
     Desktop(cairn_shell::hotkeys::Hotkey),
     Touchpad,
     Sleep,
+    /// Impr Pant: captura de pantalla.
+    Screenshot,
 }
 
 fn special_key(sym: Keysym) -> Option<Special> {
@@ -40,6 +42,7 @@ fn special_key(sym: Keysym) -> Option<Special> {
         Keysym::XF86_TouchpadToggle => Special::Touchpad,
         Keysym::XF86_Display => Special::Desktop(Hotkey::Displays),
         Keysym::XF86_Sleep | Keysym::XF86_Suspend => Special::Sleep,
+        Keysym::Print | Keysym::Sys_Req => Special::Screenshot,
         _ => return None,
     })
 }
@@ -166,6 +169,7 @@ impl CairnState {
 
         let mut quit_requested = false;
         let mut lock_requested = false;
+        let mut screenshot = false;
         let mut next_keyboard = false;
         let mut find_apps = false;
         let mut power_key = false;
@@ -187,6 +191,11 @@ impl CairnState {
                 let sym = handle.modified_sym();
                 if _state.lock.active {
                     if key_state == smithay::backend::input::KeyState::Pressed { _state.lock.key(sym, modifiers.ctrl); }
+                    return FilterResult::Intercept(());
+                }
+                // Super + Mayús + S también captura, para teclados sin Impr Pant.
+                if modifiers.logo && modifiers.shift && matches!(handle.raw_latin_sym_or_raw_current_sym().unwrap_or(sym), Keysym::s | Keysym::S) {
+                    if key_state == smithay::backend::input::KeyState::Pressed { screenshot = true; }
                     return FilterResult::Intercept(());
                 }
                 if modifiers.logo && matches!(handle.raw_latin_sym_or_raw_current_sym().unwrap_or(sym), Keysym::l | Keysym::L) {
@@ -223,6 +232,7 @@ impl CairnState {
                             Special::Desktop(key) => hotkey = Some(key),
                             Special::Touchpad => toggle_touchpad = true,
                             Special::Sleep => sleep_key = true,
+                            Special::Screenshot => screenshot = true,
                         }
                     }
                     return FilterResult::Intercept(());
@@ -295,6 +305,7 @@ impl CairnState {
         );
 
         if lock_requested { self.lock_session(); return; }
+        if screenshot { self.request_screenshot(); }
         self.requested_vt = requested_vt.or(self.requested_vt);
         if let Some((direction, move_window)) = workspace_action {
             if move_window {

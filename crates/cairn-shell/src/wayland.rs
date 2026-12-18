@@ -1899,6 +1899,7 @@ impl App {
                     self.toggle_clipboard();
                     continue;
                 }
+                Hotkey::Screenshot => tr("Captura guardada en Imágenes").to_string(),
                 Hotkey::TouchpadOn => tr("Panel táctil activado").to_string(),
                 Hotkey::TouchpadOff => tr("Panel táctil desactivado").to_string(),
                 Hotkey::Displays => {
