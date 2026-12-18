@@ -35,13 +35,18 @@ pub struct Lock {
     password: String,
     checking: bool,
     failed: bool,
+    /// El verificador no respondió (distinto de una contraseña incorrecta).
+    unavailable: bool,
+    /// Tras despertar, las teclas se ignoran un momento: la que despierta el
+    /// equipo no forma parte de la contraseña.
+    ignore_until: Instant,
     revision: u64,
     card: RefCell<Option<(u64, MemoryRenderBuffer)>>,
     pub background: Id,
     pending_outputs: BTreeSet<String>,
     waiters: Vec<UnixStream>,
     request: Option<mpsc::SyncSender<Vec<u8>>>,
-    response: Option<mpsc::Receiver<bool>>,
+    response: Option<mpsc::Receiver<Option<bool>>>,
     compose: Option<xkbcommon::xkb::compose::State>,
     last_input: Instant,
     next_check: Instant,
@@ -66,6 +71,8 @@ impl Default for Lock {
             password: String::new(),
             checking: false,
             failed: false,
+            unavailable: false,
+            ignore_until: now,
             revision: 0,
             card: RefCell::new(None),
             background: Id::new(),
@@ -82,7 +89,8 @@ impl Default for Lock {
     }
 }
 
-fn authenticate(mut password: Vec<u8>) -> bool {
+/// `Some(acierto)` si el verificador respondió; `None` si no se pudo comprobar.
+fn authenticate(mut password: Vec<u8>) -> Option<bool> {
     use std::{
         os::unix::fs::MetadataExt,
         process::{Command, Stdio},
@@ -92,7 +100,7 @@ fn authenticate(mut password: Vec<u8>) -> bool {
     let trusted = std::fs::metadata(helper).is_ok_and(|m| m.uid() == 0 && m.mode() & 0o4000 != 0 && m.mode() & 0o022 == 0);
     if !trusted {
         password.fill(0);
-        return false;
+        return None;
     }
     let result = (|| -> std::io::Result<bool> {
         let mut child = Command::new(helper)
@@ -110,7 +118,7 @@ fn authenticate(mut password: Vec<u8>) -> bool {
             if &greeting[..10] != b"CAIRN-AUTH"
                 || u32::from_be_bytes(greeting[10..].try_into().unwrap()) != uid
             {
-                return Ok(false);
+                return Err(std::io::Error::other("verificador no válido"));
             }
             input.write_all(&(password.len() as u16).to_be_bytes())?;
             input.write_all(&password)?;
@@ -126,7 +134,7 @@ fn authenticate(mut password: Vec<u8>) -> bool {
         valid
     })();
     password.fill(0);
-    result.unwrap_or(false)
+    result.ok()
 }
 
 impl Lock {
@@ -139,6 +147,13 @@ impl Lock {
     }
     pub fn input(&mut self) {
         self.last_input = Instant::now();
+    }
+    /// El equipo acaba de despertar: lo tecleado antes no vale y la tecla que
+    /// lo despertó tampoco.
+    pub fn resumed(&mut self) {
+        self.clear();
+        self.ignore_until = Instant::now() + Duration::from_secs(1);
+        self.changed();
     }
     fn changed(&mut self) {
         self.revision = self.revision.wrapping_add(1);
@@ -189,7 +204,7 @@ impl Lock {
         }
     }
     pub fn key(&mut self, sym: Keysym, ctrl: bool) {
-        if self.checking {
+        if self.checking || Instant::now() < self.ignore_until {
             return;
         }
         match sym {
@@ -259,13 +274,16 @@ impl Lock {
             }
         }
         self.failed = false;
+        self.unavailable = false;
         self.changed();
     }
     fn poll(&mut self) -> bool {
-        if let Some(result) = self.response.as_ref().and_then(|rx| rx.try_recv().ok()) {
+        if let Some(answer) = self.response.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            let result = answer == Some(true);
             self.checking = false;
             self.clear();
-            self.failed = !result;
+            self.failed = answer == Some(false);
+            self.unavailable = answer.is_none();
             if result {
                 self.active = false;
                 self.last_input = Instant::now();
@@ -332,7 +350,9 @@ impl Lock {
                 let status = if self.checking {
                     "Comprobando…"
                 } else if self.failed {
-                    "Contraseña incorrecta o verificador no disponible"
+                    "Contraseña incorrecta"
+                } else if self.unavailable {
+                    "No se pudo comprobar la contraseña"
                 } else {
                     "Escribe tu contraseña y pulsa Intro"
                 };
@@ -426,6 +446,9 @@ impl CairnState {
                         >= Duration::from_secs(u64::from(minutes) * 60))
             {
                 self.lock_session();
+            }
+            if resumed && self.lock.active {
+                self.lock.resumed();
             }
         }
         if self.lock.poll() {
@@ -549,10 +572,10 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         lock.response = Some(rx);
         lock.checking = true;
-        tx.send(false).unwrap();
+        tx.send(Some(false)).unwrap();
         assert!(!lock.poll());
         assert!(lock.active && lock.failed);
-        tx.send(true).unwrap();
+        tx.send(Some(true)).unwrap();
         assert!(lock.poll());
         assert!(!lock.active);
     }
@@ -570,7 +593,7 @@ mod tests {
         lock.relock();
         assert!(lock.password.is_empty());
         assert!(!lock.checking);
-        assert!(tx.send(true).is_err());
+        assert!(tx.send(Some(true)).is_err());
         assert!(!lock.poll());
         assert!(lock.active);
         lock.key(Keysym::a, false);
@@ -578,5 +601,24 @@ mod tests {
         assert!(lock.active && lock.password.is_empty());
         lock.blanked();
         assert!(lock.pending_outputs.is_empty());
+    }
+    #[test]
+    fn la_tecla_que_despierta_no_entra_en_la_contrasena() {
+        let mut lock = Lock::default();
+        lock.begin(["panel".into()]);
+        lock.key(Keysym::a, false);
+        lock.resumed();
+        assert!(lock.password.is_empty());
+        lock.key(Keysym::b, false);
+        assert!(lock.password.is_empty());
+        lock.ignore_until = Instant::now();
+        lock.key(Keysym::c, false);
+        assert_eq!(lock.password, "c");
+        let (tx, rx) = mpsc::channel();
+        lock.response = Some(rx);
+        lock.checking = true;
+        tx.send(None).unwrap();
+        assert!(!lock.poll());
+        assert!(lock.active && lock.unavailable && !lock.failed);
     }
 }
