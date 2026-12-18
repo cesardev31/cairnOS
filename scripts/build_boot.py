@@ -111,12 +111,8 @@ def tools():
             if f.is_file(): shutil.copy2(f, license_dir / f.name)
     (DOCS / 'sources.lock.json').write_text(json.dumps(locks, indent=2) + '\n')
     for p, _ in fetched:
-        sentinel = BOOT / 'bin' / ('bc' if p['name'] == 'bc' else 'grub-mkstandalone')
-        if sentinel.exists():
-            continue
         source = WORK / 'sources' / f'{p["name"]}-{p["version"]}'
         build = WORK / 'objects' / p['name']
-        build.mkdir(parents=True, exist_ok=True)
         flags = [source / 'configure', f'--prefix={BOOT}', '--disable-nls']
         tool_env = env()
         if p['name'] == 'bc':
@@ -127,9 +123,24 @@ def tools():
             tool_env['TARGET_CC'] = str(TOOLS / 'bin' / (TARGET + '-gcc'))
             tool_env['TARGET_OBJCOPY'] = str(TOOLS / 'bin' / (TARGET + '-objcopy'))
             tool_env['TARGET_NM'] = str(TOOLS / 'bin' / (TARGET + '-nm'))
+            # GRUB escribe en pantalla la ruta de su fuente en cada error: que sea
+            # la del paquete (grub-2.14/…), no la del equipo donde se compiló.
+            tool_env['TARGET_CFLAGS'] = (f'-Os -ffile-prefix-map={source}={source.name} '
+                                         f'-ffile-prefix-map={build}={source.name}')
+        recipe = json.dumps([list(map(str, flags)), tool_env.get('TARGET_CFLAGS', '')])
+        stamp = build / '.cairn-recipe'
+        sentinel = BOOT / 'bin' / ('bc' if p['name'] == 'bc' else 'grub-mkstandalone')
+        if sentinel.exists() and stamp.exists() and stamp.read_text() == recipe:
+            continue
+        if sentinel.exists() and p['name'] == 'bc':
+            continue  # bc solo sirve para compilar el kernel: no llega al sistema.
+        if build.exists():
+            shutil.rmtree(build)
+        build.mkdir(parents=True)
         command(flags, build, p['name'], tool_env)
         command(['make', f'-j{CONFIG["build"]["jobs"]}'], build, p['name'], tool_env)
         command(['make', 'install'], build, p['name'], tool_env)
+        stamp.write_text(recipe)
 
 
 def kernel(radios=False):
@@ -277,6 +288,9 @@ def initramfs():
     (root / 'etc/passwd').write_text('root:x:0:0:Cairn rescue:/root:/bin/sh\n')
     (root / 'etc/group').write_text('root:x:0:\n')
     (root / 'etc/profile').write_text('export PATH=/usr/bin:/bin\n')
+    # Sin secciones de depuración: además de peso, guardan las rutas del equipo que compiló.
+    elf = [str(f) for f in root.rglob('*') if f.is_file() and not f.is_symlink() and f.read_bytes()[:4] == b'\x7fELF']
+    command([TOOLS / 'bin' / (TARGET + '-strip'), '--strip-debug', *elf], ROOT, 'initramfs-strip')
     archive = WORK / 'initramfs.cpio'
     cpio(root, archive)
     with archive.open('rb') as source, (IMAGES / 'initramfs.cpio.gz').open('wb') as out:
@@ -342,8 +356,16 @@ def tool():
 
 
 def loader():
+    # Módulos con un `modinfo.sh` sin las rutas del equipo que compiló (va dentro
+    # del cargador como información de compilación).
+    modules = WORK / 'loader-modules'
+    if modules.exists():
+        shutil.rmtree(modules)
+    shutil.copytree(BOOT / 'lib/grub/x86_64-efi', modules)
+    info = modules / 'modinfo.sh'
+    info.write_text(info.read_text().replace(str(ROOT) + '/', ''))
     command([BOOT / 'bin/grub-mkstandalone', '-O', 'x86_64-efi',
-             '-d', BOOT / 'lib/grub/x86_64-efi', '--locales=', '--fonts=',
+             '-d', modules, '--locales=', '--fonts=',
              '-o', IMAGES / 'BOOTX64.EFI',
              f'boot/grub/grub.cfg={ROOT / "config/boot/loader.cfg"}'], ROOT, 'loader')
     print('Cargador EFI listo:', IMAGES / 'BOOTX64.EFI', flush=True)
@@ -402,8 +424,9 @@ def efi(profile='rescue'):
             shutil.rmtree(directory)
         directory.mkdir(parents=True)
         root = boot_root(mode)
+        # Solo las usa el banco de pruebas (testbed.py), que lee la consola serie.
         args = [IMAGES / 'cairn-boot', 'sync', '--root', root, '--esp', directory,
-                '--esp-uuid', f'{fat[:4]}-{fat[4:]}']
+                '--esp-uuid', f'{fat[:4]}-{fat[4:]}', '--console', 'ttyS0']
         if mode.startswith('base'):
             args += ['--root-uuid', CONFIG['root']['uuid']]
         command(args, ROOT, 'efi')
