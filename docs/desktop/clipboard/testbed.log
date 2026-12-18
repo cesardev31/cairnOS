@@ -1,0 +1,78 @@
+
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_116_"IN"; grep -q '^checked [0-9]' /run/cairn-updates; ec [Khho CAIRN_STEP_116_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_116_IN
+grep: /run/cairn-updates: No such file or directory
+CAIRN_STEP_116_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_117_"IN"; grep -q '^checked [0-9]' /run/cairn-updates; ec [Khho CAIRN_STEP_117_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_117_IN
+grep: /run/cairn-updates: No such file or directory
+CAIRN_STEP_117_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_118_"IN"; grep -q '^checked [0-9]' /run/cairn-updates; ec [Khho CAIRN_STEP_118_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_118_IN
+grep: /run/cairn-updates: No such file or directory
+CAIRN_STEP_118_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_119_"IN"; grep -q '^checked [0-9]' /run/cairn-updates; ec [Khho CAIRN_STEP_119_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_119_IN
+grep: /run/cairn-updates: No such file or directory
+CAIRN_STEP_119_OUT=2
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_120_"IN"; grep -q '^checked [0-9]' /run/cairn-updates; ec [Khho CAIRN_STEP_120_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_120_IN
+CAIRN_STEP_120_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_121_"IN"; cat /run/cairn-updates; echo CAIRN_STEP_121_"OU [KTT"=$?[?1l>[?2004l
+CAIRN_STEP_121_IN
+checked 1797611875
+CAIRN_STEP_121_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_122_"IN"; foot --app-id=copia sh -c "sleep 2; printf '\03 [K33]52;c;%s\007' $(printf 'primero cairn' | base64 -w0); sleep 1; printf '\033]52; [Kcc;%s\007' $(printf 'segundo texto copiado' | base64 -w0); sleep 600" >/dev/null  [K22>&1 &; echo CAIRN_STEP_122_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_122_IN
+CAIRN_STEP_122_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_123_"IN"; grep -c '"clipboard":"copied"' /tmp/session.log [K;; echo CAIRN_STEP_123_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_123_IN
+2
+CAIRN_STEP_123_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_124_"IN"; grep -q '"quick-panel","panel":"Some(Clipboard) [K""' ~/.local/state/cairn/shell.log; echo CAIRN_STEP_124_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_124_IN
+CAIRN_STEP_124_OUT=0
+echo CAIRN_STEP_125_"IN"; test $(grep -c clipboard-copied ~/.local/state/cairn/shell.log) -ge 2; echo CAIRN_STEP_125_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_125_"IN"; test $(grep -c clipboard-copied ~/.local/state/ [Kccairn/shell.log) -ge 2; echo CAIRN_STEP_125_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_125_IN
+CAIRN_STEP_125_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_126_"IN"; grep -q '"shell":"clipboard-set"' ~/.local/stat [Kee/cairn/shell.log; echo CAIRN_STEP_126_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_126_IN
+CAIRN_STEP_126_OUT=0
+echo CAIRN_STEP_127_"IN"; grep -c '"clipboard":"set"' /tmp/session.log; echo CAIRN_STEP_127_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_127_"IN"; grep -c '"clipboard":"set"' /tmp/session.log; e [Kccho CAIRN_STEP_127_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_127_IN
+1
+CAIRN_STEP_127_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_128_"IN"; rm -f /tmp/pegado; foot --app-id=pega sh -c "ca [Ktt > /tmp/pegado" >/dev/null 2>&1 &; echo CAIRN_STEP_128_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_128_IN
+CAIRN_STEP_128_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_129_"IN"; cat /tmp/pegado; echo CAIRN_STEP_129_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_129_IN
+primero cairn
+CAIRN_STEP_129_OUT=0
+[1m[7m%[m[1m[0m                                                                                sudo sh -c 'printf "checked 1797611893\nnueva cairn-desktop 0.1.0-1 0.1.0-2\n" > /run/cairn-updates.new && chmod 644 /run/cairn-updates.new && mv /run/cairn-updates.new /run/cairn-updates'
+[0m[m[m[Jcairn$ [K[?1h=[?2004hssudo sh -c 'printf "checked 1797611893\nnueva cairn-desktop 0.1.0-1 0.1.0 [K--2\n" > /run/cairn-updates.new && chmod 644 /run/cairn-updates.new && mv /run/ca [Kiirn-updates.new /run/cairn-updates'[?1l>[?2004l
+[sudo] contraseña de cairn: 
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_130_"IN"; grep -q '"system-updates","newer":1' ~/.local/s [Kttate/cairn/shell.log; echo CAIRN_STEP_130_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_130_IN
+CAIRN_STEP_130_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_131_"IN"; grep -q '"system-updates","newer":1' ~/.local/s [Kttate/cairn/shell.log; echo CAIRN_STEP_131_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_131_IN
+CAIRN_STEP_131_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_132_"IN"; grep -q '"system-updates","newer":1' ~/.local/s [Kttate/cairn/shell.log; echo CAIRN_STEP_132_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_132_IN
+CAIRN_STEP_132_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_133_"IN"; grep -q '"system-updates","newer":1' ~/.local/s [Kttate/cairn/shell.log; echo CAIRN_STEP_133_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_133_IN
+CAIRN_STEP_133_OUT=1
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_134_"IN"; grep -q '"system-updates","newer":1' ~/.local/s [Kttate/cairn/shell.log; echo CAIRN_STEP_134_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_134_IN
+CAIRN_STEP_134_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_135_"IN"; grep update-slot ~/.local/state/cairn/shell.log [K  | tail -1; echo CAIRN_STEP_135_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_135_IN
+{"shell":"update-slot","rect":[1135,11,32,26]}
+CAIRN_STEP_135_OUT=0
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_136_"IN"; grep -q '"update-indicator","opened":true' ~/.l [Koocal/state/cairn/shell.log; echo CAIRN_STEP_136_"OUT"=$?[?1l>[?2004l
+CAIRN_STEP_136_IN
+CAIRN_STEP_136_OUT=0

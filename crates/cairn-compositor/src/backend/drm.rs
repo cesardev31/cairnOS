@@ -596,6 +596,7 @@ pub fn run(config: Config) -> Result<(), String> {
             }
         }
         state.power_tick();
+        state.clipboard_tick();
         {
             let mut output = scanout.borrow_mut();
             if output.active && output.blanked != state.power.blanked {

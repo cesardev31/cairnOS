@@ -353,19 +353,19 @@ fn draw_quick(
     let accent = shell.theme.accent.into();
     let sensors = status.privacy.active();
     let model = topbar::TopbarModel {
-        app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &sensors, low_battery: false,
+        app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &sensors, low_battery: false, update_available: false,
     };
     let mut state = topbar::TopbarState::new();
     state.sync(&model, w, shell.island.rect(w).w, text, true);
     state.tick(1.0, true);
     let bar = topbar::draw(canvas, &state, &model, w, accent, text);
     let (panel, slot, confirm) = match panel {
-        "energia" => (Panel::Power, 1, None),
-        "confirmar" => (Panel::Confirm, 1, Some(cairn_shell::controls::Power::PowerOff)),
+        "energia" => (Panel::Power, topbar::POWER_SLOT, None),
+        "confirmar" => (Panel::Confirm, topbar::POWER_SLOT, Some(cairn_shell::controls::Power::PowerOff)),
         "privacidad" => (Panel::Privacy, topbar::PRIVACY_SLOT, None),
-        _ => (Panel::Control, 0, None),
+        _ => (Panel::Control, topbar::CONTROL_SLOT, None),
     };
-    let view = control_panel::View { status: &status, dark: true, do_not_disturb: false, confirm, bluetooth: None };
+    let view = control_panel::View { status: &status, dark: true, do_not_disturb: false, confirm, bluetooth: None, clipboard: None };
     let layout = control_panel::layout(panel, &view, (w, h), bar.slots[slot], false);
     let mut anim = control_panel::Anim::default();
     anim.set(Some(panel), true);
@@ -393,6 +393,7 @@ fn draw_spaces(
         panel_open: true,
         sensors: &[],
         low_battery: false,
+        update_available: false,
     };
     let mut state = topbar::TopbarState::new();
     state.sync(&model, w, shell.island.rect(w).w, text, true);
