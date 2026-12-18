@@ -8,6 +8,7 @@ insmod part_gpt
 insmod part_msdos
 insmod fat
 insmod ext2
+insmod iso9660
 insmod loadenv
 set timeout=0
 if [ -z "$esp" ]; then
@@ -54,7 +55,10 @@ elif [ "$cairn_state" = "stable" ]; then
 else
   set default=cairn-rescue
 fi
-save_env -f ($esp)/EFI/BOOT/grubenv cairn_state
+# El medio live (ISO, solo lectura) no lleva la cuenta de arranques.
+if [ -z "$cairn_live" ]; then
+  save_env -f ($esp)/EFI/BOOT/grubenv cairn_state
+fi
 
 menuentry 'CairnOS' --id cairn-current {
   linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 ${cairn_kernel_console} rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@CURRENT@ @EXTRA_ARGS@
