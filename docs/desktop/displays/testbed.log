@@ -1,7 +1,7 @@
-y":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":-1280,"y":0,"primary":false,"mirror":false}]}
+80x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":-1280,"y":0,"primary":false,"mirror":false}]}
 CAIRN_STEP_24_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_25_"IN"; printf pantallas > $XDG_RUNTIME_DIR/cairn-settings.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_25_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; printf pantallas > $XDG_RUNTIME_DIR/cairn-settin [Kggs.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_25_"OUT"=$ [K?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_25_"IN"; printf pantallas > $XDG_RUNTIME_DIR/cairn-settin [Kggs.section; cairn-settings >/tmp/settings.log 2>&1 &; echo CAIRN_STEP_25_"OUT"=$ [K?[?1l>[?2004l
 CAIRN_STEP_25_IN
 CAIRN_STEP_25_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_26_"IN"; grep '"displays":"layout"' /tmp/session.log; ech [Koo CAIRN_STEP_26_"OUT"=$?[?1l>[?2004l
@@ -25,8 +25,8 @@ CAIRN_STEP_27_OUT=0
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_28_"IN"; test "$(wc -l < /run/user/1000/cairn-displays)"  [K--eq 1; echo CAIRN_STEP_28_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_28_IN
 CAIRN_STEP_28_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_29_"IN"; grep -qx cairn-composito /proc/[0-9]*/comm; echo CAIRN_STEP_29_"OUT"=$?
-[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -qx cairn-composito /proc/[0-9]*/comm; echo [K  CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
+echo CAIRN_STEP_29_"IN"; grep -qx cairn-composito /proc/[0-9]*/comm; echo CAIRN_STEP_29_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_29_"IN"; grep -qx cairn-composito /proc/[0-9]*/comm; echo [K  CAIRN_STEP_29_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_29_IN
 CAIRN_STEP_29_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_30_"IN"; grep -E 'displays|drm|panic|error' /tmp/session. [Kllog | tail -60; echo CAIRN_STEP_30_"OUT"=$?[?1l>[?2004l
@@ -38,13 +38,13 @@ cairn-compositor [drm]: conector=Virtual-2 crtc=crtc::Handle(48) modo=Mode { nam
 {"displays":"extra","connector":"Virtual-2","x":1280,"y":0,"w":1280,"h":800,"mirror":false}
 {"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
 {"displays":"moved","x":1352,"y":146,"w":780,"h":426}
-libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-252ms), your system is too slow
-libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 135ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-129ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-142ms), your system is too slow
-libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 45ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-158ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-171ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-259ms), your system is too slow
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 110ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-133ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-146ms), your system is too slow
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 48ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-161ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-174ms), your system is too slow
 libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
 {"input":"hotkey","key":"displays","sent":true}
 {"displays":"extra","connector":"Virtual-2","x":0,"y":0,"w":1280,"h":800,"mirror":true}

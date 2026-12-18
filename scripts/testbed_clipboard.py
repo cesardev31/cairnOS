@@ -55,10 +55,11 @@ def main():
             time.sleep(7)
             checks['compositor_captured_two'] = count('"clipboard":"copied"') >= 2
             s.key('meta_l', 'v', pause=1)
-            # El panel sale enseguida: el escritorio despierta con la tecla, no al segundo.
-            s.shot(DOCS / 'historial.png')
             checks['panel_opened'] = logged('"quick-panel","panel":"Some(Clipboard)"')
             checks['shell_received_two'] = s.run(f"test $(grep -c clipboard-copied {SHELL_LOG}) -ge 2")[0] == 0
+            # Sin GPU la animación de apertura tarda en la máquina de prueba.
+            time.sleep(2)
+            s.shot(DOCS / 'historial.png')
             s.type('prim')
             time.sleep(1)
             s.shot(DOCS / 'busqueda.png')

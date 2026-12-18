@@ -15,6 +15,7 @@ CAIRN_SERVICE_STARTED power
 CAIRN_SERVICE_STARTED seat
 CAIRN_SERVICE_STARTED system-bus
 CAIRN_SERVICE_STARTED bluetooth
+CAIRN_SERVICE_STARTED updates
 CAIRN_SERVICE_STARTED services
 CAIRN_BASE_READY
 
@@ -27,7 +28,7 @@ CAIRN_STEP_1_OUT=0
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_2_IN
 CAIRN_STEP_2_OUT=0
-[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_3_"OUT"=$?
+echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo[1m[7m%[m[1m[0m                                                                                 CAIRN_STEP_3_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_3_IN
 grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory

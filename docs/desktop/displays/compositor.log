@@ -5,13 +5,13 @@ cairn-compositor [drm]: conector=Virtual-2 crtc=crtc::Handle(48) modo=Mode { nam
 {"displays":"extra","connector":"Virtual-2","x":1280,"y":0,"w":1280,"h":800,"mirror":false}
 {"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false},{"connector":"Virtual-2","mode":"1280x800@75","x":1280,"y":0,"primary":false,"mirror":false}]}
 {"displays":"moved","x":1352,"y":146,"w":780,"h":426}
-libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-252ms), your system is too slow
-libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 135ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-129ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-142ms), your system is too slow
-libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 45ms, your system is too slow
-libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-158ms), your system is too slow
-libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-171ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-259ms), your system is too slow
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 110ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-133ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-146ms), your system is too slow
+libinput error: event2  - QEMU Virtio Tablet: client bug: event processing lagging behind by 48ms, your system is too slow
+libinput error: client bug: timer button-debounce-debounce-event2: scheduled expiry is in the past (-161ms), your system is too slow
+libinput error: client bug: timer button-debounce-debounce-short-event2: scheduled expiry is in the past (-174ms), your system is too slow
 libinput error: WARNING: log rate limit exceeded (5 msgs per 3600000ms). Discarding future messages.
 {"input":"hotkey","key":"displays","sent":true}
 {"displays":"extra","connector":"Virtual-2","x":0,"y":0,"w":1280,"h":800,"mirror":true}

@@ -122,6 +122,41 @@ arranca la misma imagen como sesión live (`cairn.live=1`) y comprueba que ni
 ([escritorio-recargado.png](escritorio-recargado.png)) y sesión live
 ([ajustes-sesion-live.png](ajustes-sesion-live.png)).
 
+## El sistema avisa solo de las versiones nuevas
+
+Nadie tiene que entrar a Ajustes a mirar.
+
+| Pieza | Qué hace |
+| --- | --- |
+| Servicio `updates` del init | Ejecuta `cairn system --watch` como root sin capacidades. Al minuto de arrancar (la red tarda) baja `cairn.db`, comprueba su firma igual que `--check` y lo compara con lo instalado; después repite cada 6 horas (cada 15 minutos si no hubo red) y vuelve a comparar en cuanto cambia `/var/lib/pacman/local` (tras actualizar). En la sesión live no hace nada. |
+| `/run/cairn-updates` | Lo que vio, legible por todos: `checked <segundos>` y una línea `nueva <paquete> <instalada> <nueva>` por paquete. Tras actualizar con `cairn __system-update` se vacía. |
+| Barra superior | Si hay algo nuevo aparece un icono de descarga con un punto a la izquierda de la bandeja, y la isla dice una vez «Hay una versión nueva de CairnOS». Al pulsarlo se abre Ajustes → Actualizaciones. |
+| Ajustes → Actualizaciones | Al abrirse lee ese archivo y enseña directamente «Hay una versión nueva» o «Al día», sin volver a consultar. |
+
+`scripts/testbed_clipboard.py` comprueba que el servicio arranca con el equipo y
+escribe `/run/cairn-updates` tras consultar la release publicada, que el aviso
+aparece en la barra al haber una versión nueva
+([aviso-actualizacion.png](../desktop/clipboard/aviso-actualizacion.png)) y que
+al pulsarlo se abre Ajustes en Actualizaciones
+([ajustes-actualizaciones.png](../desktop/clipboard/ajustes-actualizaciones.png)).
+
+## Equipos instalados: el parche llega por pacman
+
+Un equipo instalado con una versión anterior recibe Bluetooth, las teclas Fn,
+varias pantallas, el portapapeles y el aviso de actualizaciones sin
+reinstalar: Ajustes → Actualizaciones → **Actualizar**, contraseña y
+**Reiniciar** (el núcleo y el init son nuevos). `cairn-desktop` depende del
+paquete nuevo `cairn-bluetooth`, así que el `cairn` viejo, que solo ejecuta
+`pacman -Syu`, lo instala sin saber que existe.
+
+`scripts/testbed_update_from_published.py` lo reproduce: baja la imagen a los
+paquetes de la release (sin `cairn-bluetooth`, sin usuario `messagebus` y con
+`/var/run` como carpeta, como los equipos ya instalados), sirve el repositorio
+recién construido por HTTP desde el anfitrión y actualiza con el `cairn` de ese
+paquete viejo. Resultado en
+[update-from-published.json](update-from-published.json) y
+[update-from-published.log](update-from-published.log).
+
 ## Límites
 
 - La recuperación del cargador depende de él mismo. `BOOTOLD.EFI` aparece como entrada del menú, pero si el `BOOTX64.EFI` nuevo no llega a leer `cairn.cfg`, el firmware no tiene otra entrada a la que pasar. Para cubrirlo hace falta registrar una segunda entrada UEFI (`efibootmgr`), que aún no se construye.
