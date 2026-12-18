@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-18",
+  "command": "python3 scripts/test_package_desktop.py",
+  "tests_passed": 2,
+  "checks": [
+    "The desktop package contains usr/lib/cairn/xdg-open with mode 0755",
+    "strip only receives compiled binaries",
+    "post_install migrates the old unowned entry to a symlink",
+    "post_upgrade preserves the correct symlink"
+  ],
+  "release_status": "pending original builder and signing key"
+}
