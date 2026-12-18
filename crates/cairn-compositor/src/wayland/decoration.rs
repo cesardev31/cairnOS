@@ -478,6 +478,34 @@ impl CairnState {
         log_geometry("fullscreen", Rectangle::new((0, 0).into(), size));
     }
 
+    /// La salida cambió de modo (otra pantalla, otra resolución o la ventana
+    /// del banco de pruebas redimensionada): las capas se recolocan y las
+    /// ventanas a pantalla completa o maximizadas reciben el nuevo tamaño.
+    pub fn output_resized(&mut self) {
+        smithay::desktop::layer_map_for_output(&self.output).arrange();
+        let full = self.output_size;
+        let maximized = self.maximized_rect();
+        let windows: Vec<Window> = self.space.elements().cloned().collect();
+        for window in windows {
+            let Some(top) = window.toplevel().cloned() else { continue };
+            let rect = top.with_pending_state(|s| {
+                if s.states.contains(xdg_toplevel::State::Fullscreen) {
+                    Some(Rectangle::from_size(full))
+                } else if s.states.contains(xdg_toplevel::State::Maximized) {
+                    Some(maximized)
+                } else {
+                    None
+                }
+            });
+            let Some(rect) = rect else { continue };
+            self.space.map_element(window, rect.loc, false);
+            top.with_pending_state(|s| s.size = Some(rect.size));
+            top.send_configure();
+            log_geometry("output-resized", rect);
+        }
+        self.wake();
+    }
+
     pub fn unfullscreen(&mut self, surface: &ToplevelSurface) {
         let restore = self
             .find_window(surface)

@@ -79,6 +79,7 @@ pub fn run(config: Config) -> Result<(), String> {
                 state
                     .output
                     .change_current_state(Some(mode), None, None, None);
+                state.output_resized();
             }
             WinitEvent::Input(input_event) => {
                 state.handle_input_event(input_event);
