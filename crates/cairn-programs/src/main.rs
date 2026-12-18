@@ -8,6 +8,7 @@
 //! bibliotecas. Cada cuenta elige los suyos en su perfil (`profile`). Nunca
 //! compila: si un programa no existe ya compilado, lo dice.
 mod apps;
+mod host;
 mod catalog;
 mod elf;
 mod flatpak;
@@ -50,6 +51,8 @@ cairn: programas para CairnOS
   cairn permit APP archivos|internet|desarrollo si|no
                             permisos de una app descargada (permitir);
                             desarrollo le da tu carpeta personal y tus órdenes
+  cairn host ORDEN…         dentro de una app con permiso de desarrollo,
+                            ejecuta la orden en el sistema real
   cairn clean               libera espacio; después no se puede deshacer (limpiar)
 
 Los programas vienen compilados: de Nixpkgs, firmados, o de su fabricante, y
@@ -786,6 +789,7 @@ fn run() -> Result<(), String> {
             Ok(())
         }
         "run" | "abrir" => run_app(rest),
+        "host" => host::run(rest).map(|code| std::process::exit(code)),
         "inspect" => inspect(one()?),
         "permit" | "permitir" => match rest {
             [name, what, on] => Apps::open()?.permit(name, what, matches!(on.as_str(), "si" | "sí" | "on" | "yes")),

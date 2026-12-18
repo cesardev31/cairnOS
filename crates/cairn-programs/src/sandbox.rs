@@ -416,7 +416,17 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
             fs::write(run.join("fonts.conf"), FONTS).map_err(|e| e.to_string())?;
             c.args(["--ro-bind-try", "/usr/share/fonts", HOST_FONTS]);
             c.arg("--ro-bind").arg(run.join("fonts.conf")).arg("/run/host/fonts.conf").args(["--setenv", "FONTCONFIG_FILE", "/run/host/fonts.conf"]);
-            c.args(["--setenv", "PATH", &search_path(&home, &env("PATH").unwrap_or_default())]);
+            c.args(["--setenv", "PATH", &format!("{}/bin:{}", crate::host::INSIDE, search_path(&home, &env("PATH").unwrap_or_default()))]);
+            // Pasarela al sistema: `cairn host ORDEN` (ver host.rs).
+            let socket = run.join("host.sock");
+            let listener = std::os::unix::net::UnixListener::bind(&socket).map_err(|e| format!("pasarela: {e}"))?;
+            std::thread::spawn(move || crate::host::serve(listener));
+            let inside = Path::new(crate::host::INSIDE);
+            c.arg("--bind").arg(&socket).arg(inside.join("host.sock"));
+            c.arg("--setenv").arg(crate::host::SOCKET_VAR).arg(inside.join("host.sock"));
+            if let Ok(me) = std::env::current_exe() {
+                c.arg("--ro-bind").arg(me).arg(inside.join("bin/cairn"));
+            }
             // Las órdenes de terminal siguen en la carpeta actual.
             here.filter(|d| !app.window && d.starts_with(&home))
         } else {
