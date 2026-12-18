@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "be62579a6d1f7289e8ba5d20ef581b11b09e024a05d8ba6cbe8a21f2b1d4b094",
+      "sha256": "a7ff94b3630775d044c70a0a3102c64f3dc72fce8ebfe48e2bef7df025625d5b",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "ab781c9825a1c1b04c2bba6f214a0d00630fc4cf1d8d0a24db43e03d328d37b6",
+      "sha256": "79bb606fdc871ad2377cfc269b16fca4f460f1c4ca92fefb1652d420c5163999",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "cd969b55cec90cc483b0e1764711d32c9cd2109c6902c762ac6c03385e14fa94",
+      "sha256": "7e542ebdc11f3ff2fe59ba84971b36c1937b4bd94aa7a714032545ed8ec4af4b",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "26ccd6f315a29d8e53807b6184d6028dc1f19c9e32e5629badcde395629a3884",
+      "sha256": "c620b7c51eecbcadbdb97bcaa99f92cd7f0f28f5d2b8b1c365a6bfe6b7490069",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -72,7 +72,7 @@
     },
     {
       "file": "usr/bin/cairn-settings",
-      "sha256": "dfa5d6b53b5b701630918bba3c2843256fa10b095156f32db63f371e6be076a7",
+      "sha256": "5040960ad38280f50b9fa4e853ee05e1982cf3f2ca0c5d335847d7056254ddd8",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -85,7 +85,7 @@
     },
     {
       "file": "usr/bin/cairn-monitor",
-      "sha256": "e4e7820880502924f711af19d81aba65eb14f9c904cac6ca2ada69e88a635f63",
+      "sha256": "885723f8a10d81b716e362da8378b00c9b72d56e0d0fc4dbbcf51f0caa4f1aff",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -98,7 +98,7 @@
     },
     {
       "file": "usr/bin/cairn-store",
-      "sha256": "d86d02cb4cc41a65da7cacf60c9f1d72031d758587f53124e278f3842c9fd0c9",
+      "sha256": "17a9be41190227180b94f1203c21cd85603ad3372285b52afd78b5152021f616",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -111,7 +111,7 @@
     },
     {
       "file": "usr/bin/cairn-dialog",
-      "sha256": "ea4b4f5791c87f8b19467e57b3d319b1464c19161eb216d928af6293f6c54262",
+      "sha256": "a15bf09ad9818a59074cb28982b29cd4dd5dfecb0a76637be338f2f9e8311804",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -166,7 +166,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "da747a5c5bc984357d723e4f414ccdfd74298fbfa15ad3c4062eaa5725c56aaf",
+  "cargo_lock_sha256": "ed51079a8aae66c61e13e81ea5560d9826e1945ea11c971fde929fb287bfc196",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"
