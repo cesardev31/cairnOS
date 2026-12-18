@@ -224,18 +224,30 @@ fn base() -> Result<sandbox::Base, String> {
         .find_map(|l| l.strip_prefix(GL32)?.strip_prefix(' '))
         .map(|l| l.split(' ').skip(1).map(std::path::PathBuf::from).filter(|p| p.exists()).collect())
         .unwrap_or_default();
-    Ok(sandbox::Base { rootfs: fhs_root(&path(BASE[0])?)?, proxy: path(BASE[1])?, satellite: path(BASE[2])?, lib32, gl32 })
+    Ok(sandbox::Base { rootfs: fhs_root(&path(BASE[0])?)?, proxy: path(BASE[1])?, satellite: match satellite() {
+        Some(program) => program,
+        None => path(BASE[2])?.join("bin/xwayland-satellite"),
+    }, lib32, gl32 })
 }
 
-/// Puente entre X11 y Wayland, si ya está en el equipo.
+/// Puente entre X11 y Wayland del sistema (paquete `cairn-x11`): usa el Mesa y
+/// las bibliotecas X de CairnOS, sin descargar nada.
+const SYSTEM_SATELLITE: &str = "/usr/bin/xwayland-satellite";
+
+/// Programa del puente: el del sistema o, en equipos aún sin actualizar, el que
+/// se descargó de Nixpkgs.
 fn satellite() -> Option<std::path::PathBuf> {
+    let system = std::path::Path::new(SYSTEM_SATELLITE);
+    if system.is_file() && std::path::Path::new("/usr/bin/Xwayland").is_file() {
+        return Some(system.to_path_buf());
+    }
     let text = fs::read_to_string(Profile::open().ok()?.generations_path().join("base/manifest")).ok()?;
     let line = text.lines().find(|l| l.split(' ').next() == Some(BASE[2]))?;
-    line.split(' ').nth(2).map(std::path::PathBuf::from).filter(|p| p.exists())
+    line.split(' ').nth(2).map(|p| std::path::PathBuf::from(p).join("bin/xwayland-satellite")).filter(|p| p.exists())
 }
 
-/// Lo instala para las apps de Flathub que no hablan Wayland. Es lo único que
-/// necesitan de las piezas comunes: lo demás lo trae Flatpak.
+/// Compatibilidad con X11 para las apps de Flathub que no hablan Wayland. Con
+/// `cairn-x11` ya está; si falta, se descarga de Nixpkgs como antes.
 fn ensure_satellite() -> Result<(), String> {
     if satellite().is_some() {
         return Ok(());
@@ -254,7 +266,7 @@ fn ensure_satellite() -> Result<(), String> {
 
 fn install_flatpak(id: &str) -> Result<(), String> {
     progress::step("preparar", &format!("Consultando {id} en Flathub…"));
-    if flatpak::prepare(id)? {
+    if flatpak::prepare(id)? && satellite().is_none() {
         // Al instalar CairnOS el almacén común aún no es el del disco nuevo: la
         // compatibilidad con X11 se prepara en la primera sesión.
         if std::env::var_os("CAIRN_X11_LATER").is_some() {
@@ -297,7 +309,9 @@ fn ensure_base(renew: bool) -> Result<sandbox::Base, String> {
     progress::step("bibliotecas", "Preparando las bibliotecas que comparten las apps descargadas (solo la primera vez)…");
     let catalog = Catalog::load(false)?;
     let with32 = old.as_ref().is_ok_and(|b| b.lib32.is_some());
-    let names = BASE.iter().copied().chain(with32.then_some(BASE32));
+    // Con la capa X11 del sistema, el puente de Nixpkgs sobra.
+    let system_x11 = std::path::Path::new(SYSTEM_SATELLITE).is_file();
+    let names = BASE.iter().copied().filter(|n| !(system_x11 && *n == BASE[2])).chain(with32.then_some(BASE32));
     let mut programs = names.map(|n| catalog::resolve(catalog.find(n)?)).collect::<Result<Vec<_>, String>>()?;
     if with32 {
         programs.push(Program { name: GL32.into(), version: "-".into(), paths: gl32_paths(&catalog)? });
