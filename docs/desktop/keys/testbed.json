@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "checks": {
+    "start_40": true,
+    "volume_up": true,
+    "volume_up_shown": true,
+    "volume_down_twice": true,
+    "mute": true,
+    "mute_shown": true,
+    "unmute": true,
+    "volume_up_unmutes": true,
+    "media_key_reaches_compositor": true,
+    "compositor_logged_all": true
+  }
+}

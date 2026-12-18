@@ -31,6 +31,9 @@ struct App {
     /// Medida del disco hecha en otro hilo.
     disk: Option<std::sync::mpsc::Receiver<crate::settings::Disk>>,
     wifi: crate::wifi::Client,
+    bluetooth: crate::bluetooth::Client,
+    /// La sección de Bluetooth está a la vista: solo entonces se buscan equipos.
+    pairing: bool,
     updater: crate::settings::update::Runner,
     /// La sección de red está a la vista: solo entonces se buscan redes.
     networking: bool,
@@ -71,6 +74,8 @@ impl App {
             }
         } else if let Effect::Wifi(order) = effect {
             self.wifi.send(order);
+        } else if let Effect::Bluetooth(order) = effect {
+            self.bluetooth.send(order);
         } else if let Effect::Update(order) = effect {
             eprintln!("{{\"settings\":\"update\",\"order\":\"{order:?}\"}}");
             self.updater.send(order);
@@ -193,6 +198,8 @@ pub fn run() -> Result<(), String> {
         pressed: None,
         disk: None,
         wifi: crate::wifi::Client::spawn(),
+        bluetooth: crate::bluetooth::Client::spawn(),
+        pairing: false,
         updater: crate::settings::update::Runner::new("/usr/bin/cairn"),
         networking: false,
         close: false,
@@ -277,6 +284,18 @@ pub fn run() -> Result<(), String> {
         if networking != app.networking {
             app.networking = networking;
             app.wifi.send(crate::wifi::Command::Watch(networking));
+        }
+        let pairing = app.ui.section == crate::settings::Section::Bluetooth;
+        if pairing != app.pairing {
+            app.pairing = pairing;
+            app.bluetooth.send(crate::bluetooth::Command::Watch(pairing));
+        }
+        while let Ok(update) = app.bluetooth.updates.try_recv() {
+            if app.ui.bluetooth.report.devices.len() != match &update { crate::bluetooth::Update::Report(r) => r.devices.len(), _ => 0 } {
+                eprintln!("{{\"settings\":\"bluetooth\",\"update\":{:?}}}", format!("{update:?}"));
+            }
+            app.ui.bluetooth.receive(update);
+            app.dirty = true;
         }
         while let Ok(update) = app.wifi.updates.try_recv() {
             app.ui.wifi.receive(update);

@@ -381,6 +381,8 @@ struct App {
     launcher_stamp: Option<std::time::SystemTime>,
     /// Última vez que el botón de encendido pidió el menú de energía.
     power_menu_stamp: Option<std::time::SystemTime>,
+    /// Teclas de volumen, brillo, multimedia y Fn que anota el compositor.
+    hotkeys: crate::hotkeys::Reader,
     /// Vista elegida para el botón Aplicaciones.
     launcher_view: crate::launcher::View,
     /// Icono en vuelo, y casilla de la caja a la que vuelve si se suelta fuera.
@@ -420,6 +422,9 @@ struct App {
     topbar: crate::topbar::TopbarState,
     /// Centro de control, energía y privacidad.
     controls: Option<crate::controls::Monitor>,
+    /// Bluetooth para la baldosa del panel rápido y la tecla de modo avión.
+    bluetooth: crate::bluetooth::Client,
+    bluetooth_state: crate::bluetooth::Panel,
     status: crate::controls::Status,
     quick: control_panel::Anim,
     quick_layout: Option<control_panel::Layout>,
@@ -842,6 +847,7 @@ impl App {
             dark: self.shell.theme.dark,
             do_not_disturb: self.do_not_disturb,
             confirm: self.quick_confirm,
+            bluetooth: Some(&self.bluetooth_state.report),
         };
         let above = self.shell.dock.mode == DockMode::FullBar;
         let layout = control_panel::layout(self.quick.shown, &view, output, self.quick_icon, above);
@@ -1760,6 +1766,89 @@ impl App {
         if self.launcher.open { self.close_launcher() } else { self.open_launcher(crate::launcher::View::Search) }
     }
 
+    fn drain_bluetooth(&mut self) {
+        let mut changed = false;
+        while let Ok(update) = self.bluetooth.updates.try_recv() {
+            let before = self.bluetooth_state.report.clone();
+            self.bluetooth_state.receive(update);
+            changed |= before != self.bluetooth_state.report;
+        }
+        if changed && self.quick.visible() {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+    }
+
+    /// Teclas especiales: el cambio se pide con los controles del panel rápido y
+    /// se enseña en la isla.
+    fn hotkeys(&mut self) {
+        use crate::controls::Command;
+        use crate::hotkeys::{stepped, Hotkey};
+        for key in self.hotkeys.poll() {
+            let reduced = self.shell.reduced_motion;
+            let mut command = None;
+            let text = match key {
+                Hotkey::VolumeUp | Hotkey::VolumeDown => {
+                    let Some(level) = &mut self.status.volume else { continue };
+                    level.percent = stepped(level.percent, key == Hotkey::VolumeUp, 0);
+                    level.muted = false;
+                    command = Some(Command::Volume(level.percent));
+                    trf("Volumen: {} %", &[&level.percent])
+                }
+                Hotkey::Mute => {
+                    let Some(level) = &mut self.status.volume else { continue };
+                    level.muted = !level.muted;
+                    command = Some(Command::ToggleMute);
+                    if level.muted { tr("Sonido silenciado").to_string() } else { trf("Volumen: {} %", &[&level.percent]) }
+                }
+                Hotkey::MicMute => {
+                    let Some(level) = &mut self.status.microphone else { continue };
+                    level.muted = !level.muted;
+                    command = Some(Command::ToggleMicrophone);
+                    tr(if level.muted { "Micrófono silenciado" } else { "Micrófono activado" }).to_string()
+                }
+                Hotkey::BrightnessUp | Hotkey::BrightnessDown => {
+                    let Some(level) = &mut self.status.brightness else { continue };
+                    *level = stepped(*level, key == Hotkey::BrightnessUp, 1);
+                    command = Some(Command::Brightness(*level));
+                    trf("Brillo: {} %", &[level])
+                }
+                Hotkey::PlayPause | Hotkey::Next | Hotkey::Previous => {
+                    let Some(player) = &self.shell.island.player else { continue };
+                    let action = match key {
+                        Hotkey::PlayPause => crate::media::Command::PlayPause,
+                        Hotkey::Next => crate::media::Command::Next,
+                        _ => crate::media::Command::Previous,
+                    };
+                    let _ = self.media.commands.send((player.bus.clone(), action));
+                    continue;
+                }
+                Hotkey::Airplane => {
+                    let Some(wifi) = &mut self.status.wifi else { continue };
+                    wifi.enabled = !wifi.enabled;
+                    wifi.link = cairn_wifi::Link::Idle;
+                    command = Some(Command::Wifi(wifi.enabled));
+                    // El modo avión apaga también Bluetooth; al quitarlo se enciende el Wi-Fi.
+                    if !wifi.enabled && self.bluetooth_state.report.powered
+                        && let Some(order) = self.bluetooth_state.press(crate::bluetooth::Press::Toggle)
+                    {
+                        self.bluetooth.send(order);
+                    }
+                    tr(if wifi.enabled { "Modo avión desactivado" } else { "Modo avión activado" }).to_string()
+                }
+                Hotkey::TouchpadOn => tr("Panel táctil activado").to_string(),
+                Hotkey::TouchpadOff => tr("Panel táctil desactivado").to_string(),
+            };
+            eprintln!("{{\"shell\":\"hotkey\",\"key\":\"{}\",\"shown\":{:?}}}", key.name(), text);
+            if let Some(command) = command {
+                self.quick_hold = Some(Instant::now() + std::time::Duration::from_millis(600));
+                self.control(command);
+            }
+            self.shell.island.flash(text, reduced);
+            self.surfaces[Kind::Island as usize].dirty = true;
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+    }
+
     /// Botón de encendido con «Preguntar»: el compositor toca un archivo y se
     /// abre el menú de energía.
     fn power_menu_request(&mut self) {
@@ -2507,6 +2596,11 @@ impl App {
                 self.control(Command::Profile(profile));
             }
             Hit::StopSharing => self.control(Command::StopSharing),
+            Hit::Bluetooth => {
+                if let Some(order) = self.bluetooth_state.press(crate::bluetooth::Press::Toggle) {
+                    self.bluetooth.send(order);
+                }
+            }
             Hit::Wifi => {
                 if let Some(wifi) = &mut self.status.wifi {
                     wifi.enabled = !wifi.enabled;
@@ -3216,6 +3310,7 @@ pub fn run(
         launcher_press: None,
         launcher_stamp: launcher_stamp(),
         power_menu_stamp: power_menu_stamp(),
+        hotkeys: crate::hotkeys::Reader::new(),
         launcher_view: Default::default(),
         ghost: None,
         ghost_home: None,
@@ -3247,6 +3342,8 @@ pub fn run(
         indicators: crate::indicators::Monitor::spawn(),
         topbar_layout: crate::topbar::layout(1920.0, 220.0, 1, 0.0),
         controls: crate::controls::spawn().map_err(|e| eprintln!("cairn-shell: controles: {e}")).ok(),
+        bluetooth: crate::bluetooth::Client::spawn(),
+        bluetooth_state: crate::bluetooth::Panel::default(),
         status: Default::default(),
         quick: Default::default(),
         quick_layout: None,
@@ -3399,6 +3496,8 @@ pub fn run(
         app.terminal_menu();
         app.launcher_request();
         app.power_menu_request();
+        app.hotkeys();
+        app.drain_bluetooth();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {

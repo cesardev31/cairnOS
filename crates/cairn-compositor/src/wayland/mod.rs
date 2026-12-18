@@ -154,6 +154,10 @@ pub struct CairnState {
     pub screenshot: std::cell::RefCell<Vec<(std::path::PathBuf, u64)>>,
     /// Apagar la pantalla, suspender, tapa y batería.
     pub power: power::Power,
+    /// Paneles táctiles que entrega libinput; la tecla Fn del panel los apaga.
+    #[cfg(feature = "backend-drm")]
+    pub touchpads: Vec<smithay::reexports::input::Device>,
+    pub touchpad_off: bool,
 }
 
 impl CairnState {
@@ -423,6 +427,9 @@ impl CairnState {
             frame_limit: config.frame_limit,
             screenshot: std::cell::RefCell::new(config.screenshot.clone()),
             power: power::Power::default(),
+            #[cfg(feature = "backend-drm")]
+            touchpads: Vec::new(),
+            touchpad_off: false,
         })
     }
 

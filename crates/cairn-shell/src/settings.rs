@@ -33,6 +33,7 @@ const HEAD_H: f32 = 52.;
 pub enum Section {
     Account,
     Network,
+    Bluetooth,
     Appearance,
     Dock,
     Launcher,
@@ -54,6 +55,7 @@ impl Section {
         Some(match id {
             "cuenta" => Self::Account,
             "red" => Self::Network,
+            "bluetooth" => Self::Bluetooth,
             "apariencia" => Self::Appearance,
             "dock" => Self::Dock,
             "caja" => Self::Launcher,
@@ -134,6 +136,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
         "Sistema",
         &[
             info(Section::Network, "Red y Wi-Fi", "Wifi", "Conexiones de este equipo", "internet conexion wifi cable ip"),
+            info(Section::Bluetooth, "Bluetooth", "Bluetooth", "Auriculares, ratones, teclados y mandos", "bluetooth auriculares cascos altavoz raton teclado mando emparejar inalambrico"),
             info(Section::Apps, "Aplicaciones", "Box", "Aplicaciones instaladas", "programas aplicaciones permisos caché predeterminadas desinstalar software"),
             info(Section::Storage, "Almacenamiento", "HardDrive", "Uso del disco", "disco espacio papelera archivos"),
             info(Section::Energy, "Energía", "BatteryCharging", "Pantalla, suspensión y batería", "energia bateria suspender suspension pantalla apagar tapa portatil boton encendido ahorro perfil inactividad"),
@@ -480,6 +483,7 @@ pub enum Action {
     RemoveKeyboard(usize),
     EmptyTrash,
     Wifi(Press),
+    Bluetooth(crate::bluetooth::Press),
     /// Actualizar CairnOS: buscar, empezar, dar o negar la contraseña.
     Update(update::Press),
     /// Reiniciar tras actualizar el núcleo.
@@ -591,6 +595,7 @@ pub enum Effect {
     None,
     Save,
     Wifi(wifi::Command),
+    Bluetooth(crate::bluetooth::Command),
     Update(update::Order),
     Power(crate::controls::Power),
 }
@@ -617,6 +622,7 @@ pub struct Settings {
     pub(crate) thumbs: Vec<(String, String, Canvas)>,
     pub region: Region,
     pub wifi: wifi::Picker,
+    pub bluetooth: crate::bluetooth::Panel,
     pub update: update::Panel,
     /// Batería, tapa, perfiles y suspensión del equipo (Ajustes → Energía).
     pub energy: energy::Energy,
@@ -650,6 +656,7 @@ impl Settings {
             thumbs: Vec::new(),
             region: Region::default(),
             wifi: wifi::Picker::default(),
+            bluetooth: crate::bluetooth::Panel::default(),
             update: update::Panel::default(),
             energy: energy::Energy::default(),
             set_zone: crate::timezones::set_system,
@@ -865,6 +872,9 @@ impl Settings {
                 self.focus = self.wifi.chosen.is_some().then_some(Field::WifiPassword);
                 return order.map_or(Effect::None, Effect::Wifi);
             }
+            Action::Bluetooth(press) => {
+                return self.bluetooth.press(press).map_or(Effect::None, Effect::Bluetooth);
+            }
         };
         self.focus = None;
         effect
@@ -1036,6 +1046,7 @@ impl Settings {
             match self.section {
                 Section::Account => self.paint_account(&mut p, x0, y0, col_w),
                 Section::Network => self.paint_network(&mut p, x0, y0, col_w),
+                Section::Bluetooth => self.paint_bluetooth(&mut p, x0, y0, col_w),
                 Section::Appearance => self.paint_appearance(&mut p, x0, y0, col_w),
                 Section::Dock => self.paint_dock(&mut p, x0, y0, col_w),
                 Section::Launcher => self.paint_launcher(&mut p, x0, y0, col_w),
@@ -1222,6 +1233,84 @@ impl Settings {
             p.text_r(x0 + cw - 16., ry + 34., &state, 13., 500., if iface.up { k.fg } else { k.muted });
         }
         y + list.h + 12.
+    }
+
+    /// Interruptor de Bluetooth, equipos emparejados y equipos cerca.
+    fn paint_bluetooth(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        use crate::bluetooth::Press as Bt;
+        let k = p.k;
+        let red = Color::hex(0xe5484d);
+        let report = self.bluetooth.report.clone();
+        let r = Rect::new(x0, y0, cw, 60.);
+        p.c.fill_rounded(r, RADIUS, k.card);
+        let usable = report.adapter && !report.blocked;
+        let (desc, failed) = match &self.bluetooth.error {
+            Some(e) => (e.clone(), true),
+            None => (self.bluetooth.summary().to_string(), false),
+        };
+        p.text(x0 + 16., y0 + 26., "Bluetooth", 13.5, 500., k.fg);
+        let fitted = ellipsis(p.t, &desc, cw - 100., 12.5, 400.);
+        p.text(x0 + 16., y0 + 44., &fitted, 12.5, 400., if failed { red } else { k.muted });
+        if usable {
+            toggle(p.c, Rect::new(x0 + cw - 56., y0 + 19., 40., 22.), report.powered, k);
+            self.widgets.push((r, Action::Bluetooth(Bt::Toggle)));
+        }
+        let mut y = y0 + 60.;
+        if !usable || !report.powered {
+            return y;
+        }
+        const ROW: f32 = 54.;
+        let groups = [
+            (tr("Mis dispositivos"), report.devices.iter().filter(|d| d.paired).cloned().collect::<Vec<_>>()),
+            (tr("Dispositivos cerca"), report.devices.iter().filter(|d| !d.paired).cloned().collect::<Vec<_>>()),
+        ];
+        for (index, (label, devices)) in groups.into_iter().enumerate() {
+            if devices.is_empty() && index == 0 {
+                continue;
+            }
+            y += 14.;
+            p.label(x0, y + 12., label);
+            y += 24.;
+            if devices.is_empty() {
+                let card = Rect::new(x0, y, cw, ROW);
+                p.c.fill_rounded(card, RADIUS, k.card);
+                p.text(x0 + 16., y + 32., tr("Buscando… Pon el otro equipo en modo de emparejamiento."), 12.5, 400., k.muted);
+                y += ROW;
+                continue;
+            }
+            p.c.fill_rounded(Rect::new(x0, y, cw, devices.len() as f32 * ROW), RADIUS, k.card);
+            for (i, d) in devices.iter().enumerate() {
+                if i > 0 {
+                    p.c.fill_rect(Rect::new(x0 + 16., y, cw - 32., 1.), k.line);
+                }
+                if !d.connected {
+                    self.widgets.push((Rect::new(x0, y, cw, ROW), Action::Bluetooth(Bt::Choose(d.path.clone()))));
+                }
+                let icon = Rect::new(x0 + 16., y + 17., 20., 20.);
+                crate::icon::draw(p.c, crate::bluetooth::device_icon(&d.kind), icon, 1.9, if d.connected { k.accent } else { k.fg });
+                let mut right = x0 + cw - 16.;
+                let mut buttons = Vec::new();
+                if d.paired {
+                    buttons.push((tr("Olvidar"), Bt::Forget(d.path.clone())));
+                }
+                if d.connected {
+                    buttons.push((tr("Desconectar"), Bt::Disconnect(d.path.clone())));
+                }
+                for (label, press) in buttons {
+                    let w = p.t.measure(label, style(13., 600., k.fg)) + 24.;
+                    let b = Rect::new(right - w, y + 12., w, 30.);
+                    button(p, b, label, true);
+                    self.widgets.push((b, Action::Bluetooth(press)));
+                    right = b.x - 8.;
+                }
+                let name = ellipsis(p.t, &d.name, right - x0 - 56., 13.5, 500.);
+                p.text(x0 + 48., y + 24., &name, 13.5, if d.connected { 600. } else { 500. }, k.fg);
+                let detail = ellipsis(p.t, &self.bluetooth.detail(d), right - x0 - 56., 12.5, 400.);
+                p.text(x0 + 48., y + 42., &detail, 12.5, 400., k.muted);
+                y += ROW;
+            }
+        }
+        y
     }
 
     /// Interruptor del Wi-Fi y redes a la vista. La que pide contraseña se abre en su sitio.

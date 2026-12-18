@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "kernel": "build_boot.py wifi-testbed-kernel",
+  "controllers": "btvirt -l2",
+  "checks": {
+    "system_bus": true,
+    "bluetoothd_running": true,
+    "bluetoothd_from_init": true,
+    "no_build_paths": true,
+    "firmware_intel": true,
+    "firmware_realtek": true,
+    "pipewire_bluetooth_audio": true,
+    "two_adapters": true,
+    "adapter_powered_on": true,
+    "searching": true,
+    "device_seen": true,
+    "paired_from_settings": true,
+    "trusted": true,
+    "settings_asked_pairing": true,
+    "turns_off": true,
+    "turns_on": true,
+    "forgotten": true
+  }
+}

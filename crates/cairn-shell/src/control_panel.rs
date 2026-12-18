@@ -42,6 +42,7 @@ pub enum Hit {
     Dark,
     Microphone,
     Wifi,
+    Bluetooth,
     /// Elegir red: abre Ajustes en su sección.
     OpenNetwork,
     Brightness,
@@ -65,6 +66,8 @@ pub struct View<'a> {
     pub do_not_disturb: bool,
     /// Acción por la que pregunta [`Panel::Confirm`].
     pub confirm: Option<Power>,
+    /// Adaptador Bluetooth y equipos, si el equipo lo tiene.
+    pub bluetooth: Option<&'a crate::bluetooth::Report>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -180,6 +183,15 @@ fn control(stack: &mut Stack, view: &View) {
             detail,
             on: wifi.enabled,
         }, Hit::Wifi));
+    }
+    if let Some(bt) = view.bluetooth.filter(|b| b.adapter) {
+        let on = bt.powered && !bt.blocked;
+        let detail = match bt.connected() {
+            Some(d) if on => d.name.clone(),
+            _ => state(on),
+        };
+        let at = usize::from(s.wifi.is_some());
+        tiles.insert(at, (Kind::Tile { icon: "Bluetooth", title: "Bluetooth".into(), detail, on }, Hit::Bluetooth));
     }
     // Cuatro no caben en una fila sin cortar sus nombres.
     let per_row = if tiles.len() > 3 { 2 } else { 3 };
@@ -664,7 +676,7 @@ mod tests {
     const OUTPUT: (f32, f32) = (1280.0, 800.0);
 
     fn view(status: &Status) -> View<'_> {
-        View { status, dark: true, do_not_disturb: false, confirm: None }
+        View { status, dark: true, do_not_disturb: false, confirm: None, bluetooth: None }
     }
 
     fn at(panel: Panel, v: &View) -> Layout {
@@ -696,6 +708,12 @@ mod tests {
         laptop.wifi.as_mut().unwrap().enabled = false;
         let off = at(Panel::Control, &view(&laptop));
         assert!(off.center(Hit::Wifi).is_some() && off.center(Hit::OpenNetwork).is_none());
+        assert!(off.center(Hit::Bluetooth).is_none(), "sin adaptador no hay baldosa");
+        let bt = crate::bluetooth::tests::sample();
+        let with = View { bluetooth: Some(&bt), ..view(&laptop) };
+        let l = at(Panel::Control, &with);
+        assert!(l.center(Hit::Bluetooth).is_some());
+        assert!(l.items.iter().any(|i| matches!(&i.kind, Kind::Tile { icon: "Bluetooth", detail, on: true, .. } if detail == "Auriculares")));
     }
 
     #[test]

@@ -19,6 +19,7 @@ pub const DIALOG_APP_ID: &str = "org.cairnos.Dialog";
 
 pub mod app_icons;
 pub mod apps;
+pub mod bluetooth;
 pub mod mime;
 pub mod media;
 pub mod monitor;
@@ -35,6 +36,7 @@ pub mod files;
 pub mod formats;
 pub mod ghost;
 pub mod greeter;
+pub mod hotkeys;
 pub mod i18n;
 pub mod icon;
 pub mod icon_theme;

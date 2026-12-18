@@ -720,3 +720,32 @@ Un vídeo en reproducción la mantiene encendida.	A playing video keeps it on.	U
 Preguntar	Ask	Perguntar	Demander	Fragen	Chiedi
 No hacer nada	Do nothing	Não fazer nada	Ne rien faire	Nichts tun	Non fare nulla
 la compatibilidad con X11 de {}	X11 compatibility for {}	a compatibilidade com X11 de {}	la compatibilité X11 de {}	X11-Kompatibilität für {}	la compatibilità X11 di {}
+# Teclas especiales
+Volumen: {} %	Volume: {} %	Volume: {} %	Volume : {} %	Lautstärke: {} %	Volume: {} %
+Sonido silenciado	Sound muted	Som silenciado	Son coupé	Ton stumm	Audio disattivato
+Micrófono silenciado	Microphone muted	Microfone silenciado	Micro coupé	Mikrofon stumm	Microfono disattivato
+Micrófono activado	Microphone on	Microfone ativado	Micro activé	Mikrofon an	Microfono attivato
+Brillo: {} %	Brightness: {} %	Brilho: {} %	Luminosité : {} %	Helligkeit: {} %	Luminosità: {} %
+Modo avión activado	Airplane mode on	Modo avião ativado	Mode avion activé	Flugmodus an	Modalità aereo attivata
+Modo avión desactivado	Airplane mode off	Modo avião desativado	Mode avion désactivé	Flugmodus aus	Modalità aereo disattivata
+Panel táctil activado	Touchpad on	Touchpad ativado	Pavé tactile activé	Touchpad an	Touchpad attivato
+Panel táctil desactivado	Touchpad off	Touchpad desativado	Pavé tactile désactivé	Touchpad aus	Touchpad disattivato
+# Bluetooth
+Auriculares, ratones, teclados y mandos	Headphones, mice, keyboards and controllers	Fones, mouses, teclados e controles	Casques, souris, claviers et manettes	Kopfhörer, Mäuse, Tastaturen und Controller	Cuffie, mouse, tastiere e controller
+Mis dispositivos	My devices	Meus dispositivos	Mes appareils	Meine Geräte	I miei dispositivi
+Dispositivos cerca	Nearby devices	Dispositivos próximos	Appareils à proximité	Geräte in der Nähe	Dispositivi vicini
+Buscando… Pon el otro equipo en modo de emparejamiento.	Searching… Put the other device in pairing mode.	Procurando… Coloque o outro aparelho em modo de pareamento.	Recherche… Mettez l’autre appareil en mode appairage.	Suche… Versetze das andere Gerät in den Kopplungsmodus.	Ricerca… Metti l’altro dispositivo in modalità di associazione.
+Emparejando…	Pairing…	Pareando…	Appairage…	Kopplung…	Associazione…
+Desconectando…	Disconnecting…	Desconectando…	Déconnexion…	Trennen…	Disconnessione…
+Conectado	Connected	Conectado	Connecté	Verbunden	Connesso
+Emparejado	Paired	Pareado	Appairé	Gekoppelt	Associato
+Pulsa para emparejar	Click to pair	Clique para parear	Cliquez pour appairer	Zum Koppeln klicken	Fai clic per associare
+{} · batería {} %	{} · battery {} %	{} · bateria {} %	{} · batterie {} %	{} · Akku {} %	{} · batteria {} %
+Este equipo no tiene Bluetooth.	This computer has no Bluetooth.	Este computador não tem Bluetooth.	Cet ordinateur n’a pas de Bluetooth.	Dieser Computer hat kein Bluetooth.	Questo computer non ha il Bluetooth.
+Conectado. Los equipos emparejados vuelven a conectarse solos.	Connected. Paired devices reconnect on their own.	Conectado. Os aparelhos pareados se reconectam sozinhos.	Connecté. Les appareils appairés se reconnectent seuls.	Verbunden. Gekoppelte Geräte verbinden sich von selbst wieder.	Connesso. I dispositivi associati si riconnettono da soli.
+Pon el otro equipo en modo de emparejamiento y elígelo en la lista.	Put the other device in pairing mode and choose it from the list.	Coloque o outro aparelho em modo de pareamento e escolha-o na lista.	Mettez l’autre appareil en mode appairage et choisissez-le dans la liste.	Versetze das andere Gerät in den Kopplungsmodus und wähle es aus der Liste.	Metti l’altro dispositivo in modalità di associazione e sceglilo dall’elenco.
+El otro equipo rechazó el emparejamiento.	The other device rejected pairing.	O outro aparelho recusou o pareamento.	L’autre appareil a refusé l’appairage.	Das andere Gerät hat die Kopplung abgelehnt.	L’altro dispositivo ha rifiutato l’associazione.
+No respondió a tiempo. Ponlo en modo de emparejamiento y vuelve a intentarlo.	It didn’t answer in time. Put it in pairing mode and try again.	Não respondeu a tempo. Coloque-o em modo de pareamento e tente de novo.	Pas de réponse à temps. Mettez-le en mode appairage et réessayez.	Keine rechtzeitige Antwort. Versetze es in den Kopplungsmodus und versuche es erneut.	Non ha risposto in tempo. Mettilo in modalità di associazione e riprova.
+Bluetooth está apagado con la tecla o el interruptor del equipo.	Bluetooth is turned off with the computer’s key or switch.	O Bluetooth está desligado pela tecla ou chave do computador.	Le Bluetooth est coupé par la touche ou l’interrupteur de l’ordinateur.	Bluetooth ist mit der Taste oder dem Schalter des Computers ausgeschaltet.	Il Bluetooth è spento con il tasto o l’interruttore del computer.
+No se pudo conectar: acércalo y comprueba que está encendido.	Couldn’t connect: bring it closer and check it’s on.	Não foi possível conectar: aproxime-o e verifique se está ligado.	Connexion impossible : rapprochez-le et vérifiez qu’il est allumé.	Verbindung fehlgeschlagen: Bring es näher und prüfe, ob es an ist.	Impossibile connettersi: avvicinalo e controlla che sia acceso.
+No se pudo completar. Vuelve a intentarlo.	Couldn’t finish. Try again.	Não foi possível concluir. Tente de novo.	Impossible de terminer. Réessayez.	Konnte nicht abgeschlossen werden. Versuche es erneut.	Impossibile completare. Riprova.
