@@ -1,0 +1,220 @@
+{
+  "seconds": 5.062194062999879,
+  "logical_cpus": 8,
+  "cpu_units": "100% equivale a un núcleo; el proceso incluye hilos terminados durante la muestra",
+  "gpu_limit": "Solo clientes DRM legibles; motores separados, sin sumarlos entre sí; no mide esperas ni ancho de banda",
+  "processes": [
+    {
+      "pid": "15550",
+      "name": "cairn-shell",
+      "cpu_one_core_percent": 32.99,
+      "threads": [
+        {
+          "tid": "15550",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 29.24
+        },
+        {
+          "tid": "15554",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.2
+        },
+        {
+          "tid": "15551",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15552",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15553",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15555",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15557",
+          "name": "zruntime",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15558",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15568",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "16417",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "16435",
+          "name": "cairn-shell",
+          "cpu_one_core_percent": 0.0
+        }
+      ]
+    },
+    {
+      "pid": "15531",
+      "name": "cairn-composito",
+      "cpu_one_core_percent": 17.58,
+      "threads": [
+        {
+          "tid": "15531",
+          "name": "cairn-composito",
+          "cpu_one_core_percent": 16.4
+        },
+        {
+          "tid": "15545",
+          "name": "cairn-c:disk$0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15546",
+          "name": "cairn-comp:sh0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15547",
+          "name": "cairn-:traceq0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15548",
+          "name": "cairn-co:gdrv0",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "16402",
+          "name": "Shm dropping th",
+          "cpu_one_core_percent": 0.0
+        }
+      ]
+    },
+    {
+      "pid": "16416",
+      "name": "cairn-monitor",
+      "cpu_one_core_percent": 0.99,
+      "threads": [
+        {
+          "tid": "16416",
+          "name": "cairn-monitor",
+          "cpu_one_core_percent": 0.79
+        },
+        {
+          "tid": "16418",
+          "name": "cairn-monitor",
+          "cpu_one_core_percent": 0.2
+        }
+      ]
+    },
+    {
+      "pid": "15525",
+      "name": "cairn-session",
+      "cpu_one_core_percent": 0.0,
+      "threads": [
+        {
+          "tid": "15525",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15532",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15533",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        },
+        {
+          "tid": "15534",
+          "name": "cairn-session",
+          "cpu_one_core_percent": 0.0
+        }
+      ]
+    }
+  ],
+  "gpu_clients": [
+    {
+      "client": "0000:00:02.0:59",
+      "process": "cairn-composito",
+      "pid": "15531",
+      "engine_percent": {
+        "render": 3.95,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:61",
+      "process": "brave",
+      "pid": "16459",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:63",
+      "process": "brave",
+      "pid": "16537",
+      "engine_percent": {
+        "render": 0.62,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:64",
+      "process": "brave",
+      "pid": "16537",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:66",
+      "process": "brave",
+      "pid": "16537",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    },
+    {
+      "client": "0000:00:02.0:67",
+      "process": "brave",
+      "pid": "16537",
+      "engine_percent": {
+        "render": 0.0,
+        "copy": 0.0,
+        "video": 0.0,
+        "video-enhance": 0.0
+      }
+    }
+  ],
+  "context": "Tras instalar 2026.12.18.1745-1 y volver a iniciar sesión; no es una comparación controlada con la muestra anterior"
+}

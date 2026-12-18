@@ -1,13 +1,24 @@
 //! El título, el foco y el semáforo solo deben invalidar la cabecera.
-use cairn_shell::decoration::{self, FrameStyle, Fill};
+use cairn_shell::decoration::{self, Fill, FrameStyle};
 use cairn_shell::desktop_render::NoText;
-use cairn_theme::colors::{theme_vars, ThemeMode, Accent, DEFAULT_TRANSPARENCY_PCT};
+use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, ThemeMode, theme_vars};
 
 #[test]
 fn cambiar_titulo_foco_o_botones_conserva_el_fondo_del_marco() {
-    let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+    let theme = theme_vars(
+        ThemeMode::Dark,
+        Accent::Indigo,
+        DEFAULT_TRANSPARENCY_PCT,
+        true,
+    );
     for fill in [Fill::Glass, Fill::SolidBody, Fill::Solid] {
-        let mut style = FrameStyle { title: "Terminal".into(), active: false, lights_hover: false, maximized: false, fill };
+        let mut style = FrameStyle {
+            title: "Terminal".into(),
+            active: false,
+            lights_hover: false,
+            maximized: false,
+            fill,
+        };
         let base = decoration::draw_frame_base(320, 200, &style, &theme, &mut NoText);
         style.title = "Otro comando".into();
         style.active = true;
@@ -15,21 +26,44 @@ fn cambiar_titulo_foco_o_botones_conserva_el_fondo_del_marco() {
         let changed = decoration::draw_frame_base(320, 200, &style, &theme, &mut NoText);
         assert_eq!(base.data, changed.data);
         let header = decoration::draw_header(320, &style, &theme, &mut NoText);
-        assert_eq!((header.width, header.height), (320, decoration::TITLEBAR_H as usize));
+        assert_eq!(
+            (header.width, header.height),
+            (320, decoration::TITLEBAR_H as usize)
+        );
         let mut combined = base;
         combined.draw_canvas(&header, decoration::MARGIN.left, decoration::MARGIN.top);
-        assert_eq!(combined.data, decoration::draw_frame(320, 200, &style, &theme, &mut NoText).data);
+        assert_eq!(
+            combined.data,
+            decoration::draw_frame(320, 200, &style, &theme, &mut NoText).data
+        );
     }
 }
 
 #[test]
 #[ignore = "medición de CPU; ejecutar con --release --ignored --nocapture"]
 fn coste_de_actualizar_una_cabecera() {
-    let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
-    let style = FrameStyle { title: "Terminal".into(), active: true, lights_hover: false, maximized: false, fill: Fill::Glass };
+    let theme = theme_vars(
+        ThemeMode::Dark,
+        Accent::Indigo,
+        DEFAULT_TRANSPARENCY_PCT,
+        true,
+    );
+    let style = FrameStyle {
+        title: "Terminal".into(),
+        active: true,
+        lights_hover: false,
+        maximized: false,
+        fill: Fill::Glass,
+    };
     let begin = std::time::Instant::now();
     for _ in 0..12 {
-        std::hint::black_box(decoration::draw_frame(1366, 768, &style, &theme, &mut NoText));
+        std::hint::black_box(decoration::draw_frame(
+            1366,
+            768,
+            &style,
+            &theme,
+            &mut NoText,
+        ));
     }
     let full = begin.elapsed().as_secs_f64() * 1000.0 / 12.0;
     let begin = std::time::Instant::now();
@@ -37,5 +71,135 @@ fn coste_de_actualizar_una_cabecera() {
         std::hint::black_box(decoration::draw_header(1366, &style, &theme, &mut NoText));
     }
     let header = begin.elapsed().as_secs_f64() * 1000.0 / 12.0;
-    println!("{{\"full_frame_ms\":{full:.3},\"header_ms\":{header:.3},\"iterations\":12,\"width\":1366,\"height\":768,\"text\":false}}");
+    println!(
+        "{{\"full_frame_ms\":{full:.3},\"header_ms\":{header:.3},\"iterations\":12,\"width\":1366,\"height\":768,\"text\":false}}"
+    );
+}
+
+#[test]
+fn estirar_el_centro_conserva_esquinas_sombras_y_relleno() {
+    let map = |p: f32, source: usize, target: usize, leading: i32, trailing: i32| {
+        if source == target {
+            return p;
+        }
+        let (a, b) = (leading as f32, trailing as f32);
+        if p < a {
+            p
+        } else if p >= target as f32 - b {
+            source as f32 - (target as f32 - p)
+        } else {
+            a + (p - a) * (source as f32 - a - b) / (target as f32 - a - b)
+        }
+    };
+    for mode in [ThemeMode::Dark, ThemeMode::Light] {
+        let theme = theme_vars(mode, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+        for fill in [Fill::Glass, Fill::SolidBody, Fill::Solid] {
+            for (w, h, maximized) in [
+                (700, 500, false),
+                (320, 160, false),
+                (192, 400, true),
+                (1366, 768, true),
+            ] {
+                let style = FrameStyle {
+                    title: String::new(),
+                    active: false,
+                    lights_hover: false,
+                    maximized,
+                    fill,
+                };
+                let (tw, th) = decoration::frame_template_size(w, h);
+                let template = decoration::draw_frame_base(tw, th, &style, &theme, &mut NoText);
+                let full = decoration::draw_frame_base(w, h, &style, &theme, &mut NoText);
+                let [left, top, right, bottom] = decoration::FRAME_INSETS;
+                let mut max_error = 0.0f32;
+                let mut worst = (0, 0, 0, 0.0f32, 0.0f32);
+                for y in 0..full.height {
+                    let py = (map(y as f32 + 0.5, template.height, full.height, top, bottom) - 0.5)
+                        .max(0.0);
+                    let y0 = py as usize;
+                    let y1 = (y0 + 1).min(template.height - 1);
+                    let fy = py.fract();
+                    for x in 0..full.width {
+                        let px = (map(x as f32 + 0.5, template.width, full.width, left, right)
+                            - 0.5)
+                            .max(0.0);
+                        let x0 = px as usize;
+                        let x1 = (x0 + 1).min(template.width - 1);
+                        let fx = px.fract();
+                        for channel in 0..4 {
+                            let sample =
+                                |x: usize, y: usize| template.data[y * template.width + x][channel];
+                            let a = sample(x0, y0) * (1.0 - fx) + sample(x1, y0) * fx;
+                            let b = sample(x0, y1) * (1.0 - fx) + sample(x1, y1) * fx;
+                            let value = a * (1.0 - fy) + b * fy;
+                            let reference = full.data[y * full.width + x][channel];
+                            let error = (value - reference).abs();
+                            if error > max_error {
+                                max_error = error;
+                                worst = (x, y, channel, reference, value);
+                            }
+                        }
+                    }
+                }
+                assert!(
+                    max_error < 0.0001,
+                    "{mode:?} {fill:?} {w}x{h}, error {max_error} at {worst:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "medición de redimensionado; ejecutar con --release --ignored --nocapture"]
+fn coste_de_redimensionar_el_marco() {
+    let theme = theme_vars(
+        ThemeMode::Dark,
+        Accent::Indigo,
+        DEFAULT_TRANSPARENCY_PCT,
+        true,
+    );
+    let style = FrameStyle {
+        title: "Terminal".into(),
+        active: true,
+        lights_hover: false,
+        maximized: false,
+        fill: Fill::Glass,
+    };
+    let start = std::time::Instant::now();
+    for i in 0..12 {
+        std::hint::black_box(decoration::draw_frame(
+            1366 + i,
+            768,
+            &style,
+            &theme,
+            &mut NoText,
+        ));
+    }
+    let full_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let start = std::time::Instant::now();
+    let (tw, th) = decoration::FRAME_TEMPLATE;
+    std::hint::black_box(decoration::draw_frame_base(
+        tw,
+        th,
+        &style,
+        &theme,
+        &mut NoText,
+    ));
+    for i in 0..12 {
+        std::hint::black_box(decoration::draw_header(
+            1366 + i,
+            &style,
+            &theme,
+            &mut NoText,
+        ));
+    }
+    let template_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let (w, h) = decoration::canvas_size(1366, 768);
+    let (tw, th) = decoration::canvas_size(tw, th);
+    println!(
+        "{{\"resize_frames\":12,\"full_ms\":{full_ms:.3},\"template_and_headers_ms\":{template_ms:.3},\"full_buffer_bytes\":{},\"template_buffer_bytes\":{}}}",
+        w * h * 4,
+        tw * th * 4
+    );
 }

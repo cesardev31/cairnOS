@@ -1,0 +1,59 @@
+warning: unused imports: `tr` and `trf`
+ --> crates/cairn-shell/src/monitor.rs:2:19
+  |
+2 | use crate::i18n::{tr, trf};
+  |                   ^^  ^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `VecDeque`
+ --> crates/cairn-shell/src/monitor.rs:8:28
+  |
+8 |     collections::{HashMap, VecDeque},
+  |                            ^^^^^^^^
+
+warning: function `text` is never used
+   --> crates/cairn-shell/src/monitor.rs:156:4
+    |
+156 | fn text(
+    |    ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inside` is never used
+   --> crates/cairn-shell/src/monitor.rs:179:4
+    |
+179 | fn inside(r: Rect, x: f32, y: f32) -> bool {
+    |    ^^^^^^
+
+warning: `cairn-shell` (lib) generated 4 warnings (run `cargo fix --lib -p cairn-shell` to apply 2 suggestions)
+warning: unused variable: `path`
+ --> crates/cairn-shell/src/bin/cairn-greeter.rs:9:17
+  |
+9 |     if let Some(path) = value("--render-ppm") {
+  |                 ^^^^ help: if this is intentional, prefix it with an underscore: `_path`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cairn-shell` (bin "cairn-greeter") generated 1 warning (run `cargo fix --bin "cairn-greeter" -p cairn-shell` to apply 1 suggestion)
+warning: `cairn-shell` (lib) generated 4 warnings (4 duplicates)
+   Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+warning: unused variable: `path`
+ --> crates/cairn-shell/src/bin/cairn-onboarding.rs:9:17
+  |
+9 |     if let Some(path) = value("--render-ppm") {
+  |                 ^^^^ help: if this is intentional, prefix it with an underscore: `_path`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cairn-shell` (bin "cairn-onboarding") generated 1 warning (run `cargo fix --bin "cairn-onboarding" -p cairn-shell` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.35s
+     Running tests/decoration_comparison.rs (build/cargo/release/deps/decoration_comparison-54524b617d8a7148)
+
+running 2 tests
+{"full_frame_ms":28.179,"header_ms":0.024,"iterations":12,"width":1366,"height":768,"text":false}
+test coste_de_actualizar_una_cabecera ... ok
+{"resize_frames":12,"full_ms":379.251,"template_and_headers_ms":3.575,"full_buffer_bytes":5480368,"template_buffer_bytes":520384}
+test coste_de_redimensionar_el_marco ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.38s

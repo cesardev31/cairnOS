@@ -33,7 +33,7 @@ render_elements! {
     pub WindowElement<=GlowRenderer>;
     Clipped=ClippedSurface,
     Surface=WaylandSurfaceRenderElement<GlowRenderer>,
-    Decoration=MemoryRenderBufferRenderElement<GlowRenderer>,
+    Decoration=super::frame::FrameElement,
 }
 
 render_elements! {

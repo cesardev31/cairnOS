@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-18",
+  "frame_gpu_cases": 6,
+  "frame_gpu_maximum_channel_error": 0,
+  "blur_gpu_cases": 4,
+  "blur_gpu_maximum_channel_error": 0,
+  "cpu_pixel_cases": 24,
+  "cpu_pixel_channel_tolerance": 0.0001,
+  "resize_frames": 12,
+  "full_raster_ms": 379.251,
+  "template_plus_headers_ms": 3.575,
+  "full_argb_bytes": 5480368,
+  "template_argb_bytes": 520384,
+  "limits": [
+    "Raster microbenchmark excludes text drawing and GPU upload, not a desktop FPS speedup",
+    "GPU comparisons use a render node without changing the active DRM/KMS session",
+    "Physical interaction and CPU measurements on the optimized compositor await installation"
+  ]
+}

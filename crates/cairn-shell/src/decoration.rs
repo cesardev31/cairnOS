@@ -304,3 +304,14 @@ mod tests {
         assert!((inside[3] - theme.surface.a).abs() < 0.02, "{inside:?}");
     }
 }
+
+/// El centro del marco es uniforme. Solo esquinas, sombra y cabecera requieren
+/// píxeles propios; el compositor estira el centro en GPU al redimensionar.
+pub const FRAME_TEMPLATE: (i32, i32) = (256, 192);
+/// Distancias desde los extremos del lienzo hasta las bandas uniformes.
+/// Cubren también el desplazamiento y spread de ambas sombras del tema.
+pub const FRAME_INSETS: [i32; 4] = [MARGIN.left + 64, MARGIN.top + 80, MARGIN.right + 64, MARGIN.bottom + 40];
+
+pub fn frame_template_size(width: i32, height: i32) -> (i32, i32) {
+    (width.min(FRAME_TEMPLATE.0), height.min(FRAME_TEMPLATE.1))
+}
