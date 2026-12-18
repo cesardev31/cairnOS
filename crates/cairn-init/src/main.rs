@@ -5,6 +5,7 @@ use core::arch::global_asm;
 use linux::call;
 mod journal;
 mod linux;
+mod medium;
 mod process;
 mod rootfs;
 mod security;
@@ -96,8 +97,8 @@ fn fail(message: &[u8]) -> ! {
     if !serial_console() {
         write(b"\nCairnOS no pudo arrancar (motivo arriba). El equipo se apagara en 60 s.\n");
         if message == b"CAIRN_ROOT_UUID_NOT_FOUND\n" {
-            write(b"No aparece la particion del sistema. Si arrancaste desde Ventoy, graba\n");
-            write(b"cairnos-usb.img directamente en la memoria USB.\n");
+            write(b"No aparece el sistema de CairnOS en ninguna memoria ni disco. Comprueba\n");
+            write(b"que cairnos.iso se copio completa (su suma SHA-256) y vuelve a intentarlo.\n");
         }
         linux::pause(60_000);
     }
