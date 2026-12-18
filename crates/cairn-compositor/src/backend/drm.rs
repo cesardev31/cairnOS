@@ -1,8 +1,9 @@
 //! Presentación DRM/KMS mediante GBM, con sesión libseat y entrada libinput.
 use super::render::{
-    capture_if_due, draw, import_dmabufs, init_dmabuf, log_renderer, process_captures,
+    capture_if_due, draw, draw_extra, import_dmabufs, init_dmabuf, log_renderer, process_captures,
 };
-use crate::{config::Config, wayland::CairnState};
+use crate::{config::Config, wayland::{CairnState, displays::ExtraWanted}};
+use cairn_shell::displays::{Head as DisplayHead, Mode as DisplayMode, Placed, Wanted, arrange};
 use smithay::backend::{
     allocator::{
         Fourcc,
@@ -17,7 +18,7 @@ use smithay::backend::{
 };
 use smithay::reexports::{
     calloop::{Dispatcher, EventLoop},
-    drm::control::{Device as ControlDevice, ModeTypeFlags, connector},
+    drm::control::{self, Device as ControlDevice, ModeTypeFlags, connector},
     input::Libinput,
     rustix::fs::OFlags,
     wayland_server::Display,
@@ -30,123 +31,258 @@ use std::{
 };
 
 type Surface = GbmBufferedSurface<GbmAllocator<DeviceFd>, ()>;
+
+/// Una pantalla encendida: su CRTC, su cadena de búferes y su daño.
+struct Head {
+    /// Nombre del conector (`eDP-1`, `HDMI-A-1`).
+    name: String,
+    mode: control::Mode,
+    surface: Surface,
+    damage: OutputDamageTracker,
+    /// La principal: barra, dock, isla y capturas.
+    primary: bool,
+    pending: bool,
+}
+
 struct Scanout {
     device: DrmDevice,
     gbm: GbmDevice<DeviceFd>,
     renderer: GlowRenderer,
-    surface: Option<Surface>,
-    damage: OutputDamageTracker,
+    heads: Vec<Head>,
     /// Último cuadro sin daño; mientras dure el intervalo del modo no se vuelve a componer.
     idle_since: Option<Instant>,
     active: bool,
     /// Pantalla apagada para ahorrar energía (DPMS): no se compone nada.
     blanked: bool,
-    pending: bool,
     rescan: bool,
+    /// Volver a leer los conectores (hotplug); un cambio de preferencias no lo necesita.
+    probe: bool,
+    /// Lo último que se colocó, para no tocar nada si no cambia.
+    layout: Vec<Placed>,
+    /// Preferencias y tapa la última vez que se colocaron las pantallas.
+    seen: (Option<std::time::SystemTime>, bool),
     error: Option<String>,
 }
+
+/// Una pantalla conectada, tal como la ve DRM.
+struct Connected {
+    handle: connector::Handle,
+    info: connector::Info,
+    head: DisplayHead,
+    /// Modos de DRM en el mismo orden que `head.modes`.
+    modes: Vec<control::Mode>,
+}
+
 impl Scanout {
-    /// Apaga la pantalla (sin planos y DPMS apagado) o la vuelve a encender
+    fn edid(&self, handle: connector::Handle) -> Option<String> {
+        let props = self.device.get_properties(handle).ok()?;
+        for (id, value) in props.iter() {
+            let info = self.device.get_property(*id).ok()?;
+            if info.name().to_bytes() == b"EDID" && *value != 0 {
+                return cairn_shell::displays::edid_name(&self.device.get_property_blob(*value).ok()?);
+            }
+        }
+        None
+    }
+
+    fn connected(&self) -> Result<Vec<Connected>, String> {
+        let resources = self.device.resource_handles().map_err(|e| e.to_string())?;
+        let mut out = Vec::new();
+        for handle in resources.connectors() {
+            let info = self.device.get_connector(*handle, self.probe).map_err(|e| e.to_string())?;
+            if info.state() != connector::State::Connected || info.modes().is_empty() {
+                continue;
+            }
+            let name = format!("{}-{}", info.interface().as_str(), info.interface_id());
+            let mut modes: Vec<control::Mode> = Vec::new();
+            let mut listed: Vec<DisplayMode> = Vec::new();
+            let mut preferred = 0;
+            for mode in info.modes() {
+                let output = smithay::output::Mode::from(*mode);
+                let listed_mode = DisplayMode { width: output.size.w, height: output.size.h, refresh: output.refresh.max(0) as u32 };
+                if mode.mode_type().contains(ModeTypeFlags::PREFERRED) && !listed.contains(&listed_mode) {
+                    preferred = listed.len();
+                }
+                if !listed.contains(&listed_mode) {
+                    listed.push(listed_mode);
+                    modes.push(*mode);
+                }
+            }
+            let head = DisplayHead { connector: name, name: self.edid(*handle).unwrap_or_default(), modes: listed, preferred };
+            out.push(Connected { handle: *handle, info, head, modes });
+        }
+        Ok(out)
+    }
+
+    /// Apaga las pantallas (sin planos y DPMS apagado) o las vuelve a encender
     /// con un cuadro completo.
     fn set_blanked(&mut self, blanked: bool, state: &mut CairnState) {
         self.blanked = blanked;
-        let Some(surface) = self.surface.as_mut() else { return };
-        if blanked {
-            if let Err(e) = surface.surface().clear() {
-                eprintln!("cairn-compositor [drm]: no se pudo apagar la pantalla: {e}");
+        for head in &mut self.heads {
+            if blanked {
+                if let Err(e) = head.surface.surface().clear() {
+                    eprintln!("cairn-compositor [drm]: no se pudo apagar la pantalla: {e}");
+                }
+            } else {
+                head.surface.reset_buffers();
+                head.damage = OutputDamageTracker::new(smithay::output::Mode::from(head.mode).size, 1.0, Transform::Normal);
             }
-        } else {
-            surface.reset_buffers();
-            self.damage = OutputDamageTracker::from_output(&state.output);
+            head.pending = false;
+        }
+        if !blanked {
+            if let Some(primary) = self.heads.iter_mut().find(|h| h.primary) {
+                primary.damage = OutputDamageTracker::from_output(&state.output);
+            }
             self.idle_since = None;
             state.last_presented = None;
             state.wake();
         }
-        self.pending = false;
         eprintln!("{{\"power\":\"screen\",\"on\":{}}}", !blanked);
     }
+
+    /// Enciende y coloca las pantallas según lo elegido en Ajustes; las que no
+    /// se usan se apagan.
     fn configure(&mut self, state: &mut CairnState) -> Result<(), String> {
-        self.surface = None;
-        self.pending = false;
-        let resources = self.device.resource_handles().map_err(|e| e.to_string())?;
-        for handle in resources.connectors() {
-            let info = self
-                .device
-                .get_connector(*handle, true)
-                .map_err(|e| e.to_string())?;
-            if info.state() != connector::State::Connected {
-                continue;
+        let connected = self.connected()?;
+        self.probe = false;
+        let prefs = cairn_shell::preferences::cached();
+        self.seen = (prefs.0, state.power.lid_closed());
+        let mut wanted = prefs.1.as_ref().map(Wanted::from_prefs).unwrap_or_default();
+        wanted.lid_closed = state.power.lid_closed();
+        let heads: Vec<DisplayHead> = connected.iter().map(|c| c.head.clone()).collect();
+        publish(&heads);
+        // Con un monitor externo, cerrar la tapa no suspende: se sigue en él.
+        state.power.external = heads.iter().any(|h| !h.internal()) && heads.iter().any(|h| h.internal());
+        let placed = arrange(&heads, &wanted);
+        let same_heads = self.heads.len() == placed.len()
+            && placed.iter().all(|p| self.heads.iter().any(|h| h.name == p.connector));
+        if same_heads && placed == self.layout {
+            return Ok(());
+        }
+        if placed.is_empty() {
+            self.heads.clear();
+            self.layout.clear();
+            eprintln!("cairn-compositor [drm]: sin salida conectada; esperando hotplug");
+            return Ok(());
+        }
+        // Las que se dejan de usar se apagan antes de soltarlas.
+        let old = std::mem::take(&mut self.heads);
+        let mut reused = Vec::new();
+        for head in old {
+            let keep = placed.iter().find(|p| p.connector == head.name).is_some_and(|p| {
+                let m = smithay::output::Mode::from(head.mode);
+                (m.size.w, m.size.h, m.refresh.max(0) as u32) == (p.mode.width, p.mode.height, p.mode.refresh)
+            });
+            if keep {
+                reused.push(head);
+            } else if let Err(e) = head.surface.surface().clear() {
+                eprintln!("cairn-compositor [drm]: no se pudo apagar {}: {e}", head.name);
             }
-            let Some(mode) = info
-                .modes()
-                .iter()
-                .find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED))
-                .or_else(|| info.modes().first())
-                .copied()
-            else {
-                continue;
-            };
-            for encoder in info.encoders() {
-                let encoder = self
-                    .device
-                    .get_encoder(*encoder)
-                    .map_err(|e| e.to_string())?;
-                for crtc in resources.filter_crtcs(encoder.possible_crtcs()) {
-                    let Ok(surface) = self.device.create_surface(crtc, mode, &[*handle]) else {
-                        continue;
-                    };
-                    let allocator = GbmAllocator::new(
-                        self.gbm.clone(),
-                        GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT,
-                    );
-                    let surface = GbmBufferedSurface::new(
-                        surface,
-                        allocator,
-                        &[Fourcc::Xrgb8888, Fourcc::Argb8888],
-                        self.renderer.dmabuf_formats(),
-                    )
-                    .map_err(|e| format!("no se pudo crear swapchain GBM: {e}"))?;
-                    let output_mode = smithay::output::Mode::from(mode);
-                    let resized = state.output.current_mode() != Some(output_mode);
-                    state.output_size = output_mode.size.to_logical(1);
-                    state.pointer_location.x = state
-                        .pointer_location
-                        .x
-                        .clamp(0.0, (state.output_size.w - 1).max(0) as f64);
-                    state.pointer_location.y = state
-                        .pointer_location
-                        .y
-                        .clamp(0.0, (state.output_size.h - 1).max(0) as f64);
-                    state.output.change_current_state(
-                        Some(output_mode),
-                        Some(Transform::Normal),
-                        None,
-                        None,
-                    );
-                    state.output.set_preferred(output_mode);
-                    self.damage = OutputDamageTracker::from_output(&state.output);
-                    self.surface = Some(surface);
-                    if resized {
-                        state.output_resized();
-                    }
-                    eprintln!(
-                        "cairn-compositor [drm]: conector={:?} crtc={:?} modo={:?}",
-                        handle, crtc, mode
-                    );
-                    return Ok(());
+        }
+        let resources = self.device.resource_handles().map_err(|e| e.to_string())?;
+        // Pantallas conectadas que no se usan pero siguen encendidas (por el
+        // firmware o la consola): se apagan para que no enseñen algo viejo.
+        for item in connected.iter().filter(|c| !placed.iter().any(|p| p.connector == c.head.connector)) {
+            let crtc = item.info.current_encoder().and_then(|e| self.device.get_encoder(e).ok()).and_then(|e| e.crtc());
+            if let (Some(crtc), Some(mode)) = (crtc, item.modes.first()) {
+                if let Ok(surface) = self.device.create_surface(crtc, *mode, &[item.handle]) {
+                    let _ = surface.clear();
                 }
             }
         }
-        eprintln!("cairn-compositor [drm]: sin salida conectada; esperando hotplug");
+        let mut heads = Vec::new();
+        let mut extras = Vec::new();
+        for place in &placed {
+            let Some(item) = connected.iter().find(|c| c.head.connector == place.connector) else { continue };
+            let index = item.head.modes.iter().position(|m| *m == place.mode).unwrap_or(item.head.preferred);
+            let mode = item.modes[index.min(item.modes.len() - 1)];
+            let head = match reused.iter().position(|h| h.name == place.connector) {
+                Some(i) => reused.remove(i),
+                None => {
+                    let busy: Vec<_> = heads.iter().chain(reused.iter()).map(|h: &Head| h.surface.crtc()).collect();
+                    let mut created = None;
+                    'search: for encoder in item.info.encoders() {
+                        let encoder = self.device.get_encoder(*encoder).map_err(|e| e.to_string())?;
+                        for crtc in resources.filter_crtcs(encoder.possible_crtcs()) {
+                            if busy.contains(&crtc) {
+                                continue;
+                            }
+                            let Ok(surface) = self.device.create_surface(crtc, mode, &[item.handle]) else { continue };
+                            let allocator = GbmAllocator::new(self.gbm.clone(), GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT);
+                            let surface = GbmBufferedSurface::new(
+                                surface,
+                                allocator,
+                                &[Fourcc::Xrgb8888, Fourcc::Argb8888],
+                                self.renderer.dmabuf_formats(),
+                            )
+                            .map_err(|e| format!("no se pudo crear swapchain GBM: {e}"))?;
+                            eprintln!("cairn-compositor [drm]: conector={} crtc={:?} modo={:?}", place.connector, crtc, mode);
+                            created = Some(surface);
+                            break 'search;
+                        }
+                    }
+                    let Some(surface) = created else {
+                        eprintln!("cairn-compositor [drm]: sin CRTC libre para {}", place.connector);
+                        continue;
+                    };
+                    let size = smithay::output::Mode::from(mode).size;
+                    Head {
+                        name: place.connector.clone(),
+                        mode,
+                        surface,
+                        damage: OutputDamageTracker::new(size, 1.0, Transform::Normal),
+                        primary: false,
+                        pending: false,
+                    }
+                }
+            };
+            let mut head = head;
+            head.primary = place.primary;
+            let output_mode = smithay::output::Mode::from(mode);
+            if place.primary {
+                let resized = state.output.current_mode() != Some(output_mode);
+                state.output_size = output_mode.size.to_logical(1);
+                state.output.change_current_state(Some(output_mode), Some(Transform::Normal), None, None);
+                state.output.set_preferred(output_mode);
+                head.damage = OutputDamageTracker::from_output(&state.output);
+                if resized {
+                    state.output_resized();
+                }
+            } else {
+                head.damage = OutputDamageTracker::new(output_mode.size, 1.0, Transform::Normal);
+                let size = item.info.size().unwrap_or((0, 0));
+                extras.push(ExtraWanted {
+                    connector: place.connector.clone(),
+                    name: item.head.name.clone(),
+                    size_mm: (size.0 as i32, size.1 as i32),
+                    mode: output_mode,
+                    location: (place.x, place.y).into(),
+                    mirror: place.mirror,
+                });
+            }
+            heads.push(head);
+        }
+        // Las que quedaron sin usar (otra resolución) ya se apagaron arriba.
+        drop(reused);
+        state.place_extras(extras);
+        state.pointer_location = state.clamp_pointer(state.pointer_location);
+        let summary: Vec<String> = placed
+            .iter()
+            .map(|p| format!("{{\"connector\":{:?},\"mode\":{:?},\"x\":{},\"y\":{},\"primary\":{},\"mirror\":{}}}", p.connector, p.mode.text(), p.x, p.y, p.primary, p.mirror))
+            .collect();
+        eprintln!("{{\"displays\":\"layout\",\"heads\":[{}]}}", summary.join(","));
+        self.heads = heads;
+        self.layout = placed;
+        self.idle_since = None;
+        state.last_presented = None;
+        state.wake();
         Ok(())
     }
+
     fn render(&mut self, state: &mut CairnState) -> Result<(), String> {
-        if !self.active || self.pending || self.blanked {
+        if !self.active || self.blanked || self.heads.is_empty() {
             return Ok(());
         }
-        let Some(surface) = self.surface.as_mut() else {
-            return Ok(());
-        };
         let refresh = Duration::from_micros(
             1_000_000_000
                 / state
@@ -161,22 +297,52 @@ impl Scanout {
         if self.idle_since.is_some_and(|since| since.elapsed() < wait) {
             return Ok(());
         }
+        // Las demás pantallas primero: la principal decide si hubo cambios.
+        let mut other_damaged = false;
+        for head in self.heads.iter_mut().filter(|h| !h.primary && !h.pending) {
+            let Some(extra) = state.extras.iter().find(|e| e.output.name() == head.name) else { continue };
+            let (area, mirror) = (extra.area, extra.mirror);
+            let (mut buffer, age) = head.surface.next_buffer().map_err(|e| e.to_string())?;
+            let mut framebuffer = self.renderer.bind(&mut buffer).map_err(|e| e.to_string())?;
+            let (sync, damaged) = draw_extra(state, &mut self.renderer, &mut framebuffer, age as usize, &mut head.damage, area, mirror, smithay::output::Mode::from(head.mode).size)?;
+            drop(framebuffer);
+            if !damaged {
+                continue;
+            }
+            other_damaged = true;
+            match head.surface.queue_buffer(Some(sync), None, ()) {
+                Ok(()) => head.pending = true,
+                Err(error) if lost_master(&error) => {
+                    self.active = false;
+                    return Ok(());
+                }
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+        let Some(head) = self.heads.iter_mut().find(|h| h.primary) else {
+            return Ok(());
+        };
+        if head.pending {
+            return Ok(());
+        }
         state.metrics.begin_frame();
-        let (mut buffer, age) = surface.next_buffer().map_err(|e| e.to_string())?;
+        let (mut buffer, age) = head.surface.next_buffer().map_err(|e| e.to_string())?;
         let mut framebuffer = self.renderer.bind(&mut buffer).map_err(|e| e.to_string())?;
         let (sync, damaged) = draw(
             state,
             &mut self.renderer,
             &mut framebuffer,
             age as usize,
-            &mut self.damage,
+            &mut head.damage,
         )?;
         drop(framebuffer);
         if !damaged {
             // Nada cambió: no se presenta el búfer (queda para el siguiente cuadro)
             // y la GPU no repite el page flip. Los clientes reciben su aviso de
             // cuadro al ritmo del modo.
-            self.idle_since = Some(Instant::now());
+            if !other_damaged {
+                self.idle_since = Some(Instant::now());
+            }
             state.idle_frame();
             state.send_frame_callbacks();
             capture_if_due(state, &mut self.renderer);
@@ -186,7 +352,7 @@ impl Scanout {
         self.idle_since = None;
         state.wake();
         state.capture.scene += 1;
-        if let Err(error) = surface.queue_buffer(Some(sync), None, ()) {
+        if let Err(error) = head.surface.queue_buffer(Some(sync), None, ()) {
             if lost_master(&error) {
                 // seatd ya retiró el maestro DRM; el aviso de pausa llegará
                 // después y la reactivación reconstruirá la superficie.
@@ -201,8 +367,21 @@ impl Scanout {
             .map_err(|e| e.to_string())?;
         capture_if_due(state, &mut self.renderer);
         process_captures(state, &mut self.renderer);
-        self.pending = true;
+        head.pending = true;
         Ok(())
+    }
+}
+
+/// Las pantallas conectadas, para Ajustes → Pantallas.
+fn publish(heads: &[DisplayHead]) {
+    let Some(path) = cairn_shell::displays::publish_path() else { return };
+    let text: String = heads.iter().map(|h| h.line() + "\n").collect();
+    if std::fs::read_to_string(&path).is_ok_and(|old| old == text) {
+        return;
+    }
+    let partial = path.with_extension("new");
+    if std::fs::write(&partial, text).and_then(|_| std::fs::rename(&partial, &path)).is_err() {
+        eprintln!("cairn-compositor [drm]: no se pudieron publicar las pantallas");
     }
 }
 
@@ -284,13 +463,14 @@ pub fn run(config: Config) -> Result<(), String> {
         device,
         gbm,
         renderer,
-        surface: None,
-        damage: OutputDamageTracker::from_output(&state.output),
+        heads: Vec::new(),
         active: true,
         blanked: false,
-        pending: false,
         idle_since: None,
         rescan: false,
+        probe: true,
+        layout: Vec::new(),
+        seen: (None, false),
         error: None,
     }));
     scanout.borrow_mut().configure(&mut state)?;
@@ -316,24 +496,29 @@ pub fn run(config: Config) -> Result<(), String> {
             let mut output = flip.borrow_mut();
             match event {
                 DrmEvent::VBlank(crtc) => {
-                    if let Some(surface) = output.surface.as_mut() {
-                        if surface.crtc() == crtc {
-                            match surface.frame_submitted() {
-                                Ok(Some(())) => {
-                                    output.pending = false;
+                    let mut failure = None;
+                    if let Some(head) = output.heads.iter_mut().find(|h| h.surface.crtc() == crtc) {
+                        match head.surface.frame_submitted() {
+                            Ok(Some(())) => {
+                                head.pending = false;
+                                // Los avisos de cuadro van al ritmo de la principal.
+                                if head.primary {
                                     if let Err(e) = state.presented() {
-                                        output.error = Some(e);
+                                        failure = Some(e);
                                     }
                                     state.send_frame_callbacks();
                                 }
-                                Ok(None) => {}
-                                Err(e) if lost_master(&e) => output.pending = false,
-                                Err(e) => output.error = Some(e.to_string()),
                             }
+                            Ok(None) => {}
+                            Err(e) if lost_master(&e) => head.pending = false,
+                            Err(e) => failure = Some(e.to_string()),
                         }
                     }
+                    if failure.is_some() {
+                        output.error = failure;
+                    }
                 }
-                DrmEvent::Error(e) if lost_master(&e) => output.pending = false,
+                DrmEvent::Error(e) if lost_master(&e) => output.heads.iter_mut().for_each(|h| h.pending = false),
                 DrmEvent::Error(e) => output.error = Some(e.to_string()),
             }
         })
@@ -352,6 +537,7 @@ pub fn run(config: Config) -> Result<(), String> {
                 };
                 if id == output.device.device_id() {
                     output.rescan = true;
+                    output.probe = true;
                 }
             },
         )
@@ -377,8 +563,11 @@ pub fn run(config: Config) -> Result<(), String> {
                     }
                     eprintln!("{{\"session\":\"active\"}}");
                     output.active = true;
-                    output.pending = false;
+                    // Otra sesión pudo cambiar los modos: se rehacen todas las pantallas.
+                    output.heads.clear();
+                    output.layout.clear();
                     output.rescan = true;
+                    output.probe = true;
                     state.last_presented = None;
                     state.wake();
                 }
@@ -415,6 +604,11 @@ pub fn run(config: Config) -> Result<(), String> {
             }
             if let Some(error) = output.error.take() {
                 return Err(error);
+            }
+            // Otra elección en Ajustes o la tapa: se vuelven a colocar las pantallas.
+            let seen = (cairn_shell::preferences::cached().0, state.power.lid_closed());
+            if seen != output.seen {
+                output.rescan = true;
             }
             if output.active && output.rescan {
                 output.rescan = false;

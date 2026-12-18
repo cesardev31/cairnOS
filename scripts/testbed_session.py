@@ -9,6 +9,7 @@ el navegador real. `--fluidity` mide la CPU de la isla y los escritorios y prueb
 la transparencia de la terminal."""
 import argparse
 import array
+import atexit
 import json
 import os
 from pathlib import Path
@@ -38,7 +39,7 @@ class Session:
     """Una VM con el escritorio abierto. `files`: {ruta en el sistema: archivo local} ejecutables."""
 
     def __init__(self, name, files=None, extra_args=(), ram=None, cpus=None, file_modes=None, forward_port=None, file_gids=None,
-                 screen_console=False, display=True, kernel=None, append='', prepare_image=None, accelerated=False):
+                 screen_console=False, display=True, kernel=None, append='', prepare_image=None, accelerated=False, outputs=1):
         if not IMAGE.exists():
             raise RuntimeError('Construye primero graphics-system')
         WORK.mkdir(parents=True, exist_ok=True)
@@ -80,6 +81,22 @@ class Session:
         self.qmp_path.unlink(missing_ok=True)
         # Salida 2D: QEMU solo captura la pantalla sin aceleración.
         gpu = 'virtio-vga-gl' if accelerated else 'virtio-vga'
+        self.bus = None
+        self.desktop_rect = (0, 0, *OUTPUT)
+        if outputs > 1:
+            # Varias pantallas en la misma GPU, como un portátil con un monitor externo.
+            # QEMU solo conecta las salidas que su interfaz pide; la interfaz D-Bus,
+            # en un bus privado, lo hace sin abrir ventanas (ver `plug`).
+            gpu += f',max_outputs={outputs}'
+            socket_path = WORK / f'{name}.bus'
+            socket_path.unlink(missing_ok=True)
+            self.bus = subprocess.Popen(['dbus-daemon', '--session', '--nofork', '--nopidfile', f'--address=unix:path={socket_path}',
+                                         '--print-address'], stdout=subprocess.PIPE, text=True)
+            self.bus.stdout.readline()
+            atexit.register(self.bus.kill)
+            # Sin `guid`: QEMU separa sus opciones por comas.
+            self.bus_address = f'unix:path={socket_path}'
+            args[args.index('-display') + 1] = f'dbus,addr={self.bus_address}'
         args += ['-vga', *(['none', '-device', f'{gpu},id=video0'] if display else ['std']), '-device', 'virtio-keyboard-pci',
                  '-device', 'virtio-tablet-pci', '-qmp', f'unix:{self.qmp_path},server=on,wait=off', *extra_args]
         if forward_port:
@@ -109,7 +126,21 @@ class Session:
     def __exit__(self, *_):
         self.process.kill()
         self.process.communicate()
+        if self.bus:
+            self.bus.kill()
+            self.bus.communicate()
         self.image.unlink(missing_ok=True)
+
+    def plug(self, head, size, millimetres=(600, 340)):
+        """Conecta la salida `head` con el tamaño dado, como si se enchufara un monitor;
+        `size` (0, 0) la desconecta."""
+        result = subprocess.run(['gdbus', 'call', '--address', self.bus_address, '--dest', 'org.qemu',
+                                 '--object-path', f'/org/qemu/Display1/Console_{head}',
+                                 '--method', 'org.qemu.Display1.Console.SetUIInfo',
+                                 str(millimetres[0]), str(millimetres[1]), '0', '0', str(size[0]), str(size[1])],
+                                capture_output=True, text=True, timeout=20)
+        if result.returncode != 0:
+            raise RuntimeError(f'No se pudo conectar la pantalla {head}: {result.stderr.strip()}')
 
     @property
     def transcript(self):
@@ -173,9 +204,12 @@ class Session:
         return Path(local).exists() and Path(local).stat().st_size > 0
 
     def move(self, x, y):
+        # La tableta recorre todo el escritorio: con varias pantallas, `desktop`
+        # es su rectángulo (x, y, ancho, alto) en coordenadas del escritorio.
+        left, top, width, height = self.desktop_rect
         qmp_call(self.stream, 'input-send-event', {'events': [
-            {'type': 'abs', 'data': {'axis': 'x', 'value': round(x * 32767 / OUTPUT[0])}},
-            {'type': 'abs', 'data': {'axis': 'y', 'value': round(y * 32767 / OUTPUT[1])}}]})
+            {'type': 'abs', 'data': {'axis': 'x', 'value': round((x - left) * 32767 / width)}},
+            {'type': 'abs', 'data': {'axis': 'y', 'value': round((y - top) * 32767 / height)}}]})
         time.sleep(.3)
 
     def click(self, x, y, times=1, pause=1.5):
@@ -195,10 +229,10 @@ class Session:
         for c in text:
             self.key(KEYS.get(c, c), pause=.15)
 
-    def shot(self, path):
-        """Captura la pantalla en PNG."""
+    def shot(self, path, head=0):
+        """Captura la pantalla `head` en PNG."""
         raw = self.qmp_path.with_suffix('.ppm')
-        qmp_call(self.stream, 'screendump', {'filename': str(raw), 'device': 'video0', 'head': 0})
+        qmp_call(self.stream, 'screendump', {'filename': str(raw), 'device': 'video0', 'head': head})
         time.sleep(.3)
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_bytes(to_png(*read_ppm(raw)))

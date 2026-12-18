@@ -53,6 +53,15 @@ render_elements! {
     Glass=GlassElement,
 }
 
+render_elements! {
+    /// Lo que muestra una pantalla además de la principal.
+    ExtraElement<=GlowRenderer>;
+    Scene=RelocateRenderElement<SceneWindowElement>,
+    Cursor=CursorElement,
+    Wallpaper=RelocateRenderElement<RescaleRenderElement<WaylandSurfaceRenderElement<GlowRenderer>>>,
+    Mirror=RelocateRenderElement<RescaleRenderElement<CursorElement>>,
+}
+
 thread_local! {
     /// Programas y texturas de vidrio del renderer de este hilo (una salida).
     static BLUR: RefCell<Option<Blur>> = const { RefCell::new(None) };
@@ -444,6 +453,68 @@ pub fn draw(
     );
     let cursors = cursor_elements(state, renderer, location);
     let elements = scene_elements(renderer, state, cursors)?;
+    damage
+        .render_output(renderer, framebuffer, age, &elements, BACKGROUND_RGBA)
+        .map(|result| (result.sync, result.damage.is_some()))
+        .map_err(|e| format!("{e:?}"))
+}
+
+/// Compone una pantalla además de la principal. Al ampliar el escritorio muestra
+/// las ventanas de `area` sobre el fondo de la principal, escalado para cubrirla;
+/// en espejo, la escena de la principal entera, escalada sin deformar.
+#[cfg_attr(not(feature = "backend-drm"), allow(dead_code))]
+pub fn draw_extra(
+    state: &CairnState,
+    renderer: &mut GlowRenderer,
+    framebuffer: &mut smithay::backend::renderer::gles::GlesTarget<'_>,
+    age: usize,
+    damage: &mut OutputDamageTracker,
+    area: Rectangle<i32, Logical>,
+    mirror: bool,
+    size: smithay::utils::Size<i32, Physical>,
+) -> Result<(SyncPoint, bool), String> {
+    let primary = state.output_size;
+    let pointer = (state.pointer_location.x as i32, state.pointer_location.y as i32);
+    let mut elements: Vec<ExtraElement> = Vec::new();
+    if mirror {
+        let factor = (size.w as f64 / primary.w.max(1) as f64).min(size.h as f64 / primary.h.max(1) as f64);
+        let shown = (primary.w as f64 * factor, primary.h as f64 * factor);
+        let offset: Point<i32, Physical> =
+            (((size.w as f64 - shown.0) / 2.0) as i32, ((size.h as f64 - shown.1) / 2.0) as i32).into();
+        let cursors = cursor_elements(state, renderer, pointer);
+        for element in scene_elements(renderer, state, cursors)? {
+            elements.push(ExtraElement::Mirror(RelocateRenderElement::from_element(
+                RescaleRenderElement::from_element(element, (0, 0).into(), factor),
+                offset,
+                Relocate::Relative,
+            )));
+        }
+    } else {
+        if area.to_f64().contains(state.pointer_location) {
+            let local = (pointer.0 - area.loc.x, pointer.1 - area.loc.y);
+            elements.extend(cursor_elements(state, renderer, local).into_iter().map(ExtraElement::Cursor));
+        }
+        let shift: Point<i32, Physical> = (-area.loc.x, -area.loc.y).into();
+        elements.extend(
+            window_elements(renderer, state, 1.0, None)
+                .into_iter()
+                .map(|e| ExtraElement::Scene(RelocateRenderElement::from_element(e, shift, Relocate::Relative))),
+        );
+        // El fondo de la principal cubre esta pantalla sin deformarse.
+        let factor = (area.size.w as f64 / primary.w.max(1) as f64).max(area.size.h as f64 / primary.h.max(1) as f64);
+        let offset: Point<i32, Physical> = (
+            ((area.size.w as f64 - primary.w as f64 * factor) / 2.0) as i32,
+            ((area.size.h as f64 - primary.h as f64 * factor) / 2.0) as i32,
+        )
+            .into();
+        for element in layer_elements(renderer, state, &[Layer::Background], 1.0, (0, 0)) {
+            elements.push(ExtraElement::Wallpaper(RelocateRenderElement::from_element(
+                RescaleRenderElement::from_element(element, (0, 0).into(), factor),
+                offset,
+                Relocate::Relative,
+            )));
+        }
+    }
     damage
         .render_output(renderer, framebuffer, age, &elements, BACKGROUND_RGBA)
         .map(|result| (result.sync, result.damage.is_some()))

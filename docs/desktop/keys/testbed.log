@@ -23,11 +23,11 @@ Password:
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_1_"IN"; export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DIS [KPPLAY=cairn-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Cairn DBUS_SESSION_BUS [K__ADDRESS=unix:path=/run/user/1000/bus; setopt no_monitor 2>/dev/null; true; echo [K  CAIRN_STEP_1_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_1_IN
 CAIRN_STEP_1_OUT=0
-echo CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_2_"IN"; env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRES [KSS cairn-session >/tmp/session.log 2>&1 &; echo CAIRN_STEP_2_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_2_IN
 CAIRN_STEP_2_OUT=0
-echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo[1m[7m%[m[1m[0m                                                                                 CAIRN_STEP_3_"OUT"=$?
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; echo CAIRN_STEP_3_"OUT"=$?
 [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_3_"IN"; grep -q mapped ~/.local/state/cairn/shell.log; ec [Khho CAIRN_STEP_3_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_3_IN
 grep: /home/cairn/.local/state/cairn/shell.log: No such file or directory
@@ -38,8 +38,8 @@ CAIRN_STEP_4_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_5_"IN"; wpctl status | grep -q "\[vol"; echo CAIRN_STEP_5 [K__"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_5_IN
 CAIRN_STEP_5_OUT=0
-echo CAIRN_STEP_6_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40; wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; echo CAIRN_STEP_6_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40; wpctl [K  set-mute @DEFAULT_AUDIO_SINK@ 0; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_6_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40; wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; echo CAIRN_STEP_6_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_6_"IN"; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40; wpctl [K  set-mute @DEFAULT_AUDIO_SINK@ 0; echo CAIRN_STEP_6_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_6_IN
 CAIRN_STEP_6_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_7_"IN"; wpctl get-volume @DEFAULT_AUDIO_SINK@; echo CAIRN [K__STEP_7_"OUT"=$?[?1l>[?2004l
@@ -79,7 +79,7 @@ CAIRN_STEP_14_OUT=0
 [1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_15_"IN"; grep -q '"hotkey","key":"play-pause","sent":true [K'' /tmp/session.log; echo CAIRN_STEP_15_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_15_IN
 CAIRN_STEP_15_OUT=0
-echo CAIRN_STEP_16_"IN"; test "$(grep -c '"input":"hotkey"' /tmp/session.log)" -ge 7; echo CAIRN_STEP_16_"OUT"=$?
-[1m[7m%[m[1m[0m                                                                                [0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; test "$(grep -c '"input":"hotkey"' /tmp/session. [Kllog)" -ge 7; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
+[1m[7m%[m[1m[0m                                                                                echo CAIRN_STEP_16_"IN"; test "$(grep -c '"input":"hotkey"' /tmp/session.log)" -ge 7; echo CAIRN_STEP_16_"OUT"=$?
+[0m[m[m[Jcairn$ [K[?1h=[?2004heecho CAIRN_STEP_16_"IN"; test "$(grep -c '"input":"hotkey"' /tmp/session. [Kllog)" -ge 7; echo CAIRN_STEP_16_"OUT"=$?[?1l>[?2004l
 CAIRN_STEP_16_IN
 CAIRN_STEP_16_OUT=0

@@ -37,6 +37,7 @@ fn special_key(sym: Keysym) -> Option<Special> {
         Keysym::XF86_AudioPrev => Special::Desktop(Hotkey::Previous),
         Keysym::XF86_RFKill | Keysym::XF86_WLAN => Special::Desktop(Hotkey::Airplane),
         Keysym::XF86_TouchpadToggle => Special::Touchpad,
+        Keysym::XF86_Display => Special::Desktop(Hotkey::Displays),
         Keysym::XF86_Sleep | Keysym::XF86_Suspend => Special::Sleep,
         _ => return None,
     })
@@ -134,6 +135,7 @@ impl CairnState {
         let allow_vt_switch = self.allow_vt_switch;
         let mut requested_vt = None;
         let mut workspace_action = None;
+        let mut display_move = None;
 
         keyboard.input::<(), _>(
             self,
@@ -210,6 +212,16 @@ impl CairnState {
                         cycle_focus = true;
                         return FilterResult::Intercept(());
                     }
+                    // Super + P: cambia cómo se usan las pantallas, como la tecla Fn.
+                    if latin == Keysym::p || latin == Keysym::P {
+                        hotkey = Some(cairn_shell::hotkeys::Hotkey::Displays);
+                        return FilterResult::Intercept(());
+                    }
+                    // Super + Mayús + ← / →: la ventana pasa a la otra pantalla.
+                    if modifiers.shift && (sym == Keysym::Left || sym == Keysym::Right) {
+                        display_move = Some(if sym == Keysym::Left { -1 } else { 1 });
+                        return FilterResult::Intercept(());
+                    }
                 }
                 FilterResult::Forward
             },
@@ -223,6 +235,9 @@ impl CairnState {
                 let target = self.workspaces.adjacent(direction);
                 self.switch_workspace(&target);
             }
+        }
+        if let Some(direction) = display_move {
+            self.move_focused_to_display(direction);
         }
         if next_keyboard {
             self.next_keyboard();
@@ -255,10 +270,8 @@ impl CairnState {
 
     fn on_pointer_motion<B: InputBackend>(&mut self, event: B::PointerMotionEvent) {
         let delta = event.delta();
-        self.pointer_location.x =
-            (self.pointer_location.x + delta.x).clamp(0.0, (self.output_size.w - 1).max(0) as f64);
-        self.pointer_location.y =
-            (self.pointer_location.y + delta.y).clamp(0.0, (self.output_size.h - 1).max(0) as f64);
+        // El puntero pasa de una pantalla a otra por el borde que comparten.
+        self.pointer_location = self.clamp_pointer(self.pointer_location + delta);
         self.dispatch_pointer_motion(Event::time_msec(&event));
     }
 
@@ -266,8 +279,10 @@ impl CairnState {
         &mut self,
         event: B::PointerMotionAbsoluteEvent,
     ) {
-        let pos = event.position_transformed(self.output_size);
-        self.pointer_location = pos;
+        // Una tableta recorre todo el escritorio, con todas sus pantallas.
+        let bounds = self.desktop_bounds();
+        let pos = event.position_transformed(bounds.size) + bounds.loc.to_f64();
+        self.pointer_location = self.clamp_pointer(pos);
         self.dispatch_pointer_motion(Event::time_msec(&event));
     }
 
