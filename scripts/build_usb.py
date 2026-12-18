@@ -1,33 +1,30 @@
 #!/usr/bin/env python3
-"""Imagen para grabar en un USB y arrancar CairnOS por UEFI sin instalar nada.
+"""Medio de instalación de CairnOS: una ISO híbrida para UEFI.
 
 Toma el medio live (`build_install_media.py` → `images/cairn-live.ext4`) y crea
-`images/cairnos-usb.img`, un disco GPT con:
+`images/cairnos.iso`, que sirve igual:
 
-1. partición EFI FAT32 (`CAIRN_USB`) con GRUB, kernel, initramfs y `cairn.cfg`,
-   escritos por `cairn-boot sync` igual que en un sistema instalado;
-2. el sistema (`images/cairn-live.ext4`) tal cual: la sesión live lo monta en
-   solo lectura con una capa en memoria y el instalador copia esta partición.
+- **con Ventoy**: se copia el archivo a la memoria. La ISO se marca
+  «VENTOY COMPATIBLE» y el init la encuentra por la variable UEFI que deja Ventoy;
+- **grabada** con `dd`, balenaEtcher, GNOME Discos o Rufus en modo DD: lleva una
+  tabla GPT con la partición EFI;
+- **copiada** con Rufus en modo ISO: los archivos de arranque también están en
+  el sistema de archivos de la ISO, así que funcionan desde una FAT32.
 
-El kernel busca la raíz por UUID (`cairn.rootuuid=`), no por la posición del
-USB, y recibe `cairn.live=1` con la suma y el tamaño del sistema. Lo que se haga
-en la sesión live vive en memoria: ni el USB ni los discos del equipo cambian,
-salvo que se elija instalar desde el asistente.
-
-Además de la imagen deja `images/cairnos-usb.img.xz`, la versión comprimida que
-se publica. Se graba con `dd`, balenaEtcher o Rufus (modo DD); ver
-`docs/usb/README.md`.
+Contenido: GRUB, kernel, initramfs, `cairn.cfg` y `grubenv` (escritos por
+`cairn-boot sync --live`, igual que en un sistema instalado) y la raíz en
+`/cairn/root.img`. El kernel recibe `cairn.live=1`, el UUID de la raíz y su suma
+y tamaño; el init la monta en solo lectura con una capa en memoria y el
+instalador la copia. Nada de lo que se haga en la sesión live toca el USB ni los
+discos del equipo, salvo que se elija instalar. Ver `docs/usb/README.md`.
 """
-import binascii
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
-import struct
 import subprocess
 import tomllib
-import uuid
 
 from build_boot import boot_root
 from build_install_media import live_args
@@ -37,14 +34,11 @@ IMAGES = ROOT / 'images'
 WORK = ROOT / 'build/usb'
 DOCS = ROOT / 'docs/usb'
 LIVE = IMAGES / 'cairn-live.ext4'
-OUTPUT = IMAGES / 'cairnos-usb.img'
+OUTPUT = IMAGES / 'cairnos.iso'
 CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())
 MIB = 1024 ** 2
-SECTOR = 512
 ESP_MIB = 128
-COMPRESSED = IMAGES / 'cairnos-usb.img.xz'
-ESP_TYPE = uuid.UUID('C12A7328-F81F-11D2-BA4B-00A0C93EC93B')
-LINUX_TYPE = uuid.UUID('0FC63DAF-8483-4772-8E79-3D69D8477DE4')
+ESP_TYPE = 'C12A7328-F81F-11D2-BA4B-00A0C93EC93B'
 
 
 def run(args, **kwargs):
@@ -52,26 +46,12 @@ def run(args, **kwargs):
     return subprocess.run(list(map(str, args)), check=True, **kwargs)
 
 
-def gpt(size, partitions):
-    """MBR protector, GPT principal y copia al final. `partitions`: (tipo, uuid, nombre, inicio, fin) en sectores."""
-    sectors = size // SECTOR
-    entries = bytearray(128 * 128)
-    for index, (kind, unique, name, first, last) in enumerate(partitions):
-        entries[index * 128:(index + 1) * 128] = (kind.bytes_le + unique.bytes_le + struct.pack('<QQQ', first, last, 0)
-                                                 + name.encode('utf-16-le').ljust(72, b'\0'))
-    entries_crc = binascii.crc32(entries)
-    disk = uuid.UUID(bytes=hashlib.sha256(b'cairnos-usb-disk').digest()[:16])
-
-    def header(current, backup, table):
-        fields = [b'EFI PART', 0x00010000, 92, 0, 0, current, backup, 34, sectors - 34, disk.bytes_le, table, 128, 128, entries_crc]
-        raw = struct.pack('<8sIIIIQQQQ16sQIII', *fields)
-        fields[3] = binascii.crc32(raw)
-        return struct.pack('<8sIIIIQQQQ16sQIII', *fields).ljust(SECTOR, b'\0')
-
-    mbr = bytearray(SECTOR)
-    mbr[446:462] = struct.pack('<B3sB3sII', 0, b'\x00\x02\x00', 0xEE, b'\xff\xff\xff', 1, min(sectors - 1, 0xFFFFFFFF))
-    mbr[510:512] = b'\x55\xaa'
-    return bytes(mbr) + header(1, sectors - 1, 2) + entries, entries + header(sectors - 1, 1, sectors - 33)
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(8 * MIB), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def main():
@@ -80,75 +60,63 @@ def main():
     for name in ('cairn-boot', 'BOOTX64.EFI', f"vmlinuz-{CONFIG['boot']['kernel_release']}", 'initramfs.cpio.gz'):
         if not (IMAGES / name).exists():
             raise SystemExit(f'Falta images/{name}; ejecuta build_boot.py')
+    if shutil.which('xorriso') is None:
+        raise SystemExit('Falta xorriso: ejecuta con ./scripts/in_builder.sh')
     if WORK.exists():
         shutil.rmtree(WORK)
     WORK.mkdir(parents=True)
     DOCS.mkdir(parents=True, exist_ok=True)
 
-    # Raíz: el medio live tal cual; la partición se redondea a MiB.
-    root = LIVE
-    root_mib = (root.stat().st_size + MIB - 1) // MIB
-
-    # ESP: la misma herramienta y plantilla que usa el sistema instalado.
-    esp = WORK / 'esp.img'
-    with esp.open('wb') as stream:
-        stream.truncate(ESP_MIB * MIB)
+    # Arranque: la misma herramienta y plantilla que usa el sistema instalado.
     serial = hashlib.sha256(b'cairnos-usb-esp').hexdigest()[:8]
-    run(['mkfs.vfat', '-F', '32', '-n', 'CAIRN_USB', '-i', serial, esp], capture_output=True)
     fat = serial.upper()
     staging = boot_root('usb')
     (staging / 'etc/cairn/boot-args').write_text(live_args() + '\n')
-    files = WORK / 'esp'
-    files.mkdir()
-    run([IMAGES / 'cairn-boot', 'sync', '--root', staging, '--esp', files, '--esp-uuid', f'{fat[:4]}-{fat[4:]}',
-         '--root-uuid', CONFIG['root']['uuid']])
-    run(['mcopy', '-i', esp, '-s', *sorted(files.iterdir()), '::/'])
+    tree = WORK / 'iso'
+    tree.mkdir()
+    run([IMAGES / 'cairn-boot', 'sync', '--root', staging, '--esp', tree, '--esp-uuid', f'{fat[:4]}-{fat[4:]}',
+         '--root-uuid', CONFIG['root']['uuid'], '--live'])
+    boot_files = sorted(tree.iterdir())
 
-    # Disco GPT: 1 MiB de cabecera, EFI, raíz y 1 MiB para la copia de la tabla.
-    first_esp = MIB // SECTOR
-    last_esp = first_esp + ESP_MIB * MIB // SECTOR - 1
-    first_root = last_esp + 1
-    last_root = first_root + root_mib * MIB // SECTOR - 1
-    size = (last_root + 1) * SECTOR + MIB
-    partitions = [
-        (ESP_TYPE, uuid.UUID(bytes=hashlib.sha256(b'cairnos-usb-esp-part').digest()[:16]), 'CairnOS EFI', first_esp, last_esp),
-        (LINUX_TYPE, uuid.UUID(bytes=hashlib.sha256(b'cairnos-usb-root-part').digest()[:16]), 'CairnOS live', first_root, last_root),
-    ]
-    head, tail = gpt(size, partitions)
+    # Imagen EFI (El Torito y partición EFI de la GPT) con esos mismos archivos.
+    esp = WORK / 'efiboot.img'
+    with esp.open('wb') as stream:
+        stream.truncate(ESP_MIB * MIB)
+    run(['mkfs.vfat', '-F', '32', '-n', 'CAIRN_USB', '-i', serial, esp], capture_output=True)
+    run(['mcopy', '-i', esp, '-s', *boot_files, '::/'])
+
+    # La raíz va dentro de la ISO; un enlace duro evita copiar cientos de MB.
+    (tree / 'cairn').mkdir(exist_ok=True)
+    try:
+        os.link(LIVE, tree / 'cairn/root.img')
+    except OSError:
+        shutil.copy2(LIVE, tree / 'cairn/root.img')
+
     temporary = OUTPUT.with_suffix('.new')
     temporary.unlink(missing_ok=True)
-    with temporary.open('wb') as stream:
-        stream.truncate(size)
-        stream.write(head)
-        stream.seek(size - len(tail))
-        stream.write(tail)
-    for image, first in ((esp, first_esp), (root, first_root)):
-        run(['dd', f'if={image}', f'of={temporary}', 'bs=4M', f'seek={first * SECTOR}', 'oflag=seek_bytes',
-             'conv=notrunc,sparse', 'status=none'])
+    run(['xorriso', '-as', 'mkisofs', '-iso-level', '3', '-full-iso9660-filenames',
+         '-joliet', '-joliet-long', '-rational-rock',
+         '-volid', 'CAIRNOS', '-publisher', 'CairnOS',
+         # Ventoy: con esta marca no toca el arranque y deja la variable VentoyOsParam.
+         '-appid', 'VENTOY COMPATIBLE',
+         '-partition_offset', '16',
+         '-append_partition', '2', ESP_TYPE, esp, '-appended_part_as_gpt',
+         '-e', '--interval:appended_partition_2:all::', '-no-emul-boot',
+         '-output', temporary, tree],
+        env={**os.environ, 'SOURCE_DATE_EPOCH': '1767225600'}, capture_output=True)
     temporary.replace(OUTPUT)
     shutil.rmtree(WORK)
-    # Comprimida para publicar: balenaEtcher la graba directamente.
-    packed = COMPRESSED.with_suffix('.new')
-    with packed.open('wb') as stream:
-        run(['xz', '-T0', '-6', '--check=crc64', '-c', OUTPUT], stdout=stream)
-    packed.replace(COMPRESSED)
 
-    def sha256(path):
-        digest = hashlib.sha256()
-        with path.open('rb') as stream:
-            for chunk in iter(lambda: stream.read(8 * MIB), b''):
-                digest.update(chunk)
-        return digest.hexdigest()
-
-    record = {'image': OUTPUT.name, 'bytes': size, 'sha256': sha256(OUTPUT), 'compressed': COMPRESSED.name,
-              'compressed_bytes': COMPRESSED.stat().st_size, 'compressed_sha256': sha256(COMPRESSED), 'esp_mib': ESP_MIB,
-              'root_mib': root_mib, 'root_uuid': CONFIG['root']['uuid'], 'esp_uuid': f'{fat[:4]}-{fat[4:]}',
+    record = {'image': OUTPUT.name, 'bytes': OUTPUT.stat().st_size, 'sha256': sha256(OUTPUT),
+              'format': 'ISO 9660 híbrida (UEFI): El Torito + GPT con partición EFI',
+              'ventoy_compatible': True, 'esp_mib': ESP_MIB, 'root_file': '/cairn/root.img',
+              'root_bytes': LIVE.stat().st_size, 'root_uuid': CONFIG['root']['uuid'], 'esp_uuid': f'{fat[:4]}-{fat[4:]}',
               'kernel': CONFIG['boot']['kernel_release'], 'loader': CONFIG['boot']['loader_release']}
     (DOCS / 'image.json').write_text(json.dumps(record, indent=2) + '\n')
     (IMAGES / (OUTPUT.name + '.sha256')).write_text(f"{record['sha256']}  {OUTPUT.name}\n")
-    (IMAGES / (COMPRESSED.name + '.sha256')).write_text(f"{record['compressed_sha256']}  {COMPRESSED.name}\n")
-    print(f'Imagen USB lista: {OUTPUT} ({size / 1024**3:.2f} GiB); comprimida: {COMPRESSED} '
-          f'({COMPRESSED.stat().st_size / 1024**3:.2f} GiB)')
+    for old in ('cairnos-usb.img', 'cairnos-usb.img.sha256', 'cairnos-usb.img.xz', 'cairnos-usb.img.xz.sha256'):
+        (IMAGES / old).unlink(missing_ok=True)
+    print(f'ISO lista: {OUTPUT} ({record["bytes"] / 1024**3:.2f} GiB)')
 
 
 if __name__ == '__main__':

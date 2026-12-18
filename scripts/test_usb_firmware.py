@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verifica las copias AMDGPU de la EFI y de la raíz live contra el manifiesto."""
+"""Verifica las copias AMDGPU de la EFI de la ISO y de su raíz live contra el manifiesto."""
 import gzip
 import hashlib
 import json
@@ -18,18 +18,32 @@ def main():
         raise SystemExit('Falta AMDGPU en el manifiesto.')
     record = json.loads((ROOT / 'docs/usb/image.json').read_text())
     disk = ROOT / 'images' / record['image']
+    live = ROOT / 'images/cairn-live.ext4'
     with disk.open('rb') as stream:
         if hashlib.file_digest(stream, 'sha256').hexdigest() != record['sha256']:
-            raise SystemExit('Imagen distinta a la del manifiesto.')
-        stream.seek(2 * 512 + 32)
-        start = int.from_bytes(stream.read(8), 'little') * 512
+            raise SystemExit('ISO distinta a la del manifiesto.')
+        # La partición EFI es la segunda de la GPT de la ISO híbrida.
         stream.seek(2 * 512 + 128 + 32)
-        stream.seek(int.from_bytes(stream.read(8), 'little') * 512)
-        live = ROOT / 'images/cairn-live.ext4'
+        start = int.from_bytes(stream.read(8), 'little') * 512
+        # /cairn/root.img va entero dentro de la ISO: se localiza por su superbloque.
+        with live.open('rb') as system:
+            system.seek(1024)
+            needle = system.read(4096)
+        stream.seek(0)
+        found, offset = -1, 0
+        while found < 0 and (chunk := stream.read(64 * 1024 * 1024 + len(needle))):
+            at = chunk.find(needle)
+            if at >= 0:
+                found = offset + at - 1024
+            offset += 64 * 1024 * 1024
+            stream.seek(offset)
+        if found < 0:
+            raise SystemExit('La ISO no lleva la raíz live.')
+        stream.seek(found)
         with live.open('rb') as system:
             while chunk := system.read(4 * 1024 * 1024):
                 if stream.read(len(chunk)) != chunk:
-                    raise SystemExit('La raíz live difiere de la partición USB.')
+                    raise SystemExit('La raíz live difiere de /cairn/root.img.')
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         init = work / 'init.gz'

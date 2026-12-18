@@ -28,3 +28,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 # pyparsing genera los analizadores de variantes de Flatpak.
 RUN /opt/build-tools/bin/pip install --no-cache-dir pyparsing==3.3.4
+# xorriso arma la ISO híbrida del medio de instalación (build_usb.py); no entra en la imagen.
+RUN apt-get update && apt-get install -y --no-install-recommends xorriso \
+    && rm -rf /var/lib/apt/lists/*

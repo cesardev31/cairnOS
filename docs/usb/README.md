@@ -1,61 +1,66 @@
-# Probar CairnOS desde un USB
+# Probar e instalar CairnOS desde un USB
 
-`images/cairnos-usb.img` es un disco completo para grabar en una memoria USB
-y arrancar CairnOS en un PC con UEFI, sin instalar nada y sin tocar los discos
-del equipo. Se publica comprimido (`cairnos-usb.img.xz`) en la release
+`images/cairnos.iso` es el medio de CairnOS: arranca en un PC con UEFI sin
+instalar nada y sin tocar los discos del equipo, y desde ahí se instala. Es una
+ISO híbrida, así que sirve con cualquiera de las herramientas habituales. Se
+publica en la release
 [`usb-live`](https://github.com/cesardev31/cairnOS/releases/tag/usb-live).
 
 ## Construir
 
 ```sh
 ./scripts/in_builder.sh python3 scripts/build_install_media.py   # medio live
-./scripts/in_builder.sh python3 scripts/build_usb.py             # imagen USB
+./scripts/in_builder.sh python3 scripts/build_usb.py             # cairnos.iso
 ```
 
-`build_usb.py` crea un disco GPT con dos particiones:
+Contenido de la ISO:
 
-| Partición | Contenido |
+| Ruta | Contenido |
 | --- | --- |
-| EFI, FAT32, 128 MiB (`CAIRN_USB`) | GRUB (`EFI/BOOT/BOOTX64.EFI`), kernel, initramfs y `cairn.cfg`, escritos por `cairn-boot sync` igual que en un sistema instalado. |
-| Sistema, ext4 | `images/cairn-live.ext4` tal cual: una sola copia de CairnOS. La sesión live lo monta en solo lectura con una capa en memoria encima (overlayfs) y el instalador copia esta misma partición. |
+| `EFI/BOOT/` | GRUB (`BOOTX64.EFI`), `cairn.cfg` y `grubenv`, escritos por `cairn-boot sync --live` igual que en un sistema instalado. |
+| `cairn/` | kernel, initramfs y `root.img`: `images/cairn-live.ext4` tal cual, una sola copia de CairnOS. |
 
-El sistema viaja una sola vez: antes el medio llevaba la raíz live y, dentro,
-otra imagen para instalar. Ahora el cargador pasa al kernel `cairn.live=1` con
-la suma y el tamaño de la partición (`cairn.livehash=`, `cairn.livebytes=`); el
-instalador la verifica con esa suma antes de copiarla y borra la marca del medio
-en el sistema instalado.
+La misma carpeta `EFI/BOOT` y el kernel van también en una imagen FAT32 que
+sirve de arranque El Torito para UEFI y de partición EFI en la tabla GPT de la
+ISO (por eso arranca grabada en una memoria). El volumen se llama `CAIRNOS` y
+su campo de aplicación dice `VENTOY COMPATIBLE`.
 
-GRUB encuentra la partición EFI por su archivo `EFI/BOOT/cairn.cfg` y el kernel
-encuentra la raíz por UUID (`cairn.rootuuid=`), no por el nombre del USB: en un
-portátil con NVMe y SATA el USB suele ser `sdb` o `sdc`. El init espera hasta
-30 s a que termine de enumerarse el bus USB.
+El cargador pasa al kernel `cairn.live=1`, el UUID de la raíz y su suma y
+tamaño (`cairn.livehash=`, `cairn.livebytes=`). El init busca la raíz durante
+30 s (el USB tarda en enumerarse) y escribe por la consola cómo la encontró
+(`CAIRN_LIVE_MEDIUM=`):
 
-Las sumas SHA-256 quedan en `images/cairnos-usb.img.sha256`,
-`images/cairnos-usb.img.xz.sha256` y [image.json](image.json), con los tamaños.
+| Cómo se usa la ISO | Cómo la encuentra el init (`crates/cairn-init/src/medium.rs`) |
+| --- | --- |
+| **Ventoy** (se copia el archivo) | Ventoy deja la variable UEFI `VentoyOsParam` con el disco (por su GUID), la partición, su sistema de archivos y la ruta del `.iso`. El init monta esa partición (exFAT, NTFS, ext4 o FAT32), la ISO y `cairn/root.img`. |
+| **Grabada**: `dd`, balenaEtcher, GNOME Discos, Rufus modo DD | La memoria entera es ISO 9660: monta `cairn/root.img`. |
+| **Copiada**: Rufus modo ISO | Los archivos en una FAT32: monta `cairn/root.img`. |
 
-## Grabar
+En los tres casos comprueba el UUID de la raíz antes de usarla, la monta en
+solo lectura con una capa en memoria encima (overlayfs) y el instalador la
+verifica con su suma antes de copiarla. El medio queda montado en
+`/mnt/live/medium`, así que el instalador no ofrece esa memoria como destino.
 
-Hace falta una memoria de 4 GB o más. **Se borra todo lo que tenga.**
+El medio no lleva la cuenta de arranques de un sistema instalado (es de solo
+lectura): `cairn_live=1` en el `grubenv` hace que GRUB no intente guardarla.
 
-balenaEtcher graba el `.img.xz` directamente. Con `dd`, descomprimiendo al vuelo:
+La suma SHA-256 queda en `images/cairnos.iso.sha256` y en [image.json](image.json).
 
-```sh
-sha256sum -c cairnos-usb.img.xz.sha256
-xzcat cairnos-usb.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync oflag=direct status=progress
-```
+## Usar la ISO
 
-O con la imagen sin comprimir:
-
-En Linux, con la memoria conectada, localiza su nombre (por tamaño y modelo):
+- **Ventoy**: copia `cairnos.iso` a la memoria de Ventoy, junto a las demás ISO.
+  No se borra nada.
+- **balenaEtcher, GNOME Discos o Rufus**: elige la ISO y la memoria. En Rufus
+  sirven los dos modos (ISO o DD). **Se borra todo lo que tenga la memoria.**
+- **dd** (Linux), con la memoria entera (sin número de partición):
 
 ```sh
 lsblk -o NAME,SIZE,MODEL,TRAN
-sha256sum -c images/cairnos-usb.img.sha256
-sudo dd if=images/cairnos-usb.img of=/dev/sdX bs=4M conv=fsync oflag=direct status=progress
+sha256sum -c cairnos.iso.sha256
+sudo dd if=cairnos.iso of=/dev/sdX bs=4M conv=fsync oflag=direct status=progress
 ```
 
-`/dev/sdX` es la memoria entera (sin número de partición). En Windows o macOS
-sirve balenaEtcher, o Rufus en modo «DD».
+Hace falta una memoria de 2 GB o más.
 
 ## Arrancar
 
@@ -103,17 +108,33 @@ La aceleración y las salidas de vídeo requieren una prueba en el equipo físic
 python3 scripts/testbed_usb.py
 ```
 
-Arranca una copia de la imagen en la máquina de prueba como memoria USB (xHCI
-y `usb-storage`), con firmware UEFI y sin `-kernel`, `-initrd` ni `-append`,
-junto a un disco NVMe interno con datos. Comprueba que GRUB arranca desde el
-USB, que aparece el asistente, que «Probar sin instalar» abre el escritorio y
-que el disco interno no cambia. Resultado en [testbed.json](testbed.json),
-transcripción en [testbed.log](testbed.log) y capturas `usb-*.png`.
+Arranca una copia de la ISO en la máquina de prueba por UEFI, sin `-kernel`,
+`-initrd` ni `-append`, de cuatro formas:
+
+1. **Como un PC**: grabada en una memoria USB. Nada sale por el puerto serie (ni
+   errores de GRUB) y la pantalla muestra el asistente (`usb-como-pc.png`).
+2. **Grabada**: además, «Probar sin instalar» abre el escritorio, el centro de
+   control responde y ni el disco NVMe interno ni la memoria cambian.
+3. **Rufus en modo ISO**: los archivos copiados a una memoria FAT32.
+4. **Ventoy**: el firmware arranca la ISO como disco virtual (lo que hace
+   Ventoy), Linux solo ve una memoria FAT32 con `cairnos.iso` dentro y la
+   variable `VentoyOsParam` (con el formato que documenta Ventoy) está en el
+   almacén de variables UEFI. El kernel no trae lector de CD, así que el init
+   tiene que encontrar la ISO dentro de la memoria.
+
+Desde la segunda, el banco pide la consola serie en el `grubenv` de su copia
+(`cairn_console=ttyS0`) para leer las marcas. Resultado en
+[testbed.json](testbed.json), transcripciones `testbed.log`, `rufus.log` y
+`ventoy.log`, y capturas `usb-*.png`.
+
+La prueba con Ventoy reproduce lo que documenta Ventoy, no ejecuta Ventoy: la
+confirmación final es arrancar la ISO desde una memoria Ventoy real.
 
 ## Límites
 
 - Sin Secure Boot.
 - La sesión live guarda sus cambios en RAM: lo que se descargue ocupa memoria.
+- Solo UEFI: sin arranque BIOS heredado.
 - Probado en la máquina de prueba; la prueba en el PC real es la siguiente.
 - La sesión live comparte el UUID de raíz de las imágenes de desarrollo; el
   instalador da a cada instalación un UUID nuevo.
