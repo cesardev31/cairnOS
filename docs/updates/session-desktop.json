@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-18",
+  "package": "cairn-desktop",
+  "version": "2026.12.18.1929-1",
+  "source_commit": "4c34fea",
+  "contents": [
+    "permiso de herramienta de desarrollo (cairn)",
+    "bloqueo de sesión (compositor, cairn-lock-auth setuid, cairn-power)",
+    "reapertura de ventanas (compositor y shell)"
+  ],
+  "release": "https://github.com/cesardev31/cairnOS/releases/tag/cairn-x86_64",
+  "signing_fingerprint": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "published_download_matches_local": true,
+  "published_signatures_verified": true,
+  "unchanged_other_packages": true,
+  "static_binaries": [
+    "usr/bin/cairn",
+    "usr/lib/cairn/cairn-power"
+  ],
+  "setuid": [
+    "usr/lib/cairn/cairn-lock-auth"
+  ],
+  "elf_audit": "docs/graphics/compositor-build.json",
+  "compositor_unit_tests": "28 passed (incl. lock)",
+  "packaged_portable_self_test": "passed; synthetic metrics, not a DRM benchmark",
+  "installed_client_detection": "2026.12.18.1803-1 -> 2026.12.18.1929-1",
+  "physical_session_validation": "pending installation and new session",
+  "sha256": {
+    "cairn.db": "bec209b35af0661c82141a24870bb1e827a6d3ce2bce6bdb7e4b99e860aab5ed",
+    "cairn.db.sig": "e9dddf5fdea93a3e42ee938feb7d29f2662252759e75644d223381710910a540",
+    "cairn-desktop-2026.12.18.1929-1-x86_64.pkg.tar.zst": "59d3886217143a7cc939aed3d9d873b2f1b928034a8fe5a53e70593cb9baa4a7",
+    "cairn-desktop-2026.12.18.1929-1-x86_64.pkg.tar.zst.sig": "a3403f32ec12577d7524c5d4ccebabbea21f9f6553bc61bfc6aabc591b709470"
+  }
+}

@@ -1,5 +1,7 @@
-$ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer -p xdg-desktop-portal-cairn -p cairn-screencast
+$ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer -p xdg-desktop-portal-cairn -p cairn-screencast -p cairn-login -p cairn-power
    Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+   Compiling cairn-login v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-login)
+   Compiling cairn-power v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-power)
    Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/xdg-desktop-portal-cairn)
    Compiling cairn-compositor v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 1m 05s
+    Finished `release` profile [optimized] target(s) in 1m 13s
