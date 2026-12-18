@@ -1876,6 +1876,23 @@ impl App {
                     }
                     tr(if wifi.enabled { "Modo avión desactivado" } else { "Modo avión activado" }).to_string()
                 }
+                Hotkey::Overview => {
+                    self.set_spaces_panel(!self.panel.open);
+                    continue;
+                }
+                Hotkey::WindowNext | Hotkey::WindowPrevious => {
+                    let active = self.toplevels.iter().position(|t| t.active);
+                    let Some(index) = crate::hotkeys::next_window(active, self.toplevels.len(), key == Hotkey::WindowPrevious) else { continue };
+                    let top = &self.toplevels[index];
+                    if let (Some(handle), Some(seat)) = (&top.handle, &self.seat) {
+                        handle.activate(seat);
+                    }
+                    let label = if top.title.is_empty() { top.app_id.clone() } else { top.title.clone() };
+                    // Actualiza también el foco local para pulsaciones rápidas,
+                    // antes de recibir el estado del compositor.
+                    for (i, top) in self.toplevels.iter_mut().enumerate() { top.active = i == index; }
+                    label
+                }
                 Hotkey::Clipboard => {
                     self.toggle_clipboard();
                     continue;

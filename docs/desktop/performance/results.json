@@ -1,0 +1,15 @@
+{
+  "full_frame_ms": 49.737,
+  "header_ms": 0.03,
+  "iterations": 12,
+  "width": 1366,
+  "height": 768,
+  "text": false,
+  "date": "2026-12-18",
+  "kind": "CPU rasterizer microbenchmark; excludes font drawing, GPU upload and presentation",
+  "initial_comparison_against": "f27d8ad",
+  "initial_full_frame_ms": 27.784,
+  "initial_header_ms": 0.016,
+  "legacy_pixel_comparison": "passed at 320x200 and 1366x768; maximum channel difference below 0.00001",
+  "hardware_after_installation": "pending"
+}

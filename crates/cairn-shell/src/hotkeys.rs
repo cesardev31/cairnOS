@@ -33,10 +33,13 @@ pub enum Hotkey {
     Displays,
     /// Super + V: historial del portapapeles.
     Clipboard,
+    Overview,
+    WindowNext,
+    WindowPrevious,
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 14] = [
+    const ALL: [(Self, &'static str); 17] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -51,6 +54,9 @@ impl Hotkey {
         (Self::TouchpadOff, "touchpad-off"),
         (Self::Displays, "displays"),
         (Self::Clipboard, "clipboard"),
+        (Self::Overview, "overview"),
+        (Self::WindowNext, "window-next"),
+        (Self::WindowPrevious, "window-previous"),
     ];
 
     pub fn name(self) -> &'static str {
@@ -60,6 +66,17 @@ impl Hotkey {
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL.iter().find(|(_, n)| *n == name).map(|(k, _)| *k)
     }
+}
+
+/// Selección circular estable, incluso sin foco o con una sola ventana.
+pub fn next_window(active: Option<usize>, count: usize, reverse: bool) -> Option<usize> {
+    if count == 0 { return None; }
+    Some(match (active.filter(|i| *i < count), reverse) {
+        (Some(i), true) => (i + count - 1) % count,
+        (Some(i), false) => (i + 1) % count,
+        (None, true) => count - 1,
+        (None, false) => 0,
+    })
 }
 
 pub fn path() -> Option<PathBuf> {
@@ -132,6 +149,16 @@ pub fn stepped(current: u8, up: bool, min: u8) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recorre_ventanas_en_ambos_sentidos() {
+        assert_eq!(next_window(None, 0, false), None);
+        assert_eq!(next_window(None, 3, false), Some(0));
+        assert_eq!(next_window(None, 3, true), Some(2));
+        assert_eq!(next_window(Some(2), 3, false), Some(0));
+        assert_eq!(next_window(Some(0), 3, true), Some(2));
+        assert_eq!(next_window(Some(0), 1, true), Some(0));
+    }
 
     #[test]
     fn los_nombres_van_y_vuelven() {

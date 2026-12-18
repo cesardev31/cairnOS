@@ -2,6 +2,7 @@
 
 use smithay::backend::input::{
     AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, InputBackend, InputEvent,
+    GestureBeginEvent, GestureEndEvent, GestureSwipeUpdateEvent,
     KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent, PointerMotionEvent, Switch,
     SwitchState, SwitchToggleEvent,
 };
@@ -51,13 +52,31 @@ impl CairnState {
         &mut self,
         event: &InputEvent<B>,
     ) {
-        use smithay::reexports::input::SendEventsMode;
+        use smithay::reexports::input::{ClickMethod, ScrollMethod, SendEventsMode};
         match event {
             InputEvent::DeviceAdded { device } if device.config_tap_finger_count() > 0 => {
-                if self.touchpad_off {
-                    let _ = device.config_send_events_set_mode(SendEventsMode::DISABLED);
+                let mut device = device.clone();
+                let apply = |setting: &str, result: Result<(), smithay::reexports::input::DeviceConfigError>| {
+                    if let Err(error) = result {
+                        eprintln!("cairn-compositor: touchpad {setting}: {error:?}");
+                    }
+                };
+                apply("tap", device.config_tap_set_enabled(true));
+                apply("drag", device.config_tap_set_drag_enabled(true));
+                let methods = device.config_scroll_methods();
+                if let Some(method) = [ScrollMethod::TwoFinger, ScrollMethod::Edge]
+                    .into_iter().find(|m| methods.contains(m))
+                {
+                    apply("scroll", device.config_scroll_set_method(method));
                 }
-                self.touchpads.push(device.clone());
+                // Conserva las zonas de botones que marca el portátil.
+                if device.config_click_methods().contains(&ClickMethod::ButtonAreas) {
+                    apply("buttons", device.config_click_set_method(ClickMethod::ButtonAreas));
+                }
+                if self.touchpad_off {
+                    apply("disabled", device.config_send_events_set_mode(SendEventsMode::DISABLED));
+                }
+                self.touchpads.push(device);
             }
             InputEvent::DeviceRemoved { device } => self.touchpads.retain(|d| d != device),
             _ => {}
@@ -110,6 +129,24 @@ impl CairnState {
             }
             InputEvent::PointerButton { event } => self.on_pointer_button::<B>(event),
             InputEvent::PointerAxis { event } => self.on_pointer_axis::<B>(event),
+            InputEvent::GestureSwipeBegin { event } => {
+                self.power.input();
+                self.swipe = (event.fingers() == 3).then_some((0.0, 0.0));
+            }
+            InputEvent::GestureSwipeUpdate { event } => {
+                self.power.input();
+                if let Some((x, y)) = &mut self.swipe {
+                    *x += event.delta_x();
+                    *y += event.delta_y();
+                }
+            }
+            InputEvent::GestureSwipeEnd { event } => {
+                if let Some((x, y)) = self.swipe.take()
+                    && overview_swipe(x, y, event.cancelled())
+                {
+                    cairn_shell::hotkeys::send(cairn_shell::hotkeys::Hotkey::Overview);
+                }
+            }
             _ => {}
         }
     }
@@ -124,7 +161,6 @@ impl CairnState {
             return;
         };
 
-        let mut cycle_focus = false;
         let mut quit_requested = false;
         let mut next_keyboard = false;
         let mut find_apps = false;
@@ -192,6 +228,24 @@ impl CairnState {
                         Some((if sym == Keysym::Left { -1 } else { 1 }, modifiers.shift));
                     return FilterResult::Intercept(());
                 }
+                if (modifiers.alt || modifiers.logo)
+                    && matches!(sym, Keysym::Tab | Keysym::ISO_Left_Tab)
+                {
+                    if key_state == smithay::backend::input::KeyState::Pressed {
+                        hotkey = Some(if modifiers.shift {
+                            cairn_shell::hotkeys::Hotkey::WindowPrevious
+                        } else {
+                            cairn_shell::hotkeys::Hotkey::WindowNext
+                        });
+                    }
+                    return FilterResult::Intercept(());
+                }
+                if modifiers.logo && sym == Keysym::Up {
+                    if key_state == smithay::backend::input::KeyState::Pressed {
+                        hotkey = Some(cairn_shell::hotkeys::Hotkey::Overview);
+                    }
+                    return FilterResult::Intercept(());
+                }
                 if modifiers.logo && key_state == smithay::backend::input::KeyState::Pressed {
                     if sym == Keysym::space {
                         // Con Mayús cambia el teclado; sin ella, el buscador.
@@ -206,10 +260,6 @@ impl CairnState {
                     let latin = handle.raw_latin_sym_or_raw_current_sym().unwrap_or(sym);
                     if latin == Keysym::q || latin == Keysym::Q {
                         quit_requested = true;
-                        return FilterResult::Intercept(());
-                    }
-                    if sym == Keysym::Tab {
-                        cycle_focus = true;
                         return FilterResult::Intercept(());
                     }
                     // Super + P: cambia cómo se usan las pantallas, como la tecla Fn.
@@ -268,8 +318,6 @@ impl CairnState {
         if quit_requested {
             self.shutdown_requested = true;
             self.loop_signal.stop();
-        } else if cycle_focus {
-            self.cycle_window_focus(serial);
         }
     }
 
@@ -375,6 +423,7 @@ impl CairnState {
     }
 
     fn on_pointer_axis<B: InputBackend>(&mut self, event: B::PointerAxisEvent) {
+        self.dispatch_pointer_motion(Event::time_msec(&event));
         let source = event.source();
         let mut frame = AxisFrame::new(Event::time_msec(&event)).source(source);
 
@@ -394,5 +443,23 @@ impl CairnState {
             pointer.axis(self, frame);
             pointer.frame(self);
         }
+    }
+}
+
+/// Rechaza desplazamientos cortos, diagonales y gestos cancelados por libinput.
+fn overview_swipe(x: f64, y: f64, cancelled: bool) -> bool {
+    !cancelled && y < -60.0 && -y > x.abs() * 1.5
+}
+
+#[cfg(test)]
+mod tests {
+    use super::overview_swipe;
+    #[test]
+    fn solo_el_deslizamiento_vertical_completo_abre_el_panel() {
+        assert!(overview_swipe(5.0, -90.0, false));
+        assert!(!overview_swipe(5.0, -90.0, true));
+        assert!(!overview_swipe(0.0, -20.0, false));
+        assert!(!overview_swipe(100.0, -90.0, false));
+        assert!(!overview_swipe(0.0, 90.0, false));
     }
 }

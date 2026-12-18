@@ -1,0 +1,43 @@
+# Entrada y apertura de enlaces
+
+Correcciones del 18 de diciembre de 2026:
+
+- Al conectar un touchpad se habilitan tap y arrastre, desplazamiento de dos
+  dedos (o de borde si no lo admite) y zonas de botones donde existen.
+  Los fallos de configuración se registran; no se configuran ratones como touchpads.
+- Un deslizamiento de tres dedos hacia arriba abre/cierra el panel de escritorios
+  existente. Se descartan gestos cancelados, cortos y predominantemente horizontales.
+  Super + ↑ ofrece la misma acción sin touchpad.
+- Alt + Tab y Super + Tab recorren las ventanas en orden estable; Mayús invierte
+  el sentido. La isla muestra el título elegido. Este indicador no es un selector
+  de miniaturas mantenido hasta soltar Alt. La activación usa el protocolo del dock,
+  también para restaurar ventanas o pasar a su escritorio.
+- Antes de desplazar se actualiza el destino del puntero, igual que antes del clic:
+  cerrar un menú sin mover el ratón no deja la rueda apuntando a una capa anterior.
+- `xdg-open` abre el navegador mediante `cairn run`, la misma ruta del dock que
+  prepara Wayland para Chromium y Brave. Ya no invoca Flatpak directamente.
+  Esto corrige una diferencia que podía afectar enlaces de autenticación como los
+  de `gh`; no se ha completado una autenticación real ni manejado credenciales.
+
+## Comprobaciones
+
+```sh
+PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/share/pkgconfig cargo check -p cairn-compositor --all-features -p cairn-shell --features cairn-shell/wayland-layer-shell
+LANG=es_CO.UTF-8 cargo test -p cairn-shell --release --lib --test decoration_comparison -- --test-threads=1
+cargo test -p cairn-compositor --all-features --lib
+python3 scripts/test_open_links.py
+```
+
+Los registros se conservan en este directorio. Son comprobaciones de desarrollo:
+no sustituyen la prueba de gestos, botones físicos, enlaces y dos pantallas en la
+sesión instalada con paquetes firmados. El kernel y el hardware pueden imponer
+límites adicionales a la detección de dedos o botones.
+
+La instalación actual no incluye `/usr/lib/libc_nonshared.a`, al que apunta su
+script de enlace `libc.so`. Para las pruebas del compositor se usó un script de
+enlace de desarrollo en `build/dev-link/`, que selecciona la libc del compilador
+Nix y no modifica `/usr`. El ejecutable de pruebas se ejecuta con
+`LD_LIBRARY_PATH=/usr/lib` para encontrar las bibliotecas gráficas instaladas.
+Ese enlace es solo de desarrollo: no produce un paquete distribuible de CairnOS.
+La suite del shell se ejecutó fuera del sandbox por su prueba de sockets Unix,
+y en secuencia porque algunas pruebas existentes cambian el idioma global.

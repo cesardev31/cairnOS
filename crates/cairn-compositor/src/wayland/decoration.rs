@@ -44,6 +44,8 @@ type FrameCache = Option<(
 #[derive(Default)]
 struct WindowDecoration {
     cache: RefCell<FrameCache>,
+    header: RefCell<FrameCache>,
+    faded: RefCell<FrameCache>,
     /// Geometría previa a maximizar, para restaurarla.
     restore: RefCell<Option<Rectangle<i32, Logical>>>,
     /// Geometría previa a pantalla completa, para restaurarla.
@@ -186,7 +188,7 @@ impl CairnState {
         renderer: &mut GlowRenderer,
         window: &Window,
         scale: f64,
-    ) -> Option<MemoryRenderBufferRenderElement<GlowRenderer>> {
+    ) -> Option<Vec<MemoryRenderBufferRenderElement<GlowRenderer>>> {
         let content = self.content_rect(window)?;
         self.decoration_element_at(renderer, window, content, scale, 1.0)
     }
@@ -200,7 +202,7 @@ impl CairnState {
         content: Rectangle<i32, Logical>,
         scale: f64,
         alpha: f32,
-    ) -> Option<MemoryRenderBufferRenderElement<GlowRenderer>> {
+    ) -> Option<Vec<MemoryRenderBufferRenderElement<GlowRenderer>>> {
         if is_fullscreen(window) {
             return None;
         }
@@ -209,11 +211,45 @@ impl CairnState {
         }
         let style = self.frame_style(window);
         let data = data(window);
+        // Durante un fundido la opacidad se aplica una vez al marco completo.
+        // Aplicarla a dos capas superpuestas cambiaría la mezcla de los botones.
+        if alpha < 1.0 {
+            let (stamp, prefs) = cairn_shell::preferences::cached();
+            let mut cache = data.faded.borrow_mut();
+            if !cache.as_ref().is_some_and(|(s, size, t, _)| *s == style && *size == content.size && *t == stamp) {
+                let canvas = with_text(|text| {
+                    let theme = prefs.as_ref().map(cairn_shell::preferences::theme).unwrap_or_else(|| {
+                        theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true)
+                    });
+                    decoration::draw_frame(content.size.w, content.size.h, &style, &theme, text)
+                });
+                let mut bytes = vec![0u8; canvas.width * canvas.height * 4];
+                canvas.write_argb8888(&mut bytes);
+                let buffer = MemoryRenderBuffer::from_slice(
+                    &bytes, Fourcc::Argb8888, (canvas.width as i32, canvas.height as i32),
+                    1, Transform::Normal, None,
+                );
+                *cache = Some((style, content.size, stamp, buffer));
+            }
+            let (_, _, _, buffer) = cache.as_ref()?;
+            let origin = Point::<f64, Logical>::from((
+                (content.loc.x - MARGIN.left) as f64,
+                (content.loc.y - TITLEBAR_H - MARGIN.top) as f64,
+            ));
+            return MemoryRenderBufferRenderElement::from_buffer(
+                renderer, origin.to_physical(scale), buffer, Some(alpha), None, None, Kind::Unspecified,
+            ).ok().map(|element| vec![element]);
+        }
+        data.faded.borrow_mut().take();
         let mut cache = data.cache.borrow_mut();
         let (stamp, prefs) = cairn_shell::preferences::cached();
+        let mut base_style = style.clone();
+        base_style.title.clear();
+        base_style.active = false;
+        base_style.lights_hover = false;
         let fresh = cache
             .as_ref()
-            .is_some_and(|(s, size, t, _)| *s == style && *size == content.size && *t == stamp);
+            .is_some_and(|(s, size, t, _)| *s == base_style && *size == content.size && *t == stamp);
         if !fresh {
             let canvas = with_text(|text| {
                 let theme = prefs
@@ -227,7 +263,7 @@ impl CairnState {
                             true,
                         )
                     });
-                decoration::draw_frame(content.size.w, content.size.h, &style, &theme, text)
+                decoration::draw_frame_base(content.size.w, content.size.h, &base_style, &theme, text)
             });
             let mut bytes = vec![0u8; canvas.width * canvas.height * 4];
             canvas.write_argb8888(&mut bytes);
@@ -239,24 +275,39 @@ impl CairnState {
                 Transform::Normal,
                 None,
             );
-            *cache = Some((style, content.size, stamp, buffer));
+            *cache = Some((base_style, content.size, stamp, buffer));
         }
         let (_, _, _, buffer) = cache.as_ref()?;
         let origin = Point::<f64, Logical>::from((
             (content.loc.x - MARGIN.left) as f64,
             (content.loc.y - TITLEBAR_H - MARGIN.top) as f64,
         ));
-        MemoryRenderBufferRenderElement::from_buffer(
-            renderer,
-            origin.to_physical(scale),
-            buffer,
-            (alpha < 1.0).then_some(alpha),
-            None,
-            None,
-            Kind::Unspecified,
-        )
-        .map_err(|error| eprintln!("cairn-compositor: decoración: {error:?}"))
-        .ok()
+        let base = MemoryRenderBufferRenderElement::from_buffer(
+            renderer, origin.to_physical(scale), buffer,
+            (alpha < 1.0).then_some(alpha), None, None, Kind::Unspecified,
+        ).ok()?;
+        let mut header = data.header.borrow_mut();
+        let header_size = Size::from((content.size.w, TITLEBAR_H));
+        if !header.as_ref().is_some_and(|(s, size, t, _)| *s == style && *size == header_size && *t == stamp) {
+            let canvas = with_text(|text| {
+                let theme = prefs.as_ref().map(cairn_shell::preferences::theme).unwrap_or_else(|| {
+                    theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true)
+                });
+                decoration::draw_header(content.size.w, &style, &theme, text)
+            });
+            let mut bytes = vec![0u8; canvas.width * canvas.height * 4];
+            canvas.write_argb8888(&mut bytes);
+            let buffer = MemoryRenderBuffer::from_slice(&bytes, Fourcc::Argb8888, (header_size.w, header_size.h), 1, Transform::Normal, None);
+            *header = Some((style, header_size, stamp, buffer));
+        }
+        let (_, _, _, buffer) = header.as_ref()?;
+        let origin = Point::<f64, Logical>::from((content.loc.x as f64, (content.loc.y - TITLEBAR_H) as f64));
+        let header = MemoryRenderBufferRenderElement::from_buffer(
+            renderer, origin.to_physical(scale), buffer,
+            (alpha < 1.0).then_some(alpha), None, None, Kind::Unspecified,
+        ).ok()?;
+        // Orden del renderer: de delante hacia atrás.
+        Some(vec![header, base])
     }
 
     /// Pulsación en la cabecera de `window`.

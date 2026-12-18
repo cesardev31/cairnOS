@@ -13,7 +13,7 @@ browse() {
     conf="${XDG_CONFIG_HOME:-$HOME/.config}/cairn/desktop.conf"
     id=$(sed -n 's/^browser=\([A-Za-z][A-Za-z0-9_.-]*\)$/\1/p' "$conf" 2>/dev/null | tail -n 1)
     if test -n "$id"; then
-        exec /usr/bin/flatpak run "$id" "$1"
+        exec /usr/bin/cairn run "$id" "$1"
     fi
     printf '%s\n' 'xdg-open: no hay navegador; instala uno desde la Tienda' >&2
     exit 3

@@ -189,7 +189,7 @@ fn single_window(
         .into_iter()
         .map(|e| WindowElement::from(ClippedSurface::new(e, program.clone(), shape, radius * scale as f32, scale))),
     );
-    out.push(WindowElement::from(frame));
+    out.extend(frame.into_iter().map(WindowElement::from));
     out
 }
 
