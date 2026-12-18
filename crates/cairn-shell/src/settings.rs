@@ -345,11 +345,21 @@ pub fn packages(db: &Path) -> Vec<Package> {
 /// como una imagen de disco, cuentan lo escrito), sin salir de su sistema de
 /// archivos. Devuelve bytes y número de entradas.
 fn tree_size(p: &Path, depth: u32) -> (u64, usize) {
+    tree_size_in(p, depth, &mut std::collections::HashSet::new())
+}
+
+/// Como `tree_size`, pero un archivo con varios enlaces duros cuenta una sola
+/// vez entre todo lo medido con el mismo `seen`. Flatpak guarda cada archivo en
+/// su repositorio y lo despliega como enlace duro: sin esto contaba el doble.
+fn tree_size_in(p: &Path, depth: u32, seen: &mut std::collections::HashSet<(u64, u64)>) -> (u64, usize) {
     use std::os::unix::fs::MetadataExt;
     let Ok(root) = std::fs::symlink_metadata(p) else {
         return (0, 0);
     };
-    fn walk(p: &Path, meta: &std::fs::Metadata, dev: u64, depth: u32) -> (u64, usize) {
+    fn walk(p: &Path, meta: &std::fs::Metadata, dev: u64, depth: u32, seen: &mut std::collections::HashSet<(u64, u64)>) -> (u64, usize) {
+        if !meta.is_dir() && meta.nlink() > 1 && !seen.insert((meta.dev(), meta.ino())) {
+            return (0, 1);
+        }
         let own = meta.blocks() * 512;
         if !meta.is_dir() || depth == 0 {
             return (own, 1);
@@ -360,22 +370,34 @@ fn tree_size(p: &Path, depth: u32) -> (u64, usize) {
             if m.dev() != dev {
                 continue;
             }
-            let (b, n) = walk(&e.path(), &m, dev, depth - 1);
+            let (b, n) = walk(&e.path(), &m, dev, depth - 1, seen);
             total.0 += b;
             total.1 += n;
         }
         total
     }
-    walk(p, &root, root.dev(), depth)
+    walk(p, &root, root.dev(), depth, seen)
 }
+
+/// Lo que es CairnOS y los programas de Nixpkgs, en el disco raíz. La base no
+/// se instala toda con pacman: sumar sus paquetes se quedaba muy corto.
+const SYSTEM_DIRS: [&str; 6] = ["/usr", "/etc", "/opt", "/nix", "/var/lib", "/var/cache"];
 
 fn trash_dir(home: &Path) -> PathBuf {
     home.join(".local/share/Trash")
 }
 
 /// Mide el disco y la carpeta personal (puede tardar: llamar fuera del hilo de dibujo).
-pub fn measure_disk(home: &Path, system: u64) -> Disk {
-    Disk { system, ..disk(home) }
+pub fn measure_disk(home: &Path, packages: u64) -> Disk {
+    let root = std::fs::metadata("/").map(|m| std::os::unix::fs::MetadataExt::dev(&m)).ok();
+    let mut seen = std::collections::HashSet::new();
+    let system: u64 = SYSTEM_DIRS
+        .iter()
+        .map(Path::new)
+        .filter(|d| std::fs::metadata(d).is_ok_and(|m| Some(std::os::unix::fs::MetadataExt::dev(&m)) == root))
+        .map(|d| tree_size_in(d, 64, &mut seen).0)
+        .sum();
+    Disk { system: if system > 0 { system } else { packages }, ..disk(home) }
 }
 
 fn disk(home: &Path) -> Disk {
@@ -807,8 +829,9 @@ impl Settings {
                     Ok(()) => tr("Papelera vaciada.").into(),
                     Err(e) => trf("No se pudo vaciar la papelera: {}", &[&e]),
                 });
+                let system = self.sys.disk.system;
                 self.sys.disk = disk(&self.home);
-                self.sys.disk.system = self.sys.packages.iter().map(|p| p.bytes).sum();
+                self.sys.disk.system = system;
                 return Effect::None;
             }
             Action::Update(press) => {
@@ -1673,7 +1696,7 @@ impl Settings {
             p.text(x0, y + 8., m, 12.5, 500., k.accent_text);
             y += 24.;
         }
-        p.wrap(x0, y + 4., cw, tr("Cifras reales del disco raíz. «Sistema y aplicaciones» suma los paquetes instalados con pacman."), 12., k.muted, 16.);
+        p.wrap(x0, y + 4., cw, tr("Cifras reales del disco raíz. «Sistema y aplicaciones» es CairnOS y los programas de Nixpkgs; las apps de Flathub cuentan en «Tus archivos»."), 12., k.muted, 16.);
         y + 30.
     }
 
@@ -2588,6 +2611,22 @@ mod tests {
         let i = s.hit((r.x + r.w / 2.) as f64, (r.y + r.h / 2.) as f64).unwrap();
         let action = s.widgets[i].1.clone();
         s.activate(action, (r.x + r.w / 2., r.y + r.h / 2.))
+    }
+
+    #[test]
+    fn hard_links_count_once() {
+        let dir = std::env::temp_dir().join(format!("cairn-settings-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("repo")).unwrap();
+        std::fs::create_dir_all(dir.join("app")).unwrap();
+        std::fs::write(dir.join("repo/object"), vec![7u8; 1 << 20]).unwrap();
+        let alone = tree_size(&dir, 8).0;
+        std::fs::hard_link(dir.join("repo/object"), dir.join("app/file")).unwrap();
+        let linked = tree_size(&dir, 8).0;
+        // El enlace duro no ocupa más disco: solo suma la entrada del directorio.
+        assert!(alone >= 1 << 20);
+        assert!(linked < alone + 64 * 1024, "{linked} vs {alone}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
