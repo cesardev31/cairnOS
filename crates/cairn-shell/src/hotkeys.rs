@@ -40,6 +40,10 @@ pub enum Hotkey {
     WindowsClose,
     WindowNext,
     WindowPrevious,
+    /// Se soltó Alt/Super tras Alt + Tab: activar la ventana elegida.
+    WindowCommit,
+    /// Esc durante Alt + Tab: cerrar el selector sin cambiar.
+    WindowCancel,
     /// La captura de pantalla ya está guardada (la manda el compositor).
     Screenshot,
     /// Pantalla congelada lista para elegir zona o ventana (Super + Mayús + S).
@@ -47,7 +51,7 @@ pub enum Hotkey {
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 21] = [
+    const ALL: [(Self, &'static str); 23] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -67,6 +71,8 @@ impl Hotkey {
         (Self::WindowsClose, "windows-close"),
         (Self::WindowNext, "window-next"),
         (Self::WindowPrevious, "window-previous"),
+        (Self::WindowCommit, "window-commit"),
+        (Self::WindowCancel, "window-cancel"),
         (Self::Screenshot, "screenshot"),
         (Self::Snip, "snip"),
     ];

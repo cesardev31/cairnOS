@@ -173,6 +173,8 @@ pub struct CairnState {
     restore: restore::Restore,
     /// Acumulación del gesto de tres dedos (unidades de libinput).
     pub swipe: Option<(f64, f64)>,
+    /// Alt + Tab en curso: al soltar Alt (o Super) se elige la ventana.
+    pub switching: bool,
 }
 
 impl CairnState {
@@ -465,6 +467,7 @@ impl CairnState {
             lock: lock::Lock::default(),
             restore: restore::Restore::new(),
             swipe: None,
+            switching: false,
         })
     }
 

@@ -57,6 +57,7 @@ pub mod settings_panel;
 pub mod spaces;
 pub mod spaces_panel;
 pub mod window_overview;
+pub mod switcher;
 pub mod timezones;
 pub mod topbar;
 pub mod tray;

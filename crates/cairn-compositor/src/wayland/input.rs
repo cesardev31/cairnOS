@@ -270,10 +270,26 @@ impl CairnState {
                         Some((if sym == Keysym::Left { -1 } else { 1 }, modifiers.shift));
                     return FilterResult::Intercept(());
                 }
+                // Selector de ventanas: soltar Alt/Super elige, Esc cancela.
+                if _state.switching {
+                    if !modifiers.alt && !modifiers.logo {
+                        _state.switching = false;
+                        hotkey = Some(cairn_shell::hotkeys::Hotkey::WindowCommit);
+                        return FilterResult::Forward;
+                    }
+                    if sym == Keysym::Escape {
+                        if key_state == smithay::backend::input::KeyState::Pressed {
+                            _state.switching = false;
+                            hotkey = Some(cairn_shell::hotkeys::Hotkey::WindowCancel);
+                        }
+                        return FilterResult::Intercept(());
+                    }
+                }
                 if (modifiers.alt || modifiers.logo)
                     && matches!(sym, Keysym::Tab | Keysym::ISO_Left_Tab)
                 {
                     if key_state == smithay::backend::input::KeyState::Pressed {
+                        _state.switching = true;
                         hotkey = Some(if modifiers.shift {
                             cairn_shell::hotkeys::Hotkey::WindowPrevious
                         } else {

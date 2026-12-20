@@ -417,6 +417,10 @@ struct App {
     panel: crate::spaces_panel::PanelAnim,
     /// Vista de todas las ventanas del escritorio (tres dedos hacia arriba).
     overview: crate::window_overview::Overview,
+    /// Selector de Alt + Tab abierto.
+    switcher: Option<crate::switcher::Switcher>,
+    /// Ventanas por uso, de la más reciente a la más antigua.
+    recent: Vec<u64>,
     /// Recorte de pantalla en curso (Super + Mayús + S).
     snip: Option<crate::snip::Snip>,
     panel_layout: Option<crate::spaces_panel::PanelLayout>,
@@ -498,6 +502,7 @@ enum CaptureTarget {
     Dock,
     Workspace(String),
     Overview,
+    Switcher,
 }
 
 #[derive(Clone)]
@@ -639,6 +644,12 @@ impl App {
                 (Some(rect), Some((rect, 16.0)))
             }
             Kind::Launcher => {
+                if let Some(switcher) = &self.switcher {
+                    let accent = self.shell.theme.accent.into();
+                    crate::switcher::draw(canvas, switcher, accent, self.text.as_mut());
+                    // No toma clics: lo maneja el teclado desde el compositor.
+                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                }
                 if let Some(snip) = &self.snip {
                     let accent = self.shell.theme.accent.into();
                     snip.draw(canvas, accent, self.text.as_mut());
@@ -982,7 +993,7 @@ impl App {
     /// Las capas cerradas no necesitan reservar una pantalla transparente.
     fn render_size(&self, kind: Kind) -> (u32, u32) {
         let hidden = match kind {
-            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none(),
+            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none() && self.switcher.is_none(),
             Kind::Ghost => self.ghost.is_none(),
             Kind::Menu => self.menu.is_none(),
             Kind::Previews => self.previews.is_none(),
@@ -1073,7 +1084,7 @@ impl App {
             }
             if kind == Kind::Launcher {
                 // Los demás paneles de esta superficie hacen su propio fundido.
-                let own = !self.quick.visible() && !self.panel.visible() && !self.overview.visible() && self.snip.is_none() && self.launcher.visible();
+                let own = !self.quick.visible() && !self.panel.visible() && !self.overview.visible() && self.snip.is_none() && self.switcher.is_none() && self.launcher.visible();
                 let opacity = if own { self.launcher.opacity() } else { 1.0 };
                 if let Some(alpha) = &s.alpha
                     && s.opacity != opacity
@@ -1167,7 +1178,7 @@ impl App {
             s.surface.commit();
         }
         // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
-        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none() {
+        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none() && self.switcher.is_none() {
             let (w, h) = self.output();
             self.reclaim_heap |= self.scratch.capacity() >= (w * h) as usize;
             self.scratch = Vec::new();
@@ -1734,6 +1745,12 @@ impl App {
                         thumb.width, thumb.height
                     );
                 }
+                CaptureTarget::Switcher => {
+                    if let Some(item) = self.switcher.as_mut().and_then(|s| s.items.iter_mut().find(|i| i.window == window)) {
+                        item.image = Some(thumb);
+                        self.surfaces[Kind::Launcher as usize].dirty = true;
+                    }
+                }
                 CaptureTarget::Overview => {
                     if self.overview.set_image(window, thumb) {
                         self.surfaces[Kind::Launcher as usize].dirty = true;
@@ -1930,17 +1947,16 @@ impl App {
                     continue;
                 }
                 Hotkey::WindowNext | Hotkey::WindowPrevious => {
-                    let active = self.toplevels.iter().position(|t| t.active);
-                    let Some(index) = crate::hotkeys::next_window(active, self.toplevels.len(), key == Hotkey::WindowPrevious) else { continue };
-                    let top = &self.toplevels[index];
-                    if let (Some(handle), Some(seat)) = (&top.handle, &self.seat) {
-                        handle.activate(seat);
-                    }
-                    let label = if top.title.is_empty() { top.app_id.clone() } else { top.title.clone() };
-                    // Actualiza también el foco local para pulsaciones rápidas,
-                    // antes de recibir el estado del compositor.
-                    for (i, top) in self.toplevels.iter_mut().enumerate() { top.active = i == index; }
-                    label
+                    self.switcher_step(key == Hotkey::WindowPrevious);
+                    continue;
+                }
+                Hotkey::WindowCommit => {
+                    self.close_switcher(true);
+                    continue;
+                }
+                Hotkey::WindowCancel => {
+                    self.close_switcher(false);
+                    continue;
                 }
                 Hotkey::Clipboard => {
                     self.toggle_clipboard();
@@ -2952,6 +2968,71 @@ impl App {
         }
     }
 
+    /// Alt + Tab: abre el selector o avanza en él.
+    fn switcher_step(&mut self, reverse: bool) {
+        if let Some(switcher) = &mut self.switcher {
+            switcher.step(reverse);
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            return;
+        }
+        self.set_overview(false);
+        self.close_previews();
+        // Ventanas del escritorio activo, por uso reciente.
+        self.refresh_window_spaces();
+        let active = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        let here = |t: &Toplevel| {
+            active.is_none()
+                || self.window_spaces.is_empty()
+                || self.window_spaces.iter().any(|w| Some(&w.space) == active.as_ref() && w.app_id == t.app_id && w.title == t.title)
+        };
+        let mut tops: Vec<&Toplevel> = self.toplevels.iter().filter(|t| here(t)).collect();
+        let rank = |t: &Toplevel| self.recent.iter().position(|w| *w == t.id).unwrap_or(usize::MAX);
+        tops.sort_by_key(|t| (!t.active, rank(t)));
+        let items: Vec<crate::switcher::Item> = tops
+            .iter()
+            .map(|t| {
+                let app = self.dock_id(&t.app_id);
+                crate::switcher::Item {
+                    window: t.id,
+                    label: crate::apps::label_for(&app, &self.catalog),
+                    app,
+                    title: t.title.clone(),
+                    minimized: t.minimized,
+                    image: None,
+                }
+            })
+            .collect();
+        if items.is_empty() {
+            return;
+        }
+        let windows: Vec<u64> = items.iter().map(|i| i.window).collect();
+        self.switcher = Some(crate::switcher::Switcher::new(items, reverse));
+        for window in windows {
+            self.start_capture_for(window, CaptureTarget::Switcher);
+        }
+        eprintln!("{{\"shell\":\"switcher\",\"open\":true}}");
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    /// Cierra el selector; con `commit` activa la ventana elegida.
+    fn close_switcher(&mut self, commit: bool) {
+        let Some(switcher) = self.switcher.take() else { return };
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+        if !commit {
+            return;
+        }
+        let Some(window) = switcher.chosen() else { return };
+        if let (Some(top), Some(seat)) = (self.toplevels.iter().find(|t| t.id == window), &self.seat)
+            && let Some(handle) = &top.handle
+        {
+            if top.minimized {
+                handle.unset_minimized();
+            }
+            handle.activate(seat);
+            eprintln!("{{\"shell\":\"switcher\",\"activated\":{:?}}}", top.app_id);
+        }
+    }
+
     /// Recorte: carga la pantalla congelada y las ventanas visibles del escritorio activo.
     fn open_snip(&mut self) {
         let Some(path) = crate::snip::frozen_path() else { return };
@@ -3796,6 +3877,8 @@ pub fn run(
         workspaces: Vec::new(),
         panel: Default::default(),
         overview: Default::default(),
+        switcher: None,
+        recent: Vec::new(),
         snip: None,
         panel_layout: None,
         panel_rows: Vec::new(),
@@ -4638,7 +4721,13 @@ impl Dispatch<Handle, ()> for App {
                     .map(|b| u32::from_ne_bytes(b.try_into().unwrap()))
                     .collect();
                 top.minimized = flags.contains(&1);
-                top.active = flags.contains(&2);
+                let active = flags.contains(&2);
+                if active && !top.active {
+                    let id = top.id;
+                    app.recent.retain(|w| *w != id);
+                    app.recent.insert(0, id);
+                }
+                top.active = active;
                 // 0: maximizada; 3: pantalla completa (wlr-foreign-toplevel).
                 top.maximized = flags.contains(&0) || flags.contains(&3);
             }
@@ -4646,6 +4735,11 @@ impl Dispatch<Handle, ()> for App {
             handle::Event::Closed => {
                 let id = app.toplevels[index].id;
                 app.overview.remove(id);
+                app.recent.retain(|w| *w != id);
+                if let Some(switcher) = &mut app.switcher {
+                    switcher.remove(id);
+                    app.surfaces[Kind::Launcher as usize].dirty = true;
+                }
                 app.toplevels.remove(index);
                 handle.destroy();
                 app.update_running_apps();

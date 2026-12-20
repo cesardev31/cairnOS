@@ -11,10 +11,11 @@ Correcciones del 18 de diciembre de 2026:
   clic en el fondo, Esc o tres dedos hacia abajo para salir. Se descartan gestos
   cancelados, cortos y predominantemente horizontales. Super + ↑ abre la misma vista
   sin touchpad; Super + Mayús + ↑ abre el panel de escritorios.
-- Alt + Tab y Super + Tab recorren las ventanas en orden estable; Mayús invierte
-  el sentido. La isla muestra el título elegido. Este indicador no es un selector
-  de miniaturas mantenido hasta soltar Alt. La activación usa el protocolo del dock,
-  también para restaurar ventanas o pasar a su escritorio.
+- Alt + Tab y Super + Tab abren el selector de ventanas (`crates/cairn-shell/src/switcher.rs`,
+  `../window-switcher.png`): miniaturas de las ventanas del escritorio activo, de la usada
+  más recientemente a la más antigua, empezando por la anterior. Tab avanza, Mayús + Tab
+  retrocede, soltar Alt/Super activa la elegida (el compositor envía `window-commit`) y Esc
+  cancela (`window-cancel`).
 - Antes de desplazar se actualiza el destino del puntero, igual que antes del clic:
   cerrar un menú sin mover el ratón no deja la rueda apuntando a una capa anterior.
 - `xdg-open` abre el navegador mediante `cairn run`, la misma ruta del dock que
