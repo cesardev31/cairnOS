@@ -34,6 +34,10 @@ pub enum Hotkey {
     /// Super + V: historial del portapapeles.
     Clipboard,
     Overview,
+    /// Vista de todas las ventanas del escritorio (tres dedos hacia arriba, Super + ↑).
+    Windows,
+    /// Tres dedos hacia abajo: cierra la vista de ventanas.
+    WindowsClose,
     WindowNext,
     WindowPrevious,
     /// La captura de pantalla ya está guardada (la manda el compositor).
@@ -41,7 +45,7 @@ pub enum Hotkey {
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 18] = [
+    const ALL: [(Self, &'static str); 20] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -57,6 +61,8 @@ impl Hotkey {
         (Self::Displays, "displays"),
         (Self::Clipboard, "clipboard"),
         (Self::Overview, "overview"),
+        (Self::Windows, "windows"),
+        (Self::WindowsClose, "windows-close"),
         (Self::WindowNext, "window-next"),
         (Self::WindowPrevious, "window-previous"),
         (Self::Screenshot, "screenshot"),

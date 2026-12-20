@@ -163,10 +163,13 @@ impl CairnState {
                 }
             }
             InputEvent::GestureSwipeEnd { event } => {
-                if let Some((x, y)) = self.swipe.take()
-                    && overview_swipe(x, y, event.cancelled())
-                {
-                    cairn_shell::hotkeys::send(cairn_shell::hotkeys::Hotkey::Overview);
+                // Arriba: vista de ventanas; abajo: la cierra.
+                if let Some((x, y)) = self.swipe.take() {
+                    if overview_swipe(x, y, event.cancelled()) {
+                        cairn_shell::hotkeys::send(cairn_shell::hotkeys::Hotkey::Windows);
+                    } else if overview_swipe(x, -y, event.cancelled()) {
+                        cairn_shell::hotkeys::send(cairn_shell::hotkeys::Hotkey::WindowsClose);
+                    }
                 }
             }
             _ => {}
@@ -280,7 +283,12 @@ impl CairnState {
                 }
                 if modifiers.logo && sym == Keysym::Up {
                     if key_state == smithay::backend::input::KeyState::Pressed {
-                        hotkey = Some(cairn_shell::hotkeys::Hotkey::Overview);
+                        // Super + ↑: ventanas; con Mayús, el panel de escritorios.
+                        hotkey = Some(if modifiers.shift {
+                            cairn_shell::hotkeys::Hotkey::Overview
+                        } else {
+                            cairn_shell::hotkeys::Hotkey::Windows
+                        });
                     }
                     return FilterResult::Intercept(());
                 }

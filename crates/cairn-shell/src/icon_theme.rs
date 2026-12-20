@@ -188,7 +188,7 @@ pub(crate) fn folder(canvas: &mut Canvas, s: f32, inner: Option<&str>) {
 
 /// Glifo y color del documento de un archivo según el glifo de `mime::glyph`
 /// (el mismo dibujo que el tema de iconos de Archivos).
-pub(crate) fn document_style(glyph: &str) -> (&'static str, u32) {
+pub fn document_style(glyph: &str) -> (&'static str, u32) {
     match glyph {
         "FileImage" => ("Image", GREEN),
         "FileVideo" => ("Film", RED),

@@ -87,10 +87,16 @@ pub fn layout(panel: &PreviewPanel, size: (f32, f32)) -> (Rect, Vec<Rect>) {
 /// `wl_shm` a una miniatura que cabe en `THUMB_W x THUMB_H`, con un filtro de
 /// caja (media de los píxeles de origen que cubre cada píxel de destino).
 pub fn thumbnail(bytes: &[u8], width: usize, height: usize, stride: usize, opaque: bool) -> Option<Canvas> {
+    thumbnail_within(bytes, width, height, stride, opaque, THUMB_W, THUMB_H)
+}
+
+/// Igual que `thumbnail`, en un tamaño máximo dado (la vista de ventanas
+/// las quiere más grandes que el dock).
+pub fn thumbnail_within(bytes: &[u8], width: usize, height: usize, stride: usize, opaque: bool, max_w: f32, max_h: f32) -> Option<Canvas> {
     if width == 0 || height == 0 || stride < width * 4 || bytes.len() < stride * (height - 1) + width * 4 {
         return None;
     }
-    let scale = (THUMB_W / width as f32).min(THUMB_H / height as f32).min(1.0);
+    let scale = (max_w / width as f32).min(max_h / height as f32).min(1.0);
     let (tw, th) = (
         ((width as f32 * scale).round() as usize).max(1),
         ((height as f32 * scale).round() as usize).max(1),

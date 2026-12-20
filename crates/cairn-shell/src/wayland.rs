@@ -415,6 +415,8 @@ struct App {
     workspace_group: Option<WsGroup>,
     workspaces: Vec<ShellWorkspace>,
     panel: crate::spaces_panel::PanelAnim,
+    /// Vista de todas las ventanas del escritorio (tres dedos hacia arriba).
+    overview: crate::window_overview::Overview,
     panel_layout: Option<crate::spaces_panel::PanelLayout>,
     /// Ventanas del escritorio activo, en el orden de las filas del panel.
     panel_rows: Vec<WorkspaceWindow>,
@@ -489,10 +491,11 @@ struct CaptureJob {
     buffer: Option<(WlBuffer, MmapMut, u32)>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 enum CaptureTarget {
     Dock,
     Workspace(String),
+    Overview,
 }
 
 #[derive(Clone)]
@@ -634,6 +637,12 @@ impl App {
                 (Some(rect), Some((rect, 16.0)))
             }
             Kind::Launcher => {
+                if self.overview.visible() {
+                    let accent = self.shell.theme.accent.into();
+                    crate::window_overview::draw(canvas, &mut self.overview, accent, self.text.as_mut());
+                    let input = if self.overview.open { Rect::new(0.0, 0.0, ow, oh) } else { Rect::new(0.0, 0.0, 0.0, 0.0) };
+                    return (Some(input), None);
+                }
                 if self.quick.visible() {
                     let glass = self.draw_quick_panel(canvas, (ow, oh));
                     let input = if self.quick.open.is_some() { Rect::new(0.0, 0.0, ow, oh) } else { Rect::new(0.0, 0.0, 0.0, 0.0) };
@@ -1061,7 +1070,7 @@ impl App {
                     s.opacity = opacity;
                 }
                 s._layer
-                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() {
+                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() || self.overview.open {
                         zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
                     } else {
                         zwlr_layer_surface_v1::KeyboardInteractivity::None
@@ -1683,8 +1692,12 @@ impl App {
             return;
         };
         let opaque = job.format == Some(wl_shm::Format::Xrgb8888);
-        let thumb =
-            crate::previews::thumbnail(map, w as usize, h as usize, *stride as usize, opaque);
+        let thumb = if job.target == CaptureTarget::Overview {
+            use crate::window_overview::{CAPTURE_H, CAPTURE_W};
+            crate::previews::thumbnail_within(map, w as usize, h as usize, *stride as usize, opaque, CAPTURE_W, CAPTURE_H)
+        } else {
+            crate::previews::thumbnail(map, w as usize, h as usize, *stride as usize, opaque)
+        };
         let window = job.window;
         let target = job.target.clone();
         if let Some(thumb) = thumb {
@@ -1700,6 +1713,11 @@ impl App {
                         "{{\"shell\":\"preview-captured\",\"w\":{w},\"h\":{h},\"thumb\":[{},{}]}}",
                         thumb.width, thumb.height
                     );
+                }
+                CaptureTarget::Overview => {
+                    if self.overview.set_image(window, thumb) {
+                        self.surfaces[Kind::Launcher as usize].dirty = true;
+                    }
                 }
                 CaptureTarget::Workspace(key) => {
                     self.workspace_previews.insert(key, thumb);
@@ -1879,7 +1897,16 @@ impl App {
                     tr(if wifi.enabled { "Modo avión desactivado" } else { "Modo avión activado" }).to_string()
                 }
                 Hotkey::Overview => {
+                    self.set_overview(false);
                     self.set_spaces_panel(!self.panel.open);
+                    continue;
+                }
+                Hotkey::Windows => {
+                    self.set_overview(!self.overview.open);
+                    continue;
+                }
+                Hotkey::WindowsClose => {
+                    self.set_overview(false);
                     continue;
                 }
                 Hotkey::WindowNext | Hotkey::WindowPrevious => {
@@ -2305,6 +2332,17 @@ impl App {
             if hover.is_some() {
                 shape = Shape::Pointer;
             }
+        }
+        if self.pointer_on == Some(Kind::Launcher) && self.overview.open {
+            use crate::window_overview::Hit;
+            let hit = self.overview.hit(self.output(), x, y);
+            let hover = (hit != Hit::Empty).then_some(hit);
+            if self.overview.hover != hover {
+                self.overview.hover = hover;
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            self.set_shape(if hover.is_some() { Shape::Pointer } else { Shape::Default });
+            return;
         }
         if self.pointer_on == Some(Kind::Launcher)
             && self.quick.open.is_some()
@@ -2877,6 +2915,107 @@ impl App {
         }
     }
 
+    /// Abre o cierra la vista de ventanas del escritorio activo.
+    fn set_overview(&mut self, open: bool) {
+        if open == self.overview.open {
+            return;
+        }
+        let reduced = self.shell.reduced_motion;
+        if !open {
+            self.overview.hide(reduced);
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            eprintln!("{{\"shell\":\"window-overview\",\"open\":false}}");
+            return;
+        }
+        self.close_island();
+        self.close_previews();
+        self.set_quick(None);
+        self.set_spaces_panel(false);
+        if self.launcher.open {
+            self.toggle_launcher();
+        }
+        self.refresh_window_spaces();
+        let active = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        let mut used = Vec::new();
+        let mut items = Vec::new();
+        for window in self.window_spaces.iter().filter(|w| active.is_none() || Some(&w.space) == active.as_ref()) {
+            let Some(top) = self
+                .toplevels
+                .iter()
+                .find(|t| t.app_id == window.app_id && t.title == window.title && !used.contains(&t.id))
+            else {
+                continue;
+            };
+            used.push(top.id);
+            let app = self.dock_id(&top.app_id);
+            items.push(crate::window_overview::Item {
+                window: top.id,
+                label: crate::apps::label_for(&app, &self.catalog),
+                app,
+                title: top.title.clone(),
+                minimized: top.minimized,
+                source: Rect::new(window.x as f32, window.y as f32, window.width as f32, window.height as f32),
+                image: None,
+            });
+        }
+        // Sin lista del compositor: las ventanas que conoce el escritorio.
+        if self.window_spaces.is_empty() {
+            let (ow, oh) = self.output();
+            for top in &self.toplevels {
+                let app = self.dock_id(&top.app_id);
+                items.push(crate::window_overview::Item {
+                    window: top.id,
+                    label: crate::apps::label_for(&app, &self.catalog),
+                    app,
+                    title: top.title.clone(),
+                    minimized: top.minimized,
+                    source: Rect::new(ow * 0.2, oh * 0.15, ow * 0.6, oh * 0.6),
+                    image: None,
+                });
+            }
+        }
+        let windows: Vec<u64> = items.iter().map(|i| i.window).collect();
+        eprintln!("{{\"shell\":\"window-overview\",\"open\":true,\"windows\":{}}}", windows.len());
+        self.overview.show(items, reduced);
+        for window in windows {
+            self.start_capture_for(window, CaptureTarget::Overview);
+        }
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    fn overview_click(&mut self) {
+        use crate::window_overview::Hit;
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        match self.overview.hit(self.output(), x, y) {
+            Hit::Window(i) => self.overview_activate(i),
+            Hit::Close(i) => {
+                let Some(window) = self.overview.items.get(i).map(|i| i.window) else { return };
+                if let Some(handle) = self.toplevels.iter().find(|t| t.id == window).and_then(|t| t.handle.as_ref()) {
+                    handle.close();
+                }
+                self.overview.remove(window);
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            Hit::Empty => self.set_overview(false),
+        }
+    }
+
+    fn overview_activate(&mut self, index: usize) {
+        let Some(window) = self.overview.items.get(index).map(|i| i.window) else {
+            self.set_overview(false);
+            return;
+        };
+        if let (Some(top), Some(seat)) = (self.toplevels.iter().find(|t| t.id == window), &self.seat)
+            && let Some(handle) = &top.handle
+        {
+            if top.minimized {
+                handle.unset_minimized();
+            }
+            handle.activate(seat);
+        }
+        self.set_overview(false);
+    }
+
     /// Abre o cierra el panel de escritorios.
     fn set_spaces_panel(&mut self, open: bool) {
         if open == self.panel.open {
@@ -3052,7 +3191,7 @@ impl App {
     /// central sale sola si llega una notificación.
     fn hide_targets(&self) -> [f32; 3] {
         let maximized = self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized);
-        let overlay = self.launcher.open || self.panel.open || self.quick.open.is_some() || self.menu.is_some() || self.previews.is_some();
+        let overlay = self.launcher.open || self.panel.open || self.quick.open.is_some() || self.menu.is_some() || self.previews.is_some() || self.overview.open;
         let hide = maximized && !overlay;
         let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews))
             || self.dock_press.is_some()
@@ -3328,6 +3467,10 @@ impl App {
             self.surfaces[Kind::Launcher as usize].dirty = true;
             animating = true;
         }
+        if self.overview.visible() && self.overview.tick(dt, reduced) {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            animating = true;
+        }
         if self.quick.tick(dt, reduced) {
             self.surfaces[Kind::Launcher as usize].dirty = true;
             animating = true;
@@ -3552,6 +3695,7 @@ pub fn run(
         workspace_group: None,
         workspaces: Vec::new(),
         panel: Default::default(),
+        overview: Default::default(),
         panel_layout: None,
         panel_rows: Vec::new(),
         restore_queue: None,
@@ -4054,6 +4198,11 @@ impl Dispatch<WlPointer, ()> for App {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
                 ..
+            } if app.pointer_on == Some(Kind::Launcher) && app.overview.open => app.overview_click(),
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
             } if app.pointer_on == Some(Kind::Launcher) && app.quick.open.is_some() => app.quick_click(),
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
@@ -4170,6 +4319,18 @@ impl Dispatch<WlKeyboard, ()> for App {
                 }
                 if key == 1 && app.panel.open {
                     app.set_spaces_panel(false);
+                    return;
+                }
+                if app.overview.open {
+                    // Esc cierra; Intro abre la ventana bajo el puntero o la primera.
+                    if key == 1 {
+                        app.set_overview(false);
+                    } else if key == 28 {
+                        app.overview_activate(match app.overview.hover {
+                            Some(crate::window_overview::Hit::Window(i) | crate::window_overview::Hit::Close(i)) => i,
+                            _ => 0,
+                        });
+                    }
                     return;
                 }
                 if key == 1 && app.menu.take().is_some() {
@@ -4354,6 +4515,8 @@ impl Dispatch<Handle, ()> for App {
             }
             handle::Event::Done => app.update_running_apps(),
             handle::Event::Closed => {
+                let id = app.toplevels[index].id;
+                app.overview.remove(id);
                 app.toplevels.remove(index);
                 handle.destroy();
                 app.update_running_apps();

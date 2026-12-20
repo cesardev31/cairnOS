@@ -5,9 +5,12 @@ Correcciones del 18 de diciembre de 2026:
 - Al conectar un touchpad se habilitan tap y arrastre, desplazamiento de dos
   dedos (o de borde si no lo admite) y zonas de botones donde existen.
   Los fallos de configuración se registran; no se configuran ratones como touchpads.
-- Un deslizamiento de tres dedos hacia arriba abre/cierra el panel de escritorios
-  existente. Se descartan gestos cancelados, cortos y predominantemente horizontales.
-  Super + ↑ ofrece la misma acción sin touchpad.
+- Un deslizamiento de tres dedos hacia arriba abre la vista de ventanas
+  (`crates/cairn-shell/src/window_overview.rs`, `../window-overview.png`): todas las
+  ventanas del escritorio activo en miniatura; clic para ir a una, × para cerrarla,
+  clic en el fondo, Esc o tres dedos hacia abajo para salir. Se descartan gestos
+  cancelados, cortos y predominantemente horizontales. Super + ↑ abre la misma vista
+  sin touchpad; Super + Mayús + ↑ abre el panel de escritorios.
 - Alt + Tab y Super + Tab recorren las ventanas en orden estable; Mayús invierte
   el sentido. La isla muestra el título elegido. Este indicador no es un selector
   de miniaturas mantenido hasta soltar Alt. La activación usa el protocolo del dock,
