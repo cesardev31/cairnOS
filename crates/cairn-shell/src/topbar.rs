@@ -41,6 +41,10 @@ pub const CONTROL_SLOT: usize = 1;
 pub const POWER_SLOT: usize = 2;
 /// Hueco del aviso de actualización para el resalte de la bandeja.
 pub const UPDATE_SLOT: usize = usize::MAX;
+/// Hueco del indicador de batería para el resalte de la bandeja.
+pub const BATTERY_SLOT: usize = usize::MAX - 1;
+/// Ancho del indicador de batería (pila y porcentaje).
+const BATTERY_W: f32 = 64.0;
 /// Hueco del indicador de privacidad en [`TopbarLayout::slots`].
 pub const PRIVACY_SLOT: usize = TRAY.len();
 /// Lo que ocupa cada icono del indicador de privacidad.
@@ -66,6 +70,8 @@ pub enum TopbarHit {
     Privacy,
     /// Hay una versión nueva de CairnOS: solo existe mientras la haya.
     Update,
+    /// Indicador de batería: abre el centro de control.
+    Battery,
     /// Resto de la isla izquierda.
     Left,
 }
@@ -80,6 +86,8 @@ pub struct TopbarLayout {
     pub indicators: Vec<Rect>,
     /// Aviso de actualización, si hay versión nueva.
     pub update: Option<Rect>,
+    /// Indicador de batería, en equipos con batería.
+    pub battery: Option<Rect>,
 }
 
 impl TopbarLayout {
@@ -93,6 +101,9 @@ impl TopbarLayout {
         }
         if self.update.as_ref().is_some_and(inside) {
             return Some(TopbarHit::Update);
+        }
+        if self.battery.as_ref().is_some_and(inside) {
+            return Some(TopbarHit::Battery);
         }
         if let Some(i) = self.indicators.iter().position(inside) {
             return Some(TopbarHit::Indicator(i));
@@ -142,7 +153,7 @@ pub fn layout(output_w: f32, left_w: f32, space_count: usize, privacy_w: f32) ->
     if privacy_w > 1.0 {
         slots.push(Rect::new(right.x + TRAY_PAD, right.y + 4.0, privacy_w, BAR_H - 8.0));
     }
-    TopbarLayout { left, switcher, right, slots, indicators: Vec::new(), update: None }
+    TopbarLayout { left, switcher, right, slots, indicators: Vec::new(), update: None, battery: None }
 }
 
 /// Lo que muestra la barra en este cuadro.
@@ -158,6 +169,8 @@ pub struct TopbarModel<'a> {
     pub low_battery: bool,
     /// El sistema vio una versión nueva de CairnOS.
     pub update_available: bool,
+    /// Nivel de la batería (porcentaje, cargando); `None` sin batería.
+    pub battery: Option<(u8, bool)>,
 }
 
 /// Estado animado de la barra.
@@ -260,7 +273,7 @@ impl TopbarState {
         if slot == self.tray_hover {
             return;
         }
-        if let Some(Rect { x, w, .. }) = slot.and_then(|i| if i == UPDATE_SLOT { layout.update.as_ref() } else if i > PRIVACY_SLOT { layout.indicators.get(i-PRIVACY_SLOT-1) } else { layout.slots.get(i) }).copied() {
+        if let Some(Rect { x, w, .. }) = slot.and_then(|i| if i == UPDATE_SLOT { layout.update.as_ref() } else if i == BATTERY_SLOT { layout.battery.as_ref() } else if i > PRIVACY_SLOT { layout.indicators.get(i-PRIVACY_SLOT-1) } else { layout.slots.get(i) }).copied() {
             if self.tray_alpha.value < 0.05 {
                 // Aparece en su sitio; después se desliza de un icono a otro.
                 self.tray_x.value = x;
@@ -397,7 +410,8 @@ pub fn draw_with_indicators(
 ) -> TopbarLayout {
     let mut layout = layout(output_w, state.left_w.value, model.space_count, state.privacy_w.value.max(0.0));
     let update = usize::from(model.update_available);
-    let extra = SLOT_W * (count + update) as f32;
+    let battery_w = if model.battery.is_some() { BATTERY_W } else { 0.0 };
+    let extra = SLOT_W * (count + update) as f32 + battery_w;
     layout.right.x -= extra;
     layout.right.w += extra;
     for i in 0..count {
@@ -407,6 +421,10 @@ pub fn draw_with_indicators(
     // El aviso de actualización va junto a los botones fijos.
     if update == 1 {
         layout.update = Some(Rect::new(layout.right.x + TRAY_PAD + count as f32 * SLOT_W, BAR_Y + 4., SLOT_W, BAR_H - 8.));
+    }
+    // La batería, justo antes de los botones fijos.
+    if model.battery.is_some() {
+        layout.battery = Some(Rect::new(layout.right.x + TRAY_PAD + (count + update) as f32 * SLOT_W, BAR_Y + 4., BATTERY_W, BAR_H - 8.));
     }
     let [li, ri] = [state.intro[0].value.clamp(0.0, 1.2), state.intro[1].value.clamp(0.0, 1.2)];
     let drop = |v: f32| (1.0 - v.min(1.0)) * -14.0;
@@ -529,7 +547,33 @@ pub fn draw_with_indicators(
         crate::icon::draw(canvas, "Download", Rect::new(x, right.y + (BAR_H - size) * 0.5, size, size), 1.9, light.with_alpha(ra));
         canvas.fill_circle(x + size, right.y + 10.0, 3.0, accent.with_alpha(ra));
     }
-    TopbarLayout { left, switcher, right, slots: layout.slots, indicators: layout.indicators, update: layout.update }
+    if let (Some(slot), Some((percent, charging))) = (layout.battery, model.battery) {
+        let near = if state.tray_hover == Some(BATTERY_SLOT) { ta } else { 0.0 };
+        draw_battery(canvas, slot, right.y + BAR_H * 0.5, percent, charging, accent, (0.78 + near * 0.22) * ra, text);
+    }
+    TopbarLayout { left, switcher, right, slots: layout.slots, indicators: layout.indicators, update: layout.update, battery: layout.battery }
+}
+
+/// Pila con su nivel (roja con 15 % o menos, del acento cargando) y el porcentaje.
+fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, percent: u8, charging: bool, accent: Color, alpha: f32, text: &mut dyn TextPainter) {
+    let body = Rect::new(slot.x + 8.0, cy - 5.5, 21.0, 11.0);
+    canvas.stroke_rounded(body, 3.0, 1.3, Color::WHITE.with_alpha(0.75 * alpha));
+    canvas.fill_rounded(Rect::new(body.x + body.w + 1.0, cy - 2.5, 2.0, 5.0), 1.0, Color::WHITE.with_alpha(0.75 * alpha));
+    let level = percent.min(100) as f32 / 100.0;
+    let color = if charging {
+        accent.mix(Color::WHITE, 0.75)
+    } else if percent <= 15 {
+        Color::hex(0xff5f57)
+    } else {
+        Color::WHITE
+    };
+    let inner = Rect::new(body.x + 2.0, body.y + 2.0, ((body.w - 4.0) * level).max(1.5), body.h - 4.0);
+    canvas.fill_rounded(inner, 1.5, color.with_alpha(alpha));
+    if charging {
+        crate::icon::draw(canvas, "Zap", Rect::new(body.x + body.w * 0.5 - 5.0, cy - 5.0, 10.0, 10.0), 1.6, Color::hex(0x16182e).with_alpha(alpha));
+    }
+    let style = TextStyle { size_px: 12.0, weight: 600.0, display: false, color: Color::WHITE.with_alpha(alpha) };
+    text.draw(canvas, body.x + body.w + 7.0, cy + 4.3, &format!("{percent}%"), style);
 }
 
 /// Iconos de color de los sensores en uso, uno junto a otro desde `x`.
@@ -567,7 +611,7 @@ mod tests {
     use crate::island::ISLAND_IDLE_WIDTH;
 
     fn model(title: &str, spaces: usize, active: usize) -> TopbarModel<'_> {
-        TopbarModel { app: "Terminal", title, space_count: spaces, active_space: active, panel_open: false, sensors: &[], low_battery: false, update_available: false }
+        TopbarModel { app: "Terminal", title, space_count: spaces, active_space: active, panel_open: false, sensors: &[], low_battery: false, update_available: false, battery: None }
     }
 
     #[test]
@@ -582,6 +626,21 @@ mod tests {
             assert_eq!((l.right.y, l.right.h), (BAR_Y, BAR_H));
             assert!(BAR_Y + BAR_H < EXCLUSIVE_ZONE as f32);
         }
+    }
+
+    #[test]
+    fn la_bateria_va_en_la_isla_derecha_antes_de_los_botones() {
+        let state = TopbarState::new();
+        let mut m = model("x", 1, 0);
+        m.battery = Some((76, false));
+        let mut canvas = Canvas::new(1366, 60);
+        let l = draw(&mut canvas, &state, &m, 1366.0, Color::hex(0x858ae3), &mut NoText);
+        let b = l.battery.expect("con batería hay indicador");
+        assert!(b.x >= l.right.x && b.x + b.w <= l.slots[CLIPBOARD_SLOT].x + 0.5);
+        assert_eq!(l.hit(b.x + b.w * 0.5, b.y + 4.0), Some(TopbarHit::Battery));
+        // Sin batería (equipo de escritorio) no ocupa sitio.
+        let none = draw(&mut canvas, &state, &model("x", 1, 0), 1366.0, Color::hex(0x858ae3), &mut NoText);
+        assert!(none.battery.is_none() && none.right.w + 60.0 < l.right.w);
     }
 
     #[test]
@@ -694,5 +753,30 @@ mod tests {
         assert!(alpha(l.left.x + l.left.w * 0.5, BAR_Y + BAR_H * 0.5) > 0.7);
         assert!(alpha(l.right.x + l.right.w * 0.5, BAR_Y + BAR_H * 0.5) > 0.7);
         assert!(alpha(640.0, BAR_Y + BAR_H * 0.5) < 0.05, "el centro es de la isla dinámica");
+    }
+}
+
+#[cfg(all(test, target_os = "linux", feature = "fonts"))]
+mod render_tests {
+    use super::*;
+
+    /// Con `CAIRN_TOPBAR_PREVIEW=DIR` deja `DIR/battery.ppm` (descargando y cargando).
+    #[test]
+    fn dibuja_la_bateria() {
+        let mut text = crate::text::FontText::new().unwrap();
+        let mut state = TopbarState::new();
+        let mut canvas = Canvas::new(1366, 120);
+        canvas.fill_rect(Rect::new(0.0, 0.0, 1366.0, 120.0), Color::hex(0x1a1d3d));
+        for (i, battery) in [(76, false), (12, false), (54, true)].into_iter().enumerate() {
+            let m = TopbarModel { app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &[], low_battery: false, update_available: false, battery: Some(battery) };
+            state.sync(&m, 1366.0, 220.0, &mut text, true);
+            state.tick(1.0, true);
+            let mut row = Canvas::new(1366, 40);
+            draw(&mut row, &state, &m, 1366.0, Color::hex(0x858ae3), &mut text);
+            canvas.draw_canvas(&row, 0, i as i32 * 40);
+        }
+        if let Some(dir) = std::env::var_os("CAIRN_TOPBAR_PREVIEW") {
+            std::fs::write(std::path::Path::new(&dir).join("battery.ppm"), canvas.to_ppm()).unwrap();
+        }
     }
 }

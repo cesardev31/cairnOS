@@ -353,7 +353,7 @@ fn draw_quick(
     let accent = shell.theme.accent.into();
     let sensors = status.privacy.active();
     let model = topbar::TopbarModel {
-        app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &sensors, low_battery: false, update_available: false,
+        app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &sensors, low_battery: false, update_available: false, battery: None,
     };
     let mut state = topbar::TopbarState::new();
     state.sync(&model, w, shell.island.rect(w).w, text, true);
@@ -393,7 +393,7 @@ fn draw_spaces(
         panel_open: true,
         sensors: &[],
         low_battery: false,
-        update_available: false,
+        update_available: false, battery: None,
     };
     let mut state = topbar::TopbarState::new();
     state.sync(&model, w, shell.island.rect(w).w, text, true);

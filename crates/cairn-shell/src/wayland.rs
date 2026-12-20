@@ -854,12 +854,14 @@ impl App {
             sensors: &sensors,
             low_battery: self.status.battery.is_some_and(|b| b.percent <= 15 && !b.charging && !b.full),
             update_available: !self.system_updates.is_empty(),
+            battery: self.status.battery.map(|b| (b.percent, b.charging)),
         };
         let center_w = self.shell.island.rect(ow).w;
         let reduced = self.shell.reduced_motion;
         self.topbar.sync(&model, ow, center_w, self.text.as_mut(), reduced);
         let accent = self.shell.theme.accent.into();
-        let room = ((ow - center_w) * 0.5 - 174.).max(0.);
+        let battery_w = if self.status.battery.is_some() { 64. } else { 0. };
+        let room = ((ow - center_w) * 0.5 - 174. - battery_w).max(0.);
         let count = self.indicators.items.len().min((room / 32.) as usize);
         self.topbar_layout = crate::topbar::draw_with_indicators(canvas, &self.topbar, &model, ow, accent, self.text.as_mut(), count);
         // Para las pruebas: dónde quedó el aviso de actualización.
@@ -2411,6 +2413,7 @@ impl App {
                 Some(TopbarHit::Control) => Some(crate::topbar::CONTROL_SLOT),
                 Some(TopbarHit::Power) => Some(crate::topbar::POWER_SLOT),
                 Some(TopbarHit::Update) => Some(crate::topbar::UPDATE_SLOT),
+                Some(TopbarHit::Battery) => Some(crate::topbar::BATTERY_SLOT),
                 Some(TopbarHit::Indicator(i)) => Some(crate::topbar::PRIVACY_SLOT + 1 + i),
                 Some(TopbarHit::Privacy) => Some(crate::topbar::PRIVACY_SLOT),
                 _ => None,
@@ -2487,7 +2490,7 @@ impl App {
                 eprintln!("{{\"shell\":\"update-indicator\",\"opened\":true}}");
                 return;
             }
-            Some(TopbarHit::Control) => return self.toggle_quick(Panel::Control),
+            Some(TopbarHit::Control | TopbarHit::Battery) => return self.toggle_quick(Panel::Control),
             Some(TopbarHit::Power) => return self.toggle_quick(Panel::Power),
             Some(TopbarHit::Indicator(i)) => return self.indicators.activate(i, x, y),
             Some(TopbarHit::Privacy) => return self.toggle_quick(Panel::Privacy),
