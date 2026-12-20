@@ -1372,6 +1372,11 @@ impl App {
     }
 
     fn dock_release(&mut self) {
+        // Abrir o activar algo desde el dock deja la vista de ventanas: lo
+        // elegido tiene que quedar al frente, no detrás de las miniaturas.
+        if self.overview.open && self.shell.dock.drag.is_none() {
+            self.set_overview(false);
+        }
         let Some((index, _)) = self.dock_press.take() else {
             return;
         };
@@ -4473,6 +4478,8 @@ impl Dispatch<Manager, ()> for App {
         _: &QueueHandle<Self>,
     ) {
         if let manager::Event::Toplevel { toplevel } = event {
+            // Una ventana nueva (del dock, del buscador o de otra app) cierra la vista.
+            app.set_overview(false);
             app.next_toplevel += 1;
             app.toplevels.push(Toplevel {
                 id: app.next_toplevel,
