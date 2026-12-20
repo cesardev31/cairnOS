@@ -41,6 +41,21 @@ pub struct Item {
     pub image: Option<Canvas>,
 }
 
+/// Margen alrededor de la miniatura que ocupa su sombra.
+const SHADOW_PAD: f32 = 40.0;
+
+/// Sombra difuminada de una miniatura de `w`×`h`: se calcula una vez (cuesta
+/// varios ms) y en cada cuadro de la animación solo se escala.
+fn shadow(w: f32, h: f32) -> Canvas {
+    let mut c = Canvas::new((w + SHADOW_PAD * 2.0) as usize, (h + SHADOW_PAD * 2.0) as usize);
+    c.drop_shadow(
+        Rect::new(SHADOW_PAD, SHADOW_PAD, w, h),
+        RADIUS,
+        Shadow { offset_x: 0.0, offset_y: 6.0, blur: 22.0, spread: 0.0, color: Color::BLACK.with_alpha(0.45) },
+    );
+    c
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hit {
     Window(usize),
@@ -55,6 +70,8 @@ pub struct Overview {
     pub hover: Option<Hit>,
     /// Posiciones finales calculadas para la salida actual.
     targets: Vec<Rect>,
+    /// Sombra de cada miniatura en su tamaño final.
+    shadows: Vec<Canvas>,
     output: (f32, f32),
 }
 
@@ -66,6 +83,7 @@ impl Default for Overview {
             items: Vec::new(),
             hover: None,
             targets: Vec::new(),
+            shadows: Vec::new(),
             output: (0.0, 0.0),
         }
     }
@@ -123,6 +141,7 @@ impl Overview {
         if self.targets.len() != self.items.len() || self.output != output {
             let sizes: Vec<(f32, f32)> = self.items.iter().map(|i| (i.source.w, i.source.h)).collect();
             self.targets = layout(output, &sizes);
+            self.shadows = self.targets.iter().map(|r| shadow(r.w, r.h)).collect();
             self.output = output;
         }
         &self.targets
@@ -235,7 +254,10 @@ pub fn draw(canvas: &mut Canvas, view: &mut Overview, accent: Color, text: &mut 
     let output = (canvas.width as f32, canvas.height as f32);
     let p = view.progress.value.clamp(0.0, 1.2);
     let fade = p.clamp(0.0, 1.0);
-    canvas.fill_rect(Rect::new(0.0, 0.0, output.0, output.1), Color::hex(0x080914).with_alpha(0.62 * fade));
+    // El lienzo llega vacío: el velo se escribe tal cual, sin mezclar.
+    let veil = Color::hex(0x080914);
+    let a = 0.62 * fade;
+    canvas.data.fill([veil.b * a, veil.g * a, veil.r * a, a]);
     let targets = view.targets(output).to_vec();
     if view.items.is_empty() {
         let s = style(17.0, 500.0, Color::WHITE.with_alpha(0.8 * fade));
@@ -258,11 +280,13 @@ pub fn draw(canvas: &mut Canvas, view: &mut Overview, accent: Color, text: &mut 
             continue;
         }
         let hovered = matches!(hover, Some(Hit::Window(j) | Hit::Close(j)) if j == i);
-        canvas.drop_shadow(
-            r,
-            RADIUS,
-            Shadow { offset_x: 0.0, offset_y: 6.0, blur: 22.0, spread: 0.0, color: Color::BLACK.with_alpha(0.45 * fade) },
-        );
+        // En pleno movimiento la sombra no se nota y es lo más caro: aparece al llegar.
+        let settled = (p - 1.0).abs() < 0.04 || !view.open;
+        if let Some(shade) = view.shadows.get(i).filter(|_| settled && fade > 0.9) {
+            let k = r.w / target.w.max(1.0);
+            let pad = SHADOW_PAD * k;
+            canvas.draw_canvas_scaled(shade, Rect::new(r.x - pad, r.y - pad, r.w + pad * 2.0, r.h + pad * 2.0), fade);
+        }
         match &item.image {
             Some(image) => canvas.draw_canvas_scaled(image, r, if item.minimized { 0.75 } else { 1.0 }),
             None => {
@@ -410,3 +434,43 @@ mod render_tests {
         }
     }
 }
+
+#[cfg(all(test, target_os = "linux", feature = "fonts"))]
+mod timing {
+    use super::*;
+
+    /// Tiempo por cuadro de la animación a 1366×768 (`--ignored --nocapture`, en release).
+    #[test]
+    #[ignore]
+    fn tiempo_por_cuadro() {
+        let mut text = crate::text::FontText::new().unwrap();
+        let mut view = Overview::default();
+        let items = (0..4)
+            .map(|i| Item {
+                window: i,
+                app: "terminal".into(),
+                label: "Terminal".into(),
+                title: format!("ventana {i}"),
+                minimized: false,
+                source: Rect::new(60.0 * i as f32, 60.0, 1000.0, 640.0),
+                image: None,
+            })
+            .collect();
+        view.show(items, false);
+        for i in 0..4 {
+            let mut c = Canvas::new(760, 480);
+            c.fill_rect(Rect::new(0.0, 0.0, 760.0, 480.0), Color::hex(0xf4f5fb));
+            view.set_image(i, c);
+        }
+        let mut canvas = Canvas::new(1366, 768);
+        let start = std::time::Instant::now();
+        let frames = 30;
+        for f in 0..frames {
+            view.progress.value = f as f32 / frames as f32;
+            canvas.data.iter_mut().for_each(|p| *p = [0.0; 4]);
+            draw(&mut canvas, &mut view, Color::hex(0x858ae3), &mut text);
+        }
+        eprintln!("ms por cuadro: {:.1}", start.elapsed().as_secs_f64() * 1000.0 / frames as f64);
+    }
+}
+

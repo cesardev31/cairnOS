@@ -44,3 +44,8 @@ Nix y no modifica `/usr`. El ejecutable de pruebas se ejecuta con
 Ese enlace es solo de desarrollo: no produce un paquete distribuible de CairnOS.
 La suite del shell se ejecutó fuera del sandbox por su prueba de sockets Unix,
 y en secuencia porque algunas pruebas existentes cambian el idioma global.
+
+Rendimiento de la vista de ventanas (4 ventanas a 1366×768, release,
+`window_overview::timing::tiempo_por_cuadro`): 29,8 ms por cuadro con la sombra
+difuminada recalculada en cada cuadro; 12,8 ms con la sombra calculada una vez por
+miniatura y omitida durante el movimiento, y el velo escrito sin mezclar.
