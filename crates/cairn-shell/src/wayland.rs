@@ -970,7 +970,7 @@ impl App {
     /// Las capas cerradas no necesitan reservar una pantalla transparente.
     fn render_size(&self, kind: Kind) -> (u32, u32) {
         let hidden = match kind {
-            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible(),
+            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible(),
             Kind::Ghost => self.ghost.is_none(),
             Kind::Menu => self.menu.is_none(),
             Kind::Previews => self.previews.is_none(),
@@ -1061,7 +1061,7 @@ impl App {
             }
             if kind == Kind::Launcher {
                 // Los demás paneles de esta superficie hacen su propio fundido.
-                let own = !self.quick.visible() && !self.panel.visible() && self.launcher.visible();
+                let own = !self.quick.visible() && !self.panel.visible() && !self.overview.visible() && self.launcher.visible();
                 let opacity = if own { self.launcher.opacity() } else { 1.0 };
                 if let Some(alpha) = &s.alpha
                     && s.opacity != opacity
@@ -1155,12 +1155,12 @@ impl App {
             s.surface.commit();
         }
         // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
-        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() {
+        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() {
             let (w, h) = self.output();
             self.reclaim_heap |= self.scratch.capacity() >= (w * h) as usize;
             self.scratch = Vec::new();
         }
-        if self.reclaim_heap && !self.animating && !self.panel.visible() && !self.quick.visible()
+        if self.reclaim_heap && !self.animating && !self.panel.visible() && !self.quick.visible() && !self.overview.visible()
             && !self.launcher.visible() && self.menu.is_none()
         {
             // Devolver a Linux las páginas que el asignador dejó libres al
