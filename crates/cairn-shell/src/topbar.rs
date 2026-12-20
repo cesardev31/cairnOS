@@ -43,8 +43,46 @@ pub const POWER_SLOT: usize = 2;
 pub const UPDATE_SLOT: usize = usize::MAX;
 /// Hueco del indicador de batería para el resalte de la bandeja.
 pub const BATTERY_SLOT: usize = usize::MAX - 1;
-/// Ancho del indicador de batería (pila y porcentaje).
-const BATTERY_W: f32 = 64.0;
+/// Dónde va el porcentaje de la batería.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BatteryLabel {
+    Beside,
+    Inside,
+    Hidden,
+}
+
+/// Lo que muestra el indicador de batería y cómo (Ajustes → Energía).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BatteryLook {
+    pub percent: u8,
+    pub charging: bool,
+    pub vertical: bool,
+    pub label: BatteryLabel,
+}
+
+impl BatteryLook {
+    /// Con las preferencias `battery_shape` y `battery_percent`.
+    pub fn new(percent: u8, charging: bool, shape: &str, place: &str) -> Self {
+        let label = match place {
+            "inside" => BatteryLabel::Inside,
+            "none" => BatteryLabel::Hidden,
+            _ => BatteryLabel::Beside,
+        };
+        Self { percent: percent.min(100), charging, vertical: shape == "vertical", label }
+    }
+
+    /// Ancho del hueco en la isla.
+    pub fn width(&self) -> f32 {
+        match (self.vertical, self.label) {
+            (false, BatteryLabel::Beside) => 64.0,
+            (false, BatteryLabel::Inside) => 48.0,
+            (false, BatteryLabel::Hidden) => 38.0,
+            (true, BatteryLabel::Beside) => 52.0,
+            (true, BatteryLabel::Inside) => 34.0,
+            (true, BatteryLabel::Hidden) => 28.0,
+        }
+    }
+}
 /// Hueco del indicador de privacidad en [`TopbarLayout::slots`].
 pub const PRIVACY_SLOT: usize = TRAY.len();
 /// Lo que ocupa cada icono del indicador de privacidad.
@@ -169,8 +207,8 @@ pub struct TopbarModel<'a> {
     pub low_battery: bool,
     /// El sistema vio una versión nueva de CairnOS.
     pub update_available: bool,
-    /// Nivel de la batería (porcentaje, cargando); `None` sin batería.
-    pub battery: Option<(u8, bool)>,
+    /// Nivel de la batería y cómo mostrarlo; `None` sin batería.
+    pub battery: Option<BatteryLook>,
 }
 
 /// Estado animado de la barra.
@@ -410,7 +448,7 @@ pub fn draw_with_indicators(
 ) -> TopbarLayout {
     let mut layout = layout(output_w, state.left_w.value, model.space_count, state.privacy_w.value.max(0.0));
     let update = usize::from(model.update_available);
-    let battery_w = if model.battery.is_some() { BATTERY_W } else { 0.0 };
+    let battery_w = model.battery.map_or(0.0, |b| b.width());
     let extra = SLOT_W * (count + update) as f32 + battery_w;
     layout.right.x -= extra;
     layout.right.w += extra;
@@ -424,7 +462,7 @@ pub fn draw_with_indicators(
     }
     // La batería, justo antes de los botones fijos.
     if model.battery.is_some() {
-        layout.battery = Some(Rect::new(layout.right.x + TRAY_PAD + (count + update) as f32 * SLOT_W, BAR_Y + 4., BATTERY_W, BAR_H - 8.));
+        layout.battery = Some(Rect::new(layout.right.x + TRAY_PAD + (count + update) as f32 * SLOT_W, BAR_Y + 4., battery_w, BAR_H - 8.));
     }
     let [li, ri] = [state.intro[0].value.clamp(0.0, 1.2), state.intro[1].value.clamp(0.0, 1.2)];
     let drop = |v: f32| (1.0 - v.min(1.0)) * -14.0;
@@ -547,33 +585,70 @@ pub fn draw_with_indicators(
         crate::icon::draw(canvas, "Download", Rect::new(x, right.y + (BAR_H - size) * 0.5, size, size), 1.9, light.with_alpha(ra));
         canvas.fill_circle(x + size, right.y + 10.0, 3.0, accent.with_alpha(ra));
     }
-    if let (Some(slot), Some((percent, charging))) = (layout.battery, model.battery) {
+    if let (Some(slot), Some(look)) = (layout.battery, model.battery) {
         let near = if state.tray_hover == Some(BATTERY_SLOT) { ta } else { 0.0 };
-        draw_battery(canvas, slot, right.y + BAR_H * 0.5, percent, charging, accent, (0.78 + near * 0.22) * ra, text);
+        draw_battery(canvas, slot, right.y + BAR_H * 0.5, look, accent, (0.78 + near * 0.22) * ra, text);
     }
     TopbarLayout { left, switcher, right, slots: layout.slots, indicators: layout.indicators, update: layout.update, battery: layout.battery }
 }
 
-/// Pila con su nivel (roja con 15 % o menos, del acento cargando) y el porcentaje.
-fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, percent: u8, charging: bool, accent: Color, alpha: f32, text: &mut dyn TextPainter) {
-    let body = Rect::new(slot.x + 8.0, cy - 5.5, 21.0, 11.0);
-    canvas.stroke_rounded(body, 3.0, 1.3, Color::WHITE.with_alpha(0.75 * alpha));
-    canvas.fill_rounded(Rect::new(body.x + body.w + 1.0, cy - 2.5, 2.0, 5.0), 1.0, Color::WHITE.with_alpha(0.75 * alpha));
-    let level = percent.min(100) as f32 / 100.0;
-    let color = if charging {
+/// Pila con su nivel: horizontal o vertical, con el porcentaje al lado,
+/// dentro o sin él. Roja con 15 % o menos y del acento con un rayo al cargar.
+fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook, accent: Color, alpha: f32, text: &mut dyn TextPainter) {
+    let inside = look.label == BatteryLabel::Inside;
+    let (bw, bh) = match (look.vertical, inside) {
+        (false, false) => (21.0, 11.0),
+        (false, true) => (30.0, 15.0),
+        (true, false) => (11.0, 18.0),
+        (true, true) => (17.0, 22.0),
+    };
+    let body = Rect::new(slot.x + 7.0, cy - bh * 0.5 + if look.vertical { 1.0 } else { 0.0 }, bw, bh);
+    let edge = Color::WHITE.with_alpha(0.75 * alpha);
+    canvas.stroke_rounded(body, 3.0, 1.3, edge);
+    if look.vertical {
+        canvas.fill_rounded(Rect::new(body.x + bw * 0.5 - 2.5, body.y - 2.5, 5.0, 2.0), 1.0, edge);
+    } else {
+        canvas.fill_rounded(Rect::new(body.x + bw + 1.0, cy - 2.5, 2.0, 5.0), 1.0, edge);
+    }
+    let level = look.percent as f32 / 100.0;
+    let color = if look.charging {
         accent.mix(Color::WHITE, 0.75)
-    } else if percent <= 15 {
+    } else if look.percent <= 15 {
         Color::hex(0xff5f57)
     } else {
         Color::WHITE
     };
-    let inner = Rect::new(body.x + 2.0, body.y + 2.0, ((body.w - 4.0) * level).max(1.5), body.h - 4.0);
-    canvas.fill_rounded(inner, 1.5, color.with_alpha(alpha));
-    if charging {
-        crate::icon::draw(canvas, "Zap", Rect::new(body.x + body.w * 0.5 - 5.0, cy - 5.0, 10.0, 10.0), 1.6, Color::hex(0x16182e).with_alpha(alpha));
+    let (iw, ih) = (bw - 4.0, bh - 4.0);
+    // Dentro, el nivel va más tenue para que el número se lea encima.
+    let fill = color.with_alpha(if inside { 0.45 } else { 1.0 } * alpha);
+    let inner = if look.vertical {
+        let h = (ih * level).max(1.5);
+        Rect::new(body.x + 2.0, body.y + 2.0 + ih - h, iw, h)
+    } else {
+        Rect::new(body.x + 2.0, body.y + 2.0, (iw * level).max(1.5), ih)
+    };
+    canvas.fill_rounded(inner, 1.5, fill);
+    let dark = Color::hex(0x16182e).with_alpha(alpha);
+    if inside {
+        let number = look.percent.to_string();
+        let size = if look.vertical { if look.percent >= 100 { 7.0 } else { 8.5 } } else { 10.0 };
+        let style = TextStyle { size_px: size, weight: 700.0, display: false, color: Color::WHITE.with_alpha(alpha) };
+        let tw = text.measure(&number, style);
+        let bolt = if look.charging && !look.vertical { 8.0 } else { 0.0 };
+        let x = body.x + (bw - tw - bolt) * 0.5;
+        if bolt > 0.0 {
+            crate::icon::draw(canvas, "Zap", Rect::new(x - 1.0, cy - 4.0, 8.0, 8.0), 1.8, Color::WHITE.with_alpha(alpha));
+        }
+        text.draw(canvas, x + bolt, body.y + bh * 0.5 + size * 0.36, &number, style);
+    } else if look.charging {
+        let g = if look.vertical { 9.0 } else { 10.0 };
+        crate::icon::draw(canvas, "Zap", Rect::new(body.x + (bw - g) * 0.5, body.y + (bh - g) * 0.5, g, g), 1.6, dark);
     }
-    let style = TextStyle { size_px: 12.0, weight: 600.0, display: false, color: Color::WHITE.with_alpha(alpha) };
-    text.draw(canvas, body.x + body.w + 7.0, cy + 4.3, &format!("{percent}%"), style);
+    if look.label == BatteryLabel::Beside {
+        let style = TextStyle { size_px: 12.0, weight: 600.0, display: false, color: Color::WHITE.with_alpha(alpha) };
+        let nub = if look.vertical { 0.0 } else { 3.0 };
+        text.draw(canvas, body.x + bw + nub + 6.0, cy + 4.3, &format!("{}%", look.percent), style);
+    }
 }
 
 /// Iconos de color de los sensores en uso, uno junto a otro desde `x`.
@@ -632,7 +707,7 @@ mod tests {
     fn la_bateria_va_en_la_isla_derecha_antes_de_los_botones() {
         let state = TopbarState::new();
         let mut m = model("x", 1, 0);
-        m.battery = Some((76, false));
+        m.battery = Some(BatteryLook::new(76, false, "horizontal", "beside"));
         let mut canvas = Canvas::new(1366, 60);
         let l = draw(&mut canvas, &state, &m, 1366.0, Color::hex(0x858ae3), &mut NoText);
         let b = l.battery.expect("con batería hay indicador");
@@ -765,9 +840,16 @@ mod render_tests {
     fn dibuja_la_bateria() {
         let mut text = crate::text::FontText::new().unwrap();
         let mut state = TopbarState::new();
-        let mut canvas = Canvas::new(1366, 120);
-        canvas.fill_rect(Rect::new(0.0, 0.0, 1366.0, 120.0), Color::hex(0x1a1d3d));
-        for (i, battery) in [(76, false), (12, false), (54, true)].into_iter().enumerate() {
+        let looks = [
+            (76, false, "horizontal", "beside"), (12, false, "horizontal", "beside"), (54, true, "horizontal", "beside"),
+            (76, false, "horizontal", "inside"), (54, true, "horizontal", "inside"), (76, false, "horizontal", "none"),
+            (76, false, "vertical", "beside"), (54, true, "vertical", "beside"), (76, false, "vertical", "inside"),
+            (100, false, "vertical", "inside"), (12, false, "vertical", "none"), (54, true, "vertical", "none"),
+        ];
+        let mut canvas = Canvas::new(1366, 40 * looks.len());
+        canvas.fill_rect(Rect::new(0.0, 0.0, 1366.0, 40.0 * looks.len() as f32), Color::hex(0x1a1d3d));
+        for (i, (percent, charging, shape, place)) in looks.into_iter().enumerate() {
+            let battery = BatteryLook::new(percent, charging, shape, place);
             let m = TopbarModel { app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &[], low_battery: false, update_available: false, battery: Some(battery) };
             state.sync(&m, 1366.0, 220.0, &mut text, true);
             state.tick(1.0, true);

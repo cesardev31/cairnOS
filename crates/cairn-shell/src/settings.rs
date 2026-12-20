@@ -518,6 +518,8 @@ pub enum EnergyPick {
     PowerKey(&'static str),
     Critical(&'static str),
     Profile(crate::controls::Profile),
+    BatteryShape(&'static str),
+    BatteryPercent(&'static str),
 }
 
 /// Preferencias de sí o no.
@@ -878,6 +880,8 @@ impl Settings {
                     EnergyPick::Lid { battery: false, action } => p.lid_ac = action.into(),
                     EnergyPick::PowerKey(action) => p.power_key = action.into(),
                     EnergyPick::Critical(action) => p.critical = action.into(),
+                    EnergyPick::BatteryShape(shape) => p.battery_shape = shape.into(),
+                    EnergyPick::BatteryPercent(place) => p.battery_percent = place.into(),
                     EnergyPick::Profile(profile) => {
                         if !self.energy.set_profile(profile) {
                             self.message = Some(tr("No se pudo cambiar el perfil de energía.").into());
@@ -2045,6 +2049,20 @@ impl Settings {
                 control: Control::Choice(choice(&critical_table, &self.prefs.critical, &|a| EnergyPick::Critical(a))),
             });
             y = self.group(p, (x0, y, cw), tr("Batería baja"), rows) + 16.;
+            // Cómo se ve la batería en la barra.
+            let rows = vec![
+                Row {
+                    title: tr("Forma de la pila"),
+                    desc: "",
+                    control: Control::Choice(choice(&prefs::BATTERY_SHAPES, &self.prefs.battery_shape, &|a| EnergyPick::BatteryShape(a))),
+                },
+                Row {
+                    title: tr("Porcentaje"),
+                    desc: tr("El estado de carga se ve siempre por el color y el rayo."),
+                    control: Control::Choice(choice(&prefs::BATTERY_PERCENT, &self.prefs.battery_percent, &|a| EnergyPick::BatteryPercent(a))),
+                },
+            ];
+            y = self.group(p, (x0, y, cw), tr("Indicador de batería en la barra"), rows) + 16.;
         }
         if let Some(m) = &self.message {
             p.text(x0, y + 4., m, 12.5, 500., k.accent_text);

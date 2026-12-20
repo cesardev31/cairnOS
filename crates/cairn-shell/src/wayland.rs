@@ -854,13 +854,16 @@ impl App {
             sensors: &sensors,
             low_battery: self.status.battery.is_some_and(|b| b.percent <= 15 && !b.charging && !b.full),
             update_available: !self.system_updates.is_empty(),
-            battery: self.status.battery.map(|b| (b.percent, b.charging)),
+            battery: self.status.battery.map(|b| {
+                let prefs = crate::preferences::cached().1.unwrap_or_default();
+                crate::topbar::BatteryLook::new(b.percent, b.charging, &prefs.battery_shape, &prefs.battery_percent)
+            }),
         };
         let center_w = self.shell.island.rect(ow).w;
         let reduced = self.shell.reduced_motion;
         self.topbar.sync(&model, ow, center_w, self.text.as_mut(), reduced);
         let accent = self.shell.theme.accent.into();
-        let battery_w = if self.status.battery.is_some() { 64. } else { 0. };
+        let battery_w = if self.status.battery.is_some() { 64. } else { 0. }; // el más ancho de los estilos
         let room = ((ow - center_w) * 0.5 - 174. - battery_w).max(0.);
         let count = self.indicators.items.len().min((room / 32.) as usize);
         self.topbar_layout = crate::topbar::draw_with_indicators(canvas, &self.topbar, &model, ow, accent, self.text.as_mut(), count);
@@ -2490,7 +2493,13 @@ impl App {
                 eprintln!("{{\"shell\":\"update-indicator\",\"opened\":true}}");
                 return;
             }
-            Some(TopbarHit::Control | TopbarHit::Battery) => return self.toggle_quick(Panel::Control),
+            Some(TopbarHit::Control) => return self.toggle_quick(Panel::Control),
+            Some(TopbarHit::Battery) => {
+                // Opciones de energía: perfiles, suspensión y cómo se ve la batería.
+                crate::settings::request_section("energia");
+                self.activate_or_launch("ajustes", false);
+                return;
+            }
             Some(TopbarHit::Power) => return self.toggle_quick(Panel::Power),
             Some(TopbarHit::Indicator(i)) => return self.indicators.activate(i, x, y),
             Some(TopbarHit::Privacy) => return self.toggle_quick(Panel::Privacy),

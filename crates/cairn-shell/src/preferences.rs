@@ -71,6 +71,11 @@ pub const SUSPEND_MINUTES: [u16; 5] = [15, 30, 60, 120, 0];
 /// Qué hacer al cerrar la tapa del portátil.
 pub const LID_ACTIONS: [(&str, &str); 3] =
     [("suspend", "Suspender"), ("screen", "Apagar la pantalla"), ("nothing", "No hacer nada")];
+/// Forma del indicador de batería de la barra.
+pub const BATTERY_SHAPES: [(&str, &str); 2] = [("horizontal", "Horizontal"), ("vertical", "Vertical")];
+/// Dónde va el porcentaje del indicador de batería.
+pub const BATTERY_PERCENT: [(&str, &str); 3] =
+    [("beside", "Al lado"), ("inside", "Dentro de la pila"), ("none", "Sin porcentaje")];
 /// Qué hace el botón de encendido.
 pub const POWER_KEY_ACTIONS: [(&str, &str); 4] =
     [("ask", "Preguntar"), ("suspend", "Suspender"), ("poweroff", "Apagar"), ("nothing", "No hacer nada")];
@@ -144,6 +149,9 @@ pub struct Desktop {
     pub display_side: String,
     pub display_primary: String,
     pub display_modes: String,
+    /// Indicador de batería: id de [`BATTERY_SHAPES`] y de [`BATTERY_PERCENT`].
+    pub battery_shape: String,
+    pub battery_percent: String,
 }
 
 impl Default for Desktop {
@@ -188,6 +196,8 @@ impl Default for Desktop {
             display_side: "right".into(),
             display_primary: "internal".into(),
             display_modes: String::new(),
+            battery_shape: "horizontal".into(),
+            battery_percent: "beside".into(),
         }
     }
 }
@@ -263,7 +273,8 @@ pub fn render(d: &Desktop) -> String {
          island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n\
          screen_off_ac={}\nscreen_off_battery={}\nsuspend_ac={}\nsuspend_battery={}\nlid_ac={}\nlid_battery={}\n\
          power_key={}\ncritical={}\nauto_saver={}\nrestore_session={}\nlock_minutes={}\nbrowser={}\n\
-         displays={}\ndisplay_side={}\ndisplay_primary={}\ndisplay_modes={}\n",
+         displays={}\ndisplay_side={}\ndisplay_primary={}\ndisplay_modes={}\n\
+         battery_shape={}\nbattery_percent={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -304,6 +315,8 @@ pub fn render(d: &Desktop) -> String {
         d.display_side,
         d.display_primary,
         d.display_modes,
+        d.battery_shape,
+        d.battery_percent,
     )
 }
 
@@ -388,6 +401,8 @@ pub fn parse(text: &str) -> Desktop {
             "displays" if crate::displays::Arrangement::parse(v).is_some() => d.displays = v.into(),
             "display_side" if crate::displays::Side::parse(v).is_some() => d.display_side = v.into(),
             "display_primary" if v == "internal" || v == "external" => d.display_primary = v.into(),
+            "battery_shape" if BATTERY_SHAPES.iter().any(|x| x.0 == v) => d.battery_shape = v.into(),
+            "battery_percent" if BATTERY_PERCENT.iter().any(|x| x.0 == v) => d.battery_percent = v.into(),
             "display_modes" => d.display_modes = crate::displays::format_modes(&crate::displays::parse_modes(v)),
             _ => {}
         }
@@ -460,6 +475,8 @@ mod tests {
             display_side: "left".into(),
             display_primary: "external".into(),
             display_modes: "HDMI-A-1=1920x1080@60".into(),
+            battery_shape: "vertical".into(),
+            battery_percent: "inside".into(),
         };
         assert_eq!(parse(&render(&d)), d);
     }
