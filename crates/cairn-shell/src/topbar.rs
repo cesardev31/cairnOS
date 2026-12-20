@@ -110,6 +110,8 @@ pub enum TopbarHit {
     Update,
     /// Indicador de batería: abre el centro de control.
     Battery,
+    /// Marca de CairnOS: muestra el escritorio (minimiza o devuelve las ventanas).
+    Logo,
     /// Resto de la isla izquierda.
     Left,
 }
@@ -147,6 +149,9 @@ impl TopbarLayout {
             return Some(TopbarHit::Indicator(i));
         }
         if inside(&self.left) {
+            if x < self.switcher.x {
+                return Some(TopbarHit::Logo);
+            }
             return Some(TopbarHit::Left);
         }
         None
@@ -156,6 +161,27 @@ impl TopbarLayout {
     pub fn input_rects(&self) -> [Rect; 2] {
         [self.left, self.right]
     }
+}
+
+/// Qué hace la marca al pulsarla, como «mostrar escritorio» de Windows.
+#[derive(Debug, PartialEq, Eq)]
+pub enum DesktopToggle {
+    /// Minimizar estas ventanas (las visibles del escritorio activo).
+    Hide(Vec<u64>),
+    /// Devolver las que se minimizaron con el clic anterior.
+    Restore(Vec<u64>),
+    Nothing,
+}
+
+/// `windows`: ventanas del escritorio activo por uso reciente, con si están
+/// minimizadas. `hidden`: las que escondió el clic anterior.
+pub fn desktop_toggle(windows: &[(u64, bool)], hidden: &[u64]) -> DesktopToggle {
+    let visible: Vec<u64> = windows.iter().filter(|w| !w.1).map(|w| w.0).collect();
+    if !visible.is_empty() {
+        return DesktopToggle::Hide(visible);
+    }
+    let back: Vec<u64> = hidden.iter().copied().filter(|id| windows.iter().any(|w| w.0 == *id && w.1)).collect();
+    if back.is_empty() { DesktopToggle::Nothing } else { DesktopToggle::Restore(back) }
 }
 
 /// Ancho del selector para `count` escritorios.
@@ -681,6 +707,22 @@ pub fn draw_cairn_mark(canvas: &mut Canvas, rect: Rect, alpha: f32) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn la_marca_esconde_y_devuelve_las_ventanas() {
+        use super::{desktop_toggle, DesktopToggle::*};
+        // Dos visibles y una ya minimizada antes: solo se esconden las visibles.
+        let all = [(1, false), (2, false), (3, true)];
+        assert_eq!(desktop_toggle(&all, &[]), Hide(vec![1, 2]));
+        // El segundo clic devuelve esas dos, no la que ya estaba minimizada.
+        let hidden = [(1, true), (2, true), (3, true)];
+        assert_eq!(desktop_toggle(&hidden, &[1, 2]), Restore(vec![1, 2]));
+        // Si entre medias se abrió una, el clic vuelve a esconder.
+        assert_eq!(desktop_toggle(&[(1, false), (2, true)], &[1, 2]), Hide(vec![1]));
+        // Una cerrada mientras tanto no se intenta devolver.
+        assert_eq!(desktop_toggle(&[(2, true)], &[1, 2]), Restore(vec![2]));
+        assert_eq!(desktop_toggle(&[], &[]), Nothing);
+    }
+
     use super::*;
     use crate::desktop_render::NoText;
     use crate::island::ISLAND_IDLE_WIDTH;
@@ -723,7 +765,8 @@ mod tests {
         let l = layout(1280.0, 300.0, 2, privacy_width(1));
         let s = l.switcher;
         assert_eq!(l.hit(s.x + 4.0, s.y + 4.0), Some(TopbarHit::Spaces));
-        assert_eq!(l.hit(l.left.x + 20.0, l.left.y + 10.0), Some(TopbarHit::Left));
+        assert_eq!(l.hit(l.left.x + 12.0, l.left.y + 10.0), Some(TopbarHit::Logo));
+        assert_eq!(l.hit(l.switcher.x + l.switcher.w + 6.0, l.left.y + 10.0), Some(TopbarHit::Left));
         for (slot, hit) in l.slots.iter().zip([TopbarHit::Clipboard, TopbarHit::Control, TopbarHit::Power, TopbarHit::Privacy]) {
             assert_eq!(l.hit(slot.x + slot.w * 0.5, slot.y + 4.0), Some(hit));
         }

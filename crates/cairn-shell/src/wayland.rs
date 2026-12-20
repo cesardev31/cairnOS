@@ -422,6 +422,8 @@ struct App {
     /// Ventanas por uso, de la más reciente a la más antigua.
     recent: Vec<u64>,
     battery_alerts: crate::battery_alerts::BatteryAlerts,
+    /// Ventanas que escondió la marca de la barra, para devolverlas.
+    desktop_hidden: Vec<u64>,
     /// Recorte de pantalla en curso (Super + Mayús + S).
     snip: Option<crate::snip::Snip>,
     panel_layout: Option<crate::spaces_panel::PanelLayout>,
@@ -2534,6 +2536,7 @@ impl App {
             Some(TopbarHit::Power) => return self.toggle_quick(Panel::Power),
             Some(TopbarHit::Indicator(i)) => return self.indicators.activate(i, x, y),
             Some(TopbarHit::Privacy) => return self.toggle_quick(Panel::Privacy),
+            Some(TopbarHit::Logo) => return self.toggle_desktop(),
             Some(TopbarHit::Left) => return,
             None => {}
         }
@@ -2991,16 +2994,8 @@ impl App {
         }
     }
 
-    /// Alt + Tab: abre el selector o avanza en él.
-    fn switcher_step(&mut self, reverse: bool) {
-        if let Some(switcher) = &mut self.switcher {
-            switcher.step(reverse);
-            self.surfaces[Kind::Launcher as usize].dirty = true;
-            return;
-        }
-        self.set_overview(false);
-        self.close_previews();
-        // Ventanas del escritorio activo, por uso reciente.
+    /// Ventanas del escritorio activo: la activa primero y luego por uso reciente.
+    fn space_windows(&mut self) -> Vec<u64> {
         self.refresh_window_spaces();
         let active = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
         let here = |t: &Toplevel| {
@@ -3011,6 +3006,54 @@ impl App {
         let mut tops: Vec<&Toplevel> = self.toplevels.iter().filter(|t| here(t)).collect();
         let rank = |t: &Toplevel| self.recent.iter().position(|w| *w == t.id).unwrap_or(usize::MAX);
         tops.sort_by_key(|t| (!t.active, rank(t)));
+        tops.iter().map(|t| t.id).collect()
+    }
+
+    /// Marca de CairnOS: minimiza las ventanas del escritorio o devuelve las que escondió.
+    fn toggle_desktop(&mut self) {
+        use crate::topbar::DesktopToggle;
+        let ids = self.space_windows();
+        let windows: Vec<(u64, bool)> = ids.iter().filter_map(|id| self.toplevels.iter().find(|t| t.id == *id)).map(|t| (t.id, t.minimized)).collect();
+        let plan = crate::topbar::desktop_toggle(&windows, &self.desktop_hidden);
+        let handle = |id: u64| self.toplevels.iter().find(|t| t.id == id).and_then(|t| t.handle.clone());
+        match plan {
+            DesktopToggle::Hide(ids) => {
+                for id in &ids {
+                    if let Some(h) = handle(*id) {
+                        h.set_minimized();
+                    }
+                }
+                eprintln!("{{\"shell\":\"show-desktop\",\"hidden\":{}}}", ids.len());
+                self.desktop_hidden = ids;
+            }
+            DesktopToggle::Restore(ids) => {
+                self.desktop_hidden.clear();
+                // De la menos reciente a la más reciente: esta queda encima y con el foco.
+                for id in ids.iter().rev() {
+                    if let Some(h) = handle(*id) {
+                        h.unset_minimized();
+                        if let Some(seat) = &self.seat {
+                            h.activate(seat);
+                        }
+                    }
+                }
+                eprintln!("{{\"shell\":\"show-desktop\",\"restored\":{}}}", ids.len());
+            }
+            DesktopToggle::Nothing => {}
+        }
+    }
+
+    /// Alt + Tab: abre el selector o avanza en él.
+    fn switcher_step(&mut self, reverse: bool) {
+        if let Some(switcher) = &mut self.switcher {
+            switcher.step(reverse);
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            return;
+        }
+        self.set_overview(false);
+        self.close_previews();
+        let ids = self.space_windows();
+        let tops: Vec<&Toplevel> = ids.iter().filter_map(|id| self.toplevels.iter().find(|t| t.id == *id)).collect();
         let items: Vec<crate::switcher::Item> = tops
             .iter()
             .map(|t| {
@@ -3909,6 +3952,7 @@ pub fn run(
         switcher: None,
         recent: Vec::new(),
         battery_alerts: Default::default(),
+        desktop_hidden: Vec::new(),
         snip: None,
         panel_layout: None,
         panel_rows: Vec::new(),

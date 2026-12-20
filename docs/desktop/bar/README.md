@@ -8,3 +8,11 @@ Verificación: `cargo test -p cairn-shell --features wayland-layer-shell --lib` 
 
 ## Batería
 En equipos con batería, la isla derecha muestra la pila antes de los botones fijos. En Ajustes → Energía → «Indicador de batería en la barra» se elige la forma (horizontal o vertical) y el porcentaje (al lado, dentro de la pila o sin él). La carga se ve siempre: roja con 15 % o menos, del color de acento con un rayo mientras carga. Pulsarla abre Ajustes → Energía. Sin batería no ocupa sitio. Las 12 variantes: `../topbar-battery.png` (prueba `topbar::render_tests::dibuja_la_bateria`).
+
+## Marca de CairnOS: mostrar escritorio
+
+Pulsar la marca de la isla izquierda minimiza las ventanas visibles del
+escritorio activo. Pulsarla otra vez devuelve justo esas, con la que se usó
+por última vez encima y con el foco; las que ya estaban minimizadas se quedan
+así. Si entre medias se abre o se devuelve una ventana, el clic vuelve a
+esconder. Prueba: `topbar::tests::la_marca_esconde_y_devuelve_las_ventanas`.
