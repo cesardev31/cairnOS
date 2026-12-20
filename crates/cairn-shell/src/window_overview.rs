@@ -12,9 +12,6 @@ use crate::desktop_render::{TextPainter, TextStyle, draw_app_icon};
 use crate::i18n::tr;
 use crate::paint::{Canvas, Color, Rect, Shadow};
 
-/// Tamaño máximo de cada captura (se conserva la proporción).
-pub const CAPTURE_W: f32 = 760.0;
-pub const CAPTURE_H: f32 = 480.0;
 /// Márgenes de la zona de miniaturas: barra arriba y dock abajo.
 const TOP: f32 = 76.0;
 const BOTTOM: f32 = 112.0;
@@ -23,7 +20,7 @@ const GAP: f32 = 36.0;
 const TITLE_H: f32 = 34.0;
 const RADIUS: f32 = 12.0;
 /// Una ventana sola no ocupa más que esto de su tamaño real.
-const MAX_SCALE: f32 = 0.72;
+pub const MAX_SCALE: f32 = 0.72;
 const CLOSE: f32 = 28.0;
 
 #[derive(Clone)]
@@ -125,7 +122,7 @@ impl Overview {
     pub fn set_image(&mut self, window: u64, mut image: Canvas) -> bool {
         let Some(item) = self.items.iter_mut().find(|i| i.window == window) else { return false };
         let (w, h) = (image.width as f32, image.height as f32);
-        image.mask_rounded(Rect::new(0.0, 0.0, w, h), RADIUS * w / CAPTURE_W.max(1.0) * 1.6, 1.0);
+        image.mask_rounded(Rect::new(0.0, 0.0, w, h), RADIUS * (w / 640.0).clamp(1.0, 1.6), 1.0);
         item.image = Some(image);
         true
     }

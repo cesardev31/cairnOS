@@ -42,7 +42,7 @@ impl Clipboard {
     pub fn tick(
         &mut self,
         request: impl FnOnce(String, OwnedFd) -> bool,
-        set: impl FnOnce(Arc<[u8]>),
+        set: impl FnOnce(Arc<[u8]>, &[&str]),
     ) {
         if let Some(mime) = self.pending.take() {
             match std::io::pipe() {
@@ -62,9 +62,12 @@ impl Clipboard {
             return;
         }
         self.checked = Some(Instant::now());
-        if let Some(data) = cairn_shell::clipboard::take_request() {
+        if let Some(png) = cairn_shell::clipboard::take_image_request() {
+            eprintln!("{{\"clipboard\":\"set-image\",\"bytes\":{}}}", png.len());
+            set(Arc::from(png), &["image/png"]);
+        } else if let Some(data) = cairn_shell::clipboard::take_request() {
             eprintln!("{{\"clipboard\":\"set\",\"bytes\":{}}}", data.len());
-            set(Arc::from(data));
+            set(Arc::from(data), &TEXT_MIMES);
         }
     }
 }

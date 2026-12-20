@@ -1,0 +1,30 @@
+{
+  "os_release": "NAME=CairnOS\nID=cairnos\nPRETTY_NAME=\"CairnOS\"\nBUILD_ID=base",
+  "kernel": "7.3.8-cairn",
+  "duration_s": 180.0034660199999,
+  "sample_interval_s": 10,
+  "sample_count": 19,
+  "started_utc": "2026-12-20T20:51:49.878980+00:00",
+  "ended_utc": "2026-12-20T20:54:49.861210+00:00",
+  "batteries": {
+    "BAT0": {
+      "discharging_entire_sample": true,
+      "power_sample_count": 19,
+      "mean_power_w": 10.913087105263157,
+      "min_power_w": 7.843713,
+      "max_power_w": 15.130907,
+      "median_power_w": 10.07574,
+      "retained_capacity_percent": 51.5472312703583,
+      "charge_drop_ah": 0.049,
+      "charge_delta_estimated_mean_w": 10.712844243357992,
+      "remaining_hours_estimate": 0.6215289894212239
+    }
+  },
+  "limits": [
+    "Uncontrolled current workload; sampler and agent active.",
+    "Firmware readings, not an external wattmeter.",
+    "Remaining runtime is an instantaneous extrapolation, not a measured full discharge.",
+    "No equivalent CachyOS measurement; no comparative claim established.",
+    "Charge delta energy uses mean voltage, not integrated energy."
+  ]
+}

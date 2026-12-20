@@ -501,6 +501,18 @@ impl CairnState {
         self.wake();
     }
 
+    /// Super + Mayús + S: congela la pantalla en un PNG temporal para que el
+    /// escritorio deje elegir una zona o una ventana (`cairn_shell::snip`).
+    pub fn request_snip(&mut self) {
+        if self.lock.active {
+            return;
+        }
+        let Some(path) = cairn_shell::hotkeys::snip_path() else { return };
+        let _ = std::fs::remove_file(&path);
+        self.screenshot.borrow_mut().push((path, self.presented_frames + 1));
+        self.wake();
+    }
+
     pub fn wake(&mut self) {
         self.last_activity = std::time::Instant::now();
     }
@@ -1296,8 +1308,8 @@ impl CairnState {
                     false
                 }
             },
-            |data| {
-                let mimes = clipboard::TEXT_MIMES.iter().map(|m| (*m).to_owned()).collect();
+            |data, mimes: &[&str]| {
+                let mimes = mimes.iter().map(|m| (*m).to_owned()).collect();
                 dd::set_data_device_selection::<Self>(&dh, &seat, mimes, data);
             },
         );

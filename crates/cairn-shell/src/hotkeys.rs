@@ -42,10 +42,12 @@ pub enum Hotkey {
     WindowPrevious,
     /// La captura de pantalla ya está guardada (la manda el compositor).
     Screenshot,
+    /// Pantalla congelada lista para elegir zona o ventana (Super + Mayús + S).
+    Snip,
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 20] = [
+    const ALL: [(Self, &'static str); 21] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -66,6 +68,7 @@ impl Hotkey {
         (Self::WindowNext, "window-next"),
         (Self::WindowPrevious, "window-previous"),
         (Self::Screenshot, "screenshot"),
+        (Self::Snip, "snip"),
     ];
 
     pub fn name(self) -> &'static str {
@@ -86,6 +89,11 @@ pub fn next_window(active: Option<usize>, count: usize, reverse: bool) -> Option
         (None, true) => count - 1,
         (None, false) => 0,
     })
+}
+
+/// Pantalla congelada para el recorte (Super + Mayús + S), la deja el compositor.
+pub fn snip_path() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-snip.png"))
 }
 
 pub fn path() -> Option<PathBuf> {

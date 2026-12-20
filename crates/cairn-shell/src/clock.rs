@@ -6,6 +6,7 @@ use crate::i18n::tr;
 pub struct LocalTime {
     pub hour: u32,
     pub minute: u32,
+    pub second: u32,
     /// 0 = domingo.
     pub weekday: u32,
     pub day: u32,
@@ -56,6 +57,7 @@ pub fn at(unix: i64) -> LocalTime {
         LocalTime {
             hour: tm.hour as u32,
             minute: tm.min as u32,
+            second: tm.sec as u32,
             weekday: tm.wday as u32,
             day: tm.mday as u32,
             month: tm.mon as u32 + 1,
@@ -133,7 +135,7 @@ mod tests {
     #[test]
     fn twelve_hour_format() {
         let _guard = crate::i18n::test_lock();
-        let t = LocalTime { hour: 0, minute: 5, weekday: 2, day: 15, month: 12, year: 2026 };
+        let t = LocalTime { hour: 0, minute: 5, second: 0, weekday: 2, day: 15, month: 12, year: 2026 };
         assert_eq!(strings(t, false).0, "12:05 a. m.");
         assert_eq!(strings(LocalTime { hour: 15, ..t }, false).0, "3:05 p. m.");
         assert_eq!(strings(LocalTime { hour: 15, ..t }, true).0, "15:05");

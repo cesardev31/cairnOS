@@ -1,0 +1,49 @@
+2026-12-20T20:51:49.878980+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '35', 'voltage_now': '10888000', 'current_now': '1238000', 'charge_now': '669000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:51:59.861998+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '35', 'voltage_now': '10944000', 'current_now': '981000', 'charge_now': '667000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:52:09.861427+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '35', 'voltage_now': '10932000', 'current_now': '1024000', 'charge_now': '664000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:52:19.862205+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '35', 'voltage_now': '11001000', 'current_now': '713000', 'charge_now': '661000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:52:29.871719+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '35', 'voltage_now': '10968000', 'current_now': '839000', 'charge_now': '659000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:52:39.863213+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '35', 'voltage_now': '10997000', 'current_now': '816000', 'charge_now': '657000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:52:49.875386+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '34', 'voltage_now': '10966000', 'current_now': '897000', 'charge_now': '654000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:52:59.861192+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '34', 'voltage_now': '10936000', 'current_now': '996000', 'charge_now': '652000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:53:09.861417+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '34', 'voltage_now': '10831000', 'current_now': '1397000', 'charge_now': '649000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:53:19.861272+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '34', 'voltage_now': '10956000', 'current_now': '887000', 'charge_now': '646000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:53:29.870309+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '34', 'voltage_now': '10957000', 'current_now': '892000', 'charge_now': '644000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:53:39.862989+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '34', 'voltage_now': '10878000', 'current_now': '1270000', 'charge_now': '641000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:53:49.872074+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '34', 'voltage_now': '10877000', 'current_now': '1277000', 'charge_now': '637000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:53:59.861266+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '33', 'voltage_now': '10952000', 'current_now': '874000', 'charge_now': '634000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:54:09.861205+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '33', 'voltage_now': '10956000', 'current_now': '857000', 'charge_now': '632000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:54:19.871680+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '33', 'voltage_now': '10934000', 'current_now': '965000', 'charge_now': '629000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:54:29.870719+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '33', 'voltage_now': '10874000', 'current_now': '1233000', 'charge_now': '625000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:54:39.861298+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '33', 'voltage_now': '10915000', 'current_now': '904000', 'charge_now': '623000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+2026-12-20T20:54:49.861210+00:00 {'AC': {'type': 'Mains', 'online': '0'}, 'BAT0': {'type': 'Battery', 'status': 'Discharging', 'present': '1', 'capacity': '33', 'voltage_now': '10940000', 'current_now': '921000', 'charge_now': '620000', 'charge_full': '1899000', 'charge_full_design': '3684000', 'cycle_count': '0', 'model_name': 'DELL FDRHM19', 'manufacturer': 'LGC-LGC3.65'}}
+{
+  "os_release": "NAME=CairnOS\nID=cairnos\nPRETTY_NAME=\"CairnOS\"\nBUILD_ID=base",
+  "kernel": "7.3.8-cairn",
+  "duration_s": 180.0034660199999,
+  "sample_interval_s": 10,
+  "sample_count": 19,
+  "started_utc": "2026-12-20T20:51:49.878980+00:00",
+  "ended_utc": "2026-12-20T20:54:49.861210+00:00",
+  "batteries": {
+    "BAT0": {
+      "discharging_entire_sample": true,
+      "power_sample_count": 19,
+      "mean_power_w": 10.913087105263157,
+      "min_power_w": 7.843713,
+      "max_power_w": 15.130907,
+      "median_power_w": 10.07574,
+      "retained_capacity_percent": 51.5472312703583,
+      "charge_drop_ah": 0.049,
+      "charge_delta_estimated_mean_w": 10.712844243357992,
+      "remaining_hours_estimate": 0.6215289894212239
+    }
+  },
+  "limits": [
+    "Uncontrolled current workload; sampler and agent active.",
+    "Firmware readings, not an external wattmeter.",
+    "Remaining runtime is an instantaneous extrapolation, not a measured full discharge.",
+    "No equivalent CachyOS measurement; no comparative claim established.",
+    "Charge delta energy uses mean voltage, not integrated energy."
+  ]
+}

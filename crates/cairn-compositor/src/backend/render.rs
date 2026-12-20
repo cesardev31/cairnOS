@@ -618,8 +618,16 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
             }
         }
         std::thread::spawn(move || match save_png(&path, w as u32, h as u32, &rgba) {
+            Ok(()) if cairn_shell::hotkeys::snip_path().is_some_and(|p| p == path) => {
+                // Pantalla congelada para el recorte: la elige el escritorio.
+                cairn_shell::hotkeys::send(cairn_shell::hotkeys::Hotkey::Snip);
+            }
             Ok(()) => {
                 eprintln!("{{\"screenshot\":{:?},\"size\":[{w},{h}]}}", path.display().to_string());
+                // También al portapapeles, para pegarla directamente.
+                if let Ok(png) = std::fs::read(&path) {
+                    cairn_shell::clipboard::request_image(&png);
+                }
                 cairn_shell::hotkeys::send(cairn_shell::hotkeys::Hotkey::Screenshot);
             }
             Err(error) => {

@@ -189,6 +189,7 @@ impl CairnState {
         let mut quit_requested = false;
         let mut lock_requested = false;
         let mut screenshot = false;
+        let mut snip = false;
         let mut next_keyboard = false;
         let mut find_apps = false;
         let mut power_key = false;
@@ -212,9 +213,9 @@ impl CairnState {
                     if key_state == smithay::backend::input::KeyState::Pressed { _state.lock.key(sym, modifiers.ctrl); }
                     return FilterResult::Intercept(());
                 }
-                // Super + Mayús + S también captura, para teclados sin Impr Pant.
+                // Super + Mayús + S: recorte (zona, ventana o pantalla completa).
                 if modifiers.logo && modifiers.shift && matches!(handle.raw_latin_sym_or_raw_current_sym().unwrap_or(sym), Keysym::s | Keysym::S) {
-                    if key_state == smithay::backend::input::KeyState::Pressed { screenshot = true; }
+                    if key_state == smithay::backend::input::KeyState::Pressed { snip = true; }
                     return FilterResult::Intercept(());
                 }
                 if modifiers.logo && matches!(handle.raw_latin_sym_or_raw_current_sym().unwrap_or(sym), Keysym::l | Keysym::L) {
@@ -330,6 +331,7 @@ impl CairnState {
 
         if lock_requested { self.lock_session(); return; }
         if screenshot { self.request_screenshot(); }
+        if snip { self.request_snip(); }
         self.requested_vt = requested_vt.or(self.requested_vt);
         if let Some((direction, move_window)) = workspace_action {
             if move_window {

@@ -243,6 +243,24 @@ pub fn request_set(text: &str) -> bool {
     set_path().is_some_and(|p| write_atomic(&p, text.as_bytes()).is_ok())
 }
 
+/// Petición de poner una imagen PNG (capturas de pantalla) en el portapapeles.
+pub fn image_set_path() -> Option<PathBuf> {
+    Some(runtime()?.join("cairn-clipboard.png"))
+}
+
+/// Pide al compositor que ponga esta imagen PNG en el portapapeles.
+pub fn request_image(png: &[u8]) -> bool {
+    image_set_path().is_some_and(|p| write_atomic(&p, png).is_ok())
+}
+
+/// Lo usa el compositor: la imagen que se pidió poner, si hay.
+pub fn take_image_request() -> Option<Vec<u8>> {
+    let path = image_set_path()?;
+    let data = std::fs::read(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    Some(data)
+}
+
 /// Lo usa el compositor: el texto que pidió el escritorio, si hay.
 pub fn take_request() -> Option<Vec<u8>> {
     let path = set_path()?;

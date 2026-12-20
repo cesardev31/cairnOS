@@ -417,6 +417,8 @@ struct App {
     panel: crate::spaces_panel::PanelAnim,
     /// Vista de todas las ventanas del escritorio (tres dedos hacia arriba).
     overview: crate::window_overview::Overview,
+    /// Recorte de pantalla en curso (Super + Mayús + S).
+    snip: Option<crate::snip::Snip>,
     panel_layout: Option<crate::spaces_panel::PanelLayout>,
     /// Ventanas del escritorio activo, en el orden de las filas del panel.
     panel_rows: Vec<WorkspaceWindow>,
@@ -637,6 +639,11 @@ impl App {
                 (Some(rect), Some((rect, 16.0)))
             }
             Kind::Launcher => {
+                if let Some(snip) = &self.snip {
+                    let accent = self.shell.theme.accent.into();
+                    snip.draw(canvas, accent, self.text.as_mut());
+                    return (Some(Rect::new(0.0, 0.0, ow, oh)), None);
+                }
                 if self.overview.visible() {
                     let accent = self.shell.theme.accent.into();
                     crate::window_overview::draw(canvas, &mut self.overview, accent, self.text.as_mut());
@@ -970,7 +977,7 @@ impl App {
     /// Las capas cerradas no necesitan reservar una pantalla transparente.
     fn render_size(&self, kind: Kind) -> (u32, u32) {
         let hidden = match kind {
-            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible(),
+            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none(),
             Kind::Ghost => self.ghost.is_none(),
             Kind::Menu => self.menu.is_none(),
             Kind::Previews => self.previews.is_none(),
@@ -1061,7 +1068,7 @@ impl App {
             }
             if kind == Kind::Launcher {
                 // Los demás paneles de esta superficie hacen su propio fundido.
-                let own = !self.quick.visible() && !self.panel.visible() && !self.overview.visible() && self.launcher.visible();
+                let own = !self.quick.visible() && !self.panel.visible() && !self.overview.visible() && self.snip.is_none() && self.launcher.visible();
                 let opacity = if own { self.launcher.opacity() } else { 1.0 };
                 if let Some(alpha) = &s.alpha
                     && s.opacity != opacity
@@ -1070,7 +1077,7 @@ impl App {
                     s.opacity = opacity;
                 }
                 s._layer
-                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() || self.overview.open {
+                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() || self.overview.open || self.snip.is_some() {
                         zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
                     } else {
                         zwlr_layer_surface_v1::KeyboardInteractivity::None
@@ -1155,7 +1162,7 @@ impl App {
             s.surface.commit();
         }
         // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
-        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() {
+        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none() {
             let (w, h) = self.output();
             self.reclaim_heap |= self.scratch.capacity() >= (w * h) as usize;
             self.scratch = Vec::new();
@@ -1698,8 +1705,11 @@ impl App {
         };
         let opaque = job.format == Some(wl_shm::Format::Xrgb8888);
         let thumb = if job.target == CaptureTarget::Overview {
-            use crate::window_overview::{CAPTURE_H, CAPTURE_W};
-            crate::previews::thumbnail_within(map, w as usize, h as usize, *stride as usize, opaque, CAPTURE_W, CAPTURE_H)
+            // Al tamaño en que se mostrará (una ventana sola ocupa hasta el
+            // `MAX_SCALE` de la pantalla): más pequeña se vería borrosa.
+            let (ow, oh) = self.output();
+            let scale = crate::window_overview::MAX_SCALE;
+            crate::previews::thumbnail_within(map, w as usize, h as usize, *stride as usize, opaque, ow * scale, oh * scale)
         } else {
             crate::previews::thumbnail(map, w as usize, h as usize, *stride as usize, opaque)
         };
@@ -1931,7 +1941,11 @@ impl App {
                     self.toggle_clipboard();
                     continue;
                 }
-                Hotkey::Screenshot => tr("Captura guardada en Imágenes").to_string(),
+                Hotkey::Screenshot => tr("Captura copiada y guardada en Imágenes").to_string(),
+                Hotkey::Snip => {
+                    self.open_snip();
+                    continue;
+                }
                 Hotkey::TouchpadOn => tr("Panel táctil activado").to_string(),
                 Hotkey::TouchpadOff => tr("Panel táctil desactivado").to_string(),
                 Hotkey::Displays => {
@@ -2337,6 +2351,12 @@ impl App {
             if hover.is_some() {
                 shape = Shape::Pointer;
             }
+        }
+        if self.pointer_on == Some(Kind::Launcher) && let Some(snip) = &mut self.snip {
+            snip.pointer = (x, y);
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            self.set_shape(Shape::Crosshair);
+            return;
         }
         if self.pointer_on == Some(Kind::Launcher) && self.overview.open {
             use crate::window_overview::Hit;
@@ -2918,6 +2938,69 @@ impl App {
         if self.quick.open == Some(Panel::Privacy) && self.status.privacy.active().is_empty() {
             self.set_quick(None);
         }
+    }
+
+    /// Recorte: carga la pantalla congelada y las ventanas visibles del escritorio activo.
+    fn open_snip(&mut self) {
+        let Some(path) = crate::snip::frozen_path() else { return };
+        self.set_overview(false);
+        self.set_spaces_panel(false);
+        self.set_quick(None);
+        self.close_previews();
+        if self.launcher.open {
+            self.toggle_launcher();
+        }
+        self.refresh_window_spaces();
+        let active = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        // La lista va de la ventana de abajo a la de arriba: se invierte.
+        let windows = self
+            .window_spaces
+            .iter()
+            .filter(|w| active.is_none() || Some(&w.space) == active.as_ref())
+            .filter(|w| !self.toplevels.iter().any(|t| t.app_id == w.app_id && t.title == w.title && t.minimized))
+            .map(|w| Rect::new(w.x as f32, w.y as f32, w.width as f32, w.height as f32))
+            .rev()
+            .collect();
+        match crate::snip::Snip::load(&path, windows) {
+            Ok(mut snip) => {
+                snip.pointer = (self.pointer.0 as f32, self.pointer.1 as f32);
+                self.snip = Some(snip);
+                eprintln!("{{\"shell\":\"snip\",\"open\":true}}");
+            }
+            Err(error) => eprintln!("{{\"shell\":\"snip\",\"error\":{error:?}}}"),
+        }
+        let _ = std::fs::remove_file(&path);
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    /// Guarda lo elegido en Imágenes y lo pone en el portapapeles; `None` cancela.
+    fn finish_snip(&mut self, choice: Option<crate::snip::Choice>) {
+        let Some(snip) = self.snip.take() else { return };
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+        self.set_shape(Shape::Default);
+        let Some(choice) = choice else {
+            eprintln!("{{\"shell\":\"snip\",\"cancelled\":true}}");
+            return;
+        };
+        let scale = snip.width as f32 / self.output().0.max(1.0);
+        let saved = snip.crop_png(choice, scale).and_then(|(png, size)| {
+            let path = crate::snip::screenshot_path().ok_or("sin carpeta de imágenes")?;
+            crate::clipboard::write_atomic(&path, &png).map_err(|e| e.to_string())?;
+            crate::clipboard::request_image(&png);
+            Ok((path, size))
+        });
+        let text = match saved {
+            Ok((path, size)) => {
+                eprintln!("{{\"shell\":\"snip\",\"saved\":{:?},\"size\":[{},{}]}}", path.display().to_string(), size.0, size.1);
+                tr("Captura copiada y guardada en Imágenes").to_string()
+            }
+            Err(error) => {
+                eprintln!("{{\"shell\":\"snip\",\"error\":{error:?}}}");
+                tr("No se pudo guardar la captura").to_string()
+            }
+        };
+        self.shell.island.flash(text, self.shell.reduced_motion);
+        self.surfaces[Kind::Island as usize].dirty = true;
     }
 
     /// Abre o cierra la vista de ventanas del escritorio activo.
@@ -3701,6 +3784,7 @@ pub fn run(
         workspaces: Vec::new(),
         panel: Default::default(),
         overview: Default::default(),
+        snip: None,
         panel_layout: None,
         panel_rows: Vec::new(),
         restore_queue: None,
@@ -4127,6 +4211,14 @@ impl Dispatch<WlPointer, ()> for App {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Released),
                 ..
+            } if app.snip.as_ref().is_some_and(|s| s.press.is_some()) => {
+                let choice = app.snip.as_mut().and_then(|s| s.release());
+                app.finish_snip(choice);
+            }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Released),
+                ..
             } => {
                 if app.shell.dock.set_pressed(None) {
                     app.surfaces[Kind::Dock as usize].dirty = true;
@@ -4198,6 +4290,15 @@ impl Dispatch<WlPointer, ()> for App {
             } if app.pointer_on == Some(Kind::Dock) => {
                 app.close_island();
                 app.dock_press_start()
+            }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Launcher) && app.snip.is_some() => {
+                if let Some(snip) = &mut app.snip {
+                    snip.press = Some(snip.pointer);
+                }
             }
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
@@ -4324,6 +4425,15 @@ impl Dispatch<WlKeyboard, ()> for App {
                 }
                 if key == 1 && app.panel.open {
                     app.set_spaces_panel(false);
+                    return;
+                }
+                if app.snip.is_some() {
+                    // Esc cancela; Intro toma la pantalla completa.
+                    if key == 1 {
+                        app.finish_snip(None);
+                    } else if key == 28 || key == 96 {
+                        app.finish_snip(Some(crate::snip::Choice::Screen));
+                    }
                     return;
                 }
                 if app.overview.open {

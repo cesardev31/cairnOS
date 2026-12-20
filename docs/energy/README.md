@@ -57,3 +57,9 @@ suspensión (virtio-gpu pierde la imagen al despertar): lo cubren las pruebas de
 `energy_shows_what_the_computer_has_and_saves_choices`) con un `/sys` de
 portátil. Resultado en `testbed.json`, registro en `testbed.log` y capturas en
 esta carpeta.
+
+## Consumo en hardware real
+
+Medición de tres minutos con batería en el portátil: **10,91 W de media**.
+Datos originales, método y límites en [battery/README.md](battery/README.md).
+Esta captura no valida todavía tapa ni suspensión en hardware.
