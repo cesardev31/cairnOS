@@ -85,6 +85,8 @@ pub enum IslandMode {
     Media { title: String, playing: bool },
     Timer { left_secs: u32, total_secs: u32, done: bool },
     Flash { text: String },
+    /// Cambio de batería (cargador, nivel bajo, carga completa).
+    Power { tone: crate::battery_alerts::PowerTone, text: String },
     /// Notificación entrante: la isla crece a una tarjeta y luego se recoge.
     Notice(Notice),
 }
@@ -269,7 +271,7 @@ impl DynamicIslandState {
                 };
                 base + if self.unread > 0 { 22.0 } else { 0.0 }
             }
-            IslandMode::Flash { text } => (96.0 + (text.chars().count() as f32) * 7.4).min(360.0),
+            IslandMode::Flash { text } | IslandMode::Power { text, .. } => (96.0 + (text.chars().count() as f32) * 7.4).min(360.0),
             IslandMode::Notice(_) => NOTICE_WIDTH,
             IslandMode::Media { .. } | IslandMode::Timer { .. } => ISLAND_ACTIVITY_WIDTH,
         }
@@ -313,6 +315,7 @@ impl DynamicIslandState {
         }
         match mode {
             IslandMode::Flash { .. } => self.flash_left = FLASH_SECS,
+            IslandMode::Power { tone, .. } => self.flash_left = tone.secs(),
             IslandMode::Notice(_) => self.flash_left = self.notice_secs,
             _ => {}
         }
@@ -357,6 +360,11 @@ impl DynamicIslandState {
     /// Aviso breve (`flashMsg`): se muestra 2,2 s y vuelve al modo anterior.
     pub fn flash(&mut self, text: impl Into<String>, reduced_motion: bool) {
         self.set_mode(IslandMode::Flash { text: text.into() }, reduced_motion);
+    }
+
+    /// Aviso de batería: como `flash`, con icono y color propios.
+    pub fn power(&mut self, tone: crate::battery_alerts::PowerTone, text: String, reduced_motion: bool) {
+        self.set_mode(IslandMode::Power { tone, text }, reduced_motion);
     }
 
     /// Muestra una notificación en la isla y la guarda en Avisos. Si `id`

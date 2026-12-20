@@ -536,6 +536,7 @@ pub enum Switch {
     /// Perfil de ahorro solo con poca batería.
     AutoSaver,
     RestoreSession,
+    BatteryAlerts,
 }
 
 impl Switch {
@@ -550,6 +551,7 @@ impl Switch {
             Self::Motion => !p.reduced_motion,
             Self::AutoSaver => p.auto_saver,
             Self::RestoreSession => p.restore_session,
+            Self::BatteryAlerts => p.battery_alerts,
         }
     }
 
@@ -564,6 +566,7 @@ impl Switch {
             Self::Motion => &mut p.reduced_motion,
             Self::AutoSaver => &mut p.auto_saver,
             Self::RestoreSession => &mut p.restore_session,
+            Self::BatteryAlerts => &mut p.battery_alerts,
         };
         *field = !*field;
     }
@@ -2061,6 +2064,7 @@ impl Settings {
                     desc: tr("El estado de carga se ve siempre por el color y el rayo."),
                     control: Control::Choice(choice(&prefs::BATTERY_PERCENT, &self.prefs.battery_percent, &|a| EnergyPick::BatteryPercent(a))),
                 },
+                switch(tr("Avisos en la isla"), tr("Al conectar o quitar el cargador, con poca batería y al terminar de cargar."), Switch::BatteryAlerts),
             ];
             y = self.group(p, (x0, y, cw), tr("Indicador de batería en la barra"), rows) + 16.;
         }

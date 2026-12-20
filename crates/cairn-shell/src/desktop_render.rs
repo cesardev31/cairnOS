@@ -613,6 +613,8 @@ mod island_ink {
     pub fn dim() -> Color { Color::hex(0x8f94c4) }
     pub fn accent() -> Color { Color::hex(0xb8bcff) }
     pub fn ok() -> Color { Color::hex(0x7ee0a1) }
+    pub fn warn() -> Color { Color::hex(0xffc46b) }
+    pub fn danger() -> Color { Color::hex(0xff7a7a) }
     pub fn card() -> Color { Color::WHITE.with_alpha(0.07) }
 }
 
@@ -678,6 +680,22 @@ fn draw_island_compact(
             let glyph = if island.notices.is_empty() { "Info" } else { "Bell" };
             icon(canvas, glyph, left, cy - 7.5, 15.0, island_ink::accent());
             let s = style(12.5, 600.0, false, island_ink::text());
+            let from = left + 15.0 + 10.0;
+            let shown = fit(message, right - from, s, text);
+            let w = text.measure(&shown, s);
+            text.draw(canvas, from + (right - from - w) * 0.5, cy + 4.5, &shown, s);
+        }
+        IslandMode::Power { tone, text: message } => {
+            use crate::battery_alerts::PowerTone;
+            let color = match tone {
+                PowerTone::Charging | PowerTone::Full => island_ink::ok(),
+                PowerTone::Unplugged => island_ink::text(),
+                PowerTone::Low => island_ink::warn(),
+                PowerTone::Critical => island_ink::danger(),
+            };
+            icon(canvas, tone.icon(), left, cy - 7.5, 15.0, color);
+            let ink = if matches!(tone, PowerTone::Low | PowerTone::Critical) { color } else { island_ink::text() };
+            let s = style(12.5, 600.0, false, ink);
             let from = left + 15.0 + 10.0;
             let shown = fit(message, right - from, s, text);
             let w = text.measure(&shown, s);

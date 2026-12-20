@@ -861,3 +861,11 @@ Vertical	Vertical	Vertical	Verticale	Senkrecht	Verticale
 Al lado	Beside	Ao lado	À côté	Daneben	Accanto
 Dentro de la pila	Inside the battery	Dentro da bateria	Dans la batterie	In der Batterie	Dentro la batteria
 Sin porcentaje	No percentage	Sem percentagem	Sans pourcentage	Ohne Prozent	Senza percentuale
+Cargando · {} %	Charging · {} %	Carregando · {} %	En charge · {} %	Lädt · {} %	In carica · {} %
+Con batería · {} % · quedan {}	On battery · {} % · {} left	Na bateria · {} % · restam {}	Sur batterie · {} % · {} restantes	Akku · {} % · noch {}	A batteria · {} % · restano {}
+Con batería · {} %	On battery · {} %	Na bateria · {} %	Sur batterie · {} %	Akku · {} %	A batteria · {} %
+Batería cargada	Battery charged	Bateria carregada	Batterie chargée	Akku geladen	Batteria carica
+Batería muy baja · {} % · conecta el cargador	Battery very low · {} % · plug in the charger	Bateria muito baixa · {} % · conecte o carregador	Batterie très faible · {} % · branchez le chargeur	Akku sehr schwach · {} % · Ladegerät anschließen	Batteria quasi scarica · {} % · collega il caricatore
+Batería baja · {} %	Battery low · {} %	Bateria baixa · {} %	Batterie faible · {} %	Akku schwach · {} %	Batteria scarica · {} %
+Avisos en la isla	Island alerts	Avisos na ilha	Alertes dans l’île	Hinweise in der Insel	Avvisi nell’isola
+Al conectar o quitar el cargador, con poca batería y al terminar de cargar.	When plugging or unplugging the charger, on low battery and when charging finishes.	Ao ligar ou desligar o carregador, com pouca bateria e ao terminar de carregar.	Au branchement ou débranchement du chargeur, batterie faible et charge terminée.	Beim Ein- oder Ausstecken des Ladegeräts, bei schwachem Akku und wenn das Laden fertig ist.	Quando colleghi o scolleghi il caricatore, con batteria scarica e a carica completata.

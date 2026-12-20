@@ -421,6 +421,7 @@ struct App {
     switcher: Option<crate::switcher::Switcher>,
     /// Ventanas por uso, de la más reciente a la más antigua.
     recent: Vec<u64>,
+    battery_alerts: crate::battery_alerts::BatteryAlerts,
     /// Recorte de pantalla en curso (Super + Mayús + S).
     snip: Option<crate::snip::Snip>,
     panel_layout: Option<crate::spaces_panel::PanelLayout>,
@@ -2959,6 +2960,14 @@ impl App {
             self.surfaces[Kind::Island as usize].dirty = true;
             self.surfaces[Kind::Dock as usize].dirty = true;
         }
+        if let Some(b) = status.battery {
+            if let Some((tone, text)) = self.battery_alerts.update(b) {
+                if crate::preferences::cached().1.unwrap_or_default().battery_alerts {
+                    self.shell.island.power(tone, text, self.shell.reduced_motion);
+                    self.surfaces[Kind::Island as usize].dirty = true;
+                }
+            }
+        }
         if status != self.status && self.quick.visible() {
             self.surfaces[Kind::Launcher as usize].dirty = true;
         }
@@ -3879,6 +3888,7 @@ pub fn run(
         overview: Default::default(),
         switcher: None,
         recent: Vec::new(),
+        battery_alerts: Default::default(),
         snip: None,
         panel_layout: None,
         panel_rows: Vec::new(),
