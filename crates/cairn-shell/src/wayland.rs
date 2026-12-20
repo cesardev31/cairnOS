@@ -645,11 +645,11 @@ impl App {
                 (Some(rect), Some((rect, 16.0)))
             }
             Kind::Launcher => {
-                if let Some(switcher) = &self.switcher {
+                if let Some(switcher) = &mut self.switcher {
                     let accent = self.shell.theme.accent.into();
                     crate::switcher::draw(canvas, switcher, accent, self.text.as_mut());
-                    // No toma clics: lo maneja el teclado desde el compositor.
-                    return (Some(Rect::new(0.0, 0.0, 0.0, 0.0)), None);
+                    // Teclado desde el compositor; el ratón también elige o cierra.
+                    return (Some(Rect::new(0.0, 0.0, ow, oh)), None);
                 }
                 if let Some(snip) = &self.snip {
                     let accent = self.shell.theme.accent.into();
@@ -1086,7 +1086,11 @@ impl App {
             if kind == Kind::Launcher {
                 // Los demás paneles de esta superficie hacen su propio fundido.
                 let own = !self.quick.visible() && !self.panel.visible() && !self.overview.visible() && self.snip.is_none() && self.switcher.is_none() && self.launcher.visible();
-                let opacity = if own { self.launcher.opacity() } else { 1.0 };
+                let opacity = match &self.switcher {
+                    Some(switcher) => switcher.appear.value.clamp(0.0, 1.0),
+                    None if own => self.launcher.opacity(),
+                    None => 1.0,
+                };
                 if let Some(alpha) = &s.alpha
                     && s.opacity != opacity
                 {
@@ -1747,8 +1751,7 @@ impl App {
                     );
                 }
                 CaptureTarget::Switcher => {
-                    if let Some(item) = self.switcher.as_mut().and_then(|s| s.items.iter_mut().find(|i| i.window == window)) {
-                        item.image = Some(thumb);
+                    if self.switcher.as_mut().is_some_and(|s| s.set_image(window, thumb)) {
                         self.surfaces[Kind::Launcher as usize].dirty = true;
                     }
                 }
@@ -2312,6 +2315,17 @@ impl App {
     }
 
     fn pointer_moved(&mut self) {
+        if self.pointer_on == Some(Kind::Launcher)
+            && let Some(switcher) = &mut self.switcher
+        {
+            if let Some(i) = switcher.hit(self.pointer.0 as f32, self.pointer.1 as f32)
+                && i != switcher.selected
+            {
+                switcher.selected = i;
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            return;
+        }
         let (ox, oy) = match self.pointer_on {
             Some(kind) => self.origin(kind),
             None => return,
@@ -3661,6 +3675,12 @@ impl App {
             self.surfaces[Kind::Launcher as usize].dirty = true;
             animating = true;
         }
+        if let Some(switcher) = &mut self.switcher
+            && switcher.tick(dt, reduced)
+        {
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+            animating = true;
+        }
         if self.quick.tick(dt, reduced) {
             self.surfaces[Kind::Launcher as usize].dirty = true;
             animating = true;
@@ -4404,6 +4424,18 @@ impl Dispatch<WlPointer, ()> for App {
                 if let Some(snip) = &mut app.snip {
                     snip.press = Some(snip.pointer);
                 }
+            }
+            wl_pointer::Event::Button {
+                button: BTN_LEFT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } if app.pointer_on == Some(Kind::Launcher) && app.switcher.is_some() => {
+                let (x, y) = (app.pointer.0 as f32, app.pointer.1 as f32);
+                let hit = app.switcher.as_ref().and_then(|s| s.hit(x, y));
+                if let (Some(i), Some(s)) = (hit, &mut app.switcher) {
+                    s.selected = i;
+                }
+                app.close_switcher(hit.is_some());
             }
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
