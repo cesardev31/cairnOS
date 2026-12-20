@@ -558,7 +558,8 @@ impl FileDialog {
             let glyph = mime::glyph(&e.name);
             self.file_art.entry(glyph).or_insert_with(|| {
                 let mut c = Canvas::new(S, S);
-                crate::icon_theme::document(&mut c, S as f32, glyph);
+                let (art, color) = crate::icon_theme::document_style(glyph);
+                crate::icon_theme::document(&mut c, S as f32, art, color);
                 c
             })
         }

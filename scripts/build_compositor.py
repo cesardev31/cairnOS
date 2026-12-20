@@ -132,7 +132,7 @@ def main():
     cargo_sources(env)
     installed = []
     for name in ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings', 'cairn-monitor', 'cairn-store',
-                 'cairn-dialog', 'cairn-terminal', 'cairn-screencast', 'cairn-installer', 'xdg-desktop-portal-cairn', 'cairn-lock-auth'):
+                 'cairn-dialog', 'cairn-terminal', 'cairn-screencast', 'cairn-installer', 'xdg-desktop-portal-cairn', 'cairn-lock-auth', 'cairn-icon-theme'):
         binary = ROOT / 'build/cargo' / RUST_TARGET / 'release' / name
         dynamic = subprocess.check_output(['readelf', '-d', binary], text=True)
         if re.search(r'\((?:RPATH|RUNPATH)\)', dynamic):
@@ -142,7 +142,7 @@ def main():
             if not (SYSROOT / 'usr/lib' / library).exists():
                 raise RuntimeError(f'{name}: falta {library} en sysroot')
         # El portal lo arranca D-Bus; no es una orden para la terminal.
-        dest = SYSROOT / ('usr/lib/cairn' if name == 'cairn-lock-auth' else 'usr/libexec' if name.startswith('xdg-') else 'usr/bin') / name
+        dest = SYSROOT / ('usr/lib/cairn' if name in ('cairn-lock-auth', 'cairn-icon-theme') else 'usr/libexec' if name.startswith('xdg-') else 'usr/bin') / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(binary, dest)
         if name == 'cairn-lock-auth':

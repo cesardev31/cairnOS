@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Extraer archivos
+Name[en]=Extract archive
+Name[pt]=Extrair arquivos
+Name[fr]=Extraire l’archive
+Name[de]=Archiv entpacken
+Name[it]=Estrai archivio
+Comment=Extrae el comprimido en una carpeta junto a él y la abre
+Icon=package-x-generic
+Exec=/usr/lib/cairn/cairn-archive open %f
+NoDisplay=true
+Terminal=false
+MimeType=application/zip;application/x-zip-compressed;application/x-tar;application/x-compressed-tar;application/x-bzip-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/x-7z-compressed;application/vnd.rar;application/x-rar;application/x-rar-compressed;application/x-cpio;application/vnd.ms-cab-compressed;application/x-lzma-compressed-tar;application/x-lzip-compressed-tar;

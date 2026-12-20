@@ -33,8 +33,29 @@ camera_access() {
     mv -f /etc/.group.nuevo /etc/group
 }
 
+# Archivos (Thunar): acciones de comprimidos, miniaturas e iconos por tipo. Los
+# valores por omisión de /etc/xdg no tienen dueño en los equipos instalados; el
+# paquete trae la versión nueva y se copian de golpe. El tema de iconos se vuelve
+# a dibujar con el generador del paquete.
+file_manager() {
+  defaults=/usr/share/cairn/defaults
+  for file in Thunar/uca.xml xfce4/xfconf/xfce-perchannel-xml/thunar.xml; do
+    [ -f "$defaults/$file" ] || continue
+    mkdir -p "/etc/xdg/$(dirname "$file")"
+    cp -f "$defaults/$file" "/etc/xdg/$file.nuevo" &&
+      chmod 644 "/etc/xdg/$file.nuevo" &&
+      mv -f "/etc/xdg/$file.nuevo" "/etc/xdg/$file"
+  done
+  if [ -x /usr/lib/cairn/cairn-icon-theme ]; then
+    /usr/lib/cairn/cairn-icon-theme /usr/share/icons/Cairn >/dev/null || :
+    [ -x /usr/bin/gtk-update-icon-cache ] && /usr/bin/gtk-update-icon-cache -qf /usr/share/icons/Cairn || :
+  fi
+  [ -x /usr/bin/update-desktop-database ] && /usr/bin/update-desktop-database -q /usr/share/applications || :
+}
+
 post_install() {
   camera_access
+  file_manager
   link_program cairn-session
   link_program cairn-login
   link_program xdg-open
@@ -46,6 +67,7 @@ post_install() {
 
 post_upgrade() {
   camera_access
+  file_manager
   link_program cairn-session
   link_program cairn-login
   link_program xdg-open

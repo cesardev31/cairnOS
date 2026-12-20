@@ -20,8 +20,8 @@ pub const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 96, 128];
 enum Art {
     /// Carpeta índigo con el glifo opcional del tipo de carpeta.
     Folder(Option<&'static str>),
-    /// Documento con el glifo del tipo de archivo.
-    Document(&'static str),
+    /// Documento con el glifo del tipo de archivo sobre una placa de color.
+    Document(&'static str, u32),
     /// Solo el glifo lucide (dispositivos, acciones).
     Glyph,
 }
@@ -49,18 +49,42 @@ const ICONS: &[(&str, &str, &str, Art)] = &[
     ("media-optical", "devices", "Disc", Art::Glyph),
     ("computer", "devices", "Monitor", Art::Glyph),
     ("network-server", "places", "Server", Art::Glyph),
-    ("text-x-generic", "mimetypes", "FileText", Art::Document("FileText")),
-    ("unknown", "mimetypes", "File", Art::Document("File")),
-    ("application-x-generic", "mimetypes", "File", Art::Document("File")),
-    ("application-octet-stream", "mimetypes", "File", Art::Document("File")),
-    ("text-x-script", "mimetypes", "FileCode", Art::Document("FileCode")),
-    ("application-x-executable", "mimetypes", "FileTerminal", Art::Document("FileTerminal")),
-    ("application-x-shellscript", "mimetypes", "FileTerminal", Art::Document("FileTerminal")),
-    ("image-x-generic", "mimetypes", "FileImage", Art::Document("FileImage")),
-    ("audio-x-generic", "mimetypes", "FileAudio", Art::Document("FileAudio")),
-    ("video-x-generic", "mimetypes", "FileVideo", Art::Document("FileVideo")),
-    ("package-x-generic", "mimetypes", "FileArchive", Art::Document("FileArchive")),
-    ("x-office-document", "mimetypes", "FileText", Art::Document("FileText")),
+    ("text-x-generic", "mimetypes", "FileText", Art::Document("FileText", GREY)),
+    ("unknown", "mimetypes", "File", Art::Document("File", GREY)),
+    ("application-x-generic", "mimetypes", "File", Art::Document("File", GREY)),
+    ("application-octet-stream", "mimetypes", "File", Art::Document("File", GREY)),
+    ("text-x-script", "mimetypes", "FileCode", Art::Document("FileCode", BLUE)),
+    ("text-x-generic-template", "mimetypes", "FileText", Art::Document("FileText", GREY)),
+    ("text-html", "mimetypes", "Globe", Art::Document("Globe", BLUE)),
+    ("text-x-preview", "mimetypes", "FileText", Art::Document("FileText", GREY)),
+    ("application-x-executable", "mimetypes", "FileTerminal", Art::Document("FileTerminal", SLATE)),
+    ("application-x-shellscript", "mimetypes", "FileTerminal", Art::Document("FileTerminal", SLATE)),
+    ("application-x-sharedlib", "mimetypes", "Cpu", Art::Document("Cpu", SLATE)),
+    ("application-x-desktop", "mimetypes", "ExternalLink", Art::Document("ExternalLink", SLATE)),
+    ("image-x-generic", "mimetypes", "FileImage", Art::Document("Image", GREEN)),
+    ("image-svg+xml", "mimetypes", "PenTool", Art::Document("PenTool", GREEN)),
+    ("audio-x-generic", "mimetypes", "FileAudio", Art::Document("Music2", ORANGE)),
+    ("video-x-generic", "mimetypes", "FileVideo", Art::Document("Film", RED)),
+    ("package-x-generic", "mimetypes", "FileArchive", Art::Document("Archive", AMBER)),
+    ("application-x-archive", "mimetypes", "FileArchive", Art::Document("Archive", AMBER)),
+    ("application-zip", "mimetypes", "FileArchive", Art::Document("Archive", AMBER)),
+    ("application-x-compressed-tar", "mimetypes", "FileArchive", Art::Document("Archive", AMBER)),
+    ("application-x-7z-compressed", "mimetypes", "FileArchive", Art::Document("Archive", AMBER)),
+    ("application-vnd.rar", "mimetypes", "FileArchive", Art::Document("Archive", AMBER)),
+    ("application-x-rpm", "mimetypes", "Package", Art::Document("Package", AMBER)),
+    ("application-vnd.debian.binary-package", "mimetypes", "Package", Art::Document("Package", AMBER)),
+    ("application-x-cd-image", "mimetypes", "Disc", Art::Document("Disc", SLATE)),
+    ("application-pdf", "mimetypes", "FileText", Art::Document("BookOpen", RED)),
+    ("x-office-document", "mimetypes", "FileText", Art::Document("FileText", BLUE)),
+    ("x-office-spreadsheet", "mimetypes", "Table2", Art::Document("Table2", GREEN)),
+    ("x-office-presentation", "mimetypes", "Presentation", Art::Document("Presentation", ORANGE)),
+    ("x-office-drawing", "mimetypes", "Shapes", Art::Document("Shapes", PURPLE)),
+    ("font-x-generic", "mimetypes", "PenTool", Art::Document("PenTool", PURPLE)),
+    ("application-x-addon", "mimetypes", "Package", Art::Document("Package", PURPLE)),
+    ("application-x-firmware", "mimetypes", "Cpu", Art::Document("Cpu", SLATE)),
+    ("application-pgp-keys", "mimetypes", "KeyRound", Art::Document("KeyRound", SLATE)),
+    ("text-calendar", "mimetypes", "CalendarDays", Art::Document("CalendarDays", BLUE)),
+    ("x-office-address-book", "mimetypes", "User", Art::Document("User", BLUE)),
     ("inode-directory", "mimetypes", "Folder", Art::Folder(None)),
     ("go-previous", "actions", "ArrowLeft", Art::Glyph),
     ("go-next", "actions", "ArrowRight", Art::Glyph),
@@ -102,6 +126,15 @@ const ICONS: &[(&str, &str, &str, Art)] = &[
 ];
 
 const TEXT: u32 = 0xeef0ff;
+// Colores de familia de los tipos de archivo (placa bajo el glifo).
+const GREY: u32 = 0x6b7090;
+const BLUE: u32 = 0x3b82f6;
+const SLATE: u32 = 0x475569;
+const GREEN: u32 = 0x22a05a;
+const ORANGE: u32 = 0xf08c1a;
+const RED: u32 = 0xe0453a;
+const AMBER: u32 = 0xd9a019;
+const PURPLE: u32 = 0x8b5cf6;
 const ACCENT_TOP: u32 = 0x858ae3;
 const ACCENT_BOTTOM: u32 = 0x5b60d8;
 
@@ -123,7 +156,7 @@ fn render(glyph: &str, art: Art, size: u32, symbolic: bool) -> Canvas {
     }
     match art {
         Art::Folder(inner) => folder(&mut canvas, s, inner),
-        Art::Document(inner) => document(&mut canvas, s, inner),
+        Art::Document(inner, color) => document(&mut canvas, s, inner, color),
         Art::Glyph => {}
     }
     canvas
@@ -153,8 +186,24 @@ pub(crate) fn folder(canvas: &mut Canvas, s: f32, inner: Option<&str>) {
     }
 }
 
-/// Documento claro con la esquina doblada y el glifo del tipo.
-pub(crate) fn document(canvas: &mut Canvas, s: f32, glyph: &str) {
+/// Glifo y color del documento de un archivo según el glifo de `mime::glyph`
+/// (el mismo dibujo que el tema de iconos de Archivos).
+pub(crate) fn document_style(glyph: &str) -> (&'static str, u32) {
+    match glyph {
+        "FileImage" => ("Image", GREEN),
+        "FileVideo" => ("Film", RED),
+        "FileAudio" => ("Music2", ORANGE),
+        "FileArchive" => ("Archive", AMBER),
+        "FileCode" => ("FileCode", BLUE),
+        "FileTerminal" => ("FileTerminal", SLATE),
+        "FileText" => ("FileText", BLUE),
+        _ => ("File", GREY),
+    }
+}
+
+/// Documento claro con el glifo del tipo, blanco, sobre una placa del color
+/// de su familia (imágenes verdes, música naranja, comprimidos ámbar…).
+pub(crate) fn document(canvas: &mut Canvas, s: f32, glyph: &str, color: u32) {
     let page = Rect::new(s * 0.18, s * 0.06, s * 0.64, s * 0.86);
     canvas.drop_shadow(
         page,
@@ -164,8 +213,14 @@ pub(crate) fn document(canvas: &mut Canvas, s: f32, glyph: &str) {
     canvas.fill_rounded_with(page, s * 0.06, |t| {
         crate::paint::gradient_at(&[(0.0, Color::hex(0xf4f5ff)), (1.0, Color::hex(0xd9dbf7))], t)
     });
-    let g = s * 0.36;
-    icon::draw(canvas, glyph, Rect::new((s - g) * 0.5, s * 0.36, g, g), 2.0, Color::hex(ACCENT_BOTTOM));
+    let fold = s * 0.16;
+    canvas.fill_rounded(Rect::new(s * 0.82 - fold, s * 0.06, fold, fold), s * 0.03, Color::hex(0xc4c7ee));
+    let plate = Rect::new(s * 0.27, s * 0.38, s * 0.46, s * 0.40);
+    canvas.fill_rounded_with(plate, s * 0.08, |t| {
+        crate::paint::gradient_at(&[(0.0, Color::hex(color).mix(Color::WHITE, 0.82)), (1.0, Color::hex(color))], t)
+    });
+    let g = s * 0.28;
+    icon::draw(canvas, glyph, Rect::new((s - g) * 0.5, plate.y + (plate.h - g) * 0.5, g, g), 2.2, Color::WHITE);
 }
 
 /// Escribe el tema completo en `dir` (`/usr/share/icons/Cairn`).
@@ -281,7 +336,7 @@ mod tests {
     fn todos_los_glifos_existen() {
         for (name, _, glyph, art) in ICONS {
             assert!(icon::paths(glyph).is_some(), "{name}: falta {glyph}");
-            if let Art::Folder(Some(g)) | Art::Document(g) = art {
+            if let Art::Folder(Some(g)) | Art::Document(g, _) = art {
                 let g: &str = g;
                 assert!(icon::paths(g).is_some(), "{name}: falta {g}");
             }

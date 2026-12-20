@@ -3612,6 +3612,8 @@ pub fn run(
             app.notices = Some((rx, read));
         }
     }
+    // Vistas previas de las imágenes en Archivos.
+    crate::thumbnails::spawn();
 
     if app.shell_restore_enabled() {
         use std::os::unix::fs::MetadataExt;

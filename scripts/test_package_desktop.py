@@ -23,7 +23,7 @@ class DesktopPackage(unittest.TestCase):
             source.parent.mkdir(parents=True)
             source.write_bytes((ROOT / 'config/base/usr/bin/xdg-open').read_bytes())
             with patch.multiple(package_repo, ROOT=root, WORK=root / 'build/package-manager',
-                                SYSROOT_BIN=binary.parent, DESKTOP=('cairn-compositor',)), \
+                                SYSROOT_BIN=binary.parent, DESKTOP=('cairn-compositor',), DESKTOP_DATA=()), \
                     patch.object(package_repo.subprocess, 'run') as strip:
                 files, version = package_repo.desktop_files()
             self.assertTrue(version)
@@ -32,6 +32,27 @@ class DesktopPackage(unittest.TestCase):
                 self.assertEqual(set(archive.getnames()), {'usr/bin/cairn-compositor', 'usr/lib/cairn/xdg-open'})
                 self.assertEqual(archive.extractfile('usr/lib/cairn/xdg-open').read(), source.read_bytes())
                 self.assertEqual(archive.getmember('usr/lib/cairn/xdg-open').mode & 0o777, 0o755)
+
+    def test_archive_tools_and_thunar_defaults_are_packaged(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            binary = root / 'sysroot/usr/bin/cairn-compositor'
+            binary.parent.mkdir(parents=True)
+            binary.write_bytes(b'\x7fELFtest')
+            for source, _, _ in package_repo.DESKTOP_DATA + (('config/base/usr/bin/xdg-open', '', 0),):
+                (root / source).parent.mkdir(parents=True, exist_ok=True)
+                (root / source).write_bytes((ROOT / source).read_bytes())
+            with patch.multiple(package_repo, ROOT=root, WORK=root / 'build/package-manager',
+                                SYSROOT_BIN=binary.parent, DESKTOP=('cairn-compositor',)), \
+                    patch.object(package_repo.subprocess, 'run'):
+                files, _ = package_repo.desktop_files()
+            with tarfile.open(files[0]) as archive:
+                for _, target, mode in package_repo.DESKTOP_DATA:
+                    self.assertEqual(archive.getmember(target).mode & 0o777, mode)
+                uca = archive.extractfile('usr/share/cairn/defaults/Thunar/uca.xml').read().decode()
+                self.assertIn('/usr/lib/cairn/cairn-archive extract %F', uca)
+                thunar = archive.extractfile('usr/share/cairn/defaults/xfce4/xfconf/xfce-perchannel-xml/thunar.xml').read().decode()
+                self.assertIn('THUNAR_THUMBNAIL_MODE_ONLY_LOCAL', thunar)
 
     def test_hook_migrates_an_existing_unowned_opener(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temporary:

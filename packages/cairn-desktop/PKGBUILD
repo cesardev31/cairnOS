@@ -19,6 +19,10 @@ package() {
   for program in usr/bin/* usr/libexec/* usr/lib/cairn/*; do
     install -Dm755 "$program" "$pkgdir/$program"
   done
+  # Datos: entrada «Extraer archivos» y valores por omisión de Archivos (Thunar).
+  find usr/share -type f | while read -r file; do
+    install -Dm644 "$file" "$pkgdir/$file"
+  done
   # Comprueba la contraseña al desbloquear la sesión: setuid, solo la de quien lo usa.
   if [ -f "$pkgdir/usr/lib/cairn/cairn-lock-auth" ]; then
     chmod 4755 "$pkgdir/usr/lib/cairn/cairn-lock-auth"

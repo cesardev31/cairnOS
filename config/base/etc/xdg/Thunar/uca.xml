@@ -24,4 +24,31 @@
 	<patterns>*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.jpe;*.jfif;*.JPG;*.JPEG;*.PNG;*.GIF;*.BMP;*.WEBP;*.JPE;*.JFIF</patterns>
 	<image-files/>
 </action>
+<action>
+	<icon>package-x-generic</icon>
+	<name>Extraer aquí</name>
+	<submenu></submenu>
+	<unique-id>cairnos-extraer</unique-id>
+	<command>/usr/lib/cairn/cairn-archive extract %F</command>
+	<description>Extrae cada comprimido en una carpeta con su nombre</description>
+	<range></range>
+	<patterns>*.zip;*.ZIP;*.tar;*.tar.gz;*.tgz;*.tar.xz;*.txz;*.tar.bz2;*.tbz2;*.tar.zst;*.tzst;*.tar.lz;*.7z;*.rar;*.RAR;*.cpio;*.cab;*.iso</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>package-x-generic</icon>
+	<name>Comprimir en ZIP</name>
+	<submenu></submenu>
+	<unique-id>cairnos-comprimir</unique-id>
+	<command>/usr/lib/cairn/cairn-archive compress %d %N</command>
+	<description>Crea un .zip con lo seleccionado en esta carpeta</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
 </actions>

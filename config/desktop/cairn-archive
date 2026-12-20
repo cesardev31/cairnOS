@@ -1,0 +1,83 @@
+#!/bin/sh
+# Comprimidos en Archivos (Thunar), con bsdtar (libarchive) del sistema.
+#   cairn-archive extract ARCHIVO…   extrae cada uno en una carpeta con su nombre, junto a él
+#   cairn-archive open ARCHIVO       igual, y abre la carpeta (doble clic en un .zip)
+#   cairn-archive compress CARPETA NOMBRE…   comprime en CARPETA/<nombre>.zip
+# Avisa del resultado en la isla del escritorio (org.freedesktop.Notifications).
+set -u
+
+notify() {
+    gdbus call --session --dest org.freedesktop.Notifications \
+        --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify \
+        "Archivos" 0 "" "$1" "$2" "[]" "{}" 5000 >/dev/null 2>&1 || :
+}
+
+# Primer nombre libre: «base», «base (2)», «base (3)»…
+free_name() {
+    candidate="$1$2"; i=2
+    while [ -e "$candidate" ]; do candidate="$1 ($i)$2"; i=$((i + 1)); done
+    printf '%s\n' "$candidate"
+}
+
+# Nombre del archivo sin su extensión de comprimido.
+stem() {
+    case "$1" in
+        *.tar.gz|*.tar.xz|*.tar.bz2|*.tar.zst|*.tar.lz|*.tar.lzma|*.TAR.GZ) printf '%s\n' "${1%.*.*}" ;;
+        *.*) printf '%s\n' "${1%.*}" ;;
+        *) printf '%s\n' "$1.contenido" ;;
+    esac
+}
+
+extract() {
+    target=$(free_name "$(stem "$1")" "")
+    mkdir -p "$target" || return 1
+    if bsdtar -xf "$1" -C "$target" 2>"$target.error"; then
+        rm -f "$target.error"
+        # Si dentro hay una sola carpeta, se sube un nivel: «foto.zip» → «foto/».
+        only=$(ls -A "$target")
+        if [ -n "$only" ] && [ "$(printf '%s\n' "$only" | wc -l)" -eq 1 ] && [ -d "$target/$only" ]; then
+            parent=$(dirname "$target")
+            mv "$target" "$target.$$" &&
+                destination=$(free_name "$parent/$only" "") &&
+                mv "$target.$$/$only" "$destination" && rmdir "$target.$$" && target=$destination
+        fi
+        printf '%s\n' "$target"
+        return 0
+    fi
+    message=$(head -c 300 "$target.error")
+    rm -f "$target.error"
+    rm -rf "$target"
+    notify "No se pudo extraer $(basename "$1")" "$message"
+    return 1
+}
+
+case "${1:-}" in
+    extract)
+        shift
+        done=0
+        for file in "$@"; do extract "$file" >/dev/null && done=$((done + 1)); done
+        [ "$done" -gt 0 ] && notify "Extracción terminada" "$done de $# archivos extraídos"
+        ;;
+    open)
+        folder=$(extract "$2") && exec /usr/bin/thunar "$folder"
+        exit 1
+        ;;
+    compress)
+        cd "$2" || exit 1
+        shift 2
+        if [ $# -eq 1 ]; then base=$(basename "$1"); else base="Archivo comprimido"; fi
+        name=$(free_name "$base" ".zip")
+        if bsdtar --format zip -cf "$name" -- "$@" 2>/tmp/cairn-archive.$$; then
+            notify "Comprimido listo" "$name"
+        else
+            notify "No se pudo comprimir" "$(head -c 300 /tmp/cairn-archive.$$)"
+            rm -f "$name"
+        fi
+        rm -f /tmp/cairn-archive.$$
+        ;;
+    *)
+        printf '%s\n' 'Uso: cairn-archive { extract ARCHIVO… | open ARCHIVO | compress CARPETA NOMBRE… }' >&2
+        exit 1
+        ;;
+esac

@@ -68,6 +68,8 @@ pub mod text;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod notify_server;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod thumbnails;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 mod indicators;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod wayland;
