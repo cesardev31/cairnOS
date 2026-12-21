@@ -1388,6 +1388,15 @@ impl CairnState {
 
     /// Decide qué toca hacer con la energía y lo hace.
     pub fn power_tick(&mut self) {
+        // Un vídeo o un juego en pantalla pide no apagarla: tampoco se bloquea
+        // la sesión. Al terminar, la inactividad cuenta desde ese momento.
+        let mut power = std::mem::take(&mut self.power);
+        let inhibited = power.inhibited(|surface| self.surface_visible(surface));
+        self.power = power;
+        if inhibited && !self.lock.active {
+            self.keep_awake();
+            self.power.keep_awake();
+        }
         self.lock_tick();
         self.restore_tick(false);
         // `tick` cambia `power` y consulta qué se ve en el resto del estado.

@@ -477,6 +477,12 @@ impl CairnState {
         self.wake();
         eprintln!("{{\"session\":\"locked\"}}");
     }
+    /// Una app visible pide la pantalla encendida (un vídeo): el bloqueo
+    /// automático cuenta desde ahora.
+    pub fn keep_awake(&mut self) {
+        self.lock.last_input = Instant::now();
+    }
+
     pub fn lock_tick(&mut self) {
         let now = Instant::now();
         if now >= self.lock.next_check {

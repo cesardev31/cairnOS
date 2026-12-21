@@ -97,6 +97,12 @@ impl Power {
         std::mem::replace(&mut self.blanked, false)
     }
 
+    /// Una app pide la pantalla encendida: la inactividad empieza de cero,
+    /// sin encender una pantalla ya apagada.
+    pub fn keep_awake(&mut self) {
+        self.last_input = Instant::now();
+    }
+
     pub fn inhibit(&mut self, surface: WlSurface) {
         if !self.inhibitors.contains(&surface) {
             self.inhibitors.push(surface);
@@ -155,7 +161,7 @@ impl Power {
     }
 
     /// ¿Alguna app visible pide mantener la pantalla encendida?
-    fn inhibited(&mut self, visible: impl Fn(&WlSurface) -> bool) -> bool {
+    pub fn inhibited(&mut self, visible: impl Fn(&WlSurface) -> bool) -> bool {
         self.inhibitors.retain(|s| s.is_alive());
         self.inhibitors.iter().any(visible)
     }
@@ -315,6 +321,17 @@ pub fn ask_power() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_video_reinicia_la_inactividad_sin_encender_la_pantalla() {
+        let mut power = Power::default();
+        power.last_input = Instant::now() - Duration::from_secs(3600);
+        power.blanked = true;
+        power.keep_awake();
+        assert!(power.last_input.elapsed() < Duration::from_secs(1));
+        assert!(power.blanked, "no enciende una pantalla que ya estaba apagada");
+        assert!(!power.inhibited(|_| true), "sin apps que lo pidan no hay inhibición");
+    }
 
     fn minutes(m: u64) -> Duration {
         Duration::from_secs(m * 60)
