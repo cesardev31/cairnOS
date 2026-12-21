@@ -2056,6 +2056,11 @@ impl App {
                 self.launcher.show_page(page);
                 self.surfaces[Kind::Launcher as usize].dirty = true;
             }
+            Some((_, LauncherHit::Answer)) => {
+                if let Some(answer) = self.launcher.answer.clone() {
+                    self.copy_answer(&answer);
+                }
+            }
             Some((_, LauncherHit::Inside)) => {}
             // Un clic fuera de las apps cierra el lanzador.
             None => self.close_launcher(),
@@ -2119,8 +2124,17 @@ impl App {
             LauncherCommand::None => {}
             LauncherCommand::Redraw => self.surfaces[Kind::Launcher as usize].dirty = true,
             LauncherCommand::Launch(index) => self.launch_entry(index),
+            LauncherCommand::Copy(answer) => self.copy_answer(&answer),
             LauncherCommand::Close => self.toggle_launcher(),
         }
+    }
+
+    /// El resultado de una cuenta del buscador va al portapapeles, sin el
+    /// signo de igual, y el buscador se cierra.
+    fn copy_answer(&mut self, answer: &str) {
+        let copied = crate::clipboard::request_set(answer);
+        eprintln!("{{\"shell\":\"launcher-answer\",\"answer\":{answer:?},\"copied\":{copied}}}");
+        self.close_launcher();
     }
 
     fn activate_or_launch(&mut self, id: &str, new_instance: bool) {
@@ -2364,7 +2378,7 @@ impl App {
                         self.surfaces[Kind::Launcher as usize].dirty = true;
                     }
                 }
-                Some((_, LauncherHit::Page(_))) => shape = Shape::Pointer,
+                Some((_, LauncherHit::Page(_) | LauncherHit::Answer)) => shape = Shape::Pointer,
                 _ => {}
             }
         }

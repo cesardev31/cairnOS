@@ -62,6 +62,8 @@ pub enum LauncherHit {
     /// Índice dentro del catálogo.
     App(usize),
     Page(usize),
+    /// Resultado de una cuenta: se copia.
+    Answer,
     /// Dentro del panel, sin nada que pulsar.
     Inside,
 }
@@ -87,6 +89,8 @@ pub enum LauncherCommand {
     None,
     Redraw,
     Launch(usize),
+    /// Copiar el resultado de una cuenta al portapapeles.
+    Copy(String),
     Close,
 }
 
@@ -102,6 +106,8 @@ pub struct LauncherState {
     pub page: usize,
     /// Índices del catálogo que coinciden con la búsqueda, ya ordenados.
     pub results: Vec<usize>,
+    /// Lo escrito es una cuenta: su resultado ocupa el lugar de las apps.
+    pub answer: Option<String>,
     /// Apps sin filtrar: de ellas sale el alto del panel, que no cambia al buscar.
     total: usize,
     /// Columnas y filas de la última composición (para las flechas).
@@ -137,6 +143,7 @@ impl Default for LauncherState {
             marked: false,
             page: 0,
             results: Vec::new(),
+            answer: None,
             total: 0,
             grid: (0, 0),
             icon: 64.0,
@@ -217,6 +224,10 @@ impl LauncherState {
             .filter(|&i| catalog[i].matches(&self.query))
             .collect();
         results.sort_by_key(|&i| catalog[i].rank(&self.query));
+        self.answer = crate::calc::answer(&self.query);
+        if self.answer.is_some() {
+            results.clear();
+        }
         let searching = !self.query.trim().is_empty();
         if self.view == View::Search {
             // El buscador empieza vacío y enseña pocas respuestas, las mejores.
@@ -304,9 +315,10 @@ impl LauncherState {
             }
             LauncherKey::Escape => return LauncherCommand::Close,
             LauncherKey::Enter => {
-                return match self.results.get(self.selected) {
-                    Some(&index) => LauncherCommand::Launch(index),
-                    None => LauncherCommand::None,
+                return match (self.results.get(self.selected), &self.answer) {
+                    (Some(&index), _) => LauncherCommand::Launch(index),
+                    (None, Some(answer)) => LauncherCommand::Copy(answer.clone()),
+                    (None, None) => LauncherCommand::None,
                 };
             }
             LauncherKey::Text(text) => {
@@ -603,7 +615,11 @@ fn content(
     search_field(canvas, state, ink, field, 15.0, text);
     let top = field.y + FIELD_H + if full { 40.0 } else { 14.0 };
     let mut hits = Vec::new();
-    if state.results.is_empty() {
+    if let Some(answer) = &state.answer {
+        let row = Rect::new(field.x, top, field.w, ROW_H + 20.0);
+        answer_row(canvas, state, answer, ink, row, text);
+        hits.push((row, LauncherHit::Answer));
+    } else if state.results.is_empty() {
         no_results(canvas, state, ink, frame.x + frame.w * 0.5, top + 60.0, text);
     }
     let size = state.page_size();
@@ -671,6 +687,22 @@ fn no_results(canvas: &mut Canvas, state: &LauncherState, ink: &Ink, cx: f32, y:
     text.draw(canvas, cx - w * 0.5, y, &message, s);
 }
 
+/// Resultado de una cuenta, resaltado: Intro o un clic lo copian.
+fn answer_row(canvas: &mut Canvas, state: &LauncherState, answer: &str, ink: &Ink, row: Rect, text: &mut dyn TextPainter) {
+    canvas.fill_rounded(row, 12.0, ink.mark);
+    let side = (row.h - 16.0).min(state.icon).min(34.0);
+    let icon = Rect::new(row.x + 10.0, row.y + (row.h - side) * 0.5, side, side);
+    draw_app_icon(canvas, icon, "calculadora", tr("Calculadora"), text);
+    let x = icon.x + side + 14.0;
+    let big = style(20.0, 650.0, ink.text);
+    let shown = fit(&format!("= {answer}"), row.w - (x - row.x) - 150.0, big, text);
+    text.draw(canvas, x, row.y + row.h * 0.5 + 7.0, &shown, big);
+    let hint = style(12.5, 450.0, ink.muted);
+    let label = tr("Intro para copiar");
+    let w = text.measure(label, hint);
+    text.draw(canvas, row.x + row.w - 14.0 - w, row.y + row.h * 0.5 + 4.5, label, hint);
+}
+
 /// Buscador: campo grande y, debajo, las mejores coincidencias.
 fn search_list(
     canvas: &mut Canvas,
@@ -686,7 +718,11 @@ fn search_list(
         canvas.fill_rect(Rect::new(frame.x, frame.y + BAR_H - 1.0, frame.w, 1.0), ink.line);
     }
     let top = frame.y + BAR_H + 7.0;
-    if state.results.is_empty() && !state.query.trim().is_empty() {
+    if let Some(answer) = &state.answer {
+        let row = Rect::new(frame.x + 8.0, top, frame.w - 16.0, ROW_H);
+        answer_row(canvas, state, answer, ink, row, text);
+        hits.push((row, LauncherHit::Answer));
+    } else if state.results.is_empty() && !state.query.trim().is_empty() {
         no_results(canvas, state, ink, frame.x + frame.w * 0.5, top + 30.0, text);
     }
     if state.marked && !state.results.is_empty() {
@@ -752,6 +788,26 @@ mod tests {
         assert_eq!(l.key(LauncherKey::Escape, &catalog), LauncherCommand::Redraw);
         assert!(l.query.is_empty() && l.results.len() == 6);
         assert_eq!(l.key(LauncherKey::Escape, &catalog), LauncherCommand::Close);
+    }
+
+    #[test]
+    fn el_buscador_resuelve_cuentas_y_las_copia() {
+        let _lock = crate::i18n::test_lock();
+        crate::i18n::set("es");
+        let catalog = catalog();
+        let mut l = LauncherState::default();
+        l.open(View::Search, &catalog, true);
+        l.key(LauncherKey::Text("12*3+0,5".into()), &catalog);
+        assert_eq!(l.answer.as_deref(), Some("36,5"));
+        assert!(l.results.is_empty());
+        assert_eq!(l.key(LauncherKey::Enter, &catalog), LauncherCommand::Copy("36,5".into()));
+        // Mientras se escribe una cuenta incompleta no hay respuesta.
+        l.key(LauncherKey::Text("*".into()), &catalog);
+        assert_eq!(l.answer, None);
+        // Con letras vuelve a buscar apps.
+        l.key(LauncherKey::Escape, &catalog);
+        l.key(LauncherKey::Text("calc".into()), &catalog);
+        assert_eq!((l.answer.as_ref(), l.results.as_slice()), (None, &[4][..]));
     }
 
     #[test]
