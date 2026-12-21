@@ -72,3 +72,10 @@ en esta sesión: al compilador cruzado le falta libisl.so.23, no hay make ni
 Docker accesible. El intento de instalar make con cairn falló por falta de sudo
 en el entorno. El registro de compilación está en `packages.log`.
 **No hay todavía paquetes firmados nuevos, prueba SSH funcional ni publicación.**
+
+## Estado de la publicación
+
+`cairn-ssh` aún no está compilado ni publicado (ver `validation.json`). Por eso
+`cairn-desktop` no depende de él todavía: una dependencia que `[cairn]` no
+tiene impide actualizar el sistema. Cuando el paquete esté firmado y publicado,
+se vuelve a añadir a `depends` de `packages/cairn-desktop/PKGBUILD`.

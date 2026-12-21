@@ -10,7 +10,9 @@ license=(GPL-3.0-or-later)
 # Las apps de Flathub que no hablan Wayland abren con la capa X11 del sistema:
 # así llega también a los equipos ya instalados, con la actualización. Lo mismo
 # Bluetooth, que los equipos instalados antes no tenían.
-depends=(cairn-x11 cairn-bluetooth cairn-ssh)
+# cairn-ssh se añadirá aquí cuando esté publicado en [cairn]: depender de un
+# paquete que el repositorio no tiene bloquea «cairn system» en todos los equipos.
+depends=(cairn-x11 cairn-bluetooth)
 source=(binaries.tar)
 sha256sums=(SKIP)
 install=cairn-desktop.install
