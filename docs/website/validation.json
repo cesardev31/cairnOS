@@ -1,0 +1,7 @@
+{
+  "html_local_assets_and_anchors": "passed",
+  "commands_source": "crates/cairn-programs/src/main.rs HELP",
+  "download_verified": "usb-live release: cairnos-usb.img.xz and sha256",
+  "iso_available": false,
+  "browser_visual_test": "not run"
+}
