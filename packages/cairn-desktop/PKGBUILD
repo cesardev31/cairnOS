@@ -14,6 +14,8 @@ depends=(cairn-x11 cairn-bluetooth cairn-ssh)
 source=(binaries.tar)
 sha256sums=(SKIP)
 install=cairn-desktop.install
+# Si alguien la cambia, pacman guarda la suya al actualizar.
+backup=(etc/xdg/fastfetch/config.jsonc)
 
 package() {
   for program in usr/bin/* usr/libexec/* usr/lib/cairn/*; do
@@ -24,6 +26,8 @@ package() {
   for rule in usr/lib/udev/rules.d/*; do
     install -Dm644 "$rule" "$pkgdir/$rule"
   done
+  # fastfetch muestra el logo de CairnOS.
+  install -Dm644 etc/xdg/fastfetch/config.jsonc "$pkgdir/etc/xdg/fastfetch/config.jsonc"
   find usr/share -type f | while read -r file; do
     install -Dm644 "$file" "$pkgdir/$file"
   done

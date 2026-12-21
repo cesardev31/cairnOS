@@ -1,0 +1,14 @@
+                              cesar@cairn
+          ▄▄                  -----------
+        ▄████▄                OS: CairnOS x86_64
+      ▄████████▄              Host: Vostro 3400
+     ▀▀▀▀▀▀▀▀▀▀▀▀             Kernel: Linux 7.3.10-cairn
+     ▄▄▄▄▄▄▄▄▄▄▄▄▄            Uptime: 29 mins
+   ▄████████████████          Packages: 20 (flatpak-user), 8 (pacman)
+  ███████████████████▄        Shell: cairn
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀         Display (cairn-output-0): 1366x768, 60 Hz
+  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        Desktop Environment: Cairn
+ ▄██████████████████████▄     Window Manager: cairn-compositor (Wayland)
+███████████████████████████   Theme: Cairn [GTK3]
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   Icons: Cairn [GTK3]
+                              Font: Onest (10pt) [GTK3]

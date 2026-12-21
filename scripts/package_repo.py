@@ -51,6 +51,8 @@ DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onbo
 # /etc/xdg en los equipos instalados (allí no tienen dueño).
 DESKTOP_DATA = (('sysroot/usr/share/fonts/cairn/NotoEmoji-variable.ttf', 'usr/share/fonts/cairn/NotoEmoji-variable.ttf', 0o644),
                 ('docs/fonts/licenses/font-noto-emoji/OFL.txt', 'usr/share/licenses/cairn-desktop/NotoEmoji-OFL.txt', 0o644),
+                ('config/desktop/fastfetch/config.jsonc', 'etc/xdg/fastfetch/config.jsonc', 0o644),
+                ('config/desktop/fastfetch/logo.txt', 'usr/share/cairnos/fastfetch/logo.txt', 0o644),
                 ('config/desktop/71-cairn-gamepads.rules', 'usr/lib/udev/rules.d/71-cairn-gamepads.rules', 0o644),
                 ('config/desktop/cairn-archive', 'usr/lib/cairn/cairn-archive', 0o755),
                 ('config/desktop/org.cairnos.Extract.desktop', 'usr/share/applications/org.cairnos.Extract.desktop', 0o644),
