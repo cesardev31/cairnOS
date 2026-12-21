@@ -34,6 +34,11 @@ pub fn selected(players: &[Player], current: &str) -> Option<Player> {
         .or_else(|| players.first()).cloned()
 }
 
+/// La isla muestra los reproductores que suenan o están en pausa, no los detenidos.
+pub fn shown(status: &str) -> bool {
+    matches!(status, "Playing" | "Paused")
+}
+
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 mod bus {
     use super::*;
@@ -45,6 +50,11 @@ mod bus {
     async fn read(c: &Connection, name: &str) -> zbus::Result<Player> {
         let proxy = Proxy::new(c, name, PATH, PLAYER).await?;
         let status: String = proxy.get_property("PlaybackStatus").await?;
+        // Chromium deja registrado un reproductor «Stopped» vacío aunque no
+        // suene nada: sin nada que reproducir no es un reproductor para la isla.
+        if !shown(&status) {
+            return Err(zbus::Error::Failure("detenido".into()));
+        }
         let root = Proxy::new(c, name, PATH, "org.mpris.MediaPlayer2").await?;
         let app: String = root.get_property("Identity").await.unwrap_or_else(|_| name.trim_start_matches("org.mpris.MediaPlayer2.").into());
         let mut metadata: HashMap<String, OwnedVariant> = proxy.get_property("Metadata").await.unwrap_or_default();
@@ -114,6 +124,12 @@ pub use bus::spawn;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn un_reproductor_detenido_no_sale_en_la_isla() {
+        assert!(shown("Playing") && shown("Paused"));
+        assert!(!shown("Stopped") && !shown(""));
+    }
+
     #[test]
     fn selection_follows_playback_and_preserves_paused_player() {
         let a = Player { bus: "a".into(), ..Player::default() };

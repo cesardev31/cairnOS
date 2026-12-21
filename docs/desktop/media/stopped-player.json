@@ -1,0 +1,1 @@
+{"date":"2026-12-21","player":"org.mpris.MediaPlayer2.brave.instance2","PlaybackStatus":"Stopped","Metadata":"sin xesam:title","CanPlay":false,"CanPause":false,"decision":"la isla ignora reproductores Stopped","test":"media::tests::un_reproductor_detenido_no_sale_en_la_isla ok"}
