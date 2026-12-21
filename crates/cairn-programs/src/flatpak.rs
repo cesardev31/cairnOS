@@ -191,12 +191,35 @@ pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
     let directory = runtime.join(format!("cairn-x11-{}", std::process::id()));
     std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
     let result = crate::sandbox::x11(&satellite, &directory).and_then(|(helper, number)| {
+        activation_display(&number);
         let status = cmd.env("DISPLAY", format!(":{number}")).status().map_err(|e| format!("Flatpak: {e}"));
         drop(helper);
         Ok(status?.code().unwrap_or(128))
     });
     let _ = std::fs::remove_dir_all(directory);
     result
+}
+
+/// Publica el `DISPLAY` de la app en el entorno de activación de D-Bus, como
+/// `dbus-update-activation-environment DISPLAY`: Steam se niega a abrir sin él
+/// y los servicios que la app arranque por D-Bus usan su mismo servidor X11.
+fn activation_display(number: &str) {
+    let ok = std::process::Command::new("dbus-send")
+        .args(activation_args(number))
+        .stdout(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success());
+    if !ok {
+        eprintln!("cairn: no se pudo publicar DISPLAY en D-Bus");
+    }
+}
+
+fn activation_args(number: &str) -> Vec<String> {
+    ["--session", "--print-reply", "--type=method_call", "--dest=org.freedesktop.DBus", "/org/freedesktop/DBus",
+     "org.freedesktop.DBus.UpdateActivationEnvironment"]
+        .into_iter().map(String::from)
+        .chain([format!("dict:string:string:DISPLAY,:{number}")])
+        .collect()
 }
 
 fn root() -> Option<PathBuf> {
@@ -352,4 +375,14 @@ fn chromium_browsers_open_in_wayland() {
     assert_eq!(with_wayland(&chrome, "com.google.Chrome", "[Context]\nsockets=x11;\n"), chrome);
     let own = args(&["com.google.Chrome", "--ozone-platform=x11"]);
     assert_eq!(with_wayland(&own, "com.google.Chrome", both), own);
+}
+
+#[cfg(test)]
+mod activation_tests {
+    #[test]
+    fn publica_display_en_la_activacion_de_dbus() {
+        let args = super::activation_args("3");
+        assert!(args.contains(&"org.freedesktop.DBus.UpdateActivationEnvironment".to_string()));
+        assert_eq!(args.last().unwrap(), "dict:string:string:DISPLAY,:3");
+    }
 }
