@@ -870,12 +870,15 @@ impl App {
             update_available: !self.system_updates.is_empty(),
             battery: self.status.battery.map(|b| {
                 let prefs = crate::preferences::cached().1.unwrap_or_default();
-                crate::topbar::BatteryLook::new(b.percent, b.charging, &prefs.battery_shape, &prefs.battery_percent)
+                crate::topbar::BatteryLook::new(b.percent, b.charging, b.full, &prefs.battery_shape, &prefs.battery_percent)
             }),
         };
         let center_w = self.shell.island.rect(ow).w;
         let reduced = self.shell.reduced_motion;
         self.topbar.sync(&model, ow, center_w, self.text.as_mut(), reduced);
+        if let Some(b) = self.status.battery {
+            self.topbar.set_battery(b.percent, b.charging, reduced);
+        }
         let accent = self.shell.theme.accent.into();
         let battery_w = if self.status.battery.is_some() { 64. } else { 0. }; // el más ancho de los estilos
         let room = ((ow - center_w) * 0.5 - 174. - battery_w).max(0.);
@@ -2527,12 +2530,8 @@ impl App {
                 return;
             }
             Some(TopbarHit::Control) => return self.toggle_quick(Panel::Control),
-            Some(TopbarHit::Battery) => {
-                // Opciones de energía: perfiles, suspensión y cómo se ve la batería.
-                crate::settings::request_section("energia");
-                self.activate_or_launch("ajustes", false);
-                return;
-            }
+            // Su propio panel: nivel, estado, modo de energía y opciones.
+            Some(TopbarHit::Battery) => return self.toggle_quick(Panel::Battery),
             Some(TopbarHit::Power) => return self.toggle_quick(Panel::Power),
             Some(TopbarHit::Indicator(i)) => return self.indicators.activate(i, x, y),
             Some(TopbarHit::Privacy) => return self.toggle_quick(Panel::Privacy),
@@ -2777,7 +2776,7 @@ impl App {
                     // Sale en el centro, no de un icono.
                     Panel::Confirm => desktop_render::BarHit::Power,
                     // La barra completa no tiene su icono: nace junto a la bandeja.
-                    Panel::Clipboard => desktop_render::BarHit::Control,
+                    Panel::Clipboard | Panel::Battery => desktop_render::BarHit::Control,
                 };
                 let (ox, oy) = self.origin(Kind::Dock);
                 self.bar_hits.iter().find(|(_, h)| *h == wanted).map_or(self.quick_icon, |(r, _)| Rect::new(r.x + ox, r.y + oy, r.w, r.h))
@@ -2787,8 +2786,10 @@ impl App {
                     Panel::Power | Panel::Confirm => crate::topbar::POWER_SLOT,
                     Panel::Privacy => crate::topbar::PRIVACY_SLOT,
                     Panel::Clipboard => crate::topbar::CLIPBOARD_SLOT,
+                    Panel::Battery => usize::MAX,
                 };
-                self.topbar_layout.slots.get(slot).copied().unwrap_or(self.quick_icon)
+                let battery = (panel == Panel::Battery).then_some(self.topbar_layout.battery).flatten();
+                battery.or_else(|| self.topbar_layout.slots.get(slot).copied()).unwrap_or(self.quick_icon)
             };
         }
         self.quick.set(panel, reduced);
@@ -2879,6 +2880,7 @@ impl App {
                         Some(TopbarHit::Control) => Some(Panel::Control),
                         Some(TopbarHit::Power) => Some(Panel::Power),
                         Some(TopbarHit::Privacy) => Some(Panel::Privacy),
+                        Some(TopbarHit::Battery) => Some(Panel::Battery),
                         _ => None,
                     }
                 };
@@ -2923,6 +2925,11 @@ impl App {
             Hit::OpenNetwork => {
                 self.set_quick(None);
                 crate::settings::request_section("red");
+                self.activate_or_launch("ajustes", false);
+            }
+            Hit::OpenEnergy => {
+                self.set_quick(None);
+                crate::settings::request_section("energia");
                 self.activate_or_launch("ajustes", false);
             }
             Hit::OpenMonitor => {
@@ -2980,7 +2987,7 @@ impl App {
         if let Some(b) = status.battery {
             if let Some((tone, text)) = self.battery_alerts.update(b) {
                 if crate::preferences::cached().1.unwrap_or_default().battery_alerts {
-                    self.shell.island.power(tone, text, self.shell.reduced_motion);
+                    self.shell.island.power(tone, text, b.percent, self.shell.reduced_motion);
                     self.surfaces[Kind::Island as usize].dirty = true;
                 }
             }

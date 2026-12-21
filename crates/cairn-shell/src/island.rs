@@ -86,7 +86,7 @@ pub enum IslandMode {
     Timer { left_secs: u32, total_secs: u32, done: bool },
     Flash { text: String },
     /// Cambio de batería (cargador, nivel bajo, carga completa).
-    Power { tone: crate::battery_alerts::PowerTone, text: String },
+    Power { tone: crate::battery_alerts::PowerTone, text: String, percent: u8 },
     /// Notificación entrante: la isla crece a una tarjeta y luego se recoge.
     Notice(Notice),
 }
@@ -271,7 +271,9 @@ impl DynamicIslandState {
                 };
                 base + if self.unread > 0 { 22.0 } else { 0.0 }
             }
-            IslandMode::Flash { text } | IslandMode::Power { text, .. } => (96.0 + (text.chars().count() as f32) * 7.4).min(360.0),
+            IslandMode::Flash { text } => (96.0 + (text.chars().count() as f32) * 7.4).min(360.0),
+            // La pila ocupa algo más que el icono de un aviso normal.
+            IslandMode::Power { text, .. } => (110.0 + (text.chars().count() as f32) * 7.4).min(380.0),
             IslandMode::Notice(_) => NOTICE_WIDTH,
             IslandMode::Media { .. } | IslandMode::Timer { .. } => ISLAND_ACTIVITY_WIDTH,
         }
@@ -363,8 +365,16 @@ impl DynamicIslandState {
     }
 
     /// Aviso de batería: como `flash`, con icono y color propios.
-    pub fn power(&mut self, tone: crate::battery_alerts::PowerTone, text: String, reduced_motion: bool) {
-        self.set_mode(IslandMode::Power { tone, text }, reduced_motion);
+    pub fn power(&mut self, tone: crate::battery_alerts::PowerTone, text: String, percent: u8, reduced_motion: bool) {
+        self.set_mode(IslandMode::Power { tone, text, percent }, reduced_motion);
+    }
+
+    /// Segundos desde que apareció el aviso actual (para sus animaciones).
+    pub fn flash_elapsed(&self) -> f32 {
+        match &self.mode {
+            IslandMode::Power { tone, .. } => (tone.secs() - self.flash_left).max(0.0),
+            _ => (FLASH_SECS - self.flash_left).max(0.0),
+        }
     }
 
     /// Muestra una notificación en la isla y la guarda en Avisos. Si `id`
@@ -538,7 +548,9 @@ impl DynamicIslandState {
         let a = self.width.step_px(dt_secs, reduced_motion);
         let b = self.height.step_px(dt_secs, reduced_motion);
         let c = self.radius.step(dt_secs, reduced_motion);
-        a || b || c
+        // Los avisos de batería se animan mientras se ven.
+        let power = !reduced_motion && matches!(self.mode, IslandMode::Power { .. });
+        a || b || c || power
     }
 
     /// Rectángulo centrado en la parte superior de la pantalla (`top = 7`).

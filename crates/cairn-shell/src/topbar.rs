@@ -52,23 +52,36 @@ pub enum BatteryLabel {
 }
 
 /// Lo que muestra el indicador de batería y cómo (Ajustes → Energía).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BatteryLook {
     pub percent: u8,
     pub charging: bool,
+    /// Conectada y llena: ni carga ni gasta.
+    pub full: bool,
     pub vertical: bool,
     pub label: BatteryLabel,
+    /// Nivel que se dibuja (0 a 1): sigue a `percent` con un muelle.
+    pub fill: f32,
+    /// Brillo que recorre la carga al conectar (0: nada) y su fase (0 a 1).
+    pub wave: f32,
+    pub phase: f32,
 }
 
 impl BatteryLook {
     /// Con las preferencias `battery_shape` y `battery_percent`.
-    pub fn new(percent: u8, charging: bool, shape: &str, place: &str) -> Self {
+    pub fn new(percent: u8, charging: bool, full: bool, shape: &str, place: &str) -> Self {
         let label = match place {
             "inside" => BatteryLabel::Inside,
             "none" => BatteryLabel::Hidden,
             _ => BatteryLabel::Beside,
         };
-        Self { percent: percent.min(100), charging, vertical: shape == "vertical", label }
+        let percent = percent.min(100);
+        Self { percent, charging, full, vertical: shape == "vertical", label, fill: percent as f32 / 100.0, wave: 0.0, phase: 0.0 }
+    }
+
+    /// Conectada al cargador, cargue o no.
+    pub fn plugged(&self) -> bool {
+        self.charging || self.full
     }
 
     /// Ancho del hueco en la isla.
@@ -258,7 +271,15 @@ pub struct TopbarState {
     sensors: Vec<Sensor>,
     pub press: SpringIntegrator,
     started: bool,
+    /// Nivel dibujado de la batería y si cargaba en la última lectura.
+    pub battery_fill: SpringIntegrator,
+    battery_charging: Option<bool>,
+    /// Segundos que quedan del brillo de carga.
+    charge_wave: f32,
 }
+
+/// Lo que dura el brillo que recorre la pila al conectar el cargador.
+pub const CHARGE_WAVE_SECS: f32 = 2.4;
 
 impl Default for TopbarState {
     fn default() -> Self {
@@ -285,6 +306,9 @@ impl TopbarState {
             sensors: Vec::new(),
             press: SpringIntegrator::new(0.0, MotionSpec::TOGGLE),
             started: false,
+            battery_fill: SpringIntegrator::new(0.0, MotionSpec::LAUNCHER),
+            battery_charging: None,
+            charge_wave: 0.0,
         }
     }
 
@@ -366,9 +390,42 @@ impl TopbarState {
     }
 
     /// Avanza las animaciones; devuelve si hay que volver a dibujar.
+    /// Lectura nueva de la batería. Al conectar el cargador la pila se vacía y
+    /// se llena hasta su nivel, con un brillo que la recorre unos segundos.
+    pub fn set_battery(&mut self, percent: u8, charging: bool, reduced: bool) {
+        let level = percent.min(100) as f32 / 100.0;
+        match self.battery_charging.replace(charging) {
+            None => self.battery_fill.value = level,
+            Some(false) if charging && !reduced => {
+                self.battery_fill.value = 0.0;
+                self.battery_fill.velocity = 0.0;
+                self.charge_wave = CHARGE_WAVE_SECS;
+            }
+            _ => {}
+        }
+        if !charging {
+            self.charge_wave = 0.0;
+        }
+        self.battery_fill.set_target(level, reduced);
+    }
+
+    /// Pone en `look` el nivel animado y el brillo de carga.
+    pub fn animate_battery(&self, look: &mut BatteryLook) {
+        if self.battery_charging.is_some() {
+            look.fill = self.battery_fill.value.clamp(0.0, 1.0);
+        }
+        look.wave = (self.charge_wave / 0.6).min(1.0);
+        look.phase = (self.elapsed * 0.9).fract();
+    }
+
     pub fn tick(&mut self, dt: f32, reduced: bool) -> bool {
         self.elapsed += dt;
         let mut moving = false;
+        moving |= self.battery_fill.step(dt, reduced);
+        if self.charge_wave > 0.0 {
+            self.charge_wave = (self.charge_wave - dt).max(0.0);
+            moving = true;
+        }
         for (i, intro) in self.intro.iter_mut().enumerate() {
             if self.elapsed >= 0.08 + i as f32 * 0.09 {
                 intro.set_target(1.0, reduced);
@@ -611,7 +668,8 @@ pub fn draw_with_indicators(
         crate::icon::draw(canvas, "Download", Rect::new(x, right.y + (BAR_H - size) * 0.5, size, size), 1.9, light.with_alpha(ra));
         canvas.fill_circle(x + size, right.y + 10.0, 3.0, accent.with_alpha(ra));
     }
-    if let (Some(slot), Some(look)) = (layout.battery, model.battery) {
+    if let (Some(slot), Some(mut look)) = (layout.battery, model.battery) {
+        state.animate_battery(&mut look);
         let near = if state.tray_hover == Some(BATTERY_SLOT) { ta } else { 0.0 };
         draw_battery(canvas, slot, right.y + BAR_H * 0.5, look, accent, (0.78 + near * 0.22) * ra, text);
     }
@@ -620,7 +678,8 @@ pub fn draw_with_indicators(
 
 /// Pila con su nivel: horizontal o vertical, con el porcentaje al lado,
 /// dentro o sin él. Roja con 15 % o menos y del acento con un rayo al cargar.
-fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook, accent: Color, alpha: f32, text: &mut dyn TextPainter) {
+pub fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook, accent: Color, alpha: f32, text: &mut dyn TextPainter) {
+    let _ = accent;
     let inside = look.label == BatteryLabel::Inside;
     let (bw, bh) = match (look.vertical, inside) {
         (false, false) => (21.0, 11.0),
@@ -629,24 +688,19 @@ fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook, acc
         (true, true) => (17.0, 22.0),
     };
     let body = Rect::new(slot.x + 7.0, cy - bh * 0.5 + if look.vertical { 1.0 } else { 0.0 }, bw, bh);
-    let edge = Color::WHITE.with_alpha(0.75 * alpha);
+    let color = battery_color(&look);
+    // Con el cargador el contorno toma el color del estado.
+    let edge = if look.plugged() { color.mix(Color::WHITE, 0.35) } else { Color::WHITE }.with_alpha(0.75 * alpha);
     canvas.stroke_rounded(body, 3.0, 1.3, edge);
     if look.vertical {
         canvas.fill_rounded(Rect::new(body.x + bw * 0.5 - 2.5, body.y - 2.5, 5.0, 2.0), 1.0, edge);
     } else {
         canvas.fill_rounded(Rect::new(body.x + bw + 1.0, cy - 2.5, 2.0, 5.0), 1.0, edge);
     }
-    let level = look.percent as f32 / 100.0;
-    let color = if look.charging {
-        accent.mix(Color::WHITE, 0.75)
-    } else if look.percent <= 15 {
-        Color::hex(0xff5f57)
-    } else {
-        Color::WHITE
-    };
     let (iw, ih) = (bw - 4.0, bh - 4.0);
+    let level = look.fill.clamp(0.0, 1.0);
     // Dentro, el nivel va más tenue para que el número se lea encima.
-    let fill = color.with_alpha(if inside { 0.45 } else { 1.0 } * alpha);
+    let fill = color.with_alpha(if inside { 0.5 } else { 1.0 } * alpha);
     let inner = if look.vertical {
         let h = (ih * level).max(1.5);
         Rect::new(body.x + 2.0, body.y + 2.0 + ih - h, iw, h)
@@ -654,26 +708,59 @@ fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook, acc
         Rect::new(body.x + 2.0, body.y + 2.0, (iw * level).max(1.5), ih)
     };
     canvas.fill_rounded(inner, 1.5, fill);
+    if look.wave > 0.0 {
+        // Brillo que avanza en el sentido de la carga, recortado al nivel.
+        let band = 0.45;
+        let p = look.phase * (1.0 + band) - band;
+        let glint = Color::WHITE.with_alpha(0.55 * look.wave * alpha);
+        if look.vertical {
+            let y0 = (inner.y + inner.h - (p + band) * ih).max(inner.y);
+            let y1 = (inner.y + inner.h - p * ih).min(inner.y + inner.h);
+            if y1 > y0 {
+                canvas.fill_rounded(Rect::new(inner.x, y0, inner.w, y1 - y0), 1.5, glint);
+            }
+        } else {
+            let x0 = (inner.x + p * iw).max(inner.x);
+            let x1 = (inner.x + (p + band) * iw).min(inner.x + inner.w);
+            if x1 > x0 {
+                canvas.fill_rounded(Rect::new(x0, inner.y, x1 - x0, inner.h), 1.5, glint);
+            }
+        }
+    }
     let dark = Color::hex(0x16182e).with_alpha(alpha);
+    let mark = if look.charging { Some("Zap") } else if look.full { Some("Plug") } else { None };
     if inside {
         let number = look.percent.to_string();
         let size = if look.vertical { if look.percent >= 100 { 7.0 } else { 8.5 } } else { 10.0 };
         let style = TextStyle { size_px: size, weight: 700.0, display: false, color: Color::WHITE.with_alpha(alpha) };
         let tw = text.measure(&number, style);
-        let bolt = if look.charging && !look.vertical { 8.0 } else { 0.0 };
+        let bolt = if mark.is_some() && !look.vertical { 8.0 } else { 0.0 };
         let x = body.x + (bw - tw - bolt) * 0.5;
-        if bolt > 0.0 {
-            crate::icon::draw(canvas, "Zap", Rect::new(x - 1.0, cy - 4.0, 8.0, 8.0), 1.8, Color::WHITE.with_alpha(alpha));
+        if let Some(icon) = mark.filter(|_| bolt > 0.0) {
+            crate::icon::draw(canvas, icon, Rect::new(x - 1.0, cy - 4.0, 8.0, 8.0), 1.8, Color::WHITE.with_alpha(alpha));
         }
         text.draw(canvas, x + bolt, body.y + bh * 0.5 + size * 0.36, &number, style);
-    } else if look.charging {
+    } else if let Some(icon) = mark {
         let g = if look.vertical { 9.0 } else { 10.0 };
-        crate::icon::draw(canvas, "Zap", Rect::new(body.x + (bw - g) * 0.5, body.y + (bh - g) * 0.5, g, g), 1.6, dark);
+        crate::icon::draw(canvas, icon, Rect::new(body.x + (bw - g) * 0.5, body.y + (bh - g) * 0.5, g, g), 1.6, dark);
     }
     if look.label == BatteryLabel::Beside {
         let style = TextStyle { size_px: 12.0, weight: 600.0, display: false, color: Color::WHITE.with_alpha(alpha) };
         let nub = if look.vertical { 0.0 } else { 3.0 };
         text.draw(canvas, body.x + bw + nub + 6.0, cy + 4.3, &format!("{}%", look.percent), style);
+    }
+}
+
+/// Verde con el cargador, rojo casi vacía, ámbar baja y blanco en uso.
+pub fn battery_color(look: &BatteryLook) -> Color {
+    if look.plugged() {
+        Color::hex(0x5ee08a)
+    } else if look.percent <= 10 {
+        Color::hex(0xff5f57)
+    } else if look.percent <= 20 {
+        Color::hex(0xffc46b)
+    } else {
+        Color::WHITE
     }
 }
 
@@ -749,7 +836,7 @@ mod tests {
     fn la_bateria_va_en_la_isla_derecha_antes_de_los_botones() {
         let state = TopbarState::new();
         let mut m = model("x", 1, 0);
-        m.battery = Some(BatteryLook::new(76, false, "horizontal", "beside"));
+        m.battery = Some(BatteryLook::new(76, false, false, "horizontal", "beside"));
         let mut canvas = Canvas::new(1366, 60);
         let l = draw(&mut canvas, &state, &m, 1366.0, Color::hex(0x858ae3), &mut NoText);
         let b = l.battery.expect("con batería hay indicador");
@@ -892,7 +979,8 @@ mod render_tests {
         let mut canvas = Canvas::new(1366, 40 * looks.len());
         canvas.fill_rect(Rect::new(0.0, 0.0, 1366.0, 40.0 * looks.len() as f32), Color::hex(0x1a1d3d));
         for (i, (percent, charging, shape, place)) in looks.into_iter().enumerate() {
-            let battery = BatteryLook::new(percent, charging, shape, place);
+            // 100 % sin cargar en la lista hace de «conectada y llena».
+            let battery = BatteryLook::new(percent, charging, percent == 100, shape, place);
             let m = TopbarModel { app: "Cairn", title: "", space_count: 1, active_space: 0, panel_open: false, sensors: &[], low_battery: false, update_available: false, battery: Some(battery) };
             state.sync(&m, 1366.0, 220.0, &mut text, true);
             state.tick(1.0, true);

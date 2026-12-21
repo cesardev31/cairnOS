@@ -25,6 +25,8 @@ pub enum Panel {
     Confirm,
     /// Historial del portapapeles (Super + V).
     Clipboard,
+    /// Batería: nivel, estado, modo de energía y acceso a sus ajustes.
+    Battery,
 }
 
 impl Panel {
@@ -35,6 +37,7 @@ impl Panel {
             Self::Privacy => 320.0,
             Self::Confirm => 400.0,
             Self::Clipboard => crate::clipboard::CLIPBOARD_PANEL_WIDTH_PX,
+            Self::Battery => 300.0,
         }
     }
 }
@@ -54,6 +57,8 @@ pub enum Hit {
     Output(u32),
     Profile(Profile),
     OpenMonitor,
+    /// Ajustes → Energía.
+    OpenEnergy,
     StopSharing,
     Power(Power),
     Cancel,
@@ -102,6 +107,8 @@ enum Kind {
     Clip { id: u64, text: String, lines: usize, meta: String, selected: bool },
     ClipIcon { id: u64, icon: &'static str, on: bool },
     Empty(String),
+    /// Pila grande con el nivel, que se llena al abrir el panel.
+    Battery { percent: u8, charging: bool, full: bool, detail: String },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -291,6 +298,36 @@ fn control(stack: &mut Stack, view: &View) {
     }
 }
 
+/// Qué dice la batería: estado y tiempo, si el equipo lo calcula.
+fn battery_detail(b: &crate::controls::Battery) -> String {
+    if b.full {
+        return tr("Conectada · cargada").to_owned();
+    }
+    match (b.charging, b.minutes) {
+        (true, Some(m)) => trf("Cargando · llena en {}", &[&duration(m)]),
+        (true, None) => tr("Cargando").into(),
+        (false, Some(m)) => trf("Con batería · quedan {}", &[&duration(m)]),
+        (false, None) => tr("Con batería").into(),
+    }
+}
+
+fn battery(stack: &mut Stack, view: &View) {
+    let s = view.status;
+    let Some(b) = s.battery else { return };
+    stack.row(104.0, Kind::Battery { percent: b.percent, charging: b.charging, full: b.full, detail: battery_detail(&b) }, Hit::Inside);
+    if !s.profiles.is_empty() {
+        stack.row(16.0, Kind::Label(tr("Modo de energía").into()), Hit::Inside);
+        let track = stack.row(40.0, Kind::Track, Hit::Inside);
+        stack.y = track.y + 4.0;
+        let segments = s.profiles.iter().map(|p| {
+            (Kind::Segment { icon: p.icon(), label: tr(p.label()).into(), on: s.profile == Some(*p) }, Hit::Profile(*p))
+        }).collect();
+        stack.columns(32.0, 2.0, 4.0, segments);
+        stack.y = track.y + track.h + GAP;
+    }
+    stack.row(36.0, Kind::Power { icon: "Settings", label: tr("Opciones de energía").into() }, Hit::OpenEnergy);
+}
+
 fn power(stack: &mut Stack, view: &View) {
     for action in view.status.power_actions() {
         stack.row(ROW_H, Kind::Power { icon: action.icon(), label: tr(action.label()).into() }, Hit::Power(action));
@@ -438,6 +475,7 @@ pub fn layout(panel: Panel, view: &View, output: (f32, f32), icon: Rect, above: 
         Panel::Privacy => privacy(&mut stack, view),
         Panel::Confirm => confirm(&mut stack, view),
         Panel::Clipboard => clip_start = clipboard(&mut stack, view, output.1),
+        Panel::Battery => battery(&mut stack, view),
     }
     let height = stack.y - GAP + PAD;
     if panel == Panel::Confirm {
@@ -847,6 +885,37 @@ fn draw_body(c: &mut Canvas, layout: &Layout, anim: &Anim, p: f32, accent: Color
                 let w = text.measure(&message, s);
                 text.draw(c, b.x + (b.w - w) * 0.5, b.y + 80.0, &message, s);
             }
+            Kind::Battery { percent, charging, full, detail } => {
+                let plugged = *charging || *full;
+                let color = if plugged {
+                    Color::hex(0x5ee08a)
+                } else if *percent <= 10 {
+                    Color::hex(0xff5f57)
+                } else if *percent <= 20 {
+                    Color::hex(0xffc46b)
+                } else {
+                    white
+                };
+                // Pila grande: el nivel crece mientras el panel se abre.
+                let body = Rect::new(b.x + 6.0, b.y + 8.0, 92.0, 44.0);
+                c.stroke_rounded(body, 10.0, 2.0, ink(0.8));
+                c.fill_rounded(Rect::new(body.x + body.w + 3.0, body.y + 15.0, 4.0, 14.0), 2.0, ink(0.8));
+                let level = f32::from(*percent) / 100.0 * ((p - 0.2) / 0.8).clamp(0.0, 1.0);
+                let inner = Rect::new(body.x + 5.0, body.y + 5.0, ((body.w - 10.0) * level).max(4.0), body.h - 10.0);
+                c.fill_rounded_with(inner, 6.0, |v| color.mix(white, 0.25 * (1.0 - v)).with_alpha(0.9 * t));
+                if plugged {
+                    let icon = if *charging { "Zap" } else { "Plug" };
+                    crate::icon::draw(c, icon, Rect::new(body.x + body.w * 0.5 - 10.0, body.y + body.h * 0.5 - 10.0, 20.0, 20.0), 2.0, Color::hex(0x16182e).with_alpha(t));
+                }
+                let big = TextStyle { size_px: 34.0, weight: 700.0, display: true, color: ink(1.0) };
+                let number = percent.to_string();
+                let x = body.x + body.w + 22.0;
+                let w = text.draw(c, x, body.y + 38.0, &number, big);
+                text.draw(c, x + w + 3.0, body.y + 38.0, "%", style(16.0, 650.0, ink(0.7)));
+                let ds = style(12.5, 550.0, if plugged { color.with_alpha(t) } else { ink(0.7) });
+                let detail = fit(text, detail, ds, b.w - 12.0);
+                text.draw(c, b.x + 6.0, b.y + b.h - 18.0, &detail, ds);
+            }
             Kind::Button(label) => {
                 card(c, 12.0, 0.10);
                 let s = style(12.5, 650.0, ink(0.95));
@@ -940,7 +1009,7 @@ mod tests {
     #[test]
     fn every_panel_fits_and_its_items_do_not_overlap() {
         for status in samples() {
-            for panel in [Panel::Control, Panel::Power, Panel::Privacy] {
+            for panel in [Panel::Control, Panel::Power, Panel::Privacy, Panel::Battery] {
                 let l = at(panel, &view(&status));
                 assert!(l.rect.x >= 12.0 && l.rect.x + l.rect.w <= OUTPUT.0 - 12.0);
                 assert!(l.rect.y + l.rect.h < OUTPUT.1, "{panel:?}");
@@ -995,7 +1064,7 @@ mod tests {
     #[test]
     fn draws_each_panel_and_grows_from_its_icon() {
         let [laptop, _] = samples();
-        for panel in [Panel::Control, Panel::Power, Panel::Privacy] {
+        for panel in [Panel::Control, Panel::Power, Panel::Privacy, Panel::Battery] {
             let l = at(panel, &view(&laptop));
             let mut anim = Anim::default();
             anim.set(Some(panel), true);
@@ -1039,6 +1108,23 @@ mod tests {
         anim.set(Some(Panel::Clipboard), true);
         let mut canvas = Canvas::new(1280, 800);
         draw(&mut canvas, &l, &anim, Color::hex(0x6366f1), &mut NoText);
+    }
+
+    #[test]
+    fn the_battery_panel_shows_level_state_modes_and_settings() {
+        let [laptop, desktop] = samples();
+        let l = at(Panel::Battery, &view(&laptop));
+        assert!(l.items.iter().any(|i| matches!(&i.kind, Kind::Battery { percent: 82, detail, .. } if detail.contains("4 h"))));
+        assert!(l.center(Hit::Profile(Profile::Saver)).is_some());
+        let (x, y) = l.center(Hit::OpenEnergy).unwrap();
+        assert_eq!(l.hit(x, y), Hit::OpenEnergy);
+        let mut charging = laptop.clone();
+        charging.battery = Some(crate::controls::Battery { percent: 40, charging: true, full: false, minutes: Some(70) });
+        let l = at(Panel::Battery, &view(&charging));
+        assert!(l.items.iter().any(|i| matches!(&i.kind, Kind::Battery { charging: true, detail, .. } if detail.starts_with("Cargando"))));
+        // Sin batería no hay pila, pero sí el acceso a los ajustes.
+        let l = at(Panel::Battery, &view(&desktop));
+        assert!(!l.items.iter().any(|i| matches!(i.kind, Kind::Battery { .. })));
     }
 
     #[test]

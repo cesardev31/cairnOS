@@ -685,21 +685,34 @@ fn draw_island_compact(
             let w = text.measure(&shown, s);
             text.draw(canvas, from + (right - from - w) * 0.5, cy + 4.5, &shown, s);
         }
-        IslandMode::Power { tone, text: message } => {
+        IslandMode::Power { tone, text: message, percent } => {
             use crate::battery_alerts::PowerTone;
+            let t = island.flash_elapsed();
+            let plugged = matches!(tone, PowerTone::Charging | PowerTone::Full);
+            // Pila que se llena hasta su nivel; al cargar la recorre un brillo.
+            let mut look = crate::topbar::BatteryLook::new(*percent, *tone == PowerTone::Charging, *tone == PowerTone::Full, "horizontal", "none");
+            let grow = 1.0 - (1.0 - (t / 0.9).min(1.0)).powi(3);
+            look.fill = look.fill * grow;
+            if plugged {
+                look.wave = 1.0 - ((t - 1.6) / 0.6).clamp(0.0, 1.0);
+                look.phase = (t * 0.9).fract();
+            }
+            // Baja o muy baja: la pila late para llamar la atención.
+            let pulse = if matches!(tone, PowerTone::Low | PowerTone::Critical) { 0.65 + 0.35 * (t * 5.0).cos().abs() } else { 1.0 };
+            let slot = Rect::new(left - 7.0, cy - 10.0, 30.0, 20.0);
+            crate::topbar::draw_battery(canvas, slot, cy, look, island_ink::accent(), pulse, text);
             let color = match tone {
-                PowerTone::Charging | PowerTone::Full => island_ink::ok(),
-                PowerTone::Unplugged => island_ink::text(),
                 PowerTone::Low => island_ink::warn(),
                 PowerTone::Critical => island_ink::danger(),
+                _ => island_ink::text(),
             };
-            icon(canvas, tone.icon(), left, cy - 7.5, 15.0, color);
-            let ink = if matches!(tone, PowerTone::Low | PowerTone::Critical) { color } else { island_ink::text() };
-            let s = style(12.5, 600.0, false, ink);
-            let from = left + 15.0 + 10.0;
+            // El texto entra deslizándose tras la pila.
+            let enter = 1.0 - (1.0 - ((t - 0.1) / 0.35).clamp(0.0, 1.0)).powi(3);
+            let s = style(12.5, 600.0, false, color.with_alpha(enter));
+            let from = left + 30.0;
             let shown = fit(message, right - from, s, text);
             let w = text.measure(&shown, s);
-            text.draw(canvas, from + (right - from - w) * 0.5, cy + 4.5, &shown, s);
+            text.draw(canvas, from + (right - from - w) * 0.5 + (1.0 - enter) * 10.0, cy + 4.5, &shown, s);
         }
         IslandMode::Timer { left_secs, done, .. } => {
             draw_ring(canvas, left + 11.0, cy, 22.0, 3.0, island.timer.fraction(), island_ink::accent());
