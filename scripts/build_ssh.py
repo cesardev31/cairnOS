@@ -55,6 +55,10 @@ def main():
     env = target_env()
     env['PATH'] = str(ROOT / 'build/toolchain/bin') + ':' + os.environ['PATH']
     env['HOME'] = str(WORK / 'home')
+    # Fuera del contenedor el compilador cruzado necesita librerías del anfitrión
+    # (libisl de build/host-libs); se respetan si vienen en el entorno.
+    if os.environ.get('LD_LIBRARY_PATH'):
+        env['LD_LIBRARY_PATH'] = os.environ['LD_LIBRARY_PATH']
     graphics.run([source / 'configure', '--prefix=/usr', '--sysconfdir=/etc/ssh',
                   '--libexecdir=/usr/lib/openssh', '--with-privsep-user=sshd',
                   '--with-privsep-path=/var/empty/sshd', '--without-pam',

@@ -32,6 +32,7 @@ class SshPackages(unittest.TestCase):
                 dest = root / 'sysroot' / relative
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(b'test fixture')
+                dest.chmod(0o700)
                 records.append({'file': relative, 'sha256': hashlib.sha256(dest.read_bytes()).hexdigest()})
             (root / 'docs/ssh').mkdir(parents=True)
             (root / 'docs/ssh/files.json').write_text(json.dumps({'version': '10.6p2', 'files': records}))
@@ -40,6 +41,11 @@ class SshPackages(unittest.TestCase):
                 self.assertEqual(version, '10.6p2')
                 with tarfile.open(files[0]) as archive:
                     self.assertEqual(set(archive.getnames()), set(build_ssh.paths()))
+                    # Aunque el constructor deje 0700, ssh es para todos.
+                    modes = {m.name: m.mode for m in archive.getmembers()}
+                    self.assertEqual(modes['usr/bin/ssh'], 0o755)
+                    self.assertEqual(modes['etc/ssh/ssh_config'], 0o644)
+                    self.assertTrue(all(m.uid == 0 for m in archive.getmembers()))
                 (root / 'sysroot/usr/bin/ssh').write_bytes(b'altered')
                 with self.assertRaisesRegex(RuntimeError, 'Cambió'):
                     package_repo.ssh_files()

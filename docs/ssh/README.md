@@ -75,7 +75,14 @@ en el entorno. El registro de compilación está en `packages.log`.
 
 ## Estado de la publicación
 
-`cairn-ssh` aún no está compilado ni publicado (ver `validation.json`). Por eso
-`cairn-desktop` no depende de él todavía: una dependencia que `[cairn]` no
-tiene impide actualizar el sistema. Cuando el paquete esté firmado y publicado,
-se vuelve a añadir a `depends` de `packages/cairn-desktop/PKGBUILD`.
+`cairn-ssh` y `cairn-ssh-server` 10.6p2 están firmados y publicados en
+`[cairn]` (ver `validation.json`). `cairn-desktop` depende de `cairn-ssh`, así
+que el cliente llega a los equipos ya instalados con la actualización.
+
+Compilación en el PC instalado (sin contenedor): la toolchain necesita
+`LD_LIBRARY_PATH=build/host-libs`, y `make` es el de CachyOS a través de
+`build/host-tools/make`, que solo carga sus librerías para él:
+
+```sh
+LD_LIBRARY_PATH=$PWD/build/host-libs PATH=$PWD/build/host-tools:$PATH python3 scripts/build_ssh.py packages
+```

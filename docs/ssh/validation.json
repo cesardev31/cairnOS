@@ -1,13 +1,21 @@
 {
-  "date_utc": "2026-12-21T00:16:54.161058+00:00",
+  "date_utc": "2026-12-21T13:58:23.997053+00:00",
   "source_hashes_verified": true,
+  "build": "passed",
+  "build_tools": "toolchain x86_64-cairn-linux-gnu con build/host-libs (libisl, libfl); GNU make 4.4.1 del disco de CachyOS solo como herramienta de compilación (build/host-tools/make)",
+  "runtime_ssh_test": {
+    "ssh -V": "OpenSSH_10.6p2, OpenSSL 3.5.10 1 Dec 2026",
+    "ssh-keygen ed25519": "passed"
+  },
   "packaging_tests_passed": 2,
-  "init_cargo_check": "passed",
-  "python_syntax": "passed",
-  "shell_syntax": "passed",
-  "build": "blocked",
-  "reason": "Cross compiler cc1 cannot load libisl.so.23; make missing; Docker daemon unavailable in this session; cairn install gnumake failed because sudo is not accessible.",
-  "signed_packages_built": false,
-  "runtime_ssh_test": "not run",
-  "published": false
+  "package_modes": "programas 0755, configuración y licencias 0644, root:root; sin claves de equipo",
+  "signed_packages_built": true,
+  "signing_key": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "published": true,
+  "published_packages": [
+    "cairn-ssh-10.6p2-1-x86_64.pkg.tar.zst",
+    "cairn-ssh-server-10.6p2-1-x86_64.pkg.tar.zst"
+  ],
+  "published_verified": "descargados de la release cairn-x86_64: iguales byte a byte y firmas válidas (paquetes y cairn.db)",
+  "other_packages_unchanged": true
 }

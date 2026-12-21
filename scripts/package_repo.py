@@ -362,8 +362,18 @@ def ssh_files(server=False):
             source = (ROOT / 'config/base' if relative == 'etc/cairn/ssh-service.sh' else ROOT / 'sysroot') / relative
             if hashlib.sha256(source.read_bytes()).hexdigest() != records[relative]:
                 raise RuntimeError('Cambió desde build_ssh.py: ' + relative)
-            archive.add(source, arcname=relative)
+            archive.add(source, arcname=relative, filter=ssh_mode)
     return [directory / 'ssh.tar'], manifest['version']
+
+
+def ssh_mode(info):
+    """Permisos del sistema, no los del constructor (su umask puede ser 077):
+    programas 755, configuración y licencias 644, todo de root."""
+    program = info.name.startswith(('usr/bin/', 'usr/sbin/', 'usr/lib/openssh/')) or info.name.endswith('.sh')
+    info.mode = 0o755 if info.isdir() or program else 0o644
+    info.uid = info.gid = 0
+    info.uname = info.gname = 'root'
+    return info
 
 
 def build():

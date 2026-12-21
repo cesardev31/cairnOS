@@ -1,0 +1,15 @@
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-rpath --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+Ejecutando: make -j4
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/scp
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/sftp
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keygen
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keyscan
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-agent
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-add
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-pkcs11-helper
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-sk-helper
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/sbin/sshd
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-session
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-auth
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sftp-server

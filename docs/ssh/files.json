@@ -1,0 +1,77 @@
+{
+  "version": "10.6p2",
+  "files": [
+    {
+      "file": "usr/bin/ssh",
+      "sha256": "ff1080a00b90d77cf53bdabd5a375188ff242dd8aefe800fa344e11c30cd9b16"
+    },
+    {
+      "file": "usr/bin/scp",
+      "sha256": "a7bd6f8ab8e721b03745154af9c798fc955dce8153550659c43c36882a83f2bb"
+    },
+    {
+      "file": "usr/bin/sftp",
+      "sha256": "8619347537c5ec0258b462c24fb40d6b948d1756ca96f9933863d7f88b7df2be"
+    },
+    {
+      "file": "usr/bin/ssh-keygen",
+      "sha256": "866a5c1e2a6bc7a9a93cacf4fd825a948f520db6647dd5840387126dd9836143"
+    },
+    {
+      "file": "usr/bin/ssh-keyscan",
+      "sha256": "96c01200ce8941bda94efe97299264cd01f8954cdf9b185c925502eaf13c67f4"
+    },
+    {
+      "file": "usr/bin/ssh-agent",
+      "sha256": "00d935d52243df35ce02d520c25b5261711493b90460859b73be789827a7cbe2"
+    },
+    {
+      "file": "usr/bin/ssh-add",
+      "sha256": "a71035b45f08c9a154bdd1d8d48bd15269332d927b68236aaf03ec700be534c6"
+    },
+    {
+      "file": "usr/lib/openssh/ssh-pkcs11-helper",
+      "sha256": "a7ac1d0ed3b0892468b38fbffbf4b1d59c07abfb80ea525192179054318fce2d"
+    },
+    {
+      "file": "usr/lib/openssh/ssh-sk-helper",
+      "sha256": "13fce641ce6f2d32e6790ac21e78355c8ac6a48fc4794c22ba9c8a8adf8ffe97"
+    },
+    {
+      "file": "etc/ssh/ssh_config",
+      "sha256": "22d6388aacb765e403df67629b4d5b81a51afa97aff91ecd60a42f6aff0d91d9"
+    },
+    {
+      "file": "usr/share/licenses/cairn-ssh/LICENCE",
+      "sha256": "5bb5b160726ef5756e4f32fe95b35249c294962419650f48d05134b486d27ccb"
+    },
+    {
+      "file": "usr/sbin/sshd",
+      "sha256": "3404d9b3fe4a9d0d3a23a36cddbbacbbdf34962d53b690586cc339568b52ddb7"
+    },
+    {
+      "file": "usr/lib/openssh/sshd-session",
+      "sha256": "5d0a0041681787fa004501fd8875004a7671861ec37857f880d0177aa7c6d0fa"
+    },
+    {
+      "file": "usr/lib/openssh/sshd-auth",
+      "sha256": "1bb20b3423bf46c3d1f6fdb6f4681fcbb002ad53ea0ca884e7ab12823569a6b0"
+    },
+    {
+      "file": "usr/lib/openssh/sftp-server",
+      "sha256": "ee27dbac0abc9a2161be5e8b0e0016c8fd50e2eda73dab8bc09bd367c29e6ade"
+    },
+    {
+      "file": "etc/ssh/sshd_config",
+      "sha256": "0c5f36e9fb3be591474672cc27c149c7bf0c2d8544d317d3ac1b2e9c49ee7bdc"
+    },
+    {
+      "file": "etc/cairn/ssh-service.sh",
+      "sha256": "d39d3c701c9e673c6fc234ece33a0a5965fe118d2b15e40c578273f815124901"
+    },
+    {
+      "file": "usr/share/licenses/cairn-ssh-server/LICENCE",
+      "sha256": "5bb5b160726ef5756e4f32fe95b35249c294962419650f48d05134b486d27ccb"
+    }
+  ]
+}

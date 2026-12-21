@@ -8,3 +8,223 @@ checking whether the C compiler works... no
 configure: error: in `/home/cesar/Documentos/proyectos/cairnOS/build/ssh/objects':
 configure: error: C compiler cannot create executables
 See `config.log' for more details
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-rpath --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+returncode=77
+See `config.log' for more details
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-rpath --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+checking for x86_64-cairn-linux-gnu-cc... /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot
+checking whether the C compiler works... no
+configure: error: in `/home/cesar/Documentos/proyectos/cairnOS/build/ssh/objects':
+configure: error: C compiler cannot create executables
+See `config.log' for more details
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-rpath --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+returncode=0
+              Host: x86_64-cairn-linux-gnu
+          Compiler: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot
+    Compiler flags: -O2 -g0 --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -pipe -Wno-error=discarded-qualifiers -Wno-error=format-truncation -Wall -Wextra -Wpointer-arith -Wuninitialized -Wsign-compare -Wformat-security -Wsizeof-pointer-memaccess -Wno-pointer-sign -Wno-unused-parameter -Wno-unused-result -Wimplicit-fallthrough -Wmisleading-indentation -fno-strict-aliasing -ftrapv -fzero-call-used-regs=used -ftrivial-auto-var-init=zero -fno-builtin-memset -fstack-protector-strong -fPIE  
+Preprocessor flags: -I/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/include  -D_XOPEN_SOURCE=600 -D_BSD_SOURCE -D_DEFAULT_SOURCE -D_GNU_SOURCE
+      Linker flags: -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie 
+         Libraries: 
+     +for channels: -lcrypto 
+
+
+$ make -j4
+returncode=2
+	    gawk -f /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/mdoc2man.awk > ssh_config.5.out; \
+else \
+	/usr/bin/sed -e 's|/etc/ssh/ssh_config|/etc/ssh/ssh_config|g' -e 's|/etc/ssh/ssh_known_hosts|/etc/ssh/ssh_known_hosts|g' -e 's|/etc/ssh/sshd_config|/etc/ssh/sshd_config|g' -e 's|/usr/libexec|/usr/lib/openssh|g' -e 's|/etc/shosts.equiv|/etc/ssh/shosts.equiv|g' -e 's|/etc/ssh/ssh_host_key|/etc/ssh/ssh_host_key|g' -e 's|/etc/ssh/ssh_host_ecdsa_key|/etc/ssh/ssh_host_ecdsa_key|g' -e 's|/etc/ssh/ssh_host_rsa_key|/etc/ssh/ssh_host_rsa_key|g' -e 's|/etc/ssh/ssh_host_ed25519_key|/etc/ssh/ssh_host_ed25519_key|g' -e 's|/var/run/sshd.pid|/var/run/sshd.pid|g' -e 's|/etc/moduli|/etc/ssh/moduli|g' -e 's|/etc/ssh/moduli|/etc/ssh/moduli|g' -e 's|/etc/ssh/sshrc|/etc/ssh/sshrc|g' -e 's|/usr/X11R6/bin/xauth|undefined|g' -e 's|/var/empty|/var/empty/sshd|g' -e 's|/usr/bin:/bin:/usr/sbin:/sbin|/usr/bin:/bin|g' ${manpage} | /usr/bin/bash /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/fixalgorithms /usr/bin/sed  > ssh_config.5.out; \
+fi
+(cd openbsd-compat && /mnt/cachyos/usr/bin/make)
+/mnt/cachyos/usr/bin/make: error while loading shared libraries: libguile-3.0.so.1: cannot open shared object file: No such file or directory
+make: *** [Makefile:216: openbsd-compat/libopenbsd-compat.a] Error 127
+make: *** Waiting for unfinished jobs....
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-rpath --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+returncode=0
+              Host: x86_64-cairn-linux-gnu
+          Compiler: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot
+    Compiler flags: -O2 -g0 --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -pipe -Wno-error=discarded-qualifiers -Wno-error=format-truncation -Wall -Wextra -Wpointer-arith -Wuninitialized -Wsign-compare -Wformat-security -Wsizeof-pointer-memaccess -Wno-pointer-sign -Wno-unused-parameter -Wno-unused-result -Wimplicit-fallthrough -Wmisleading-indentation -fno-strict-aliasing -ftrapv -fzero-call-used-regs=used -ftrivial-auto-var-init=zero -fno-builtin-memset -fstack-protector-strong -fPIE  
+Preprocessor flags: -I/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/include  -D_XOPEN_SOURCE=600 -D_BSD_SOURCE -D_DEFAULT_SOURCE -D_GNU_SOURCE
+      Linker flags: -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie 
+         Libraries: 
+     +for channels: -lcrypto 
+
+
+$ make -j4
+returncode=2
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -O2 -g0 --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -pipe -Wno-error=discarded-qualifiers -Wno-error=format-truncation -Wall -Wextra -Wpointer-arith -Wuninitialized -Wsign-compare -Wformat-security -Wsizeof-pointer-memaccess -Wno-pointer-sign -Wno-unused-parameter -Wno-unused-result -Wimplicit-fallthrough -Wmisleading-indentation -fno-strict-aliasing -ftrapv -fzero-call-used-regs=used -ftrivial-auto-var-init=zero -fno-builtin-memset -fstack-protector-strong -fPIE   -I. -I/home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2 -I"/home/cesar/Documentos/proyectos/cairnOS/build/ssh/objects/openbsd-compat/include" -I/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/include  -D_XOPEN_SOURCE=600 -D_BSD_SOURCE -D_DEFAULT_SOURCE -D_GNU_SOURCE -DSSHDIR=\"/etc/ssh\" -D_PATH_SSH_PROGRAM=\"/usr/bin/ssh\" -D_PATH_SSH_ASKPASS_DEFAULT=\"/usr/lib/openssh/ssh-askpass\" -D_PATH_SFTP_SERVER=\"/usr/lib/openssh/sftp-server\" -D_PATH_SSH_KEY_SIGN=\"/usr/lib/openssh/ssh-keysign\" -D_PATH_SSHD_SESSION=\"/usr/lib/openssh/sshd-session\" -D_PATH_SSHD_AUTH=\"/usr/lib/openssh/sshd-auth\" -D_PATH_SSH_PKCS11_HELPER=\"/usr/lib/openssh/ssh-pkcs11-helper\" -D_PATH_SSH_SK_HELPER=\"/usr/lib/openssh/ssh-sk-helper\" -D_PATH_SSH_PIDDIR=\"/var/run\" -D_PATH_PRIVSEP_CHROOT_DIR=\"/var/empty/sshd\" -DHAVE_CONFIG_H -c /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/ssh-ed25519.c -o ssh-ed25519.o
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-ar rv libopenbsd-compat.a bsd-asprintf.o bsd-closefrom.o bsd-cygwin_util.o bsd-err.o bsd-flock.o bsd-getentropy.o bsd-getline.o bsd-getpagesize.o bsd-getpeereid.o bsd-malloc.o bsd-misc.o bsd-nextstep.o bsd-openpty.o bsd-poll.o bsd-pselect.o bsd-setres_id.o bsd-signal.o bsd-snprintf.o bsd-statvfs.o bsd-timegm.o bsd-waitpid.o fake-rfc2553.o getrrsetbyname-ldns.o kludge-fd_set.o openssl-compat.o libressl-api-compat.o xcrypt.o arc4random.o arc4random_uniform.o base64.o basename.o bcrypt_pbkdf.o bindresvport.o blowfish.o daemon.o dirname.o explicit_bzero.o fmt_scaled.o freezero.o fnmatch.o getcwd.o getgrouplist.o getopt_long.o getrrsetbyname.o glob.o inet_aton.o inet_ntoa.o inet_ntop.o md5.o memmem.o mktemp.o pwcache.o readpassphrase.o reallocarray.o recallocarray.o rresvport.o setenv.o setproctitle.o sha1.o sha2.o sigact.o strcasestr.o strlcat.o strlcpy.o strmode.o strndup.o strnlen.o strptime.o strsep.o strtoll.o strtonum.o strtoull.o strtoul.o timingsafe_bcmp.o vis.o port-aix.o port-irix.o port-linux.o port-linux-selinux.o port-prngd.o port-solaris.o port-net.o port-uw.o
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -O2 -g0 --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -pipe -Wno-error=discarded-qualifiers -Wno-error=format-truncation -Wall -Wextra -Wpointer-arith -Wuninitialized -Wsign-compare -Wformat-security -Wsizeof-pointer-memaccess -Wno-pointer-sign -Wno-unused-parameter -Wno-unused-result -Wimplicit-fallthrough -Wmisleading-indentation -fno-strict-aliasing -ftrapv -fzero-call-used-regs=used -ftrivial-auto-var-init=zero -fno-builtin-memset -fstack-protector-strong -fPIE   -I. -I/home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2 -I"/home/cesar/Documentos/proyectos/cairnOS/build/ssh/objects/openbsd-compat/include" -I/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/include  -D_XOPEN_SOURCE=600 -D_BSD_SOURCE -D_DEFAULT_SOURCE -D_GNU_SOURCE -DSSHDIR=\"/etc/ssh\" -D_PATH_SSH_PROGRAM=\"/usr/bin/ssh\" -D_PATH_SSH_ASKPASS_DEFAULT=\"/usr/lib/openssh/ssh-askpass\" -D_PATH_SFTP_SERVER=\"/usr/lib/openssh/sftp-server\" -D_PATH_SSH_KEY_SIGN=\"/usr/lib/openssh/ssh-keysign\" -D_PATH_SSHD_SESSION=\"/usr/lib/openssh/sshd-session\" -D_PATH_SSHD_AUTH=\"/usr/lib/openssh/sshd-auth\" -D_PATH_SSH_PKCS11_HELPER=\"/usr/lib/openssh/ssh-pkcs11-helper\" -D_PATH_SSH_SK_HELPER=\"/usr/lib/openssh/ssh-sk-helper\" -D_PATH_SSH_PIDDIR=\"/var/run\" -D_PATH_PRIVSEP_CHROOT_DIR=\"/var/empty/sshd\" -DHAVE_CONFIG_H -c /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/digest-openssl.c -o digest-openssl.o
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-ar: error while loading shared libraries: libfl.so.2: cannot open shared object file: No such file or directory
+make[1]: *** [Makefile:118: libopenbsd-compat.a] Error 127
+make[1]: Leaving directory '/home/cesar/Documentos/proyectos/cairnOS/build/ssh/objects/openbsd-compat'
+make: *** [Makefile:216: openbsd-compat/libopenbsd-compat.a] Error 2
+make: *** Waiting for unfinished jobs....
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-rpath --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+returncode=0
+              Host: x86_64-cairn-linux-gnu
+          Compiler: /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot
+    Compiler flags: -O2 -g0 --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -pipe -Wno-error=discarded-qualifiers -Wno-error=format-truncation -Wall -Wextra -Wpointer-arith -Wuninitialized -Wsign-compare -Wformat-security -Wsizeof-pointer-memaccess -Wno-pointer-sign -Wno-unused-parameter -Wno-unused-result -Wimplicit-fallthrough -Wmisleading-indentation -fno-strict-aliasing -ftrapv -fzero-call-used-regs=used -ftrivial-auto-var-init=zero -fno-builtin-memset -fstack-protector-strong -fPIE  
+Preprocessor flags: -I/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/include  -D_XOPEN_SOURCE=600 -D_BSD_SOURCE -D_DEFAULT_SOURCE -D_GNU_SOURCE
+      Linker flags: -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie 
+         Libraries: 
+     +for channels: -lcrypto 
+
+
+$ make -j4
+returncode=0
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-keyscan ssh-keyscan.o ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh  -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-keysign ssh-keysign.o readconf.o uidswap.o ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat  -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-pkcs11-helper ssh-pkcs11-helper.o ssh-pkcs11.o ssh-sk-client.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh -lopenbsd-compat  -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-agent ssh-agent.o ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat  -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o scp scp.o progressmeter.o sftp-common.o sftp-client.o sftp-glob.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o sftp-server sftp-common.o sftp-server.o sftp-server-main.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-sk-helper ssh-sk-helper.o ssh-sk.o sk-usbhid.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh -lopenbsd-compat   -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o sftp sftp.o sftp-usergroup.o progressmeter.o sftp-common.o sftp-client.o sftp-glob.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat  
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh
+returncode=0
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-pkcs11-helper ssh-pkcs11-helper.o ssh-pkcs11.o ssh-sk-client.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh -lopenbsd-compat  -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-agent ssh-agent.o ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat  -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o scp scp.o progressmeter.o sftp-common.o sftp-client.o sftp-glob.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o sftp-server sftp-common.o sftp-server.o sftp-server-main.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-sk-helper ssh-sk-helper.o ssh-sk.o sk-usbhid.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh -lopenbsd-compat   -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o sftp sftp.o sftp-usergroup.o progressmeter.o sftp-common.o sftp-client.o sftp-glob.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat  
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/scp
+returncode=0
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o scp scp.o progressmeter.o sftp-common.o sftp-client.o sftp-glob.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o sftp-server sftp-common.o sftp-server.o sftp-server-main.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-sk-helper ssh-sk-helper.o ssh-sk.o sk-usbhid.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh -lopenbsd-compat   -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o sftp sftp.o sftp-usergroup.o progressmeter.o sftp-common.o sftp-client.o sftp-glob.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat  
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/scp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/sftp
+returncode=0
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o ssh-sk-helper ssh-sk-helper.o ssh-sk.o sk-usbhid.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat -lssh -lopenbsd-compat   -lcrypto 
+/home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot -o sftp sftp.o sftp-usergroup.o progressmeter.o sftp-common.o sftp-client.o sftp-glob.o ssherr-nolibcrypto.o -L. -Lopenbsd-compat/ -L/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib  -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -fstack-protector-strong -pie  -lssh -lopenbsd-compat  
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/scp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/sftp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keygen
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/scp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/sftp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keygen
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keyscan
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/scp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/sftp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keygen
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keyscan
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-agent
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/sftp
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keygen
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keyscan
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-agent
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-add
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keygen
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keyscan
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-agent
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-add
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-pkcs11-helper
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-keyscan
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-agent
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-add
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-pkcs11-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-sk-helper
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-agent
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-add
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-pkcs11-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-sk-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/sbin/sshd
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/bin/ssh-add
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-pkcs11-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-sk-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/sbin/sshd
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-session
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-pkcs11-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-sk-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/sbin/sshd
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-session
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-auth
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/ssh-sk-helper
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/sbin/sshd
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-session
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-auth
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sftp-server
+returncode=0
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/sbin/sshd
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-session
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sshd-auth
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-strip --strip-unneeded /home/cesar/Documentos/proyectos/cairnOS/sysroot/usr/lib/openssh/sftp-server
