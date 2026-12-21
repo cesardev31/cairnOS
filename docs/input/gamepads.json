@@ -1,1 +1,21 @@
-{"date":"2026-12-21","kernel":"7.3.8-cairn","config":{"JOYSTICK_XPAD":"y","INPUT_UINPUT":"y","HIDRAW":"y","HID_PLAYSTATION":"y","HID_NINTENDO":"y","HID_STEAM":"y"},"build":"build_boot.py kernel rc=0, sin opciones descartadas","mando_detectado_antes":"045e:028e 2.4G XBOX 360 For Windows, sin controlador ni /dev/input/js*","mando_tras_reiniciar":"pendiente"}
+{
+  "date": "2026-12-21",
+  "kernel": "7.3.8-cairn",
+  "config": {
+    "JOYSTICK_XPAD": "y",
+    "INPUT_UINPUT": "y",
+    "HIDRAW": "y",
+    "HID_PLAYSTATION": "y",
+    "HID_NINTENDO": "y",
+    "HID_STEAM": "y"
+  },
+  "build": "build_boot.py kernel rc=0, sin opciones descartadas",
+  "mando_detectado_antes": "045e:028e 2.4G XBOX 360 For Windows, sin controlador ni /dev/input/js*",
+  "mando_tras_reiniciar": {
+    "kernel": "7.3.8-cairn (cairn-kernel 7.3.8-14)",
+    "dispositivo": "Microsoft X-Box 360 pad",
+    "handlers": "js0 event11",
+    "/dev/input/js0": "root:seat 0660",
+    "/dev/uinput": "root:seat 0660"
+  }
+}

@@ -1,1 +1,14 @@
-{"date":"2026-12-21","problema":"Steam Flatpak: DISPLAY ausente del entorno de activación de D-Bus","arreglo":"cairn run llama a org.freedesktop.DBus.UpdateActivationEnvironment con el DISPLAY del servidor X11 de la app","prueba_unitaria":"flatpak::activation_tests ok","prueba_bus_real":"dbus-send UpdateActivationEnvironment dict:string:string:CAIRN_PRUEBA,:7 -> method return, rc=0"}
+{
+  "date": "2026-12-21",
+  "problema": "Steam Flatpak: DISPLAY ausente del entorno de activación de D-Bus",
+  "arreglo": "cairn run llama a org.freedesktop.DBus.UpdateActivationEnvironment con el DISPLAY del servidor X11 de la app",
+  "prueba_unitaria": "flatpak::activation_tests ok",
+  "prueba_bus_real": "dbus-send UpdateActivationEnvironment dict:string:string:CAIRN_PRUEBA,:7 -> method return, rc=0",
+  "causa_real": "Steam declara wayland y x11, así que no recibía servidor X11 ni DISPLAY; su comprobación pregunta a flatpak-portal, que ya corría sin DISPLAY",
+  "arreglo_2": "Steam va con X11 (X11_CLIENTS) y cairn run reinicia flatpak-portal si no tiene ese DISPLAY",
+  "prueba_real": {
+    "fecha": "2026-12-21 12:02",
+    "log": "{\"cairn\":\"flatpak-portal\",\"restart\":2250}",
+    "resultado": "Steam pasa la comprobación y descarga su actualización (153 de 504 MB)"
+  }
+}

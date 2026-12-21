@@ -114,10 +114,14 @@ fn sockets(metadata: &str) -> Vec<&str> {
 
 /// ¿Necesita un servidor X11? Solo si pide X11 y no Wayland: las que piden los dos
 /// (Brave, Firefox, Discord…) y las de `fallback-x11` abren en Wayland.
-fn wants_x11(metadata: &str) -> bool {
+fn wants_x11(id: &str, metadata: &str) -> bool {
     let sockets = sockets(metadata);
-    sockets.contains(&"x11") && !sockets.contains(&"wayland")
+    sockets.contains(&"x11") && (!sockets.contains(&"wayland") || X11_CLIENTS.contains(&id))
 }
+
+/// Apps que piden Wayland pero cuya ventana principal solo funciona con X11:
+/// el cliente de Steam y sus juegos de Proton.
+const X11_CLIENTS: [&str; 1] = ["com.valvesoftware.Steam"];
 
 /// Navegadores basados en Chromium: piden Wayland y X11, pero sin esta opción
 /// eligen X11. Con ella usan Wayland si está (siempre, en CairnOS).
@@ -140,7 +144,7 @@ fn with_wayland(args: &[String], id: &str, metadata: &str) -> Vec<String> {
 pub fn prepare(id: &str) -> Result<bool, String> {
     setup()?;
     output(&["remote-info", "--show-metadata", "flathub", id])
-        .map(|m| wants_x11(&m))
+        .map(|m| wants_x11(id, &m))
         .map_err(|e| format!("no se pudo consultar {id} en Flathub: {e}"))
 }
 
@@ -181,7 +185,7 @@ pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
     if std::env::var_os("ELECTRON_OZONE_PLATFORM_HINT").is_none() {
         cmd.env("ELECTRON_OZONE_PLATFORM_HINT", "auto");
     }
-    if !wants_x11(&metadata) || std::env::var_os("DISPLAY").is_some() {
+    if !wants_x11(base, &metadata) || std::env::var_os("DISPLAY").is_some() {
         return Err(format!("Flatpak: {}", cmd.exec()));
     }
     let Some(satellite) = satellite else {
@@ -211,7 +215,33 @@ fn activation_display(number: &str) {
         .is_ok_and(|s| s.success());
     if !ok {
         eprintln!("cairn: no se pudo publicar DISPLAY en D-Bus");
+        return;
     }
+    // Lo nuevo solo vale para servicios que arrancan después. Steam pregunta el
+    // DISPLAY a flatpak-portal: si ya corría sin él, se cierra y D-Bus lo vuelve
+    // a arrancar, con el entorno nuevo, en cuanto alguien lo use.
+    let wanted = format!("DISPLAY=:{number}");
+    let uid = std::fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)).ok();
+    for entry in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let path = entry.path();
+        let ours = std::fs::metadata(&path).map(|m| Some(std::os::unix::fs::MetadataExt::uid(&m)) == uid).unwrap_or(false);
+        if !ours || std::fs::read_to_string(path.join("comm")).map(|c| c.trim() != "flatpak-portal").unwrap_or(true) {
+            continue;
+        }
+        let environ = std::fs::read(path.join("environ")).unwrap_or_default();
+        if !portal_needs_restart(&environ, &wanted) {
+            continue;
+        }
+        if let Some(pid) = entry.file_name().to_str().and_then(|p| p.parse::<i32>().ok()) {
+            let _ = std::process::Command::new("kill").arg(pid.to_string()).status();
+            eprintln!("{{\"cairn\":\"flatpak-portal\",\"restart\":{pid}}}");
+        }
+    }
+}
+
+/// El portal ya corre con otro DISPLAY (o ninguno).
+fn portal_needs_restart(environ: &[u8], wanted: &str) -> bool {
+    !environ.split(|b| *b == 0).any(|var| var == wanted.as_bytes())
 }
 
 fn activation_args(number: &str) -> Vec<String> {
@@ -356,9 +386,10 @@ fn only_apps_enter_the_catalog() {
 
 #[test]
 fn x11_is_only_for_apps_that_need_it() {
-    assert!(wants_x11("[Context]\nsockets=x11;pulseaudio;\n"));
-    assert!(!wants_x11("[Context]\nsockets=x11;wayland;pulseaudio;\n"));
-    assert!(!wants_x11("[Context]\nsockets=fallback-x11;wayland;\n"));
+    assert!(wants_x11("a.b", "[Context]\nsockets=x11;pulseaudio;\n"));
+    assert!(!wants_x11("a.b", "[Context]\nsockets=x11;wayland;pulseaudio;\n"));
+    assert!(!wants_x11("a.b", "[Context]\nsockets=fallback-x11;wayland;\n"));
+    assert!(wants_x11("com.valvesoftware.Steam", "[Context]\nsockets=pulseaudio;wayland;x11;\n"));
 }
 
 #[test]
@@ -384,5 +415,12 @@ mod activation_tests {
         let args = super::activation_args("3");
         assert!(args.contains(&"org.freedesktop.DBus.UpdateActivationEnvironment".to_string()));
         assert_eq!(args.last().unwrap(), "dict:string:string:DISPLAY,:3");
+    }
+
+    #[test]
+    fn el_portal_sin_display_se_reinicia() {
+        assert!(super::portal_needs_restart(b"HOME=/h\0PATH=/bin\0", "DISPLAY=:3"));
+        assert!(super::portal_needs_restart(b"DISPLAY=:1\0", "DISPLAY=:3"));
+        assert!(!super::portal_needs_restart(b"HOME=/h\0DISPLAY=:3\0", "DISPLAY=:3"));
     }
 }
