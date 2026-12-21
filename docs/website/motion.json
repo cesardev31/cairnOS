@@ -1,0 +1,9 @@
+{
+  "javascript_syntax": "passed",
+  "motion": "one-shot transform/opacity, no scroll handlers",
+  "reduced_motion": "CSS override and matchMedia",
+  "content_without_javascript": "visible",
+  "clipboard": "user click only; failure message",
+  "browser_visual_test": "not run",
+  "published": false
+}
