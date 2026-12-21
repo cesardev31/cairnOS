@@ -1,6 +1,9 @@
 # Programas instalados con `cairn`, antes que los del sistema; los que vienen de un
-# archivo descargado, al final: no pueden reemplazar una orden de CairnOS.
-export PATH="$HOME/.local/state/cairn/programs/current/bin:/usr/bin:/bin:$HOME/.local/share/cairn/bin"
+# archivo descargado, al final: no pueden reemplazar una orden de CairnOS. También
+# al final, las carpetas donde se instalan solas herramientas como bun, rustup, deno
+# o go: están desde el principio para que lo recién instalado se encuentre sin
+# abrir otra terminal.
+export PATH="$HOME/.local/state/cairn/programs/current/bin:/usr/bin:/bin:$HOME/.local/share/cairn/bin:$HOME/.local/bin:$HOME/.bun/bin:$HOME/.cargo/bin:$HOME/.deno/bin:$HOME/go/bin"
 # El escritorio ya trae idioma y formatos; fuera de él, mensajes en inglés y UTF-8.
 # Sin TZ: la zona horaria es la de /etc/localtime, la que se elige en Ajustes.
 export LANG="${LANG:-C.UTF-8}"
