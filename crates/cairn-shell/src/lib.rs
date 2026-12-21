@@ -29,6 +29,7 @@ pub mod calc;
 pub mod calculator;
 pub mod text_edit;
 pub mod notes_store;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod notes;
 pub mod clipboard;
 pub mod clock;

@@ -66,6 +66,8 @@ enum Hit {
     DialogField(usize),
     DialogOk,
     DialogCancel,
+    /// Elemento del menú contextual.
+    Menu(usize),
     /// Dentro de un panel, sin acción (no cierra nada).
     Inside,
 }
@@ -77,6 +79,32 @@ enum Pending {
     Click { x: f32, y: f32, double: bool, select: bool },
     Drag { x: f32, y: f32 },
     Edge(bool, bool),
+}
+
+/// Acciones del menú contextual.
+#[derive(Debug, Clone, PartialEq)]
+enum Act {
+    NewNote,
+    Pin(String),
+    Lock(String),
+    Move(String, String),
+    Delete(String),
+    Restore(String),
+    Cut,
+    Copy,
+    Paste,
+    SelectAll,
+    Checklist,
+    NewFolder,
+    DeleteFolder(String),
+}
+
+/// Menú del clic derecho: elementos (`None` = separador) y si están activos.
+#[derive(Debug, Clone)]
+struct Menu {
+    x: f32,
+    y: f32,
+    items: Vec<Option<(String, Act, bool)>>,
 }
 
 #[derive(Debug, Default)]
@@ -112,6 +140,9 @@ pub struct Notes {
     hover: Option<String>,
     /// Última horizontal del puntero: la rueda desplaza el panel que hay debajo.
     pub last_x: f32,
+    menu: Option<Menu>,
+    /// Pegar pedido desde el menú: lo atiende la ventana.
+    pub paste_request: bool,
 }
 
 fn style(size: f32, weight: f32, color: Color) -> TextStyle {
@@ -191,6 +222,8 @@ impl Notes {
             closed: false,
             hover: None,
             last_x: 0.0,
+            menu: None,
+            paste_request: false,
         };
         if notes.store.notes.iter().all(|n| n.trashed.is_some()) {
             let i = notes.store.create("");
@@ -449,6 +482,15 @@ impl Notes {
     pub fn press(&mut self, x: f32, y: f32, double: bool) {
         self.dirty = true;
         let hit = self.hit(x, y);
+        // Con el menú abierto, un clic elige o lo cierra (y no hace nada más).
+        if let Some(menu) = self.menu.take() {
+            if let Some(Hit::Menu(i)) = hit
+                && let Some(Some((_, act, true))) = menu.items.get(i)
+            {
+                self.act(act.clone());
+            }
+            return;
+        }
         // Un clic fuera del campo de carpeta nueva la crea (o la descarta si está vacía).
         if self.new_folder.is_some() && hit != Some(Hit::NewFolder) {
             self.commit_folder();
@@ -499,12 +541,119 @@ impl Notes {
                 self.dialog = None;
                 self.focus = Focus::Editor;
             }
-            Some(Hit::Inside) | None => {}
+            Some(Hit::Inside | Hit::Menu(_)) | None => {}
         }
     }
 
     pub fn release(&mut self) {
         self.dragging = false;
+    }
+
+    /// Clic derecho: menú según lo que hay debajo.
+    pub fn context(&mut self, x: f32, y: f32) {
+        self.dirty = true;
+        self.menu = None;
+        if self.dialog.is_some() {
+            return;
+        }
+        let item = |label: &str, act: Act, on: bool| Some((label.to_owned(), act, on));
+        let mut items = Vec::new();
+        match self.hit(x, y) {
+            Some(Hit::Note(id)) => {
+                if self.selected.as_deref() != Some(&id) {
+                    self.select(Some(id.clone()));
+                }
+                let Some(n) = self.index(&id).map(|i| self.store.notes[i].clone()) else { return };
+                if n.trashed.is_some() {
+                    items.push(item(tr("Recuperar"), Act::Restore(id.clone()), true));
+                    items.push(item(tr("Eliminar para siempre"), Act::Delete(id), true));
+                } else {
+                    items.push(item(if n.pinned { tr("Dejar de fijar") } else { tr("Fijar nota") }, Act::Pin(id.clone()), true));
+                    items.push(item(if n.locked { tr("Quitar la clave") } else { tr("Ponerle clave") }, Act::Lock(id.clone()), true));
+                    let targets: Vec<String> = std::iter::once(String::new())
+                        .chain(self.store.folders.iter().cloned())
+                        .filter(|f| *f != n.folder)
+                        .collect();
+                    if !targets.is_empty() {
+                        items.push(None);
+                        for f in targets {
+                            let label = if f.is_empty() { tr("Mover a Todas las notas").to_owned() } else { trf("Mover a «{}»", &[&f]) };
+                            items.push(Some((label, Act::Move(id.clone(), f), true)));
+                        }
+                    }
+                    items.push(None);
+                    items.push(item(tr("Eliminar"), Act::Delete(id), true));
+                }
+            }
+            Some(Hit::Text | Hit::Check(_)) if self.editable() => {
+                self.focus = Focus::Editor;
+                // Sin selección, el cursor va adonde se hizo clic; con ella, se respeta.
+                if self.editor.selection().is_none() {
+                    self.pending.push(Pending::Click { x, y, double: false, select: false });
+                }
+                let has = self.editor.selection().is_some();
+                items.push(item(tr("Cortar"), Act::Cut, has));
+                items.push(item(tr("Copiar"), Act::Copy, has));
+                items.push(item(tr("Pegar"), Act::Paste, true));
+                items.push(None);
+                items.push(item(tr("Seleccionar todo"), Act::SelectAll, !self.editor.text.is_empty()));
+                let start = self.editor.line_start(self.editor.cursor);
+                let end = self.editor.text[start..].find('\n').map_or(self.editor.text.len(), |i| start + i);
+                let check = matches!(Marker::of(&self.editor.text[start..end]).0, Marker::Check(_)) && start > 0;
+                items.push(item(if check { tr("Quitar casilla") } else { tr("Convertir en casilla") }, Act::Checklist, start > 0));
+            }
+            Some(Hit::View(View::Folder(f)) | Hit::DeleteFolder(f)) => {
+                items.push(item(tr("Nueva nota"), Act::NewNote, true));
+                items.push(item(tr("Nueva carpeta"), Act::NewFolder, true));
+                items.push(None);
+                items.push(item(tr("Eliminar carpeta"), Act::DeleteFolder(f), true));
+            }
+            _ if x < SIDEBAR => items.push(item(tr("Nueva carpeta"), Act::NewFolder, true)),
+            _ if x < SIDEBAR + LIST => items.push(item(tr("Nueva nota"), Act::NewNote, true)),
+            _ => {}
+        }
+        if !items.is_empty() {
+            self.menu = Some(Menu { x, y, items });
+        }
+    }
+
+    fn act(&mut self, act: Act) {
+        let at = |s: &Self, id: &str| s.index(id);
+        match act {
+            Act::NewNote => self.new_note(),
+            Act::Pin(_) => self.tool(Tool::Pin),
+            Act::Lock(_) => self.tool(Tool::Lock),
+            Act::Delete(_) => self.tool(Tool::Delete),
+            Act::Restore(_) => self.tool(Tool::Restore),
+            Act::Move(id, folder) => {
+                if let Some(i) = at(self, &id) {
+                    self.store.notes[i].folder = folder;
+                    self.store.notes[i].dirty = true;
+                    self.flush();
+                    // Si ya no es de la carpeta que se ve, se elige otra.
+                    if !self.visible().contains(&i) {
+                        let first = self.visible().first().map(|&j| self.store.notes[j].id.clone());
+                        self.select(first);
+                    }
+                }
+            }
+            Act::Cut => self.key(crate::app_window::Key::Ctrl('x')),
+            Act::Copy => self.copy(),
+            Act::Paste => self.paste_request = true,
+            Act::SelectAll => self.editor.select_all(),
+            Act::Checklist => self.tool(Tool::Checklist),
+            Act::NewFolder => {
+                self.new_folder = Some(String::new());
+                self.focus = Focus::Folder;
+            }
+            Act::DeleteFolder(f) => {
+                self.store.remove_folder(&f);
+                if self.view == View::Folder(f) {
+                    self.view = View::All;
+                }
+            }
+        }
+        self.dirty = true;
     }
 
     pub fn scroll(&mut self, x: f32, dy: f32) {
@@ -557,7 +706,7 @@ impl Notes {
             }
             Key::Ctrl('s') => return self.flush(),
             Key::Escape => {
-                if self.dialog.take().is_some() || self.new_folder.take().is_some() {
+                if self.menu.take().is_some() || self.dialog.take().is_some() || self.new_folder.take().is_some() {
                     self.focus = Focus::Editor;
                 } else if !self.query.is_empty() {
                     self.query.clear();
@@ -771,6 +920,9 @@ impl Notes {
         self.sidebar(&mut c, t, &ink, hf);
         self.list(&mut c, t, &ink, hf);
         self.editor_pane(&mut c, t, &ink, wf, hf);
+        if self.menu.is_some() {
+            self.menu_box(&mut c, t, &ink, wf, hf);
+        }
         if self.dialog.is_some() {
             self.dialog_box(&mut c, t, &ink, wf, hf);
         }
@@ -1181,6 +1333,42 @@ impl Notes {
     }
 }
 
+impl Notes {
+    fn menu_box(&mut self, c: &mut Canvas, t: &mut dyn TextPainter, ink: &Ink, wf: f32, hf: f32) {
+        let Some(menu) = &self.menu else { return };
+        let s = style(13., 480., ink.fg);
+        let width = menu.items.iter().flatten().map(|(l, _, _)| t.measure(l, s)).fold(140., f32::max) + 36.;
+        let height: f32 = menu.items.iter().map(|i| if i.is_some() { 30. } else { 9. }).sum::<f32>() + 10.;
+        // Dentro de la ventana, aunque el clic sea en un borde.
+        let x = menu.x.min(wf - width - 6.).max(6.);
+        let y = if menu.y + height > hf - 6. { (menu.y - height).max(6.) } else { menu.y };
+        let r = Rect::new(x, y, width, height);
+        c.drop_shadow(r, 10., crate::paint::Shadow { offset_x: 0., offset_y: 8., blur: 24., spread: -4., color: Color::BLACK.with_alpha(0.35) });
+        c.fill_rounded(r, 10., Color::hex(if ink.dark { 0x262a40 } else { 0xffffff }));
+        c.stroke_rounded(r, 10., 1., ink.line);
+        // Todo lo de fuera queda tapado: un clic fuera solo cierra el menú.
+        self.hits.push((Rect::new(0., 0., wf, hf), Hit::Inside));
+        let mut iy = y + 5.;
+        let items = menu.items.clone();
+        for (i, item) in items.iter().enumerate() {
+            match item {
+                None => {
+                    c.fill_rect(Rect::new(x + 10., iy + 4., width - 20., 1.), ink.line);
+                    iy += 9.;
+                }
+                Some((label, act, on)) => {
+                    let row = Rect::new(x + 5., iy, width - 10., 30.);
+                    let danger = matches!(act, Act::Delete(_) | Act::DeleteFolder(_));
+                    let color = if !on { ink.muted.with_alpha(0.5) } else if danger { Color::hex(0xe5565f) } else { ink.fg };
+                    t.draw(c, row.x + 12., row.y + 20., label, style(13., 480., color));
+                    self.hits.push((row, Hit::Menu(i)));
+                    iy += 30.;
+                }
+            }
+        }
+    }
+}
+
 fn wrap(t: &mut dyn TextPainter, text: &str, max: f32, s: TextStyle) -> Vec<String> {
     let mut lines = vec![String::new()];
     for word in text.split(' ') {
@@ -1247,6 +1435,12 @@ mod ui {
         }
         fn shift(&mut self, held: bool) {
             self.set_shift(held);
+        }
+        fn context(&mut self, x: f32, y: f32) {
+            Notes::context(self, x, y);
+        }
+        fn take_paste_request(&mut self) -> bool {
+            std::mem::take(&mut self.paste_request)
         }
         fn tick(&mut self) {
             Notes::tick(self);
@@ -1396,6 +1590,77 @@ mod tests {
         let _ = std::fs::remove_dir_all(d);
     }
 
+    fn right_click(n: &mut Notes, hit: Hit) {
+        n.paint(1080, 680, &mut NoText);
+        let r = n.hits.iter().find(|(_, h)| *h == hit).unwrap_or_else(|| panic!("{hit:?}")).0;
+        n.context(r.x + r.w / 2., r.y + r.h / 2.);
+        n.paint(1080, 680, &mut NoText);
+    }
+
+    fn choose(n: &mut Notes, label: &str) {
+        let i = n.menu.as_ref().unwrap().items.iter().position(|it| it.as_ref().is_some_and(|(l, _, _)| l == label)).unwrap_or_else(|| panic!("{label}"));
+        click(n, Hit::Menu(i));
+    }
+
+    fn labels(n: &Notes) -> Vec<String> {
+        n.menu.as_ref().unwrap().items.iter().flatten().map(|(l, _, _)| l.clone()).collect()
+    }
+
+    #[test]
+    fn menus_del_clic_derecho() {
+        let _l = crate::i18n::test_lock();
+        crate::i18n::set("es");
+        let (mut n, d) = app("menu");
+        n.store.add_folder("Trabajo");
+        n.key(Key::Ctrl('n'));
+        typed(&mut n, "Informe\ntexto");
+        let id = n.selected.clone().unwrap();
+        // En una nota: fijar, clave, mover y eliminar.
+        right_click(&mut n, Hit::Note(id.clone()));
+        assert_eq!(labels(&n), ["Fijar nota", "Ponerle clave", "Mover a «Trabajo»", "Eliminar"]);
+        choose(&mut n, "Mover a «Trabajo»");
+        assert!(n.menu.is_none());
+        assert_eq!(n.store.notes[n.index(&id).unwrap()].folder, "Trabajo");
+        right_click(&mut n, Hit::Note(id.clone()));
+        choose(&mut n, "Fijar nota");
+        assert!(n.store.notes[n.index(&id).unwrap()].pinned);
+        // Un clic fuera solo cierra el menú.
+        right_click(&mut n, Hit::Note(id.clone()));
+        n.press(1000., 600., false);
+        assert!(n.menu.is_none());
+        // En el texto: copiar y cortar solo con selección; pegar lo pide a la ventana.
+        n.focus = Focus::Editor;
+        n.editor.select_word(9);
+        right_click(&mut n, Hit::Text);
+        assert_eq!(labels(&n), ["Cortar", "Copiar", "Pegar", "Seleccionar todo", "Convertir en casilla"]);
+        choose(&mut n, "Cortar");
+        assert_eq!(n.editor.text, "Informe\n");
+        right_click(&mut n, Hit::Text);
+        assert!(!n.menu.as_ref().unwrap().items[1].as_ref().unwrap().2, "copiar inactivo sin selección");
+        choose(&mut n, "Pegar");
+        assert!(n.paste_request);
+        n.paste_request = false;
+        n.paste("texto".into());
+        assert_eq!(n.editor.text, "Informe\ntexto");
+        right_click(&mut n, Hit::Text);
+        choose(&mut n, "Convertir en casilla");
+        assert_eq!(n.editor.text, "Informe\n- [ ] texto");
+        // En una carpeta: eliminarla devuelve sus notas a «Todas las notas».
+        right_click(&mut n, Hit::View(View::Folder("Trabajo".into())));
+        choose(&mut n, "Eliminar carpeta");
+        assert!(n.store.folders.is_empty());
+        assert_eq!(n.store.notes[n.index(&id).unwrap()].folder, "");
+        // En la papelera: recuperar o eliminar para siempre.
+        right_click(&mut n, Hit::Note(id.clone()));
+        choose(&mut n, "Eliminar");
+        click(&mut n, Hit::View(View::Trash));
+        right_click(&mut n, Hit::Note(id.clone()));
+        assert_eq!(labels(&n), ["Recuperar", "Eliminar para siempre"]);
+        choose(&mut n, "Eliminar para siempre");
+        assert!(n.index(&id).is_none());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
     /// Con `CAIRN_NOTES_PREVIEW=<carpeta>` guarda la ventana con fuentes reales.
     #[test]
     fn vista_previa() {
@@ -1418,6 +1683,13 @@ mod tests {
         click(&mut n, Hit::Tool(Tool::Pin));
         let out = std::path::Path::new(&out);
         std::fs::write(out.join("notes.ppm"), n.paint(1080, 680, &mut text).to_ppm()).unwrap();
+        let id = n.selected.clone().unwrap();
+        right_click(&mut n, Hit::Note(id));
+        if let Some(m) = &mut n.menu {
+            m.x -= 40.;
+        }
+        std::fs::write(out.join("notes-menu.ppm"), n.paint(1080, 680, &mut text).to_ppm()).unwrap();
+        n.menu = None;
         n.key(Key::Ctrl('n'));
         typed(&mut n, "Cuentas del banco\nPIN 1234");
         n.paint(1080, 680, &mut NoText);

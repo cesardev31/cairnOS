@@ -80,6 +80,12 @@ pub trait AppUi {
     }
     /// Mayúsculas pulsada o suelta: para seleccionar con las flechas.
     fn shift(&mut self, _held: bool) {}
+    /// Clic derecho: menú contextual.
+    fn context(&mut self, _x: f32, _y: f32) {}
+    /// La app pidió pegar (desde un menú): se consulta tras cada clic y se limpia.
+    fn take_paste_request(&mut self) -> bool {
+        false
+    }
 }
 
 /// Tipos de texto que se aceptan al pegar, por preferencia.
@@ -503,7 +509,14 @@ impl<U: AppUi + 'static> Dispatch<wl_pointer::WlPointer, ()> for Window<U> {
                 a.last_click = (!double).then(|| (Instant::now(), x, y));
                 let ctrl = a.ctrl();
                 a.ui.press(x as f32, y as f32, double, ctrl);
+                if a.ui.take_paste_request() {
+                    a.paste();
+                }
                 // Lo que hay bajo el puntero pudo cambiar.
+                a.dirty = true;
+            }
+            wl_pointer::Event::Button { button: 0x111, state: WEnum::Value(wl_pointer::ButtonState::Pressed), .. } => {
+                a.ui.context(a.pointer.0 as f32, a.pointer.1 as f32);
                 a.dirty = true;
             }
             wl_pointer::Event::Axis { axis: WEnum::Value(wl_pointer::Axis::VerticalScroll), value, .. } => {
