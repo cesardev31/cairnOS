@@ -1,0 +1,184 @@
+//! Pestañas de ventanas: varias ventanas comparten un marco y la cabecera
+//! enseña una pestaña por cada una. Solo la visible está en el `Space`; las
+//! demás esperan fuera, en su escritorio, sin salir en el dock ni en Alt+Tab.
+//!
+//! Una app pide la siguiente ventana como pestaña con `tab` por el canal
+//! privado (la Terminal lo hace con Ctrl+T): la próxima ventana nueva de la
+//! misma app se une al grupo de la ventana con el foco.
+
+use std::time::{Duration, Instant};
+
+use smithay::desktop::Window;
+use smithay::utils::{IsAlive, SERIAL_COUNTER};
+use smithay::wayland::compositor::with_states;
+use smithay::wayland::shell::xdg::XdgToplevelSurfaceData;
+
+use super::CairnState;
+
+/// Tiempo que espera una petición de pestaña a que la app abra su ventana.
+const PENDING: Duration = Duration::from_secs(5);
+
+#[derive(Default)]
+pub struct Tabs {
+    /// Grupos de ventanas; `active` es la que se ve.
+    pub groups: Vec<Group>,
+    /// Ventana que recibirá la próxima nueva de su app como pestaña.
+    pending: Option<(Window, Instant)>,
+}
+
+pub struct Group {
+    pub windows: Vec<Window>,
+    pub active: usize,
+}
+
+impl Tabs {
+    fn group_of(&self, window: &Window) -> Option<usize> {
+        self.groups.iter().position(|g| g.windows.contains(window))
+    }
+
+    /// Pestaña agrupada que no se ve.
+    pub fn hidden(&self, window: &Window) -> bool {
+        self.groups.iter().any(|g| g.windows.iter().enumerate().any(|(i, w)| w == window && i != g.active))
+    }
+}
+
+pub fn app_id(window: &Window) -> String {
+    window
+        .toplevel()
+        .and_then(|t| with_states(t.wl_surface(), |s| s.data_map.get::<XdgToplevelSurfaceData>().and_then(|d| d.lock().unwrap().app_id.clone())))
+        .unwrap_or_default()
+}
+
+fn title(window: &Window) -> String {
+    window
+        .toplevel()
+        .and_then(|t| with_states(t.wl_surface(), |s| s.data_map.get::<XdgToplevelSurfaceData>().and_then(|d| d.lock().unwrap().title.clone())))
+        .unwrap_or_default()
+}
+
+impl CairnState {
+    /// Títulos de las pestañas del grupo de `window` (vacío si va sola).
+    pub fn tab_titles(&self, window: &Window) -> Vec<String> {
+        let Some(g) = self.tabs.group_of(window) else { return Vec::new() };
+        self.tabs.groups[g].windows.iter().map(title).collect()
+    }
+
+    pub fn tab_index(&self, window: &Window) -> usize {
+        self.tabs.group_of(window).map_or(0, |g| self.tabs.groups[g].active)
+    }
+
+    pub fn tab_count(&self, window: &Window) -> usize {
+        self.tabs.group_of(window).map_or(0, |g| self.tabs.groups[g].windows.len())
+    }
+
+    /// `tab` por el canal privado: la próxima ventana de la app con el foco
+    /// será una pestaña suya.
+    pub fn request_tab(&mut self) -> bool {
+        let Some(window) = self.space.elements().next_back().cloned() else { return false };
+        eprintln!("{{\"tabs\":\"request\",\"app_id\":{:?}}}", app_id(&window));
+        self.tabs.pending = Some((window, Instant::now()));
+        true
+    }
+
+    /// Ventana nueva: si hay una petición de pestaña de su app, se une al
+    /// grupo, en el sitio y con el tamaño de la ventana que la pidió. Se llama
+    /// en el primer commit, cuando la app ya dijo su `app_id`.
+    pub fn adopt_tab(&mut self, window: &Window) {
+        let Some((parent, at)) = self.tabs.pending.take() else { return };
+        if at.elapsed() > PENDING || !parent.alive() || parent == *window || app_id(&parent) != app_id(window) {
+            return;
+        }
+        let (Some(location), Some(content)) = (self.space.element_location(&parent), self.content_rect(&parent)) else {
+            return;
+        };
+        let g = match self.tabs.group_of(&parent) {
+            Some(g) => g,
+            None => {
+                self.tabs.groups.push(Group { windows: vec![parent.clone()], active: 0 });
+                self.tabs.groups.len() - 1
+            }
+        };
+        let group = &mut self.tabs.groups[g];
+        let at = group.windows.iter().position(|w| *w == parent).map_or(group.windows.len(), |i| i + 1);
+        group.windows.insert(at, window.clone());
+        group.active = at;
+        self.place_tab(window, location, content.size);
+        self.space.unmap_elem(&parent);
+        self.focus_window(window, SERIAL_COUNTER.next_serial());
+        self.sync_toplevels();
+        eprintln!("{{\"tabs\":\"adopted\",\"count\":{}}}", self.tabs.groups[g].windows.len());
+    }
+
+    /// Pone `window` donde estaba la pestaña anterior, con su tamaño.
+    fn place_tab(&mut self, window: &Window, location: smithay::utils::Point<i32, smithay::utils::Logical>, size: smithay::utils::Size<i32, smithay::utils::Logical>) {
+        self.space.map_element(window.clone(), location, true);
+        if let Some(entry) = self.workspace_windows.iter_mut().find(|(_, w, _)| w == window) {
+            entry.2 = location;
+        }
+        if let Some(top) = window.toplevel() {
+            top.with_pending_state(|s| s.size = Some(size));
+            top.send_pending_configure();
+        }
+    }
+
+    /// Muestra la pestaña `index` del grupo de `window`.
+    pub fn show_tab(&mut self, window: &Window, index: usize) {
+        let Some(g) = self.tabs.group_of(window) else { return };
+        let group = &self.tabs.groups[g];
+        let (Some(current), Some(next)) = (group.windows.get(group.active).cloned(), group.windows.get(index).cloned()) else { return };
+        if current == next {
+            self.focus_window(&next, SERIAL_COUNTER.next_serial());
+            return;
+        }
+        let (Some(location), Some(content)) = (self.space.element_location(&current), self.content_rect(&current)) else { return };
+        self.tabs.groups[g].active = index;
+        self.space.unmap_elem(&current);
+        self.place_tab(&next, location, content.size);
+        self.focus_window(&next, SERIAL_COUNTER.next_serial());
+        self.sync_toplevels();
+    }
+
+    /// Ctrl+Tab y Ctrl+Mayús+Tab: la pestaña siguiente o la anterior de la
+    /// ventana con el foco. Devuelve si había pestañas.
+    pub fn step_tab(&mut self, forward: bool) -> bool {
+        let Some(window) = self.space.elements().next_back().cloned() else { return false };
+        let Some(g) = self.tabs.group_of(&window) else { return false };
+        let n = self.tabs.groups[g].windows.len();
+        let active = self.tabs.groups[g].active;
+        let next = if forward { (active + 1) % n } else { (active + n - 1) % n };
+        self.show_tab(&window, next);
+        true
+    }
+
+    /// La × de una pestaña: pide a esa ventana que se cierre.
+    pub fn close_tab(&mut self, window: &Window, index: usize) {
+        let Some(g) = self.tabs.group_of(window) else { return };
+        if let Some(top) = self.tabs.groups[g].windows.get(index).and_then(|w| w.toplevel()) {
+            top.send_close();
+        }
+    }
+
+    /// Una ventana se cierra: sale de su grupo; si era la visible, se ve la de
+    /// al lado en su sitio. Con una sola ventana el grupo desaparece.
+    pub fn tab_closed(&mut self, window: &Window) {
+        let Some(g) = self.tabs.group_of(window) else { return };
+        let place = self.space.element_location(window).zip(self.content_rect(window));
+        let group = &mut self.tabs.groups[g];
+        let index = group.windows.iter().position(|w| w == window).unwrap_or(0);
+        let was_active = index == group.active;
+        group.windows.remove(index);
+        if group.active > index || group.active >= group.windows.len() {
+            group.active = group.active.saturating_sub(1);
+        }
+        let next = group.windows.get(group.active).cloned();
+        if group.windows.len() <= 1 {
+            self.tabs.groups.remove(g);
+        }
+        if was_active && let (Some(next), Some((location, content))) = (next, place) {
+            self.space.unmap_elem(window);
+            self.place_tab(&next, location, content.size);
+            self.focus_window(&next, SERIAL_COUNTER.next_serial());
+        }
+        self.sync_toplevels();
+    }
+}

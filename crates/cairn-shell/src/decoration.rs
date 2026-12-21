@@ -57,6 +57,10 @@ pub enum Hit {
     Button(Button),
     /// Cabecera: arrastrar mueve; doble clic maximiza.
     Title,
+    /// Pestaña `i` de un grupo de ventanas: un clic la muestra.
+    Tab(usize),
+    /// La × de la pestaña `i`: cierra esa ventana.
+    TabClose(usize),
 }
 
 /// Relleno del marco, visible donde la app no pinta.
@@ -79,6 +83,10 @@ pub struct FrameStyle {
     pub lights_hover: bool,
     pub maximized: bool,
     pub fill: Fill,
+    /// Títulos de las pestañas si la ventana va agrupada con otras (vacío si
+    /// no) y cuál se ve.
+    pub tabs: Vec<String>,
+    pub tab: usize,
 }
 
 /// Tamaño del lienzo para un contenido de `w`x`h` píxeles.
@@ -92,6 +100,11 @@ pub fn canvas_size(content_w: i32, content_h: i32) -> (i32, i32) {
 /// Zona de la decoración en `(x, y)`, relativo a la esquina superior izquierda
 /// de la ventana (la cabecera empieza en `y = 0`; el contenido en `TITLEBAR_H`).
 pub fn hit_test(x: f32, y: f32, width: f32) -> Option<Hit> {
+    hit_test_tabs(x, y, width, 0)
+}
+
+/// Como [`hit_test`], con `tabs` pestañas en la cabecera.
+pub fn hit_test_tabs(x: f32, y: f32, width: f32, tabs: usize) -> Option<Hit> {
     if !(0.0..width).contains(&x) || !(0.0..TITLEBAR_H as f32).contains(&y) {
         return None;
     }
@@ -103,7 +116,33 @@ pub fn hit_test(x: f32, y: f32, width: f32) -> Option<Hit> {
             return Some(Hit::Button(*button));
         }
     }
+    if tabs > 1 {
+        for (i, tab) in tab_rects(width, tabs).into_iter().enumerate() {
+            if (tab.x..tab.x + tab.w).contains(&x) && (tab.y..tab.y + tab.h).contains(&y) {
+                let close = tab_close_rect(tab);
+                let on_close = (close.x - 3.0..close.x + close.w + 3.0).contains(&x);
+                return Some(if on_close { Hit::TabClose(i) } else { Hit::Tab(i) });
+            }
+        }
+    }
     Some(Hit::Title)
+}
+
+/// Pestañas de la cabecera: reparten el hueco tras el semáforo, hasta 220 px cada una.
+pub fn tab_rects(width: f32, tabs: usize) -> Vec<Rect> {
+    let left = light_center_x(LIGHTS.len() - 1) + LIGHT * 0.5 + 14.0;
+    let right = width - PAD_X;
+    let gap = 4.0;
+    let n = tabs.max(1) as f32;
+    let w = ((right - left - gap * (n - 1.0)) / n).clamp(40.0, 220.0);
+    let total = w * n + gap * (n - 1.0);
+    let start = left + ((right - left - total) * 0.5).max(0.0);
+    (0..tabs).map(|i| Rect::new(start + i as f32 * (w + gap), 5.0, w, TITLEBAR_H as f32 - 10.0)).collect()
+}
+
+/// La × dentro de una pestaña, a su derecha.
+fn tab_close_rect(tab: Rect) -> Rect {
+    Rect::new(tab.x + tab.w - 22.0, tab.y + (tab.h - 16.0) * 0.5, 16.0, 16.0)
 }
 
 /// Si `(x, y)` (mismo sistema que `hit_test`) cae sobre el grupo del semáforo.
@@ -217,6 +256,10 @@ pub fn draw_header(content_w: i32, style: &FrameStyle, theme: &ThemeTokens, text
             Color::from(theme.text).with_alpha(0.6)
         },
     };
+    if style.tabs.len() > 1 {
+        draw_tabs(&mut canvas, content_w as f32, style, theme, title_style, text);
+        return canvas;
+    }
     let left = light_center_x(LIGHTS.len() - 1) + LIGHT * 0.5 + 12.0;
     let right = content_w as f32 - PAD_X - 48.0;
     let available = right - left;
@@ -227,6 +270,30 @@ pub fn draw_header(content_w: i32, style: &FrameStyle, theme: &ThemeTokens, text
         text.draw(&mut canvas, x, cy + 4.5, &title, title_style);
     }
     canvas
+}
+
+/// Pestañas de un grupo: la visible resaltada, cada una con su título y una ×.
+fn draw_tabs(canvas: &mut Canvas, width: f32, style: &FrameStyle, theme: &ThemeTokens, title: TextStyle, text: &mut dyn TextPainter) {
+    let ink: Color = theme.text.into();
+    for (i, (tab, label)) in tab_rects(width, style.tabs.len()).into_iter().zip(&style.tabs).enumerate() {
+        let selected = i == style.tab;
+        if selected {
+            canvas.fill_rounded(tab, 8.0, ink.with_alpha(if style.active { 0.14 } else { 0.08 }));
+            canvas.stroke_rounded(tab, 8.0, 1.0, ink.with_alpha(0.10));
+        } else if i + 1 != style.tab && i + 1 < style.tabs.len() {
+            // Separador fino entre pestañas sin resaltar.
+            canvas.fill_rect(Rect::new(tab.x + tab.w + 1.5, tab.y + 6.0, 1.0, tab.h - 12.0), ink.with_alpha(0.12));
+        }
+        let s = TextStyle { color: if selected { title.color } else { title.color.with_alpha(0.55) }, weight: if selected { 600.0 } else { 500.0 }, ..title };
+        let close = tab_close_rect(tab);
+        let room = tab.w - 16.0 - 26.0;
+        if room > 8.0 {
+            let label = fit(text, label, s, room);
+            let w = text.measure(&label, s);
+            text.draw(canvas, tab.x + 8.0 + (room - w) * 0.5 + 4.0, tab.y + tab.h * 0.5 + 4.5, &label, s);
+        }
+        crate::icon::draw(canvas, "X", Rect::new(close.x + 3.5, close.y + 3.5, 9.0, 9.0), 2.0, ink.with_alpha(if selected { 0.7 } else { 0.4 }));
+    }
 }
 
 /// Contorno (x, y, ancho, alto) de la ventana entera, cabecera incluida, y el
@@ -264,6 +331,22 @@ fn fit(text: &mut dyn TextPainter, title: &str, style: TextStyle, max: f32) -> S
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn las_pestanas_se_reparten_y_se_eligen_con_el_raton() {
+        use super::*;
+        let tabs = tab_rects(800.0, 3);
+        assert_eq!(tabs.len(), 3);
+        assert!(tabs.windows(2).all(|p| p[0].x + p[0].w < p[1].x));
+        assert!(tabs.iter().all(|t| t.w <= 220.0 && t.x + t.w <= 800.0));
+        let second = tabs[1];
+        let y = second.y + second.h * 0.5;
+        assert_eq!(hit_test_tabs(second.x + 10.0, y, 800.0, 3), Some(Hit::Tab(1)));
+        let close = tab_close_rect(second);
+        assert_eq!(hit_test_tabs(close.x + close.w * 0.5, y, 800.0, 3), Some(Hit::TabClose(1)));
+        // Una sola ventana: la cabecera sigue siendo título.
+        assert_eq!(hit_test_tabs(second.x + 10.0, y, 800.0, 1), Some(Hit::Title));
+    }
+
     use super::*;
     use crate::desktop_render::NoText;
     use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, ThemeMode, theme_vars};
@@ -288,8 +371,8 @@ mod tests {
             active: true,
             lights_hover: false,
             maximized: false,
-            fill: Fill::Glass,
-        };
+            fill: Fill::Glass, tabs: Vec::new(), tab: 0,
+};
         let canvas = draw_frame(320, 200, &style, &theme, &mut NoText);
         assert_eq!((canvas.width, canvas.height), (440, 354));
         let at = |x: usize, y: usize| canvas.data[y * canvas.width + x];

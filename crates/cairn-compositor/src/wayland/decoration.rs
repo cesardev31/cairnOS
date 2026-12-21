@@ -137,7 +137,7 @@ impl CairnState {
             let header_y = local.y + TITLEBAR_H as f64;
             if local.y < 0.0
                 && let Some(hit) =
-                    decoration::hit_test(local.x as f32, header_y as f32, content.size.w as f32)
+                    decoration::hit_test_tabs(local.x as f32, header_y as f32, content.size.w as f32, self.tab_count(window))
             {
                 return Some((window.clone(), Some(hit)));
             }
@@ -179,6 +179,8 @@ impl CairnState {
             lights_hover: self.decorations.hover_lights.as_ref() == Some(window),
             maximized,
             fill: toplevel.map_or(Fill::Glass, frame_fill),
+            tabs: self.tab_titles(window),
+            tab: self.tab_index(window),
         }
     }
 
@@ -249,7 +251,7 @@ impl CairnState {
         let (stamp, prefs) = cairn_shell::preferences::cached();
         let base_style = FrameStyle {
             title: String::new(), active: false, lights_hover: false,
-            maximized: style.maximized, fill: style.fill,
+            maximized: style.maximized, fill: style.fill, tabs: Vec::new(), tab: 0,
         };
         let fresh = cache
             .as_ref()
@@ -332,6 +334,8 @@ impl CairnState {
             }
             Hit::Button(decoration::Button::Maximize) => self.toggle_maximize(&window),
             Hit::Button(decoration::Button::Minimize) => self.minimize_window(&window),
+            Hit::Tab(i) => self.show_tab(&window, i),
+            Hit::TabClose(i) => self.close_tab(&window, i),
             Hit::Title => {
                 let now = Instant::now();
                 let double =

@@ -1,7 +1,39 @@
-$ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer -p xdg-desktop-portal-cairn -p cairn-screencast -p cairn-login -p cairn-power
+$ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer -p xdg-desktop-portal-cairn -p cairn-screencast -p cairn-login
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling wayland-scanner v0.31.11
+   Compiling wayland-server v0.31.14
+   Compiling wayland-client v0.31.15
+   Compiling serde_derive v1.0.230
+   Compiling wayland-protocols v0.32.13
+   Compiling serde v1.0.230
+   Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling zbus_utils v6.2.0
+   Compiling zbus_macros v6.6.0
+   Compiling zcheapstr v1.4.0
+   Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling zbus v6.6.0
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling image v0.25.10
    Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
-   Compiling cairn-login v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-login)
-   Compiling cairn-power v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-power)
+   Compiling tracing-attributes v0.1.32
+   Compiling syn v2.0.119
+   Compiling profiling-procmacros v1.0.18
+   Compiling tracing v0.1.44
+   Compiling drm v0.14.1
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling gbm v0.18.0
+   Compiling calloop v0.14.5
+   Compiling profiling v1.0.18
+   Compiling wayland-protocols-misc v0.3.12
+   Compiling smithay v0.7.0
    Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/xdg-desktop-portal-cairn)
+   Compiling cairn-screencast v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-screencast)
    Compiling cairn-compositor v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 1m 13s
+   Compiling cairn-wayland-check v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-wayland-check)
+    Finished `release` profile [optimized] target(s) in 4m 26s

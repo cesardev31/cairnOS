@@ -246,6 +246,7 @@ impl super::CairnState {
         if command.trim() == "prepare-exit" { return if self.restore_tick(true) { "ok\n" } else { "error guardando sesión\n" }.into(); }
         if command.trim() == "lock" { self.lock_session(); return "ok\n".into(); }
         if self.lock.active { return "error sesión bloqueada\n".into(); }
+        if command.trim() == "tab" { return if self.request_tab() { "ok\n" } else { "error sin ventana\n" }.into(); }
         if command.trim() == "pointer" {
             return format!("{}\t{}\n", self.pointer_location.x, self.pointer_location.y);
         }

@@ -14,6 +14,7 @@ mod keyboard;
 pub mod popup;
 pub mod power;
 pub mod resize;
+pub mod tabs;
 pub mod toplevel;
 pub mod workspace;
 
@@ -111,6 +112,7 @@ pub struct CairnState {
     pub decorations: decoration::DecorationState,
     pub resize: Option<resize::Resize>,
     pub toplevels: toplevel::Toplevels,
+    pub tabs: tabs::Tabs,
     /// Espacios y asociación estable de cada ventana Wayland.
     pub workspaces: workspace::WorkspaceModel,
     pub workspace_windows: Vec<(u64, Window, Point<i32, Logical>)>,
@@ -409,6 +411,7 @@ impl CairnState {
             decorations: decoration::DecorationState::default(),
             resize: None,
             toplevels: toplevel::Toplevels::default(),
+            tabs: tabs::Tabs::default(),
             workspaces: workspace::WorkspaceModel::default(),
             workspace_windows: Vec::new(),
             workspace_managers: Vec::new(),
@@ -739,7 +742,9 @@ impl CompositorHandler for CairnState {
                 if !initial_configure_sent && let Some(toplevel) = window.toplevel() {
                     toplevel.send_configure();
                 }
-                log_window_mapped(&window, surface);
+                if log_window_mapped(&window, surface) {
+                    self.adopt_tab(&window);
+                }
             }
         }
     }
@@ -803,6 +808,7 @@ impl CairnState {
             let already_visible = self.workspace_windows.iter().all(|(key, window, _)| {
                 self.workspaces.window_space(*key) != Some(id)
                     || minimized.contains(window)
+                    || self.tabs.hidden(window)
                     || self.space.element_location(window).is_some()
             });
             if already_visible {
@@ -884,7 +890,7 @@ impl CairnState {
             .iter()
             .filter(|(key, _, _)| self.workspaces.window_space(*key) == Some(active.as_str()))
             .map(|(_, w, p)| (w.clone(), *p))
-            .filter(|(w, _)| !minimized.contains(w))
+            .filter(|(w, _)| !minimized.contains(w) && !self.tabs.hidden(w))
             .collect();
         for (window, location) in show {
             self.space.map_element(window.clone(), location, false);
@@ -1191,6 +1197,7 @@ impl XdgShellHandler for CairnState {
             .find(|w| w.toplevel().is_some_and(|t| t == &surface))
             .cloned();
         if let Some(window) = window {
+            self.tab_closed(&window);
             if let Some((id, _, _)) = self.workspace_windows.iter().find(|(_, w, _)| *w == window) {
                 self.workspaces.close_window(*id);
             }
@@ -1213,10 +1220,10 @@ impl XdgShellHandler for CairnState {
 
 /// Registra una vez por ventana su título y `app_id`, en cuanto el cliente
 /// los ha fijado (lo comprueba el banco de pruebas al abrir aplicaciones).
-fn log_window_mapped(window: &Window, surface: &WlSurface) {
+fn log_window_mapped(window: &Window, surface: &WlSurface) -> bool {
     struct Logged;
     if window.user_data().get::<Logged>().is_some() {
-        return;
+        return false;
     }
     let (title, app_id) = with_states(surface, |states| {
         states
@@ -1229,7 +1236,7 @@ fn log_window_mapped(window: &Window, surface: &WlSurface) {
             .unwrap_or_default()
     });
     if title.is_none() && app_id.is_none() {
-        return;
+        return false;
     }
     window.user_data().insert_if_missing(|| Logged);
     eprintln!(
@@ -1237,6 +1244,7 @@ fn log_window_mapped(window: &Window, surface: &WlSurface) {
         title.unwrap_or_default(),
         app_id.unwrap_or_default()
     );
+    true
 }
 
 /// Alto de la cabecera de servidor.

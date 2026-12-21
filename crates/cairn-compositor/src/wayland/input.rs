@@ -200,6 +200,7 @@ impl CairnState {
         let mut requested_vt = None;
         let mut workspace_action = None;
         let mut display_move = None;
+        let mut tab_step = None;
 
         keyboard.input::<(), _>(
             self,
@@ -285,6 +286,18 @@ impl CairnState {
                         return FilterResult::Intercept(());
                     }
                 }
+                // Ctrl+Tab / Ctrl+Mayús+Tab y Ctrl+AvPág / RePág: pestañas de la ventana.
+                if modifiers.ctrl
+                    && !modifiers.alt
+                    && !modifiers.logo
+                    && matches!(sym, Keysym::Tab | Keysym::ISO_Left_Tab | Keysym::Page_Down | Keysym::Page_Up)
+                    && _state.space.elements().next_back().is_some_and(|w| _state.tab_count(w) > 1)
+                {
+                    if key_state == smithay::backend::input::KeyState::Pressed {
+                        tab_step = Some(!(modifiers.shift && sym != Keysym::Page_Down) && sym != Keysym::Page_Up);
+                    }
+                    return FilterResult::Intercept(());
+                }
                 if (modifiers.alt || modifiers.logo)
                     && matches!(sym, Keysym::Tab | Keysym::ISO_Left_Tab)
                 {
@@ -356,6 +369,9 @@ impl CairnState {
                 let target = self.workspaces.adjacent(direction);
                 self.switch_workspace(&target);
             }
+        }
+        if let Some(forward) = tab_step {
+            self.step_tab(forward);
         }
         if let Some(direction) = display_move {
             self.move_focused_to_display(direction);

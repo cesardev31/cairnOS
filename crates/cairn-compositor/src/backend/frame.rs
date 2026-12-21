@@ -266,8 +266,8 @@ mod tests {
                     active: false,
                     lights_hover: false,
                     maximized: false,
-                    fill,
-                };
+                    fill, tabs: Vec::new(), tab: 0,
+};
                 let full = decoration::draw_frame_base(w, h, &style, &theme, &mut NoText);
                 let (tw, th) = decoration::frame_template_size(w, h);
                 let template = decoration::draw_frame_base(tw, th, &style, &theme, &mut NoText);

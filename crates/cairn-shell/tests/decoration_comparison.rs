@@ -17,8 +17,8 @@ fn cambiar_titulo_foco_o_botones_conserva_el_fondo_del_marco() {
             active: false,
             lights_hover: false,
             maximized: false,
-            fill,
-        };
+            fill, tabs: Vec::new(), tab: 0,
+};
         let base = decoration::draw_frame_base(320, 200, &style, &theme, &mut NoText);
         style.title = "Otro comando".into();
         style.active = true;
@@ -53,8 +53,8 @@ fn coste_de_actualizar_una_cabecera() {
         active: true,
         lights_hover: false,
         maximized: false,
-        fill: Fill::Glass,
-    };
+        fill: Fill::Glass, tabs: Vec::new(), tab: 0,
+};
     let begin = std::time::Instant::now();
     for _ in 0..12 {
         std::hint::black_box(decoration::draw_frame(
@@ -105,8 +105,8 @@ fn estirar_el_centro_conserva_esquinas_sombras_y_relleno() {
                     active: false,
                     lights_hover: false,
                     maximized,
-                    fill,
-                };
+                    fill, tabs: Vec::new(), tab: 0,
+};
                 let (tw, th) = decoration::frame_template_size(w, h);
                 let template = decoration::draw_frame_base(tw, th, &style, &theme, &mut NoText);
                 let full = decoration::draw_frame_base(w, h, &style, &theme, &mut NoText);
@@ -164,8 +164,8 @@ fn coste_de_redimensionar_el_marco() {
         active: true,
         lights_hover: false,
         maximized: false,
-        fill: Fill::Glass,
-    };
+        fill: Fill::Glass, tabs: Vec::new(), tab: 0,
+};
     let start = std::time::Instant::now();
     for i in 0..12 {
         std::hint::black_box(decoration::draw_frame(

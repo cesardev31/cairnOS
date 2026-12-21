@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "46bfd806f16e9ca9719cca15f66295a2d139d7f445af6735551c4dcbe6eccc04",
+      "sha256": "0a8ada683706d212bad4310bb67f6fc8fd7fd3c4ec0b2c00ff5f9b3ff4f6eee1",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "b4adbc8b26b5199e10a251c6612bd15d7e3f1305bed2d2ef0c2d4347ed7512d6",
+      "sha256": "d9864e86ac91eeb659917cc807c6db5cd102fbb2ec2710711401f42b542ee0ca",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "1bd04e9b21b9fdcff752f7fb3db7e415d9afe795cc2bb80c5a9874e33c3fb7f7",
+      "sha256": "e307a4de5d4e126dce07dc32c7b8068a10f0d3c30f53561307d0cfadf3b74cca",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "555eee7c223a6ac5ee8814690790d92cce0b3a1f8cbc78b16d0fd32a44374ec3",
+      "sha256": "0e0ddb5389fe38dd8949ebb360c55d51b19e4254c155e77beffb28c7e84afde8",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -72,7 +72,7 @@
     },
     {
       "file": "usr/bin/cairn-settings",
-      "sha256": "bcb54bef8cf5ebf95b0df88c01ec6357e3cbac93e5cd596edab84dfb951771cf",
+      "sha256": "9b8dc665e81b543686d57582ea6b208831620bb159f40f2dc91c10f8cbf4d5f6",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -85,7 +85,7 @@
     },
     {
       "file": "usr/bin/cairn-monitor",
-      "sha256": "6660cd835f1e2a6b8f1daef8ee7c288fdc4ff6890d0c6ea968f785f820ed113b",
+      "sha256": "72218936631b830f4bfc4c71c9084c79d53973973ea93dee92690d5ce91105b1",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -98,7 +98,7 @@
     },
     {
       "file": "usr/bin/cairn-store",
-      "sha256": "f7ace23220ca382238b1fa3abaf56b9a92624eb766c71ded35c282301cced2a7",
+      "sha256": "c340e5ac71cb2737c9bcd8be6ef3b69419afd104c16ca8bfab30a7d0c67bd016",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -111,7 +111,7 @@
     },
     {
       "file": "usr/bin/cairn-dialog",
-      "sha256": "0889a7ecd384605e8dadda864a708f4a307ae4ec03d3861c60be1990d36ebb80",
+      "sha256": "650c70b62b6e966e6a925b079b6e49f5b1cb1fb0bf82fffc840437663b9fc431",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -124,7 +124,7 @@
     },
     {
       "file": "usr/bin/cairn-terminal",
-      "sha256": "5a1b9aff2117b66fb7a15f1408731a4b24657b3c58062ed2f6c993757f5ccc19",
+      "sha256": "e7ff06b52dd8e02d506350be8b4c8624d9c7e83cdd5bfb809d567717b8f791eb",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -152,7 +152,7 @@
     },
     {
       "file": "usr/libexec/xdg-desktop-portal-cairn",
-      "sha256": "8084de7f2a87304bd96638fc13612fe56b7c97bc988ee82a170ca6325496fb6b",
+      "sha256": "e57b392f9a0c62ab83aec2d048b167499479235cb59dd68f2e957d31dbc540b0",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -169,10 +169,11 @@
       ]
     },
     {
-      "file": "usr/lib/cairn/cairn-power",
-      "sha256": "5c6ed1776323a96355616237c83b624dd26946f57d14623306a0dba6e2e4060c",
+      "file": "usr/lib/cairn/cairn-icon-theme",
+      "sha256": "7f53fa19e3018004a1864cb8cef8e86320d18ae265e293cb396691de55ade636",
       "needed": [
         "libgcc_s.so.1",
+        "libm.so.6",
         "libc.so.6",
         "ld-linux-x86-64.so.2"
       ]
@@ -184,7 +185,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "3f85057a6e1dc6221c360423d69c1d7401a631793ce077539e098205bb0c5a3e",
+  "cargo_lock_sha256": "8647b58298c52ce69792743828c10cb87b77977927b5ab410d34d002dc3bc571",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"

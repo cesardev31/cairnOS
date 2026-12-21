@@ -156,7 +156,7 @@ impl CairnState {
             .chain(self.toplevels.minimized.iter().map(|(w, _)| w.clone()))
             .collect::<std::collections::HashSet<_>>()
             .into_iter()
-            .filter(|w| w.alive() && w.geometry().size.w > 0)
+            .filter(|w| w.alive() && w.geometry().size.w > 0 && !self.tabs.hidden(w))
             .collect();
         let listed: Vec<_> = windows
             .iter()
