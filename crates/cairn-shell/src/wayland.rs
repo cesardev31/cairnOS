@@ -2170,6 +2170,12 @@ impl App {
         };
         let (ox, oy) = self.origin(kind);
         let (x, y) = (self.pointer.0 as f32 + ox, self.pointer.1 as f32 + oy);
+        if kind == Kind::Island
+            && let Some(crate::topbar::TopbarHit::Indicator(i)) = self.topbar_layout.hit(x, y)
+        {
+            self.indicators.context_menu(i, x, y);
+            return;
+        }
         let (ow, oh) = self.output();
         let mut items = match kind {
             Kind::Wallpaper => vec![
@@ -2544,7 +2550,16 @@ impl App {
             // Su propio panel: nivel, estado, modo de energía y opciones.
             Some(TopbarHit::Battery) => return self.toggle_quick(Panel::Battery),
             Some(TopbarHit::Power) => return self.toggle_quick(Panel::Power),
-            Some(TopbarHit::Indicator(i)) => return self.indicators.activate(i, x, y),
+            Some(TopbarHit::Indicator(i)) => {
+                self.indicators.activate(i, x, y);
+                // Algunos indicadores aceptan Activate pero no restauran su ventana.
+                if let Some(id) = self.indicators.application(i, &self.catalog)
+                    && !self.windows_of(&id).is_empty()
+                {
+                    self.activate_or_launch(&id, false);
+                }
+                return;
+            },
             Some(TopbarHit::Privacy) => return self.toggle_quick(Panel::Privacy),
             Some(TopbarHit::Logo) => return self.toggle_desktop(),
             Some(TopbarHit::Left) => return,

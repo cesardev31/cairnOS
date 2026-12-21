@@ -20,7 +20,7 @@ struct Address {
 }
 type Registry = Arc<Mutex<Vec<Address>>>;
 struct Watcher(Registry);
-struct Refresh(mpsc::Sender<Option<(Address, i32, i32)>>);
+struct Refresh(mpsc::Sender<Option<(Address, i32, i32, bool)>>);
 #[zbus::interface(name = "org.cairnos.Indicators")]
 impl Refresh {
     fn refresh(&self) {
@@ -83,6 +83,7 @@ pub struct Item {
     pub(crate) details: serde_json::Value,
     progress: Option<i32>,
     attention: bool,
+    is_menu: bool,
 }
 
 fn select(images: Vec<Pixmap>) -> Option<Pixmap> {
@@ -126,6 +127,7 @@ async fn read(c: &Connection, a: &Address) -> Option<Item> {
         details: serde_json::json!({"title":crate::notify_server::plain(&title),"description":crate::notify_server::plain(&description)}),
         progress: None,
         attention: status == "NeedsAttention",
+        is_menu: p.get_property::<bool>("ItemIsMenu").await.unwrap_or(false),
     })
 }
 
@@ -163,6 +165,7 @@ async fn collect(
                 .unwrap_or_default(),
             progress: Some(value),
             attention: false,
+            is_menu: false,
         });
     }
     if let Some(previous) = cached {
@@ -185,14 +188,14 @@ async fn collect(
 pub struct Monitor {
     pub items: Vec<Item>,
     updates: mpsc::Receiver<Vec<Item>>,
-    click: mpsc::Sender<Option<(Address, i32, i32)>>,
+    click: mpsc::Sender<Option<(Address, i32, i32, bool)>>,
     pub wake: Option<UnixStream>,
     pub preview: Preview,
 }
 impl Monitor {
     pub fn spawn() -> Self {
         let (tx, updates) = mpsc::channel();
-        let (click, rx) = mpsc::channel::<Option<(Address, i32, i32)>>();
+        let (click, rx) = mpsc::channel::<Option<(Address, i32, i32, bool)>>();
         let refresh = Refresh(click.clone());
         let (wake, mut notify) = UnixStream::pair()
             .ok()
@@ -238,7 +241,7 @@ impl Monitor {
                 }
                 match rx.recv_timeout(Duration::from_millis(900)) {
                     Ok(None) => continue,
-                    Ok(Some((a, x, y))) => zbus::block_on(async {
+                    Ok(Some((a, x, y, context))) => zbus::block_on(async {
                         let store = a.bus == STORE;
                         if let Ok(p) = Proxy::new(
                             &c,
@@ -255,6 +258,8 @@ impl Monitor {
                                 }
                             } else if store {
                                 let _ = p.call::<_, _, ()>("Activate", &()).await;
+                            } else if context {
+                                let _ = p.call::<_, _, ()>("ContextMenu", &(x, y)).await;
                             } else if p.call::<_, _, ()>("Activate", &(x, y)).await.is_err() {
                                 let _ = p.call::<_, _, ()>("ContextMenu", &(x, y)).await;
                             }
@@ -287,16 +292,27 @@ impl Monitor {
     pub fn control_at(&self,x:f32,y:f32)->bool {
         if let Some((_,pid,command))=self.preview.buttons.iter().find(|(r,_,_)|x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h){
             let a=Address{bus:STORE.into(),path:format!("control/{pid}/{command}")};
-            let _=self.click.send(Some((a,0,0)));
+            let _=self.click.send(Some((a,0,0,false)));
             return true
         }
         self.preview.contains(x,y)
+    }
+    pub fn application(&self, i: usize, catalog: &[crate::apps::AppEntry]) -> Option<String> {
+        let item = self.items.get(i)?;
+        if item.progress.is_some() || item.is_menu { return None; }
+        crate::apps::notification_app(catalog, &item.app_id, &item.app_id)
+            .or_else(|| crate::apps::notification_app(catalog, &item.name, item.name.split(['_', '-']).next().unwrap_or_default()))
+    }
+    pub fn context_menu(&self, i: usize, x: f32, y: f32) {
+        if let Some(item) = self.items.get(i) {
+            let _ = self.click.send(Some((item.address.clone(), x as i32, y as i32, true)));
+        }
     }
     pub fn activate(&self, i: usize, x: f32, y: f32) {
         if let Some(item) = self.items.get(i) {
             let _ = self
                 .click
-                .send(Some((item.address.clone(), x as i32, y as i32)));
+                .send(Some((item.address.clone(), x as i32, y as i32, item.is_menu)));
         }
     }
 }
@@ -360,7 +376,7 @@ impl Item {
 #[cfg(test)]
 mod tests {
     use super::*;
-    struct Demo(mpsc::Sender<(i32, i32)>);
+    struct Demo(mpsc::Sender<(String, i32, i32)>);
     #[zbus::interface(name = "org.kde.StatusNotifierItem")]
     impl Demo {
         #[zbus(property)]
@@ -380,7 +396,10 @@ mod tests {
             vec![(1, 1, vec![255, 255, 0, 0])]
         }
         fn activate(&self, x: i32, y: i32) {
-            self.0.send((x, y)).unwrap();
+            self.0.send(("activate".into(), x, y)).unwrap();
+        }
+        fn context_menu(&self, x: i32, y: i32) {
+            self.0.send(("menu".into(), x, y)).unwrap();
         }
     }
     #[test]
@@ -418,7 +437,13 @@ mod tests {
         assert_eq!(monitor.items[0].details["description"], "42%");
         assert!(monitor.items[0].pixels.is_some());
         monitor.activate(0, 10., 20.);
-        assert_eq!(rx.recv_timeout(Duration::from_secs(3)).unwrap(), (10, 20));
+        assert_eq!(rx.recv_timeout(Duration::from_secs(3)).unwrap(), ("activate".into(), 10, 20));
+        monitor.context_menu(0, 30., 40.);
+        assert_eq!(rx.recv_timeout(Duration::from_secs(3)).unwrap(), ("menu".into(), 30, 40));
+        // Los indicadores ItemIsMenu usan ContextMenu también en el clic primario.
+        monitor.items[0].is_menu = true;
+        monitor.activate(0, 50., 60.);
+        assert_eq!(rx.recv_timeout(Duration::from_secs(3)).unwrap(), ("menu".into(), 50, 60));
         drop(c);
         assert!(
             monitor

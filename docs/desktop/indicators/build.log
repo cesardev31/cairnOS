@@ -1,0 +1,3 @@
+   Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+    Finished `test` profile [unoptimized] target(s) in 36.31s
+  Executable unittests src/lib.rs (build/cargo/debug/deps/cairn_shell-b36d18928472b630)

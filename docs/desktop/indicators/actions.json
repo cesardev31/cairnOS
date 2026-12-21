@@ -1,0 +1,15 @@
+{
+  "integration_test": "indicators::tests::indicator_lifecycle",
+  "passed": true,
+  "isolated_dbus": true,
+  "checks": [
+    "registration",
+    "icon pixels and tooltip",
+    "Activate coordinates",
+    "ContextMenu coordinates",
+    "ItemIsMenu click routing",
+    "removal on disconnect"
+  ],
+  "slack_visual_tested": false,
+  "installed_in_running_session": false
+}
