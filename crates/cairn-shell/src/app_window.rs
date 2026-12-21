@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 use wayland_client::{
     Connection, Dispatch, QueueHandle, WEnum, delegate_noop,
     protocol::{
-        wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat,
-        wl_shm, wl_shm_pool, wl_surface,
+        wl_buffer, wl_callback, wl_compositor, wl_data_device, wl_data_device_manager, wl_data_offer,
+        wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool, wl_surface,
     },
 };
 use wayland_protocols::{
@@ -71,7 +71,19 @@ pub trait AppUi {
     fn finished(&self) -> bool;
     /// El usuario cerró la ventana.
     fn close(&mut self);
+    /// Texto pegado con Ctrl+V (puede traer saltos de línea).
+    fn paste(&mut self, text: String) {
+        let text: String = text.chars().filter(|c| !c.is_control()).collect();
+        if !text.is_empty() {
+            self.key(Key::Text(text));
+        }
+    }
+    /// Mayúsculas pulsada o suelta: para seleccionar con las flechas.
+    fn shift(&mut self, _held: bool) {}
 }
+
+/// Tipos de texto que se aceptan al pegar, por preferencia.
+const TEXT_TYPES: [&str; 4] = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "TEXT"];
 
 struct Buffer {
     buffer: wl_buffer::WlBuffer,
@@ -104,6 +116,16 @@ struct Window<U: AppUi + 'static> {
     held: Option<(u32, Instant)>,
     /// Tecla por la que se pregunta al compositor antes de repetirla.
     asking: Option<u32>,
+    /// Teclas muertas (´ + e = é) según la tabla de composición del idioma.
+    compose: Option<xkb::compose::State>,
+    shift: bool,
+    conn: Connection,
+    seat: Option<wl_seat::WlSeat>,
+    data_manager: Option<wl_data_device_manager::WlDataDeviceManager>,
+    data_device: Option<wl_data_device::WlDataDevice>,
+    /// Tipos de la oferta que se está anunciando y la selección actual.
+    offering: Vec<String>,
+    selection: Option<(wl_data_offer::WlDataOffer, String)>,
 }
 
 impl<U: AppUi + 'static> Window<U> {
@@ -169,10 +191,75 @@ impl<U: AppUi + 'static> Window<U> {
             .is_some_and(|s| s.mod_name_is_active(xkb::MOD_NAME_CTRL, xkb::STATE_MODS_EFFECTIVE))
     }
 
+    /// Lee el portapapeles: lo pide al compositor y espera hasta un segundo.
+    fn paste(&mut self) {
+        let Some((offer, mime)) = &self.selection else { return };
+        let Ok((mut reader, writer)) = std::io::pipe() else { return };
+        offer.receive(mime.clone(), writer.as_fd());
+        drop(writer);
+        if self.conn.flush().is_err() {
+            return;
+        }
+        let mut data = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(1);
+        let mut chunk = [0u8; 8192];
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            let mut fds = [rustix::event::PollFd::new(&reader, rustix::event::PollFlags::IN)];
+            let timeout = rustix::event::Timespec { tv_sec: 0, tv_nsec: i64::from(left.subsec_nanos()) };
+            if !matches!(rustix::event::poll(&mut fds, Some(&timeout)), Ok(n) if n > 0) {
+                break;
+            }
+            match std::io::Read::read(&mut reader, &mut chunk) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => data.extend_from_slice(&chunk[..n]),
+            }
+            if data.len() > 4 << 20 {
+                break;
+            }
+        }
+        let text = String::from_utf8_lossy(&data).replace("\r\n", "\n");
+        if !text.is_empty() {
+            self.ui.paste(text);
+        }
+    }
+
     fn send_key(&mut self, key: u32) {
         let Some(state) = &self.keyboard else { return };
         let code = xkb::Keycode::new(key + 8);
-        let key = match state.key_get_one_sym(code) {
+        let sym = state.key_get_one_sym(code);
+        let ctrl = self.ctrl();
+        if (ctrl && sym.key_char().is_some_and(|c| c.eq_ignore_ascii_case(&'v'))) || (self.shift && sym == xkb::Keysym::Insert) {
+            self.paste();
+            return;
+        }
+        // Teclas muertas: se acumulan hasta formar un carácter.
+        let mut composed = None;
+        if let Some(compose) = &mut self.compose
+            && !ctrl
+            && compose.feed(sym) == xkb::compose::FeedResult::Accepted
+        {
+            match compose.status() {
+                xkb::compose::Status::Composing => return,
+                xkb::compose::Status::Composed => {
+                    composed = compose.utf8();
+                    compose.reset();
+                }
+                xkb::compose::Status::Cancelled => {
+                    compose.reset();
+                    return;
+                }
+                xkb::compose::Status::Nothing => {}
+            }
+        }
+        if let Some(text) = composed.filter(|t| !t.is_empty()) {
+            self.ui.key(Key::Text(text));
+            return;
+        }
+        let key = match sym {
             xkb::Keysym::Escape => Key::Escape,
             xkb::Keysym::Return | xkb::Keysym::KP_Enter => Key::Enter,
             xkb::Keysym::Tab => Key::Tab,
@@ -186,7 +273,7 @@ impl<U: AppUi + 'static> Window<U> {
             xkb::Keysym::End => Key::End,
             xkb::Keysym::Page_Up => Key::PageUp,
             xkb::Keysym::Page_Down => Key::PageDown,
-            sym if self.ctrl() => match sym.key_char() {
+            sym if ctrl => match sym.key_char() {
                 Some(c) => Key::Ctrl(c.to_ascii_lowercase()),
                 None => return,
             },
@@ -261,8 +348,19 @@ pub fn run<U: AppUi + 'static>(ui: U) -> Result<U, String> {
         repeat: (25, Duration::from_millis(500)),
         held: None,
         asking: None,
+        compose: None,
+        shift: false,
+        conn: conn.clone(),
+        seat: None,
+        data_manager: None,
+        data_device: None,
+        offering: Vec::new(),
+        selection: None,
     };
     queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
+    if let (Some(manager), Some(seat)) = (&app.data_manager, &app.seat) {
+        app.data_device = Some(manager.get_data_device(seat, &qh, ()));
+    }
     let surface = app.compositor.as_ref().ok_or("Falta wl_compositor")?.create_surface(&qh, ());
     let xdg = app.wm.as_ref().ok_or("Falta xdg-shell")?.get_xdg_surface(&surface, &qh, ());
     let top = xdg.get_toplevel(&qh, ());
@@ -308,9 +406,8 @@ impl<U: AppUi + 'static> Dispatch<wl_registry::WlRegistry, ()> for Window<U> {
                 "wl_shm" => app.shm = Some(r.bind(name, 1, qh, ())),
                 "xdg_wm_base" => app.wm = Some(r.bind(name, version.min(2), qh, ())),
                 "wp_cursor_shape_manager_v1" => app.shapes = Some(r.bind(name, 1, qh, ())),
-                "wl_seat" => {
-                    let _: wl_seat::WlSeat = r.bind(name, version.min(7), qh, ());
-                }
+                "wl_seat" => app.seat = Some(r.bind(name, version.min(7), qh, ())),
+                "wl_data_device_manager" => app.data_manager = Some(r.bind(name, version.min(3), qh, ())),
                 _ => {}
             }
         }
@@ -426,11 +523,24 @@ impl<U: AppUi + 'static> Dispatch<wl_keyboard::WlKeyboard, ()> for Window<U> {
                     xkb::Keymap::new_from_fd(&context, fd, size as usize, xkb::KEYMAP_FORMAT_TEXT_V1, xkb::KEYMAP_COMPILE_NO_FLAGS)
                 } {
                     a.keyboard = Some(xkb::State::new(&map));
+                    // La tabla de composición sale del idioma; sin ella, las teclas muertas no hacen nada.
+                    let locale = ["LC_ALL", "LC_CTYPE", "LANG"]
+                        .iter()
+                        .find_map(|v| std::env::var_os(v).filter(|l| !l.is_empty()))
+                        .unwrap_or_else(|| "C".into());
+                    a.compose = xkb::compose::Table::new_from_locale(&context, &locale, xkb::compose::COMPILE_NO_FLAGS)
+                        .ok()
+                        .map(|t| xkb::compose::State::new(&t, xkb::compose::STATE_NO_FLAGS));
                 }
             }
             wl_keyboard::Event::Modifiers { mods_depressed, mods_latched, mods_locked, group, .. } => {
                 if let Some(s) = &mut a.keyboard {
                     s.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
+                    let shift = s.mod_name_is_active(xkb::MOD_NAME_SHIFT, xkb::STATE_MODS_EFFECTIVE);
+                    if shift != a.shift {
+                        a.shift = shift;
+                        a.ui.shift(shift);
+                    }
                 }
             }
             wl_keyboard::Event::RepeatInfo { rate, delay } => {
@@ -458,6 +568,32 @@ impl<U: AppUi + 'static> Dispatch<wayland_client::protocol::wl_callback::WlCallb
         }
     }
 }
+impl<U: AppUi + 'static> Dispatch<wl_data_device::WlDataDevice, ()> for Window<U> {
+    fn event(a: &mut Self, _: &wl_data_device::WlDataDevice, e: wl_data_device::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        match e {
+            wl_data_device::Event::DataOffer { .. } => a.offering.clear(),
+            wl_data_device::Event::Selection { id } => {
+                if let Some((old, _)) = a.selection.take() {
+                    old.destroy();
+                }
+                let mime = TEXT_TYPES.iter().find(|t| a.offering.iter().any(|o| o == *t));
+                a.selection = id.zip(mime.map(|m| m.to_string()));
+            }
+            _ => {}
+        }
+    }
+    wayland_client::event_created_child!(Window<U>, wl_data_device::WlDataDevice, [
+        wl_data_device::EVT_DATA_OFFER_OPCODE => (wl_data_offer::WlDataOffer, ()),
+    ]);
+}
+impl<U: AppUi + 'static> Dispatch<wl_data_offer::WlDataOffer, ()> for Window<U> {
+    fn event(a: &mut Self, _: &wl_data_offer::WlDataOffer, e: wl_data_offer::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        if let wl_data_offer::Event::Offer { mime_type } = e {
+            a.offering.push(mime_type);
+        }
+    }
+}
+delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_data_device_manager::WlDataDeviceManager);
 delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_compositor::WlCompositor);
 delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_shm::WlShm);
 delegate_noop!(@<U: AppUi + 'static> Window<U>: ignore wl_shm_pool::WlShmPool);
