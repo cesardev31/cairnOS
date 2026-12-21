@@ -25,7 +25,8 @@ def gh(*args, **kwargs):
 def main():
     if not (REPO / f'{REPO_NAME}.db').exists():
         raise SystemExit('Construye primero el repositorio: package_repo.py build')
-    with tempfile.TemporaryDirectory() as temporary:
+    # Junto al repositorio y no en /tmp, que suele ser un tmpfs pequeño.
+    with tempfile.TemporaryDirectory(dir=REPO.parent, prefix='publish-') as temporary:
         stage = Path(temporary)
         # Los enlaces de repo-add (cairn.db → cairn.db.tar.gz) se suben como archivos.
         for path in REPO.iterdir():
