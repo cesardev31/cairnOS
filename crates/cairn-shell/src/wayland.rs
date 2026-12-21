@@ -1100,7 +1100,7 @@ impl App {
                     s.opacity = opacity;
                 }
                 s._layer
-                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() || self.overview.open || self.snip.is_some() {
+                    .set_keyboard_interactivity(if self.launcher.open || self.panel.open || self.quick.open.is_some() || self.overview.open || self.snip.is_some() || self.switcher.is_some() {
                         zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive
                     } else {
                         zwlr_layer_surface_v1::KeyboardInteractivity::None
@@ -4575,12 +4575,33 @@ impl Dispatch<WlKeyboard, ()> for App {
                 if let Some(state) = &mut app.keyboard {
                     state.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
                 }
+                // Selector de ventanas: al soltar Alt (o Super) se va a la elegida.
+                // El selector tiene el teclado, así que no depende del compositor.
+                if app.switcher.is_some()
+                    && let Some(state) = &app.keyboard
+                {
+                    let held = |name| state.mod_name_is_active(name, xkb::STATE_MODS_DEPRESSED);
+                    if !held(xkb::MOD_NAME_ALT) && !held(xkb::MOD_NAME_LOGO) {
+                        app.close_switcher(true);
+                    }
+                }
             }
             wl_keyboard::Event::Key {
                 key,
                 state: WEnum::Value(wl_keyboard::KeyState::Pressed),
                 ..
             } => {
+                if app.switcher.is_some() {
+                    // Esc cancela; Intro elige; las flechas recorren.
+                    match key {
+                        1 => app.close_switcher(false),
+                        28 | 96 => app.close_switcher(true),
+                        105 | 103 => app.switcher_step(true),
+                        106 | 108 => app.switcher_step(false),
+                        _ => {}
+                    }
+                    return;
+                }
                 if matches!(key, 28 | 96) && app.quick.open == Some(Panel::Confirm) {
                     app.accept_power();
                     return;
