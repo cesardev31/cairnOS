@@ -134,6 +134,10 @@ pub struct CairnState {
     pub seat_state: SeatState<Self>,
     pub data_device_state: DataDeviceState,
     pub primary_selection_state: PrimarySelectionState,
+    /// Portapapeles para programas sin ventana (wl-copy, gestores, ayudantes
+    /// como el de Orca): las dos versiones del protocolo data-control.
+    pub ext_data_control_state: smithay::wayland::selection::ext_data_control::DataControlState,
+    pub wlr_data_control_state: smithay::wayland::selection::wlr_data_control::DataControlState,
     /// Copias de texto para el historial del escritorio.
     pub clipboard: clipboard::Clipboard,
 
@@ -215,6 +219,16 @@ impl CairnState {
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let primary_selection_state = PrimarySelectionState::new::<Self>(&dh);
+        let ext_data_control_state = smithay::wayland::selection::ext_data_control::DataControlState::new::<Self, _>(
+            &dh,
+            Some(&primary_selection_state),
+            |_| true,
+        );
+        let wlr_data_control_state = smithay::wayland::selection::wlr_data_control::DataControlState::new::<Self, _>(
+            &dh,
+            Some(&primary_selection_state),
+            |_| true,
+        );
         // Vídeos y juegos piden mantener la pantalla encendida.
         smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
@@ -430,6 +444,8 @@ impl CairnState {
             seat_state,
             data_device_state,
             primary_selection_state,
+            ext_data_control_state,
+            wlr_data_control_state,
             clipboard: Default::default(),
             space,
             popups: smithay::desktop::PopupManager::default(),
@@ -1344,6 +1360,20 @@ impl PrimarySelectionHandler for CairnState {
     fn primary_selection_state(&self) -> &PrimarySelectionState { &self.primary_selection_state }
 }
 smithay::delegate_primary_selection!(CairnState);
+
+impl smithay::wayland::selection::ext_data_control::DataControlHandler for CairnState {
+    fn data_control_state(&self) -> &smithay::wayland::selection::ext_data_control::DataControlState {
+        &self.ext_data_control_state
+    }
+}
+smithay::delegate_ext_data_control!(CairnState);
+
+impl smithay::wayland::selection::wlr_data_control::DataControlHandler for CairnState {
+    fn data_control_state(&self) -> &smithay::wayland::selection::wlr_data_control::DataControlState {
+        &self.wlr_data_control_state
+    }
+}
+smithay::delegate_data_control!(CairnState);
 
 impl ClientDndGrabHandler for CairnState {}
 impl ServerDndGrabHandler for CairnState {}
