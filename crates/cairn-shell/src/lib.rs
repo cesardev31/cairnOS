@@ -26,6 +26,7 @@ pub mod media;
 pub mod monitor;
 pub mod user_dirs;
 pub mod calc;
+pub mod calculator;
 pub mod clipboard;
 pub mod clock;
 pub mod control_panel;

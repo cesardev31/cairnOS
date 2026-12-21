@@ -131,7 +131,7 @@ def main():
          '-p', 'xdg-desktop-portal-cairn', '-p', 'cairn-screencast', '-p', 'cairn-login'], env)
     cargo_sources(env)
     installed = []
-    for name in ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings', 'cairn-monitor', 'cairn-store',
+    for name in ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-store',
                  'cairn-dialog', 'cairn-terminal', 'cairn-screencast', 'cairn-installer', 'xdg-desktop-portal-cairn', 'cairn-lock-auth', 'cairn-icon-theme'):
         binary = ROOT / 'build/cargo' / RUST_TARGET / 'release' / name
         dynamic = subprocess.check_output(['readelf', '-d', binary], text=True)

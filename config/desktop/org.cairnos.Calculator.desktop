@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Calculadora
+Name[en]=Calculator
+Name[pt]=Calculadora
+Name[fr]=Calculatrice
+Name[de]=Rechner
+Name[it]=Calcolatrice
+GenericName=Calculadora
+GenericName[en]=Calculator
+GenericName[pt]=Calculadora
+GenericName[fr]=Calculatrice
+GenericName[de]=Taschenrechner
+GenericName[it]=Calcolatrice
+Comment=Cuentas con historial
+Comment[en]=Calculations with history
+Comment[pt]=Contas com histórico
+Comment[fr]=Calculs avec historique
+Comment[de]=Rechnen mit Verlauf
+Comment[it]=Calcoli con cronologia
+Exec=cairn-calculator
+Icon=accessories-calculator
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=calcular;sumar;restar;multiplicar;dividir;porcentaje;math;calculator;
+StartupWMClass=org.cairnos.Calculator

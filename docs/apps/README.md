@@ -7,7 +7,8 @@ Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independi
 | Terminal | [foot](https://codeberg.org/dnkl/foot) 1.28.0 | MIT | integrada |
 | Archivos | [Thunar](https://docs.xfce.org/xfce/thunar/start) 4.20.11 (GTK3, solo Wayland) | GPL-2.0-or-later | integrada |
 | Navegador | el que elija la persona al instalar (Flathub) | — | fuera de la imagen |
-| Fotos, Código, Notas, Calculadora, Monitor, Ajustes | — | — | pendientes |
+| Calculadora | `cairn-calculator` | propia (Rust) | `docs/apps/calculator/` |
+| Fotos, Código, Notas | — | — | pendientes |
 
 ## Cómo se construyen
 

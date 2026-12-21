@@ -44,7 +44,7 @@ BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cair
 # sin dueño y su `cairn` no sabe pedirle a pacman que lo reemplace (ver cairn-desktop.install).
 # Lo mismo con cairn-login, que la imagen trae en /usr/bin sin dueño.
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
-           'cairn-settings', 'cairn-monitor', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
+           'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
            'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-lock-auth', '../lib/cairn/cairn-power', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn', '../lib/cairn/cairn-icon-theme')
 # Archivos que no son programas compilados y van con el escritorio: los comprimidos
 # de Archivos y los valores por omisión de Thunar, que cairn-desktop.install copia a
@@ -55,6 +55,7 @@ DESKTOP_DATA = (('sysroot/usr/share/fonts/cairn/NotoEmoji-variable.ttf', 'usr/sh
                 ('config/desktop/fastfetch/logo.txt', 'usr/share/cairnos/fastfetch/logo.txt', 0o644),
                 ('config/desktop/71-cairn-gamepads.rules', 'usr/lib/udev/rules.d/71-cairn-gamepads.rules', 0o644),
                 ('config/desktop/cairn-archive', 'usr/lib/cairn/cairn-archive', 0o755),
+                ('config/desktop/org.cairnos.Calculator.desktop', 'usr/share/applications/org.cairnos.Calculator.desktop', 0o644),
                 ('config/desktop/org.cairnos.Extract.desktop', 'usr/share/applications/org.cairnos.Extract.desktop', 0o644),
                 ('config/base/etc/xdg/Thunar/uca.xml', 'usr/share/cairn/defaults/Thunar/uca.xml', 0o644),
                 ('config/base/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml',
