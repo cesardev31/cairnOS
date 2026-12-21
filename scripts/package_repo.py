@@ -49,7 +49,9 @@ DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onbo
 # Archivos que no son programas compilados y van con el escritorio: los comprimidos
 # de Archivos y los valores por omisión de Thunar, que cairn-desktop.install copia a
 # /etc/xdg en los equipos instalados (allí no tienen dueño).
-DESKTOP_DATA = (('config/desktop/cairn-archive', 'usr/lib/cairn/cairn-archive', 0o755),
+DESKTOP_DATA = (('sysroot/usr/share/fonts/cairn/NotoEmoji-variable.ttf', 'usr/share/fonts/cairn/NotoEmoji-variable.ttf', 0o644),
+                ('docs/fonts/licenses/font-noto-emoji/OFL.txt', 'usr/share/licenses/cairn-desktop/NotoEmoji-OFL.txt', 0o644),
+                ('config/desktop/cairn-archive', 'usr/lib/cairn/cairn-archive', 0o755),
                 ('config/desktop/org.cairnos.Extract.desktop', 'usr/share/applications/org.cairnos.Extract.desktop', 0o644),
                 ('config/base/etc/xdg/Thunar/uca.xml', 'usr/share/cairn/defaults/Thunar/uca.xml', 0o644),
                 ('config/base/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml',

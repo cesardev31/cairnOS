@@ -8,5 +8,6 @@
   "regression_test_passed": true,
   "render_tests_passed": 3,
   "runtime_animation_profiled": false,
-  "installed_in_running_session": false
+  "installed_in_running_session": false,
+  "new_measurement_calls": 14
 }

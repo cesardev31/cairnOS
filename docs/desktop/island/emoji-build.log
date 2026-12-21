@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+   Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+    Finished `test` profile [unoptimized] target(s) in 14.84s
+  Executable unittests src/lib.rs (build/cargo/debug/deps/cairn_shell-78f3260f5f5607f6)

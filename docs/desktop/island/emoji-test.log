@@ -1,0 +1,9 @@
+   Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+    Finished `test` profile [unoptimized] target(s) in 13.14s
+     Running unittests src/lib.rs (build/cargo/debug/deps/cairn_shell-78f3260f5f5607f6)
+
+running 1 test
+test text::tests::emoji_fallback_has_pixels_and_reuses_cached_bitmap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 184 filtered out; finished in 0.01s
+

@@ -1,0 +1,16 @@
+{
+  "font": "Noto Emoji",
+  "source_revision": "google-fonts-97b86ff6",
+  "source_sha256_sha512_verified": true,
+  "freetype_raster_test_passed": true,
+  "tested_characters": [
+    "🚀",
+    "🔔"
+  ],
+  "cached_bitmap_shared": true,
+  "variation_selector_zero_advance_tested": true,
+  "presentation": "monochrome",
+  "complex_emoji_shaping": "not implemented",
+  "installed_in_running_session": false,
+  "runtime_tab_animation_profiled": false
+}

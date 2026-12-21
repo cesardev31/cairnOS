@@ -1,6 +1,6 @@
 //! Texto con las bibliotecas de CairnOS: Fontconfig elige Onest y Bricolage
 //! Grotesque, FreeType rasteriza los glifos y fija el eje `wght` de la fuente
-//! variable.
+//! variable. Noto Emoji aporta los glifos ausentes en las familias principales.
 //!
 //! FreeType expone `FT_FaceRec` y `FT_GlyphSlotRec` como estructuras públicas
 //! estables; se leen solo los campos necesarios con los desplazamientos de su
@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::ffi::{CStr, CString, c_char, c_int, c_long, c_uint, c_void};
 use std::ptr;
+use std::sync::Arc;
 
 use crate::desktop_render::{TextPainter, TextStyle};
 use crate::paint::Canvas;
@@ -37,6 +38,7 @@ unsafe extern "C" {
     fn FT_New_Face(library: Handle, path: *const c_char, index: c_long, face: *mut Handle)
     -> c_int;
     fn FT_Set_Pixel_Sizes(face: Handle, width: c_uint, height: c_uint) -> c_int;
+    fn FT_Get_Char_Index(face: Handle, code: c_long) -> c_uint;
     fn FT_Load_Char(face: Handle, code: c_long, flags: i32) -> c_int;
     fn FT_Set_Var_Design_Coordinates(face: Handle, count: c_uint, coords: *const c_long) -> c_int;
     fn FT_Done_Face(face: Handle) -> c_int;
@@ -80,7 +82,8 @@ struct Face {
 pub struct FontText {
     body: Face,
     display: Face,
-    cache: HashMap<(bool, u32, u32, char), Option<Glyph>>,
+    emoji: Option<Face>,
+    cache: HashMap<(bool, u32, u32, char), Option<Arc<Glyph>>>,
     _library: Handle,
 }
 
@@ -130,6 +133,7 @@ impl FontText {
             let mut text = Self {
                 body: open(c"Onest")?,
                 display: open(c"Bricolage Grotesque")?,
+                emoji: open(c"Noto Emoji").ok(),
                 cache: HashMap::new(),
                 _library: library,
             };
@@ -153,7 +157,9 @@ impl FontText {
         }
     }
 
-    fn glyph(&mut self, c: char, style: TextStyle) -> Option<Glyph> {
+    fn glyph(&mut self, c: char, style: TextStyle) -> Option<Arc<Glyph>> {
+        // Selectores y unión no tienen un glifo visible por separado.
+        if matches!(c, '\u{fe0e}' | '\u{fe0f}' | '\u{200d}') { return None; }
         let key = (
             style.display,
             style.size_px.round() as u32,
@@ -168,6 +174,11 @@ impl FontText {
         } else {
             &self.body
         };
+        // FreeType devuelve .notdef sin error si la fuente no contiene el carácter.
+        // Buscar respaldo antes de rasterizar; las mediciones usan la misma cara.
+        let face = if unsafe { FT_Get_Char_Index(face.handle, c as c_long) } == 0 {
+            self.emoji.as_ref().filter(|f| unsafe { FT_Get_Char_Index(f.handle, c as c_long) } != 0).unwrap_or(face)
+        } else { face };
         let glyph = unsafe {
             if face.variable {
                 // El primer eje de Onest y Bricolage Grotesque es `wght` (16.16).
@@ -207,6 +218,7 @@ impl FontText {
                 })
             }
         };
+        let glyph = glyph.map(Arc::new);
         self.cache.insert(key, glyph.clone());
         glyph
     }
@@ -250,6 +262,30 @@ impl Drop for FontText {
         unsafe {
             FT_Done_Face(self.body.handle);
             FT_Done_Face(self.display.handle);
+            if let Some(face) = &self.emoji { FT_Done_Face(face.handle); }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn emoji_fallback_has_pixels_and_reuses_cached_bitmap() {
+        let mut text = FontText::new().expect("Onest, Bricolage Grotesque y Noto Emoji disponibles");
+        let style = TextStyle { size_px: 16.0, weight: 400.0, display: false, color: crate::paint::Color::WHITE };
+        let face = text.emoji.as_ref().expect("Noto Emoji instalada");
+        assert_ne!(unsafe { FT_Get_Char_Index(face.handle, '🚀' as c_long) }, 0);
+        assert_eq!(unsafe { FT_Get_Char_Index(text.body.handle, '🚀' as c_long) }, 0);
+        let glyph = text.glyph('🚀', style).unwrap();
+        assert!(glyph.mask.iter().any(|v| *v > 0));
+        assert!(glyph.advance > 0.0);
+        let cached = text.glyph('🚀', style).unwrap();
+        assert!(Arc::ptr_eq(&glyph, &cached));
+        let mut canvas = Canvas::new(100, 40);
+        let width = text.draw(&mut canvas, 0.0, 30.0, "🚀🔔", style);
+        assert!(canvas.data.iter().any(|p| p[3] > 0.0));
+        assert_eq!(width, text.measure("🚀🔔", style));
+        assert_eq!(text.measure("🚀\u{fe0f}", style), text.measure("🚀", style));
     }
 }

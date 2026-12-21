@@ -358,5 +358,18 @@
     "verification": "pinned-sha256-and-sha512",
     "sha256": "966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31",
     "sha512": "2efda87a52a5247e0f83fa9047dcf0ab388686a513d7b9798b9b7aabf6236f37e882ee85d0912f24a36e2cf020538457e299c9bab76d20a3cbb34d1d84153c39"
+  },
+  {
+    "name": "font-noto-emoji",
+    "version": "google-fonts-97b86ff6",
+    "kind": "font",
+    "archive": "NotoEmoji-variable.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/notoemoji/OFL.txt",
+    "license_sha256": "500bb1ccf43df7bbb522112f9133a52b16e1c35e809632f5d8609b179152de5b",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551",
+    "sha512": "0880fa145b219868b30a54f34675ad3199dc229a0836526683dca6bb648c075623bc24e4274211888e9f1203bc4c6f2be706725b6d9f09d2725cbb7eaafc8176"
   }
 ]

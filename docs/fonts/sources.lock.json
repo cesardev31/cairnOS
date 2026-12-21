@@ -1,0 +1,62 @@
+{
+  "font-bricolage-grotesque": {
+    "name": "font-bricolage-grotesque",
+    "version": "google-fonts-97b86ff6",
+    "kind": "font",
+    "archive": "BricolageGrotesque-variable.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz%2Cwdth%2Cwght%5D.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/bricolagegrotesque/OFL.txt",
+    "license_sha256": "4b5a7d8f37f5602621c8a8d7358a6a2e71317e6c231c661e15aef0275d3e07ba",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682",
+    "sha512": "96cabf8635f22c74a8ddfcbb4390fd65c57b148800124326953a4ef3e3e95a2d0fb6b7e14abf8f6f7edbba0b1f5eb0180ac7878eb23c2e46825d2207603c30c7",
+    "size_bytes": 408496,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "OFL.txt"
+    ]
+  },
+  "font-onest": {
+    "name": "font-onest",
+    "version": "google-fonts-97b86ff6",
+    "kind": "font",
+    "archive": "Onest-variable.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/onest/Onest%5Bwght%5D.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/onest/OFL.txt",
+    "license_sha256": "071195d8806e226faeee60259c28ca67b458227af5195a73f5cfcab06e3003bc",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31",
+    "sha512": "2efda87a52a5247e0f83fa9047dcf0ab388686a513d7b9798b9b7aabf6236f37e882ee85d0912f24a36e2cf020538457e299c9bab76d20a3cbb34d1d84153c39",
+    "size_bytes": 193056,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "OFL.txt"
+    ]
+  },
+  "font-noto-emoji": {
+    "name": "font-noto-emoji",
+    "version": "google-fonts-97b86ff6",
+    "kind": "font",
+    "archive": "NotoEmoji-variable.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/notoemoji/OFL.txt",
+    "license_sha256": "500bb1ccf43df7bbb522112f9133a52b16e1c35e809632f5d8609b179152de5b",
+    "verification": "pinned-sha256-and-sha512",
+    "sha256": "de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551",
+    "sha512": "0880fa145b219868b30a54f34675ad3199dc229a0836526683dca6bb648c075623bc24e4274211888e9f1203bc4c6f2be706725b6d9f09d2725cbb7eaafc8176",
+    "size_bytes": 1982596,
+    "verified": true,
+    "upstream_sha256_verified": false,
+    "pgp_verified": false,
+    "license_files": [
+      "OFL.txt"
+    ]
+  }
+}

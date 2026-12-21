@@ -141,7 +141,7 @@ package-manager: package-manager-sources compiler-runtime
 package-tools: package-manager-sources
 	python3 scripts/build_package_manager.py tools
 
-package-repo: package-manager package-tools ssh-packages kernel initramfs boot-tool loader
+package-repo: fonts package-manager package-tools ssh-packages kernel initramfs boot-tool loader
 	python3 scripts/package_repo.py build
 else
 package-manager-sources package-manager package-tools package-repo:
@@ -217,3 +217,7 @@ else
 ssh-sources ssh-packages:
 	./scripts/in_builder.sh make IN_BUILDER=1 $@
 endif
+
+.PHONY: fonts
+fonts:
+	python3 scripts/build_fonts.py
