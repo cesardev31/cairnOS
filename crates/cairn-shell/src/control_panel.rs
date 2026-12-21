@@ -265,24 +265,8 @@ fn control(stack: &mut Stack, view: &View) {
         stack.columns(32.0, 2.0, 4.0, segments);
         stack.y = track.y + track.h + GAP;
     }
-    if let Some(b) = s.battery {
-        let detail = if b.full {
-            tr("Conectada").to_owned()
-        } else {
-            match (b.charging, b.minutes) {
-                (true, Some(m)) => trf("Llena en {}", &[&duration(m)]),
-                (true, None) => tr("Cargando").into(),
-                (false, Some(m)) => trf("Quedan {}", &[&duration(m)]),
-                (false, None) => tr("En uso").into(),
-            }
-        };
-        stack.row(ROW_H, Kind::Info {
-            icon: if b.charging { "BatteryCharging" } else { "BatteryFull" },
-            title: trf("Batería {} %", &[&b.percent]),
-            detail,
-        }, Hit::Inside);
-    } else if let Some((cpu, used, total)) = s.load {
-        // Sin batería lo útil es la carga del equipo; abre el Monitor.
+    // La batería tiene su propio panel; sin ella lo útil es la carga del equipo.
+    if let Some((cpu, used, total)) = s.load.filter(|_| s.battery.is_none()) {
         stack.row(ROW_H, Kind::Info {
             icon: "Activity",
             title: trf("Procesador {} %", &[&cpu]),
@@ -974,12 +958,13 @@ mod tests {
     }
 
     #[test]
-    fn a_laptop_shows_brightness_and_battery_and_a_desktop_does_not() {
+    fn a_laptop_shows_brightness_and_a_desktop_shows_the_load() {
         let [laptop, desktop] = samples();
         let l = at(Panel::Control, &view(&laptop));
         let d = at(Panel::Control, &view(&desktop));
         let battery = |l: &Layout| l.items.iter().any(|i| matches!(&i.kind, Kind::Info { icon: "BatteryFull", .. }));
-        assert!(l.center(Hit::Brightness).is_some() && battery(&l));
+        assert!(l.center(Hit::Brightness).is_some() && !battery(&l), "la batería tiene su propio panel");
+        assert!(l.center(Hit::OpenMonitor).is_none());
         assert!(d.center(Hit::Brightness).is_none() && !battery(&d));
         assert!(d.center(Hit::OpenMonitor).is_some() && d.center(Hit::Output(2)).is_some());
         assert!(l.center(Hit::Output(1)).is_none(), "con una salida no hay nada que elegir");
