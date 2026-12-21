@@ -1,0 +1,10 @@
+   Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+    Finished `test` profile [unoptimized] target(s) in 34.47s
+     Running unittests src/lib.rs (build/cargo/debug/deps/cairn_shell-b36d18928472b630)
+
+running 2 tests
+test notify_server::tests::markup_becomes_plain_text ... ok
+test notify_server::tests::only_an_advertised_default_action_opens_notification_content ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.00s
+

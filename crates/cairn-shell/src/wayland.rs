@@ -2512,6 +2512,16 @@ impl App {
     }
 
     /// Pulsación en la barra: selector, bandeja o la isla dinámica.
+    /// Primero restaura la app; después su acción elige el mensaje o conversación.
+    fn open_notice(&mut self, id: u32) {
+        let app = self.shell.island.notices.iter()
+            .find(|notice| notice.id == id).and_then(|notice| notice.icon.clone());
+        if let Some(app) = app {
+            self.activate_or_launch(&app, false);
+        }
+        crate::notify_server::invoke(id);
+    }
+
     fn island_click(&mut self) {
         use crate::topbar::TopbarHit;
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
@@ -2548,7 +2558,7 @@ impl App {
         if !self.shell.island.is_open() {
             // Pulsar la tarjeta de una notificación la abre en su aplicación.
             if let Some(id) = self.shell.island.banner().map(|n| n.id) {
-                crate::notify_server::invoke(id);
+                self.open_notice(id);
                 self.shell.island.dismiss(id, reduced);
                 eprintln!("{{\"shell\":\"notification-invoked\",\"id\":{id}}}");
                 self.surfaces[Kind::Island as usize].dirty = true;
@@ -2599,7 +2609,7 @@ impl App {
                 self.shell.island.apply(&action, reduced);
             }
             IslandAction::OpenNotice(id) => {
-                crate::notify_server::invoke(*id);
+                self.open_notice(*id);
                 self.shell.island.apply(&action, reduced);
                 self.shell.island.escape_close(reduced);
             }

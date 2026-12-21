@@ -1,0 +1,11 @@
+{
+  "tests_passed": 2,
+  "build_features": [
+    "wayland-layer-shell"
+  ],
+  "compact_and_list_click_share_handler": true,
+  "activate_application_before_default_action": true,
+  "only_advertised_default_action": true,
+  "external_application_deep_link_tested": false,
+  "installed_in_running_session": false
+}
