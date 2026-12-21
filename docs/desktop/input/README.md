@@ -50,3 +50,13 @@ Rendimiento de la vista de ventanas (4 ventanas a 1366×768, release,
 `window_overview::timing::tiempo_por_cuadro`): 29,8 ms por cuadro con la sombra
 difuminada recalculada en cada cuadro; 12,8 ms con la sombra calculada una vez por
 miniatura y omitida durante el movimiento, y el velo escrito sin mezclar.
+
+## Desplazamiento con dos dedos en apps con Chromium
+
+Registro del protocolo de Brave (`WAYLAND_DEBUG=1`) en `scroll-before.log`:
+antes de cada `axis` llegaba un `wl_pointer.frame()` vacío, microsegundos
+antes, porque el compositor reenviaba el movimiento del puntero aunque no se
+hubiera movido; y al levantar los dedos se paraban los dos ejes. Con esos
+cuadros Chromium calculaba una inercia enorme y la página saltaba al principio
+o al final. Ahora el movimiento solo se reenvía si bajo el puntero hay otra
+superficie, y solo se para el eje que se movía, como hace wlroots.

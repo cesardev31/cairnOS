@@ -175,6 +175,9 @@ pub struct CairnState {
     pub swipe: Option<(f64, f64)>,
     /// Alt + Tab en curso: al soltar Alt (o Super) se elige la ventana.
     pub switching: bool,
+    /// Ejes (horizontal, vertical) que se mueven en el desplazamiento con
+    /// los dedos en curso: al levantarlos solo se paran esos.
+    pub finger_scroll: [bool; 2],
 }
 
 impl CairnState {
@@ -468,6 +471,7 @@ impl CairnState {
             restore: restore::Restore::new(),
             swipe: None,
             switching: false,
+            finger_scroll: [false; 2],
         })
     }
 

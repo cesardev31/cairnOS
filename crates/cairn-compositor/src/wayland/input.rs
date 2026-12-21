@@ -490,27 +490,44 @@ impl CairnState {
     }
 
     fn on_pointer_axis<B: InputBackend>(&mut self, event: B::PointerAxisEvent) {
-        self.dispatch_pointer_motion(Event::time_msec(&event));
+        // Solo si bajo el puntero hay otra superficie (una ventana se movió o
+        // se cerró sin mover el ratón). Mandar siempre un movimiento añadía un
+        // cuadro vacío justo antes de cada desplazamiento, separado por
+        // microsegundos: Chromium calculaba con él una velocidad enorme y, al
+        // soltar los dedos, la inercia llevaba la página al principio o al final.
+        let under = self.surface_under_pointer().map(|(surface, _)| surface);
+        let focus = self.seat.get_pointer().and_then(|p| p.current_focus());
+        if under != focus {
+            self.dispatch_pointer_motion(Event::time_msec(&event));
+        }
         let source = event.source();
         let mut frame = AxisFrame::new(Event::time_msec(&event)).source(source);
-
-        for axis in [Axis::Horizontal, Axis::Vertical] {
+        let mut any = false;
+        for (i, axis) in [Axis::Horizontal, Axis::Vertical].into_iter().enumerate() {
             let amount = event.amount(axis);
-            // Al levantar los dedos libinput manda 0: como wlroots, solo se
-            // avisa de la parada. Un valor 0 con la parada hace que Chromium
-            // calcule una inercia enorme y la página salte al principio o al final.
+            // Al levantar los dedos libinput manda 0: como wlroots, solo se avisa
+            // de la parada, y solo en el eje que se estaba moviendo.
             if axis_stops(source, amount) {
-                frame = frame.stop(axis);
+                if std::mem::take(&mut self.finger_scroll[i]) {
+                    frame = frame.stop(axis);
+                    any = true;
+                }
                 continue;
             }
             if let Some(amount) = amount {
                 frame = frame.value(axis, amount);
+                any = true;
+                if source == AxisSource::Finger && amount != 0.0 {
+                    self.finger_scroll[i] = true;
+                }
             }
             if let Some(v120) = event.amount_v120(axis) {
                 frame = frame.v120(axis, v120 as i32);
             }
         }
-
+        if !any {
+            return;
+        }
         if let Some(pointer) = self.seat.get_pointer() {
             pointer.axis(self, frame);
             pointer.frame(self);
