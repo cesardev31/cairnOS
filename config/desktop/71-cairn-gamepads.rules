@@ -1,0 +1,15 @@
+# Mandos de juego para quien usa la sesión gráfica (grupo «seat», el de seatd):
+# los juegos los leen por evdev y joydev, y Steam Input por hidraw, además de
+# crear su mando virtual con uinput. Sin logind no hay «uaccess»: se usa el grupo.
+
+# Mando virtual de Steam y de otros reasignadores de botones.
+KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="seat", MODE="0660", OPTIONS+="static_node=uinput"
+
+# Cualquier dispositivo que udev reconoce como mando o joystick.
+SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="1", GROUP="seat", MODE="0660"
+
+# hidraw de los mandos que Steam lee directamente, por USB y por Bluetooth:
+# Valve (28de), Sony (054c), Nintendo (057e), Microsoft (045e), 8BitDo (2dc8),
+# Nacon (146b), Hori (0f0d), PowerA (20d6), PDP (0e6f) y Razer (1532).
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de|054c|057e|045e|2dc8|146b|0f0d|20d6|0e6f|1532", GROUP="seat", MODE="0660"
+KERNEL=="hidraw*", KERNELS=="*:28DE:*|*:054C:*|*:057E:*|*:045E:*|*:2DC8:*", GROUP="seat", MODE="0660"

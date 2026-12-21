@@ -20,6 +20,10 @@ package() {
     install -Dm755 "$program" "$pkgdir/$program"
   done
   # Datos: entrada «Extraer archivos» y valores por omisión de Archivos (Thunar).
+  # Permisos de los mandos de juego para la sesión (Steam y juegos).
+  for rule in usr/lib/udev/rules.d/*; do
+    install -Dm644 "$rule" "$pkgdir/$rule"
+  done
   find usr/share -type f | while read -r file; do
     install -Dm644 "$file" "$pkgdir/$file"
   done

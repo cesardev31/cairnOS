@@ -39,6 +39,9 @@ def env():
         path += str(Path(cargo).parent) + ':'
     path += '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
     extra = {}
+    # Un toolchain que necesita bibliotecas fuera de las rutas del sistema.
+    if os.environ.get('LD_LIBRARY_PATH'):
+        extra['LD_LIBRARY_PATH'] = os.environ['LD_LIBRARY_PATH']
     for name, default in (('RUSTUP_HOME', '.rustup'), ('CARGO_HOME', '.cargo')):
         value = os.environ.get(name, str(Path.home() / default))
         if Path(value).is_dir():
