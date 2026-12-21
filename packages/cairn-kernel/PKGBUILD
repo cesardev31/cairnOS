@@ -2,7 +2,7 @@
 # package_repo.py copia vmlinuz, initramfs.cpio.gz y kernel-release antes de
 # llamar a makepkg.
 pkgname=cairn-kernel
-pkgver=7.3.8
+pkgver=7.3.10
 pkgrel=1
 pkgdesc='Kernel de CairnOS con initramfs de rescate'
 arch=(x86_64)

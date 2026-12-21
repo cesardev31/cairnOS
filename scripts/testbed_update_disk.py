@@ -30,7 +30,7 @@ from testbed import qemu_binary, qemu_host
 
 ROOT = Path(__file__).resolve().parent.parent
 SYSROOT = ROOT / 'sysroot'
-KERNEL = ROOT / 'images/vmlinuz-7.3.8-cairn'
+KERNEL = ROOT / 'images/vmlinuz-7.3.10-cairn'
 FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
          ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
           'cairn-terminal', 'cairn-installer', 'cairn-monitor', 'cairn-store')}

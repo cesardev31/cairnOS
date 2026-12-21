@@ -28,7 +28,7 @@ TARGET = 'x86_64-cairn-linux-gnu'
 CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())
 KERNEL_RELEASE = CONFIG['boot']['kernel_release']
 LOADER_RELEASE = CONFIG['boot']['loader_release']
-SOURCE = ROOT / 'build/bootstrap/sources/linux-7.3.8'
+SOURCE = ROOT / 'build/bootstrap/sources/linux-7.3.10'
 PACKAGES = json.loads((ROOT / 'config/boot-sources.json').read_text())
 
 
