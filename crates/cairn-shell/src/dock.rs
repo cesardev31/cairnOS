@@ -24,6 +24,9 @@ pub enum DockMode {
 }
 
 /// Separación entre iconos y relleno del contenedor (`gap-2`, `px-2`, `pb-2`).
+/// Hueco sobre el icono para su etiqueta; las vistas previas lo aprovechan.
+pub const TIP_SPACE: f32 = 30.0;
+
 pub const DOCK_GAP: f32 = 8.0;
 pub const DOCK_PADDING: f32 = 8.0;
 /// Grosor de la línea que separa las secciones.
@@ -634,7 +637,7 @@ impl DockState {
     /// Altura que ocupa el dock desde el borde inferior de la salida, con los
     /// iconos magnificados y la etiqueta: tamaño mínimo de su superficie.
     pub fn reach(&self) -> f32 {
-        DOCK_MARGIN + DOCK_PADDING + self.max_icon_px + 12.0 + 30.0 - BOUNCE_KEYS[1]
+        DOCK_MARGIN + DOCK_PADDING + self.max_icon_px + 12.0 + TIP_SPACE - BOUNCE_KEYS[1]
     }
 
     /// Distancia del borde izquierdo a la que acaban los iconos magnificados

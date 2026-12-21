@@ -1532,10 +1532,9 @@ impl App {
             items.len()
         );
         let dock = &mut self.shell.dock;
-        if dock.mode == DockMode::FullBar {
-            dock.hide_tip = true;
-            self.surfaces[Kind::Dock as usize].dirty = true;
-        }
+        // La vista previa ya lleva el nombre: la etiqueta del icono sobra.
+        dock.hide_tip = true;
+        self.surfaces[Kind::Dock as usize].dirty = true;
         let (side_x, margin) = if dock.mode == DockMode::Lateral {
             // A la derecha del icono, donde estaría su etiqueta.
             dock.hide_tip = true;
@@ -1543,7 +1542,7 @@ impl App {
             let margin = crate::previews::side_margin(output.1, icon.y + icon.h * 0.5);
             (Some(dock.side_reach()), margin)
         } else {
-            (None, crate::previews::surface_margin(if dock.mode == DockMode::FullBar { crate::dock::BAR_H + 8. } else { dock.reach() }))
+            (None, crate::previews::surface_margin(if dock.mode == DockMode::FullBar { crate::dock::BAR_H + 8. } else { dock.reach() - crate::dock::TIP_SPACE }))
         };
         self.previews = Some(crate::previews::PreviewPanel {
             side_x,
