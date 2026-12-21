@@ -1,0 +1,6 @@
+{
+  "source": "gcc-15.2.0 (firma GNU verificada, sources.lock.json)",
+  "library": "libatomic.so.1.2.0",
+  "sha256": "4256a63e43fbb8750698a4d095bb7aaf60520d9401637ffb7adb780ce5b33439",
+  "soname": "libatomic.so.1"
+}

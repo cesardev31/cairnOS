@@ -49,7 +49,8 @@ DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onbo
 # Archivos que no son programas compilados y van con el escritorio: los comprimidos
 # de Archivos y los valores por omisión de Thunar, que cairn-desktop.install copia a
 # /etc/xdg en los equipos instalados (allí no tienen dueño).
-DESKTOP_DATA = (('sysroot/usr/share/fonts/cairn/NotoEmoji-variable.ttf', 'usr/share/fonts/cairn/NotoEmoji-variable.ttf', 0o644),
+DESKTOP_DATA = (('sysroot/usr/lib/libatomic.so.1', 'usr/lib/libatomic.so.1', 0o755),
+                ('sysroot/usr/share/fonts/cairn/NotoEmoji-variable.ttf', 'usr/share/fonts/cairn/NotoEmoji-variable.ttf', 0o644),
                 ('docs/fonts/licenses/font-noto-emoji/OFL.txt', 'usr/share/licenses/cairn-desktop/NotoEmoji-OFL.txt', 0o644),
                 ('config/desktop/fastfetch/config.jsonc', 'etc/xdg/fastfetch/config.jsonc', 0o644),
                 ('config/desktop/fastfetch/logo.txt', 'usr/share/cairnos/fastfetch/logo.txt', 0o644),

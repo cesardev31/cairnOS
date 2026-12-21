@@ -274,12 +274,13 @@ def compiler_runtime():
                        '--enable-shared', '--enable-threads=posix', '--disable-libsanitizer',
                        '--disable-libgomp', '--disable-libquadmath', '--disable-libvtv',
                        '--disable-werror'], build, log, env)
-        bootstrap_run(['make', '-j4', 'all-gcc', 'all-target-libgcc', 'all-target-libstdc++-v3'], build, log, env)
-        bootstrap_run(['make', 'install-gcc', 'install-target-libgcc', 'install-target-libstdc++-v3'], build, log, env)
+        bootstrap_run(['make', '-j4', 'all-gcc', 'all-target-libgcc', 'all-target-libstdc++-v3', 'all-target-libatomic'], build, log, env)
+        bootstrap_run(['make', 'install-gcc', 'install-target-libgcc', 'install-target-libstdc++-v3', 'install-target-libatomic'], build, log, env)
         # Solo bibliotecas recién compiladas desde el GCC firmado, nunca las del host.
-        for pattern in ('libgcc_s.so*', 'libstdc++.so*'):
+        # libatomic: la piden programas de fuera (Node.js oficial, por ejemplo).
+        for pattern in ('libgcc_s.so*', 'libstdc++.so*', 'libatomic.so*'):
             for library in (build / TARGET).rglob(pattern):
-                if library.parent.name != '.libs' and pattern.startswith('libstdc++'):
+                if library.parent.name != '.libs' and not pattern.startswith('libgcc_s'):
                     continue
                 dest = SYSROOT / 'usr/lib' / library.name
                 if dest.exists() or dest.is_symlink():
@@ -293,7 +294,7 @@ def compiler_runtime():
     symbols = WORK / 'symbols'
     symbols.mkdir(parents=True, exist_ok=True)
     tool = ROOT / 'build/toolchain/bin' / TARGET
-    for name in ('libgcc_s.so.1', 'libstdc++.so.6'):
+    for name in ('libgcc_s.so.1', 'libstdc++.so.6', 'libatomic.so.1'):
         library = (SYSROOT / 'usr/lib' / name).resolve()
         sections = subprocess.check_output(['readelf', '-S', library], text=True)
         if '.debug_info' in sections:
@@ -305,7 +306,7 @@ def compiler_runtime():
     (DOCS / 'compiler-runtime-validation.json').write_text(json.dumps({
         'passed': True, 'build': json.loads(stamp.read_text()),
         'libraries': {name: digest(SYSROOT / 'usr/lib' / name)
-                      for name in ('libgcc_s.so.1', 'libstdc++.so.6')},
+                      for name in ('libgcc_s.so.1', 'libstdc++.so.6', 'libatomic.so.1')},
     }, indent=2) + '\n')
 
 
