@@ -1,0 +1,14 @@
+pkgname=cairn-ssh-server
+pkgver=0
+pkgrel=1
+pkgdesc='Servidor OpenSSH opcional, desactivado hasta habilitarlo expresamente'
+arch=(x86_64)
+license=(BSD-2-Clause BSD-3-Clause ISC)
+depends=(cairn-ssh)
+backup=(etc/ssh/sshd_config)
+source=(ssh.tar)
+sha256sums=(SKIP)
+install=cairn-ssh-server.install
+package() {
+  cp -a usr etc "$pkgdir/"
+}

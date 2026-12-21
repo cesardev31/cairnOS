@@ -1,0 +1,10 @@
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+returncode=77
+
+$ /home/cesar/Documentos/proyectos/cairnOS/build/ssh/openssh-10.6p2/configure --prefix=/usr --sysconfdir=/etc/ssh --libexecdir=/usr/lib/openssh --with-privsep-user=sshd --with-privsep-path=/var/empty/sshd --without-pam --without-kerberos5 --without-selinux --without-libedit --without-zlib --with-default-path=/usr/bin:/bin --with-ssl-dir=/home/cesar/Documentos/proyectos/cairnOS/sysroot/usr --host=x86_64-cairn-linux-gnu --build=x86_64-pc-linux-gnu
+checking for x86_64-cairn-linux-gnu-cc... /home/cesar/Documentos/proyectos/cairnOS/build/toolchain/bin/x86_64-cairn-linux-gnu-gcc --sysroot=/home/cesar/Documentos/proyectos/cairnOS/sysroot
+checking whether the C compiler works... no
+configure: error: in `/home/cesar/Documentos/proyectos/cairnOS/build/ssh/objects':
+configure: error: C compiler cannot create executables
+See `config.log' for more details

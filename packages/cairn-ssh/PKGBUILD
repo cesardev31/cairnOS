@@ -1,0 +1,13 @@
+pkgname=cairn-ssh
+pkgver=0
+pkgrel=1
+pkgdesc='Cliente OpenSSH de CairnOS: ssh, scp, sftp y gestión de claves'
+arch=(x86_64)
+license=(BSD-2-Clause BSD-3-Clause ISC)
+depends=()
+backup=(etc/ssh/ssh_config)
+source=(ssh.tar)
+sha256sums=(SKIP)
+package() {
+  cp -a usr etc "$pkgdir/"
+}

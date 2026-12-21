@@ -1,0 +1,3 @@
+# OpenSSH usa sus algoritmos y comprobación de identidad por omisión.
+Host *
+    HashKnownHosts yes

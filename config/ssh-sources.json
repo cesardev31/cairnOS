@@ -1,0 +1,13 @@
+[
+  {
+    "name": "openssh",
+    "version": "10.6p2",
+    "archive": "openssh-10.6p2.tar.gz",
+    "url": "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz",
+    "license": "BSD-2-Clause AND BSD-3-Clause AND ISC",
+    "verification": "upstream-release-sha256-and-pinned-sha256-sha512",
+    "sha256": "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b",
+    "sha512": "70696ed12bd1be04f67440415528f1ced1ef68c8ee7836e587395618d0992f3fd20c9498c44d46ad9f5806b9a73ce256fd6a2807f9c5c02e6496cf06816c749e",
+    "build_system": "openssh"
+  }
+]

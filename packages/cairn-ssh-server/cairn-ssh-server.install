@@ -1,0 +1,13 @@
+prepare_account() {
+  grep -q '^sshd:' /etc/group || echo 'sshd:x:74:' >> /etc/group
+  grep -q '^sshd:' /etc/passwd || echo 'sshd:x:74:74:OpenSSH:/var/empty/sshd:/bin/false' >> /etc/passwd
+  mkdir -p /var/empty/sshd
+  chmod 755 /var/empty /var/empty/sshd
+}
+post_install() {
+  prepare_account
+  echo 'Servidor SSH instalado, desactivado. Consulta docs/ssh/README.md para habilitarlo.'
+}
+post_upgrade() {
+  prepare_account
+}

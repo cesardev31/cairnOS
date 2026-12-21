@@ -37,7 +37,7 @@ DOCS = ROOT / 'docs/packages'
 KEY_NAME = 'Repositorio de CairnOS'
 BOOT = tomllib.loads((ROOT / 'config/resources.toml').read_text())['boot']
 # Paquetes que la imagen trae instalados y registrados en la base local de pacman.
-BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-x11', 'cairn-bluetooth', 'cairn-desktop')
+BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cairn-x11', 'cairn-bluetooth', 'cairn-ssh', 'cairn-desktop')
 # Programas propios que se actualizan con `cairn-desktop` (los compila build_compositor.py
 # y build_base.py en el sysroot). La sesión va en /usr/lib/cairn: /usr/bin/cairn-session
 # es un enlace fuera del paquete, porque los equipos ya instalados tienen ahí un script
@@ -345,6 +345,27 @@ def boot_files(name):
     return files
 
 
+def ssh_paths(server=False):
+    from build_ssh import paths
+    return paths(server)
+
+
+def ssh_files(server=False):
+    """Solo archivos del manifiesto verificado; nunca claves del constructor."""
+    import tarfile
+    manifest = json.loads((ROOT / 'docs/ssh/files.json').read_text())
+    records = {r['file']: r['sha256'] for r in manifest['files']}
+    directory = WORK / 'artifacts' / ('cairn-ssh-server' if server else 'cairn-ssh')
+    directory.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(directory / 'ssh.tar', 'w') as archive:
+        for relative in ssh_paths(server):
+            source = (ROOT / 'config/base' if relative == 'etc/cairn/ssh-service.sh' else ROOT / 'sysroot') / relative
+            if hashlib.sha256(source.read_bytes()).hexdigest() != records[relative]:
+                raise RuntimeError('Cambió desde build_ssh.py: ' + relative)
+            archive.add(source, arcname=relative)
+    return [directory / 'ssh.tar'], manifest['version']
+
+
 def build():
     fingerprint = signing_key()
     if REPO.exists():
@@ -361,6 +382,8 @@ def build():
             files, version = x11_files()
         if recipe.name == 'cairn-bluetooth':
             files, version = bluetooth_files()
+        if recipe.name in ('cairn-ssh', 'cairn-ssh-server'):
+            files, version = ssh_files(recipe.name == 'cairn-ssh-server')
         release = kernel_build() if recipe.name == 'cairn-kernel' else None
         packages += makepkg(recipe, REPO, fingerprint=fingerprint, files=files, version=version, release=release)
     repo_add(REPO, packages, fingerprint=fingerprint)
@@ -449,7 +472,7 @@ Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
         # La copia del sysroot ya trae los binarios del escritorio: el paquete los hace suyos.
         for name in DESKTOP:
             (root / 'usr/bin' / name).unlink(missing_ok=True)  # admite ../libexec/…
-        for relative in [*x11_paths(), *bluetooth_paths()]:
+        for relative in [*x11_paths(), *bluetooth_paths(), *ssh_paths(), *ssh_paths(True)]:
             path = root / relative
             if path.is_symlink() or path.is_file():
                 path.unlink()

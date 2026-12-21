@@ -1,0 +1,8 @@
+test_archive_contains_only_manifest_and_rejects_changed_file (test_ssh_packaging.SshPackages.test_archive_contains_only_manifest_and_rejects_changed_file) ... ok
+test_client_has_no_server_or_host_keys (test_ssh_packaging.SshPackages.test_client_has_no_server_or_host_keys) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.005s
+
+OK
+    Finished `dev` profile [unoptimized] target(s) in 0.05s

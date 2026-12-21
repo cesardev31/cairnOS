@@ -238,6 +238,22 @@ pub(crate) const UNITS: &[Unit] = &[
         writable_sysfs: true,
         full: false,
     },
+    // OpenSSH opcional: instalar el servidor no abre conexiones por sí solo.
+    // Necesita root completo para cambiar de cuenta y permitir sudo en la sesión.
+    Unit {
+        group: 0,
+        name: b"ssh",
+        pid_file: c"/run/cairn/ssh.pid",
+        program: c"/bin/sh",
+        condition: Some(c"/etc/cairn/ssh.enabled"),
+        args: &[c"sh", c"/etc/cairn/ssh-service.sh"],
+        capabilities: 0,
+        file_limit: 0,
+        restart_limit: 5,
+        restart_delay_ms: 1000,
+        writable_sysfs: false,
+        full: true,
+    },
     // Mira solo si hay versión nueva de CairnOS y lo deja en /run/cairn-updates
     // para el escritorio de cada cuenta. Solo lee: no instala nada.
     Unit {

@@ -141,7 +141,7 @@ package-manager: package-manager-sources compiler-runtime
 package-tools: package-manager-sources
 	python3 scripts/build_package_manager.py tools
 
-package-repo: package-manager package-tools kernel initramfs boot-tool loader
+package-repo: package-manager package-tools ssh-packages kernel initramfs boot-tool loader
 	python3 scripts/package_repo.py build
 else
 package-manager-sources package-manager package-tools package-repo:
@@ -206,3 +206,14 @@ test-controls:
 .PHONY: test-energy
 test-energy:
 	python3 scripts/testbed_energy.py
+
+.PHONY: ssh-sources ssh-packages
+ifeq ($(IN_BUILDER),1)
+ssh-sources:
+	python3 scripts/build_ssh.py sources
+ssh-packages: ssh-sources package-manager
+	python3 scripts/build_ssh.py packages
+else
+ssh-sources ssh-packages:
+	./scripts/in_builder.sh make IN_BUILDER=1 $@
+endif
