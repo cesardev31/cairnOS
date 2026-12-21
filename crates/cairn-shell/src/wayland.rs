@@ -2464,6 +2464,7 @@ impl App {
             self.topbar.set_tray_hover(slot, &self.topbar_layout, reduced);
             self.topbar
                 .set_switcher_hover(hit == Some(TopbarHit::Spaces), self.panel.open, reduced);
+            self.topbar.set_logo_hover(hit == Some(TopbarHit::Logo), reduced);
             let dynamic = self.shell.island.rect(self.output().0);
             let in_dynamic = x >= dynamic.x
                 && x < dynamic.x + dynamic.w
@@ -3287,6 +3288,7 @@ impl App {
         self.panel.set_open(open, self.shell.reduced_motion);
         let reduced = self.shell.reduced_motion;
         self.topbar.set_switcher_hover(false, open, reduced);
+        self.topbar.set_logo_hover(false, reduced);
         eprintln!("{{\"shell\":\"spaces-panel\",\"open\":{open}}}");
         self.surfaces[Kind::Launcher as usize].dirty = true;
         self.surfaces[Kind::Island as usize].dirty = true;
@@ -4366,6 +4368,7 @@ impl Dispatch<WlPointer, ()> for App {
                     app.indicators.preview.hover(None, reduced);
                     app.topbar.set_tray_hover(None, &app.topbar_layout, reduced);
                     app.topbar.set_switcher_hover(false, open, reduced);
+                    app.topbar.set_logo_hover(false, reduced);
                     app.surfaces[Kind::Island as usize].dirty = true;
                 }
                 if app.pointer_on == Some(Kind::Dock) && app.shell.dock.drag.is_none() {

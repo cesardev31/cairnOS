@@ -276,6 +276,8 @@ pub struct TopbarState {
     battery_charging: Option<bool>,
     /// Segundos que quedan del brillo de carga.
     charge_wave: f32,
+    /// Puntero sobre la marca: las losas se separan y el brillo crece.
+    pub logo_hover: SpringIntegrator,
 }
 
 /// Lo que dura el brillo que recorre la pila al conectar el cargador.
@@ -309,6 +311,7 @@ impl TopbarState {
             battery_fill: SpringIntegrator::new(0.0, MotionSpec::LAUNCHER),
             battery_charging: None,
             charge_wave: 0.0,
+            logo_hover: SpringIntegrator::new(0.0, SWITCHER_SPRING),
         }
     }
 
@@ -379,8 +382,12 @@ impl TopbarState {
     }
 
     /// Lo que el puntero resalta ahora; si no cambia no hay que repintar.
-    pub fn hover_state(&self) -> (Option<usize>, f32) {
-        (self.tray_hover, self.switcher_hover.target)
+    pub fn hover_state(&self) -> (Option<usize>, f32, f32) {
+        (self.tray_hover, self.switcher_hover.target, self.logo_hover.target)
+    }
+
+    pub fn set_logo_hover(&mut self, hover: bool, reduced: bool) {
+        self.logo_hover.set_target(if hover { 1.0 } else { 0.0 }, reduced);
     }
 
     pub fn press(&mut self, reduced: bool) {
@@ -422,6 +429,7 @@ impl TopbarState {
         self.elapsed += dt;
         let mut moving = false;
         moving |= self.battery_fill.step(dt, reduced);
+        moving |= self.logo_hover.step(dt, reduced);
         if self.charge_wave > 0.0 {
             self.charge_wave = (self.charge_wave - dt).max(0.0);
             moving = true;
@@ -556,8 +564,10 @@ pub fn draw_with_indicators(
     glass_capsule(canvas, left, RADIUS, la, 0.0);
     let cy = left.y + left.h * 0.5;
     let logo = Rect::new(left.x + 8.0, cy - LOGO * 0.5, LOGO, LOGO);
-    canvas.radial_glow(logo.x + LOGO * 0.5, cy, LOGO, accent.with_alpha(0.35 * la), &[(0.0, 1.0), (1.0, 0.0)]);
-    draw_cairn_mark(canvas, logo, la);
+    let lift = state.logo_hover.value.max(0.0);
+    let glow = LOGO * (1.0 + 0.35 * lift.min(1.2));
+    canvas.radial_glow(logo.x + LOGO * 0.5, cy, glow, accent.with_alpha((0.35 + 0.3 * lift.min(1.0)) * la), &[(0.0, 1.0), (1.0, 0.0)]);
+    draw_cairn_mark_lifted(canvas, logo, la, lift);
 
     let switcher = Rect::new(layout.switcher.x, layout.switcher.y + drop(li), layout.switcher.w, layout.switcher.h);
     let text_x = switcher.x + switcher.w + 14.0;
@@ -781,19 +791,65 @@ pub fn draw_sensors(canvas: &mut Canvas, sensors: &[Sensor], x: f32, cy: f32, al
 
 /// Marca Cairn (pirámide de losas) en `rect`.
 pub fn draw_cairn_mark(canvas: &mut Canvas, rect: Rect, alpha: f32) {
+    draw_cairn_mark_lifted(canvas, rect, alpha, 0.0);
+}
+
+/// Como [`draw_cairn_mark`], con las losas separadas hacia arriba según
+/// `lift` (0 en reposo, 1 al pasar el puntero): cuanto más alta, más sube,
+/// y la cima se inclina un poco, como una piedra que se equilibra.
+pub fn draw_cairn_mark_lifted(canvas: &mut Canvas, rect: Rect, alpha: f32, lift: f32) {
     let point = |x: f32, y: f32| (rect.x + x * rect.w / 64.0, rect.y + y * rect.h / 64.0);
-    let slab = |points: &[(f32, f32)]| points.iter().map(|&(x, y)| point(x, y)).collect::<Vec<_>>();
-    let fill = |canvas: &mut Canvas, pts: &[(f32, f32)], c: u32| {
-        canvas.fill_polygon(&slab(pts), Color::hex(c).with_alpha(alpha), |_| 1.0);
+    let fill = |canvas: &mut Canvas, pts: &[(f32, f32)], c: u32, rise: f32, tilt: f32| {
+        // Giro pequeño alrededor del centro de la losa.
+        let (cx, cy) = pts.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0, a.1 + p.1));
+        let (cx, cy) = (cx / pts.len() as f32, cy / pts.len() as f32);
+        let (sin, cos) = tilt.sin_cos();
+        let moved: Vec<(f32, f32)> = pts
+            .iter()
+            .map(|&(x, y)| {
+                let (dx, dy) = (x - cx, y - cy);
+                point(cx + dx * cos - dy * sin, cy + dx * sin + dy * cos - rise * lift)
+            })
+            .collect();
+        canvas.fill_polygon(&moved, Color::hex(c).with_alpha(alpha), |_| 1.0);
     };
-    fill(canvas, &[(10.8, 45.5), (52.5, 44.0), (59.5, 57.0), (4.5, 57.0)], 0x6669e8);
-    fill(canvas, &[(20.7, 27.0), (42.5, 25.5), (49.8, 39.0), (13.4, 40.5)], 0x9da1ff);
-    fill(canvas, &[(32.0, 7.0), (39.8, 20.5), (23.4, 22.0)], 0xd8d9ff);
-    fill(canvas, &[(32.0, 7.0), (39.8, 20.5), (32.0, 21.25)], 0xffc58d);
+    fill(canvas, &[(10.8, 45.5), (52.5, 44.0), (59.5, 57.0), (4.5, 57.0)], 0x6669e8, 0.0, 0.0);
+    fill(canvas, &[(20.7, 27.0), (42.5, 25.5), (49.8, 39.0), (13.4, 40.5)], 0x9da1ff, 4.0, -0.05 * lift);
+    let tilt = 0.12 * lift;
+    fill(canvas, &[(32.0, 7.0), (39.8, 20.5), (23.4, 22.0)], 0xd8d9ff, 9.0, tilt);
+    fill(canvas, &[(32.0, 7.0), (39.8, 20.5), (32.0, 21.25)], 0xffc58d, 9.0, tilt);
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn la_marca_se_eleva_y_rebota_al_pasar_el_puntero() {
+        use crate::paint::{Canvas, Rect};
+        // La cima sube: su primera fila pintada queda más arriba.
+        let top = |lift: f32| {
+            let mut c = Canvas::new(64, 64);
+            super::draw_cairn_mark_lifted(&mut c, Rect::new(0.0, 0.0, 64.0, 64.0), 1.0, lift);
+            (0..64).find(|y| (0..64).any(|x| c.data[y * 64 + x][3] > 0.5)).unwrap()
+        };
+        assert!(top(1.0) + 6 <= top(0.0));
+        let mut state = super::TopbarState::new();
+        state.set_logo_hover(true, false);
+        let mut peak: f32 = 0.0;
+        for _ in 0..90 {
+            state.tick(1.0 / 60.0, false);
+            peak = peak.max(state.logo_hover.value);
+        }
+        assert!(peak > 1.0, "rebota al llegar");
+        assert!((state.logo_hover.value - 1.0).abs() < 0.01);
+        if let Some(dir) = std::env::var_os("CAIRN_TOPBAR_PREVIEW") {
+            let mut c = Canvas::new(200, 100);
+            for (i, lift) in [0.0, 1.0].into_iter().enumerate() {
+                super::draw_cairn_mark_lifted(&mut c, Rect::new(10.0 + i as f32 * 100.0, 15.0, 80.0, 80.0), 1.0, lift);
+            }
+            std::fs::write(std::path::Path::new(&dir).join("logo-hover.ppm"), c.to_ppm()).unwrap();
+        }
+    }
+
     #[test]
     fn la_marca_esconde_y_devuelve_las_ventanas() {
         use super::{desktop_toggle, DesktopToggle::*};
