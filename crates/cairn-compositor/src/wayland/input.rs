@@ -495,14 +495,19 @@ impl CairnState {
         let mut frame = AxisFrame::new(Event::time_msec(&event)).source(source);
 
         for axis in [Axis::Horizontal, Axis::Vertical] {
-            if let Some(amount) = event.amount(axis) {
+            let amount = event.amount(axis);
+            // Al levantar los dedos libinput manda 0: como wlroots, solo se
+            // avisa de la parada. Un valor 0 con la parada hace que Chromium
+            // calcule una inercia enorme y la página salte al principio o al final.
+            if axis_stops(source, amount) {
+                frame = frame.stop(axis);
+                continue;
+            }
+            if let Some(amount) = amount {
                 frame = frame.value(axis, amount);
             }
             if let Some(v120) = event.amount_v120(axis) {
                 frame = frame.v120(axis, v120 as i32);
-            }
-            if source == AxisSource::Finger && event.amount(axis) == Some(0.0) {
-                frame = frame.stop(axis);
             }
         }
 
@@ -513,6 +518,11 @@ impl CairnState {
     }
 }
 
+/// Fin de un desplazamiento con los dedos en ese eje.
+fn axis_stops(source: AxisSource, amount: Option<f64>) -> bool {
+    source == AxisSource::Finger && amount == Some(0.0)
+}
+
 /// Rechaza desplazamientos cortos, diagonales y gestos cancelados por libinput.
 fn overview_swipe(x: f64, y: f64, cancelled: bool) -> bool {
     !cancelled && y < -60.0 && -y > x.abs() * 1.5
@@ -520,7 +530,17 @@ fn overview_swipe(x: f64, y: f64, cancelled: bool) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::overview_swipe;
+    use super::{axis_stops, overview_swipe};
+    use smithay::backend::input::AxisSource;
+
+    #[test]
+    fn levantar_los_dedos_solo_para_el_desplazamiento() {
+        assert!(axis_stops(AxisSource::Finger, Some(0.0)));
+        assert!(!axis_stops(AxisSource::Finger, Some(3.5)));
+        assert!(!axis_stops(AxisSource::Finger, None), "un eje que no se movió no se para");
+        assert!(!axis_stops(AxisSource::Wheel, Some(0.0)));
+    }
+
     #[test]
     fn solo_el_deslizamiento_vertical_completo_abre_el_panel() {
         assert!(overview_swipe(5.0, -90.0, false));
