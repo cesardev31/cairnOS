@@ -1,0 +1,20 @@
+    Blocking waiting for file lock on build directory
+warning: function `libc_getuid` is never used
+    --> crates/cairn-shell/src/monitor.rs:1504:12
+     |
+1504 |         fn libc_getuid() -> u32;
+     |            ^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cairn-shell` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 1m 36s
+     Running unittests src/lib.rs (build/cargo/debug/deps/cairn_shell-274e7103630d9845)
+
+running 3 tests
+test desktop_render::tests::ridges_match_the_prototype_generator ... ok
+test desktop_render::tests::long_notice_fitting_uses_logarithmic_measurements ... ok
+test desktop_render::tests::desktop_render_places_dock_and_island_over_wallpaper ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 175 filtered out; finished in 0.40s
+

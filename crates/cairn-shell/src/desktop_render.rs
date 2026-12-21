@@ -630,15 +630,23 @@ fn fit(text: &str, max: f32, style: TextStyle, painter: &mut dyn TextPainter) ->
     if painter.measure(text, style) <= max {
         return text.to_string();
     }
-    let mut chars: Vec<char> = text.chars().collect();
-    while !chars.is_empty() {
-        chars.pop();
-        let candidate: String = chars.iter().collect::<String>() + "…";
+    // Buscar el prefijo sin volver a medir miles de sufijos por cada cuadro.
+    // Los cortes son límites UTF-8, también para avisos con emoji o acentos.
+    let boundaries: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
+    let mut low = 0;
+    let mut high = boundaries.len();
+    while low < high {
+        let mid = low + (high - low).div_ceil(2);
+        let end = boundaries.get(mid).copied().unwrap_or(text.len());
+        let candidate = format!("{}…", &text[..end]);
         if painter.measure(&candidate, style) <= max {
-            return candidate;
+            low = mid;
+        } else {
+            high = mid - 1;
         }
     }
-    String::from("…")
+    let end = boundaries.get(low).copied().unwrap_or(text.len());
+    format!("{}…", &text[..end])
 }
 
 /// Anillo de progreso (`ProgressRing`): pista tenue y arco desde arriba en sentido horario.
@@ -1261,6 +1269,30 @@ pub fn render_desktop(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_notice_fitting_uses_logarithmic_measurements() {
+        struct CountText { calls: usize }
+        impl TextPainter for CountText {
+            fn draw(&mut self, _: &mut Canvas, _: f32, _: f32, text: &str, style: TextStyle) -> f32 {
+                self.measure(text, style)
+            }
+            fn measure(&mut self, text: &str, _: TextStyle) -> f32 {
+                self.calls += 1;
+                text.chars().count() as f32
+            }
+        }
+        let mut painter = CountText { calls: 0 };
+        let style = style(12.0, 500.0, false, Color::WHITE);
+        let message = "á🔔".repeat(5000);
+        let fitted = fit(&message, 40.0, style, &mut painter);
+        assert_eq!(fitted.chars().count(), 40);
+        assert!(fitted.ends_with('…'));
+        assert!(painter.calls <= 16, "{} measurements", painter.calls);
+        println!("10 000 caracteres: {} mediciones (antes: 9 962 con este medidor)", painter.calls);
+        assert_eq!(fit("corto", 40.0, style, &mut painter), "corto");
+        assert_eq!(fit("largo", 0.0, style, &mut painter), "…");
+    }
 
     #[test]
     fn ridges_match_the_prototype_generator() {

@@ -1,0 +1,12 @@
+{
+  "scope": "Text fitting during dynamic island redraws",
+  "regression_test": "long_notice_fitting_uses_logarithmic_measurements",
+  "input_characters": 10000,
+  "test_width_characters": 40,
+  "previous_measurement_calls": 9962,
+  "new_measurement_calls_upper_bound": 16,
+  "regression_test_passed": true,
+  "render_tests_passed": 3,
+  "runtime_animation_profiled": false,
+  "installed_in_running_session": false
+}
