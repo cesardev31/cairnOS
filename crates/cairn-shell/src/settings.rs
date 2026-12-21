@@ -537,6 +537,8 @@ pub enum Switch {
     AutoSaver,
     RestoreSession,
     BatteryAlerts,
+    /// Una vista de la isla abierta: se enseña o no.
+    IslandView(crate::island::IslandTab),
 }
 
 impl Switch {
@@ -552,10 +554,26 @@ impl Switch {
             Self::AutoSaver => p.auto_saver,
             Self::RestoreSession => p.restore_session,
             Self::BatteryAlerts => p.battery_alerts,
+            Self::IslandView(tab) => crate::island::IslandTab::parse_list(&p.island_tabs).contains(&tab),
         }
     }
 
     fn flip(self, p: &mut Desktop) {
+        if let Self::IslandView(tab) = self {
+            use crate::island::IslandTab;
+            let mut tabs = IslandTab::parse_list(&p.island_tabs);
+            if tabs.contains(&tab) {
+                // Siempre queda al menos una vista.
+                if tabs.len() > 1 {
+                    tabs.retain(|t| *t != tab);
+                }
+            } else {
+                tabs.push(tab);
+            }
+            let tabs: Vec<&str> = IslandTab::ALL.into_iter().filter(|t| tabs.contains(t)).map(|t| t.id()).collect();
+            p.island_tabs = tabs.join(",");
+            return;
+        }
         let field = match self {
             Self::DockMagnify => &mut p.dock_magnify,
             Self::DockHide => &mut p.dock_hide,
@@ -567,6 +585,7 @@ impl Switch {
             Self::AutoSaver => &mut p.auto_saver,
             Self::RestoreSession => &mut p.restore_session,
             Self::BatteryAlerts => &mut p.battery_alerts,
+            Self::IslandView(_) => unreachable!(),
         };
         *field = !*field;
     }
@@ -1737,7 +1756,7 @@ impl Settings {
             .iter()
             .map(|s| (Action::NoticeSecs(*s), format!("{s} s"), self.prefs.notice_secs == *s))
             .collect();
-        self.group(
+        let y = self.group(
             p,
             (x0, stage.y + stage.h + 16., cw),
             "",
@@ -1747,7 +1766,23 @@ impl Settings {
                 switch(tr("Mostrar la música"), tr("Carátula y ritmo de lo que suena."), Switch::IslandMedia),
                 Row { title: tr("Duración de los avisos"), desc: tr("Tiempo que una notificación queda a la vista."), control: Control::Choice(secs) },
             ],
-        ) + 12.
+        ) + 12.;
+        // Qué vistas tiene la isla abierta; siempre queda al menos una.
+        use crate::island::IslandTab;
+        let views = IslandTab::ALL
+            .into_iter()
+            .map(|tab| {
+                let desc = match tab {
+                    IslandTab::Calendar => tr("El mes, con el día de hoy marcado."),
+                    IslandTab::Ahora => tr("Lo que suena, con sus controles."),
+                    IslandTab::Timer => tr("Cuenta atrás con duraciones rápidas."),
+                    IslandTab::Avisos => tr("Las últimas notificaciones."),
+                    IslandTab::Bandeja => tr("Archivos recientes."),
+                };
+                switch(tab.label(), desc, Switch::IslandView(tab))
+            })
+            .collect();
+        self.group(p, (x0, y, cw), tr("Vistas de la isla"), views) + 12.
     }
 
     fn paint_motion(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
@@ -3014,6 +3049,13 @@ mod tests {
 
         s.section = Section::Island;
         s.paint(900, 900, &mut NoText);
+        // Vistas de la isla: se quitan y se ponen, pero nunca quedan cero.
+        for tab in crate::island::IslandTab::ALL {
+            click(&mut s, &Action::Toggle(Switch::IslandView(tab)));
+        }
+        assert_eq!(s.prefs.island_tabs, "bandeja", "la última vista no se quita");
+        click(&mut s, &Action::Toggle(Switch::IslandView(crate::island::IslandTab::Calendar)));
+        assert_eq!(s.prefs.island_tabs, "calendario,bandeja");
         for which in [Switch::IslandHover, Switch::IslandDate, Switch::IslandMedia] {
             click(&mut s, &Action::Toggle(which));
         }

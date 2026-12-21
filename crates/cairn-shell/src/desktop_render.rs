@@ -822,33 +822,43 @@ fn draw_island_open(
     let inner = ISLAND_OPEN_WIDTH - 32.0;
     let top = rect.y + 10.0;
 
-    // Pestañas.
+    // Pestañas: solo las vistas elegidas en Ajustes.
     let mut x = x0;
+    let tabs = &island.tabs;
     let tab_style = style(12., 600., false, Color::WHITE);
-    let widths = IslandTab::ALL.map(|tab| text.measure(tab.label(), tab_style)
-        + if tab == IslandTab::Timer && island.timer.active() { 12. } else { 0. });
+    let widths: Vec<f32> = tabs.iter().map(|tab| text.measure(tab.label(), tab_style)
+        + if *tab == IslandTab::Timer && island.timer.active() { 12. } else { 0. }).collect();
     let total = widths.iter().sum::<f32>();
-    let available = inner - 4. * (widths.len() - 1) as f32;
-    let padding = ((available - total) / widths.len() as f32).max(6.);
+    let available = inner - 4. * (widths.len().max(1) - 1) as f32;
+    let padding = ((available - total) / widths.len().max(1) as f32).clamp(6., 28.);
     let scale = ((available - padding * widths.len() as f32) / total.max(1.)).min(1.);
-    for (tab, width) in IslandTab::ALL.into_iter().zip(widths) {
-        let selected = island.tab == tab;
-        let s = style(12.0, 600.0, false, if selected { Color::WHITE } else { island_ink::muted() });
-        let dot = tab == IslandTab::Timer && island.timer.active();
+    let mut rects = Vec::with_capacity(tabs.len());
+    for width in &widths {
         let w = width * scale + padding;
-        let label = fit(tab.label(), w - if dot { 16.0 } else { 6.0 }, s, text);
-        let r = Rect::new(x, top, w, 28.0);
-        if selected {
-            canvas.fill_rounded(r, 14.0, Color::WHITE.with_alpha(0.14));
-        }
-        let left = x + (w - text.measure(&label, s)) * 0.5 - if dot { 5.0 } else { 0.0 };
+        rects.push(Rect::new(x, top, w, 28.0));
+        x += w + 4.0;
+    }
+    // Píldora de la elegida: se desliza entre pestañas (y estira su ancho).
+    if !rects.is_empty() {
+        let pos = island.tab_pos.value.clamp(0.0, (rects.len() - 1) as f32);
+        let (i, f) = (pos.floor() as usize, pos.fract());
+        let (a, b) = (rects[i], rects[(i + 1).min(rects.len() - 1)]);
+        let pill = Rect::new(a.x + (b.x - a.x) * f, top, a.w + (b.w - a.w) * f, 28.0);
+        canvas.fill_rounded(pill, 14.0, Color::WHITE.with_alpha(0.14));
+    }
+    for ((tab, r), width) in tabs.iter().zip(&rects).zip(&widths) {
+        let selected = island.tab == *tab;
+        let s = style(12.0, 600.0, false, if selected { Color::WHITE } else { island_ink::muted() });
+        let dot = *tab == IslandTab::Timer && island.timer.active();
+        let _ = width;
+        let label = fit(tab.label(), r.w - if dot { 16.0 } else { 6.0 }, s, text);
+        let left = r.x + (r.w - text.measure(&label, s)) * 0.5 - if dot { 5.0 } else { 0.0 };
         text.draw(canvas, left, top + 18.5, &label, s);
         if dot {
             let color = if island.timer.done { island_ink::ok() } else { island_ink::accent() };
-            canvas.fill_circle(x + w - 7.0, top + 14.0, 3.0, color);
+            canvas.fill_circle(r.x + r.w - 7.0, top + 14.0, 3.0, color);
         }
-        hits.push((r, IslandAction::Tab(tab)));
-        x += w + 4.0;
+        hits.push((*r, IslandAction::Tab(*tab)));
     }
     let header = format!("{} · {}", clock.0, clock.1);
     let hs = style(12.0, 600.0, false, island_ink::muted());
@@ -858,13 +868,25 @@ fn draw_island_open(
     }
 
     let body = top + 38.0;
-    match island.tab {
+    // El contenido nuevo entra desde el lado de la pestaña y aparece.
+    let t = island.tab_change.value.clamp(0.0, 1.0);
+    let draw_body = |canvas: &mut Canvas, x0: f32, text: &mut dyn TextPainter, hits: &mut Vec<IslandHit>| match island.tab {
         IslandTab::Calendar => draw_calendar(canvas, island.month_offset, x0, inner, body, text, hits),
         IslandTab::Ahora => draw_island_now(canvas, island, x0, inner, body, text, hits),
         IslandTab::Timer => draw_island_timer(canvas, island, x0, inner, body, text, hits),
         IslandTab::Avisos => draw_island_notices(canvas, island, x0, inner, body, text, hits),
         IslandTab::Bandeja => draw_island_tray(canvas, island, x0, inner, body, text, hits),
+    };
+    if t >= 0.999 {
+        draw_body(canvas, x0, text, hits);
+        return;
     }
+    let shift = (1.0 - t) * 28.0 * island.tab_dir;
+    let mut layer = Canvas::new(canvas.width, canvas.height);
+    draw_body(&mut layer, x0 + shift, text, hits);
+    let clip = Rect::new(rect.x, body - 4.0, rect.w, rect.y + rect.h - body + 4.0);
+    layer.mask_rounded(clip, 0.0, t);
+    canvas.draw_canvas(&layer, 0, 0);
 }
 
 /// Avisos: las últimas notificaciones de las aplicaciones.
@@ -1166,15 +1188,21 @@ pub fn draw_island(
     }
     let compact = (1.0 - open * 4.0).clamp(0.0, 1.0) * if notice.is_some() { (1.0 - grow * 2.0).max(0.0) } else { 1.0 };
     if compact > 0.0 {
+        // Al cambiar de modo, lo nuevo sube desde abajo y aparece.
+        let m = island.mode_change.value.clamp(0.0, 1.0);
+        let lifted = Rect::new(rect.x, rect.y + ((1.0 - m) * 8.0).round(), rect.w, rect.h);
         let mut layer = Canvas::new(canvas.width, canvas.height);
-        draw_island_compact(&mut layer, island, rect, clock, text);
-        layer.mask_rounded(rect, radius, compact);
+        draw_island_compact(&mut layer, island, lifted, clock, text);
+        layer.mask_rounded(rect, radius, compact * (0.25 + 0.75 * m));
         canvas.draw_canvas(&layer, 0, 0);
     }
     let full = ((open - 0.45) / 0.55).clamp(0.0, 1.0);
     if full > 0.0 && island.is_open() {
+        // Al abrir, el contenido sube unos píxeles mientras aparece.
+        let rise = ((1.0 - full) * 10.0).round();
+        let shifted = Rect::new(rect.x, rect.y + rise, rect.w, rect.h);
         let mut layer = Canvas::new(canvas.width, canvas.height);
-        draw_island_open(&mut layer, island, rect, clock, text, &mut hits);
+        draw_island_open(&mut layer, island, shifted, clock, text, &mut hits);
         layer.mask_rounded(rect, radius, full);
         canvas.draw_canvas(&layer, 0, 0);
     }

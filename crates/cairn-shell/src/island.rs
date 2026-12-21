@@ -68,6 +68,23 @@ impl IslandTab {
         }
     }
 
+    /// Nombre guardado en las preferencias (`island_tabs`).
+    pub fn id(self) -> &'static str {
+        match self {
+            IslandTab::Calendar => "calendario",
+            IslandTab::Ahora => "ahora",
+            IslandTab::Timer => "temporizador",
+            IslandTab::Avisos => "avisos",
+            IslandTab::Bandeja => "bandeja",
+        }
+    }
+
+    /// Vistas elegidas en Ajustes, en su orden; sin ninguna válida, todas.
+    pub fn parse_list(list: &str) -> Vec<IslandTab> {
+        let tabs: Vec<IslandTab> = Self::ALL.into_iter().filter(|t| list.split(',').any(|id| id.trim() == t.id())).collect();
+        if tabs.is_empty() { Self::ALL.to_vec() } else { tabs }
+    }
+
     pub fn icon(self) -> &'static str {
         match self {
             IslandTab::Calendar => "CalendarDays",
@@ -215,6 +232,15 @@ pub struct DynamicIslandState {
     /// Cambio de `hover` pendiente y segundos que faltan para aplicarlo.
     pending_hover: Option<(bool, f32)>,
     flash_left: f32,
+    /// Vistas que se enseñan (Ajustes → Isla), en su orden.
+    pub tabs: Vec<IslandTab>,
+    /// Posición (en pestañas) de la píldora de la pestaña elegida: se desliza.
+    pub tab_pos: SpringIntegrator,
+    /// Entrada del contenido al cambiar de pestaña (0 a 1) y su sentido (±1).
+    pub tab_change: SpringIntegrator,
+    pub tab_dir: f32,
+    /// Entrada del contenido compacto al cambiar de modo (hora, música, aviso…).
+    pub mode_change: SpringIntegrator,
 }
 
 impl Default for DynamicIslandState {
@@ -248,7 +274,44 @@ impl DynamicIslandState {
             notice_secs: NOTICE_SECS,
             pending_hover: None,
             flash_left: 0.0,
+            tabs: IslandTab::ALL.to_vec(),
+            tab_pos: SpringIntegrator::new(0.0, MotionSpec::SEGMENTED),
+            tab_change: SpringIntegrator::new(1.0, MotionSpec::SEGMENTED),
+            tab_dir: 1.0,
+            mode_change: SpringIntegrator::new(1.0, MotionSpec::SEGMENTED),
         }
+    }
+
+    /// Lugar de `tab` entre las vistas que se enseñan.
+    pub fn tab_index(&self, tab: IslandTab) -> Option<usize> {
+        self.tabs.iter().position(|t| *t == tab)
+    }
+
+    /// Cambia de pestaña: la píldora se desliza y el contenido entra desde ese lado.
+    /// Una vista quitada en Ajustes no se abre.
+    pub fn set_tab(&mut self, tab: IslandTab) {
+        let (Some(to), from) = (self.tab_index(tab), self.tab_index(self.tab)) else { return };
+        if tab == self.tab {
+            return;
+        }
+        self.tab_dir = if from.is_some_and(|f| f > to) { -1.0 } else { 1.0 };
+        self.tab = tab;
+        self.tab_pos.target = to as f32;
+        self.tab_change.value = 0.0;
+        self.tab_change.velocity = 0.0;
+        self.tab_change.target = 1.0;
+    }
+
+    /// Pone `tab` sin animar (al abrir la isla).
+    fn jump_tab(&mut self, tab: IslandTab) {
+        let tab = if self.tab_index(tab).is_some() { tab } else { self.tabs[0] };
+        self.tab = tab;
+        let i = self.tab_index(tab).unwrap_or(0) as f32;
+        self.tab_pos.value = i;
+        self.tab_pos.target = i;
+        self.tab_pos.velocity = 0.0;
+        self.tab_change.value = 1.0;
+        self.tab_change.target = 1.0;
     }
 
     pub fn is_open(&self) -> bool {
@@ -313,7 +376,13 @@ impl DynamicIslandState {
 
     pub fn set_mode(&mut self, mode: IslandMode, reduced_motion: bool) {
         if matches!(mode, IslandMode::Timer { done: true, .. }) {
-            self.tab = IslandTab::Timer;
+            self.set_tab(IslandTab::Timer);
+        }
+        // Otro tipo de contenido compacto: entra subiendo y aparece.
+        if std::mem::discriminant(&mode) != std::mem::discriminant(&self.mode) && !reduced_motion {
+            self.mode_change.value = 0.0;
+            self.mode_change.velocity = 0.0;
+            self.mode_change.target = 1.0;
         }
         match mode {
             IslandMode::Flash { .. } => self.flash_left = FLASH_SECS,
@@ -331,8 +400,13 @@ impl DynamicIslandState {
     }
 
     /// Aplica lo elegido en Ajustes.
-    pub fn configure(&mut self, hover: bool, date: bool, media: bool, notice_secs: u8, reduced_motion: bool) {
+    pub fn configure(&mut self, hover: bool, date: bool, media: bool, notice_secs: u8, tabs: Vec<IslandTab>, reduced_motion: bool) {
         (self.open_on_hover, self.show_date, self.show_media) = (hover, date, media);
+        if !tabs.is_empty() && tabs != self.tabs {
+            self.tabs = tabs;
+            let tab = self.tab;
+            self.jump_tab(tab);
+        }
         self.notice_secs = notice_secs as f32;
         self.refresh_mode(reduced_motion);
         self.sync_targets(reduced_motion);
@@ -422,15 +496,15 @@ impl DynamicIslandState {
 
     fn open_calendar(&mut self) {
         self.month_offset = 0;
-        self.tab = IslandTab::Calendar;
+        self.jump_tab(IslandTab::Calendar);
     }
 
     pub fn click_open(&mut self, reduced_motion: bool) {
         if !self.is_open() && !self.suppressed {
             self.open_calendar();
             // Con avisos sin leer (o uno en pantalla) se abre directamente en Avisos.
-            if self.unread > 0 || self.banner().is_some() {
-                self.tab = IslandTab::Avisos;
+            if (self.unread > 0 || self.banner().is_some()) && self.tab_index(IslandTab::Avisos).is_some() {
+                self.jump_tab(IslandTab::Avisos);
                 self.unread = 0;
             }
             if self.banner().is_some() {
@@ -476,7 +550,7 @@ impl DynamicIslandState {
         match action {
             IslandAction::Month(delta) => self.month_offset = (self.month_offset + delta).clamp(-12000, 12000),
             IslandAction::Today => self.month_offset = 0,
-            IslandAction::Tab(tab) => self.tab = *tab,
+            IslandAction::Tab(tab) => self.set_tab(*tab),
             IslandAction::ClearNotices => {
                 self.notices.clear();
                 self.unread = 0;
@@ -513,8 +587,8 @@ impl DynamicIslandState {
                 }
                 if open && !self.is_open() { self.open_calendar(); }
                 self.hover = open;
-                if open && self.unread > 0 {
-                    self.tab = IslandTab::Avisos;
+                if open && self.unread > 0 && self.tab_index(IslandTab::Avisos).is_some() {
+                    self.jump_tab(IslandTab::Avisos);
                     self.unread = 0;
                 }
                 self.sync_targets(reduced_motion);
@@ -535,7 +609,7 @@ impl DynamicIslandState {
         let before = self.timer.left_whole();
         let finished = self.timer.advance(dt);
         if finished {
-            self.tab = IslandTab::Timer;
+            self.set_tab(IslandTab::Timer);
         }
         if finished || before != self.timer.left_whole() {
             changed = true;
@@ -547,7 +621,10 @@ impl DynamicIslandState {
     pub fn tick(&mut self, dt_secs: f32, reduced_motion: bool) -> bool {
         let a = self.width.step_px(dt_secs, reduced_motion);
         let b = self.height.step_px(dt_secs, reduced_motion);
-        let c = self.radius.step(dt_secs, reduced_motion);
+        let c = self.radius.step(dt_secs, reduced_motion)
+            | self.tab_pos.step(dt_secs, reduced_motion)
+            | self.tab_change.step(dt_secs, reduced_motion)
+            | self.mode_change.step(dt_secs, reduced_motion);
         // Los avisos de batería se animan mientras se ven.
         let power = !reduced_motion && matches!(self.mode, IslandMode::Power { .. });
         a || b || c || power
@@ -721,7 +798,7 @@ mod tests {
     #[test]
     fn ajustes_de_la_isla() {
         let mut island = DynamicIslandState::new();
-        island.configure(false, false, true, 8, true);
+        island.configure(false, false, true, 8, IslandTab::ALL.to_vec(), true);
         assert!(island.width.value < 100.0, "sin fecha se queda en la hora");
         // Solo con clic: pasar el puntero no la abre, pulsar sí.
         island.pointer_enter();
@@ -742,5 +819,41 @@ mod tests {
         assert_eq!(mmss(0), "0:00");
         assert_eq!(mmss(65), "1:05");
         assert_eq!(mmss(1500), "25:00");
+    }
+
+    #[test]
+    fn las_pestanas_se_deslizan_y_las_vistas_quitadas_no_se_abren() {
+        let mut island = DynamicIslandState::new();
+        island.configure(true, true, true, 8, IslandTab::parse_list("calendario,temporizador,avisos"), false);
+        assert_eq!(island.tabs, vec![IslandTab::Calendar, IslandTab::Timer, IslandTab::Avisos]);
+        island.click_open(false);
+        assert_eq!(island.tab, IslandTab::Calendar);
+        island.apply(&IslandAction::Tab(IslandTab::Avisos), false);
+        assert_eq!((island.tab, island.tab_pos.target, island.tab_dir), (IslandTab::Avisos, 2.0, 1.0));
+        assert!(island.tab_change.value < 0.01, "el contenido nuevo entra desde cero");
+        let mut middle = false;
+        for _ in 0..60 {
+            island.tick(1.0 / 60.0, false);
+            middle |= island.tab_pos.value > 0.5 && island.tab_pos.value < 1.5;
+        }
+        assert!(middle, "la píldora pasa por la pestaña del medio");
+        assert!((island.tab_pos.value - 2.0).abs() < 0.01 && island.tab_change.value > 0.99);
+        island.apply(&IslandAction::Tab(IslandTab::Calendar), false);
+        assert_eq!(island.tab_dir, -1.0, "volver atrás entra desde la izquierda");
+        // Una vista quitada en Ajustes no se abre.
+        island.apply(&IslandAction::Tab(IslandTab::Bandeja), false);
+        assert_eq!(island.tab, IslandTab::Calendar);
+        assert_eq!(IslandTab::parse_list("nada"), IslandTab::ALL.to_vec());
+    }
+
+    #[test]
+    fn el_modo_compacto_nuevo_entra_animado() {
+        let mut island = DynamicIslandState::new();
+        island.flash("Hola", false);
+        assert!(island.mode_change.value < 0.01);
+        for _ in 0..60 {
+            island.tick(1.0 / 60.0, false);
+        }
+        assert!(island.mode_change.value > 0.99);
     }
 }

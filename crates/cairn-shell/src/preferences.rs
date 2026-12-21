@@ -119,6 +119,8 @@ pub struct Desktop {
     pub island_hover: bool,
     pub island_date: bool,
     pub island_media: bool,
+    /// Vistas de la isla abierta, separadas por comas (ids de `IslandTab`).
+    pub island_tabs: String,
     pub notice_secs: u8,
     /// Un id de [`SPEEDS`].
     pub speed: String,
@@ -180,6 +182,7 @@ impl Default for Desktop {
             island_hover: true,
             island_date: true,
             island_media: true,
+            island_tabs: "calendario,ahora,temporizador,avisos,bandeja".into(),
             notice_secs: 5,
             speed: "normal".into(),
             screen_off_ac: 10,
@@ -273,7 +276,7 @@ pub fn render(d: &Desktop) -> String {
     format!(
         "name={}\navatar={}\nmode={}\ndark={}\naccent={}\nwallpaper={}\ntransparency={}\ndock={}\nreduced_motion={}\nkeyboard={}\nlanguage={}\nregion={}\nclock={}\n\
          launcher={}\nlauncher_icons={}\ndock_size={}\ndock_magnify={}\ndock_hide={}\ndock_bounce={}\n\
-         island_hover={}\nisland_date={}\nisland_media={}\nnotice_secs={}\nspeed={}\n\
+         island_hover={}\nisland_date={}\nisland_media={}\nisland_tabs={}\nnotice_secs={}\nspeed={}\n\
          screen_off_ac={}\nscreen_off_battery={}\nsuspend_ac={}\nsuspend_battery={}\nlid_ac={}\nlid_battery={}\n\
          power_key={}\ncritical={}\nauto_saver={}\nrestore_session={}\nlock_minutes={}\nbrowser={}\n\
          displays={}\ndisplay_side={}\ndisplay_primary={}\ndisplay_modes={}\n\
@@ -300,6 +303,7 @@ pub fn render(d: &Desktop) -> String {
         d.island_hover,
         d.island_date,
         d.island_media,
+        d.island_tabs,
         d.notice_secs,
         d.speed,
         d.screen_off_ac,
@@ -388,6 +392,10 @@ pub fn parse(text: &str) -> Desktop {
             "island_hover" => d.island_hover = v != "false",
             "island_date" => d.island_date = v != "false",
             "island_media" => d.island_media = v != "false",
+            "island_tabs" => {
+                let tabs = crate::island::IslandTab::parse_list(v);
+                d.island_tabs = tabs.iter().map(|t| t.id()).collect::<Vec<_>>().join(",");
+            }
             "notice_secs" => choose(v, NOTICE_SECS, &mut d.notice_secs),
             "speed" if SPEEDS.iter().any(|x| x.0 == v) => d.speed = v.into(),
             "screen_off_ac" => minutes(v, &SCREEN_OFF_MINUTES, &mut d.screen_off_ac),
@@ -462,6 +470,7 @@ mod tests {
             island_hover: false,
             island_date: false,
             island_media: false,
+            island_tabs: "calendario,avisos".into(),
             notice_secs: 8,
             speed: "rapida".into(),
             screen_off_ac: 30,

@@ -3535,7 +3535,7 @@ impl App {
         self.shell.theme = crate::preferences::theme(p);
         self.shell.dock.animate = !reduced;
         self.shell.dock.set_icons(DockState::base_up_to(self.shell.output_width, 10, p.dock_size as f32), p.dock_magnify);
-        self.shell.island.configure(p.island_hover, p.island_date, p.island_media, p.notice_secs, reduced);
+        self.shell.island.configure(p.island_hover, p.island_date, p.island_media, p.notice_secs, crate::island::IslandTab::parse_list(&p.island_tabs), reduced);
         self.launcher_view = crate::launcher::View::from_id(&p.launcher);
         if self.launcher.icon != p.launcher_icons as f32 {
             self.launcher.icon = p.launcher_icons as f32;
