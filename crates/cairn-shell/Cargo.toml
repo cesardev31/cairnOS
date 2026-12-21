@@ -13,10 +13,12 @@ fonts = []
 wayland-layer-shell = ["dep:image", "fonts", "dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-wlr", "dep:rustix", "dep:memmap2", "dep:xkbcommon", "dep:png", "dep:zbus", "dep:serde_json"]
 
 [dependencies]
+argon2 = "0.5"
 cairn-installer = { path = "../cairn-installer" }
 cairn-settingsd = { path = "../cairn-settingsd" }
 cairn-theme = { path = "../cairn-theme" }
 cairn-wifi = { path = "../cairn-wifi" }
+chacha20poly1305 = "0.10"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]

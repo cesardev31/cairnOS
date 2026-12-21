@@ -883,3 +883,39 @@ Historial	History	Histórico	Historique	Verlauf	Cronologia
 Borrar	Clear	Limpar	Effacer	Löschen	Cancella
 Aún no hay operaciones.	No calculations yet.	Ainda não há operações.	Aucune opération pour l’instant.	Noch keine Rechnungen.	Ancora nessuna operazione.
 Intro para copiar	Enter to copy	Enter para copiar	Entrée pour copier	Eingabe zum Kopieren	Invio per copiare
+Ayer	Yesterday	Ontem	Hier	Gestern	Ieri
+Fijadas	Pinned	Fixadas	Épinglées	Angeheftet	Fissate
+Últimos 7 días	Previous 7 days	Últimos 7 dias	7 derniers jours	Letzte 7 Tage	Ultimi 7 giorni
+Últimos 30 días	Previous 30 days	Últimos 30 dias	30 derniers jours	Letzte 30 Tage	Ultimi 30 giorni
+Anteriores	Earlier	Anteriores	Plus anciennes	Älter	Precedenti
+Bienvenido a Notas	Welcome to Notes	Bem-vindo ao Notas	Bienvenue dans Notes	Willkommen bei Notizen	Benvenuto in Note
+La primera línea es el título. Se guarda sola mientras escribes.	The first line is the title. It saves itself as you type.	A primeira linha é o título. Salva sozinha enquanto você escreve.	La première ligne est le titre. Tout s’enregistre pendant que vous écrivez.	Die erste Zeile ist der Titel. Alles wird beim Schreiben gespeichert.	La prima riga è il titolo. Si salva da sola mentre scrivi.
+Pulsa Ctrl+L para hacer una lista de tareas	Press Ctrl+L to make a checklist	Pressione Ctrl+L para criar uma lista de tarefas	Appuyez sur Ctrl+L pour créer une liste de tâches	Drücke Strg+L für eine Checkliste	Premi Ctrl+L per creare una lista di cose da fare
+Marca las casillas con un clic	Tick the boxes with a click	Marque as caixas com um clique	Cochez les cases d’un clic	Hake die Kästchen per Klick ab	Spunta le caselle con un clic
+Fija las notas importantes y ponles clave a las privadas	Pin important notes and lock private ones	Fixe as notas importantes e proteja as privadas	Épinglez les notes importantes et verrouillez les privées	Hefte wichtige Notizen an und sperre private	Fissa le note importanti e proteggi quelle private
+Bloqueada	Locked	Bloqueada	Verrouillée	Gesperrt	Bloccata
+Bloquear notas	Lock notes	Bloquear notas	Verrouiller les notes	Notizen sperren	Blocca note
+Contraseña de Notas	Notes password	Senha do Notas	Mot de passe de Notes	Notizen-Passwort	Password di Note
+Contraseña incorrecta	Wrong password	Senha incorreta	Mot de passe incorrect	Falsches Passwort	Password errata
+Contraseña incorrecta. Pista: {}	Wrong password. Hint: {}	Senha incorreta. Dica: {}	Mot de passe incorrect. Indice : {}	Falsches Passwort. Hinweis: {}	Password errata. Suggerimento: {}
+Crea una nota con el lápiz o Ctrl+N	Create a note with the pencil or Ctrl+N	Crie uma nota com o lápis ou Ctrl+N	Créez une note avec le crayon ou Ctrl+N	Erstelle eine Notiz mit dem Stift oder Strg+N	Crea una nota con la matita o Ctrl+N
+Eliminadas recientemente	Recently deleted	Apagadas recentemente	Suppressions récentes	Zuletzt gelöscht	Eliminate di recente
+Escribe la contraseña de Notas para cambiar la clave	Enter the Notes password to change the lock	Digite a senha do Notas para mudar o bloqueio	Saisissez le mot de passe de Notes pour changer le verrou	Gib das Notizen-Passwort ein, um die Sperre zu ändern	Inserisci la password di Note per cambiare il blocco
+Escribe la contraseña de Notas para verla	Enter the Notes password to view it	Digite a senha do Notas para vê-la	Saisissez le mot de passe de Notes pour l’afficher	Gib das Notizen-Passwort ein, um sie zu sehen	Inserisci la password di Note per vederla
+Esta nota está bloqueada	This note is locked	Esta nota está bloqueada	Cette note est verrouillée	Diese Notiz ist gesperrt	Questa nota è bloccata
+Las contraseñas no coinciden	Passwords don’t match	As senhas não coincidem	Les mots de passe ne correspondent pas	Die Passwörter stimmen nicht überein	Le password non coincidono
+No se pudo guardar: {}	Couldn’t save: {}	Não foi possível salvar: {}	Impossible d’enregistrer : {}	Speichern fehlgeschlagen: {}	Impossibile salvare: {}
+Nueva carpeta	New folder	Nova pasta	Nouveau dossier	Neuer Ordner	Nuova cartella
+Nueva nota	New note	Nova nota	Nouvelle note	Neue Notiz	Nuova nota
+Pista (opcional)	Hint (optional)	Dica (opcional)	Indice (facultatif)	Hinweis (optional)	Suggerimento (facoltativo)
+Primero crea la contraseña de Notas	First create the Notes password	Primeiro crie a senha do Notas	Créez d’abord le mot de passe de Notes	Erstelle zuerst das Notizen-Passwort	Prima crea la password di Note
+Protege todas tus notas con clave. Si la olvidas, no se pueden recuperar.	Protects all your locked notes. If you forget it, they can’t be recovered.	Protege todas as suas notas com senha. Se você esquecer, não podem ser recuperadas.	Protège toutes vos notes verrouillées. En cas d’oubli, elles sont irrécupérables.	Schützt alle gesperrten Notizen. Vergisst du es, sind sie nicht wiederherstellbar.	Protegge tutte le note bloccate. Se la dimentichi, non si possono recuperare.
+Repite la contraseña	Repeat the password	Repita a senha	Répétez le mot de passe	Passwort wiederholen	Ripeti la password
+Sin más texto	No additional text	Sem mais texto	Aucun autre texte	Kein weiterer Text	Nessun altro testo
+Sin notas	No notes	Sem notas	Aucune note	Keine Notizen	Nessuna nota
+Sin resultados	No results	Sem resultados	Aucun résultat	Keine Ergebnisse	Nessun risultato
+Título	Title	Título	Titre	Titel	Titolo
+Todas las notas	All notes	Todas as notas	Toutes les notes	Alle Notizen	Tutte le note
+Usa al menos 4 caracteres	Use at least 4 characters	Use pelo menos 4 caracteres	Utilisez au moins 4 caractères	Mindestens 4 Zeichen	Usa almeno 4 caratteri
+Ver nota	View note	Ver nota	Voir la note	Notiz anzeigen	Vedi nota
+Nombre de la carpeta	Folder name	Nome da pasta	Nom du dossier	Ordnername	Nome della cartella

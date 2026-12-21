@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-21",
+  "kernel": "7.3.10-cairn",
+  "unit_tests": {"text_edit": 5, "notes_store": 2, "notes": 4, "cairn_shell_lib_total": 288, "failed": 0},
+  "crypto": {"cipher": "XChaCha20-Poly1305 (chacha20poly1305 0.10)", "kdf": "Argon2id (argon2 0.5, parámetros por omisión)", "plaintext_on_disk_after_lock": false},
+  "live_session": "cairn-notes abrió su ventana en la sesión Wayland del equipo con XDG_DATA_HOME aparte, creó la nota de bienvenida (<id>.md e index.tsv) y siguió en marcha hasta el corte a los 5 s (rc=124, sin errores)",
+  "previews": ["notes.png", "notes-locked.png"]
+}

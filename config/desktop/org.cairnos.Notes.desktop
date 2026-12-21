@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Notas
+Name[en]=Notes
+Name[pt]=Notas
+Name[fr]=Notes
+Name[de]=Notizen
+Name[it]=Note
+GenericName=Notas
+GenericName[en]=Notes
+GenericName[pt]=Notas
+GenericName[fr]=Notes
+GenericName[de]=Notizen
+GenericName[it]=Note
+Comment=Notas, listas de tareas y notas con clave
+Comment[en]=Notes, checklists and password-protected notes
+Comment[pt]=Notas, listas de tarefas e notas com senha
+Comment[fr]=Notes, listes de tâches et notes protégées
+Comment[de]=Notizen, Checklisten und geschützte Notizen
+Comment[it]=Note, liste di cose da fare e note protette
+Exec=cairn-notes
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=notas;apuntes;tareas;lista;texto;notes;todo;
+StartupWMClass=org.cairnos.Notes
