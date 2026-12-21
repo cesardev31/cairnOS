@@ -13,6 +13,8 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 const BWRAP: &str = "/usr/bin/bwrap";
+/// Carpeta del `xdg-open` de dentro, la primera del PATH.
+const OPEN_DIR: &str = "/run/host/open";
 
 /// Piezas comunes a todos estos programas, en `/nix/store`.
 #[derive(Debug, Clone, PartialEq)]
@@ -416,7 +418,7 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
             fs::write(run.join("fonts.conf"), FONTS).map_err(|e| e.to_string())?;
             c.args(["--ro-bind-try", "/usr/share/fonts", HOST_FONTS]);
             c.arg("--ro-bind").arg(run.join("fonts.conf")).arg("/run/host/fonts.conf").args(["--setenv", "FONTCONFIG_FILE", "/run/host/fonts.conf"]);
-            c.args(["--setenv", "PATH", &format!("{}/bin:{}", crate::host::INSIDE, search_path(&home, &env("PATH").unwrap_or_default()))]);
+            c.args(["--setenv", "PATH", &format!("{OPEN_DIR}:{}/bin:{}", crate::host::INSIDE, search_path(&home, &env("PATH").unwrap_or_default()))]);
             // Pasarela al sistema: `cairn host ORDEN` (ver host.rs).
             let socket = run.join("host.sock");
             let listener = std::os::unix::net::UnixListener::bind(&socket).map_err(|e| format!("pasarela: {e}"))?;
@@ -433,6 +435,7 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
             // Su carpeta personal es propia; las de la cuenta, solo si tiene permiso.
             fs::create_dir_all(private).map_err(|e| e.to_string())?;
             c.arg("--bind").arg(private).arg(&home);
+            c.args(["--setenv", "PATH", &format!("{OPEN_DIR}:/usr/bin:/usr/sbin")]);
             // Las fuentes de CairnOS y las de la cuenta: `/usr` es el del programa.
             let fonts = home.join(".local/share/fonts");
             c.arg("--ro-bind-try").arg("/usr/share/fonts").arg(fonts.join("cairn"));
@@ -514,6 +517,14 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
         }
         if let Some(d) = &app.appdir {
             c.args(["--setenv", "APPDIR", d]);
+        }
+        // Enlaces al navegador del sistema: `xdg-open` dentro es el propio cairn (open.rs).
+        let open_socket = run.join("open.sock");
+        if let (Ok(listener), Ok(me)) = (std::os::unix::net::UnixListener::bind(&open_socket), std::env::current_exe()) {
+            std::thread::spawn(move || crate::open::serve(listener));
+            c.arg("--ro-bind").arg(me).arg(Path::new(OPEN_DIR).join("xdg-open"));
+            c.arg("--bind").arg(&open_socket).arg(inner.join("cairn-open.sock"));
+            c.arg("--setenv").arg(crate::open::SOCKET_VAR).arg(inner.join("cairn-open.sock"));
         }
         // Chromium y Electron anteriores eligen X11 si no se les dice otra cosa.
         let (program, rest) = command.split_first().ok_or("falta la orden")?;

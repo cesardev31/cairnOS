@@ -13,6 +13,7 @@ mod catalog;
 mod elf;
 mod flatpak;
 mod nar;
+mod open;
 mod narinfo;
 mod net;
 mod package;
@@ -741,6 +742,11 @@ fn info(name: &str) -> Result<(), String> {
 }
 
 fn run() -> Result<(), String> {
+    // Dentro del encierro, `xdg-open` es este mismo programa (open.rs).
+    if std::env::args_os().next().is_some_and(|a| Path::new(&a).file_name().is_some_and(|n| n == "xdg-open")) {
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        return open::request(&args);
+    }
     let args: Vec<String> = std::env::args_os()
         .skip(1)
         .map(|a| a.into_string().map_err(|_| "argumento no válido"))
