@@ -1,0 +1,232 @@
+// Compila, empaqueta, firma, comprueba y publica cairn-desktop desde CairnOS.
+//
+// Uso, desde la raíz del repositorio y en la Terminal (fuera de una app
+// encerrada): build/host/bin/publish [--check]
+//
+// Con --check hace todo menos publicar. Solo usa las herramientas de build/host,
+// que prepara scripts/build_host_tools.py, y las del propio sistema.
+import "console"
+import "fs"
+import "os"
+import "process"
+import "string"
+import "testing"
+
+const RELEASE string = "cairn-x86_64"
+const GITHUB string = "cesardev31/cairnOS"
+const LOGS string = "build/publish-logs"
+const PUBLISHED string = "build/package-manager/published"
+const CANDIDATE string = "build/package-manager/update/cairn/os/x86_64"
+const REPOSITORY string = "build/package-manager/repo/cairn/os/x86_64"
+const UNPACKED string = "build/package-manager/update/unpacked"
+const DOWNLOADED string = "build/package-manager/update/downloaded"
+
+fn say(message &string) {
+    var output = console.stdout()
+    output.write_text(&f"{message}\n").unwrap()
+}
+
+fn fail(message &string) {
+    var output = console.stderr()
+    output.write_text(&f"{message}\n").unwrap()
+    os.exit(1)
+}
+
+// Las últimas líneas de un registro, para no tener que abrirlo.
+fn tail(text &string, count usize) string {
+    lines := string.lines(text)
+    var start: usize = 0
+    if lines.len() > count {
+        start = lines.len() - count
+    }
+    var result = Builder.new()
+    for i in start..lines.len() {
+        result.push(lines.get(i))
+        result.push(&"\n")
+    }
+    return result.finish()
+}
+
+fn decode(data &[]u8) string {
+    match string.from_utf8(data) {
+        Some(value) => return value
+        None => return "(salida que no es UTF-8)\n"
+    }
+}
+
+// Ejecuta un paso y guarda su salida; si falla, la enseña y termina.
+fn step(name &string, command process.Command) string {
+    output := command.output().expect("no se pudo ejecutar el paso")
+    out := decode(output.stdout.as_slice())
+    err := decode(output.stderr.as_slice())
+    log := f"{LOGS}/{name}.log"
+    fs.write_text(&log, &f"{out}{err}").expect("no se pudo guardar el registro")
+    if !output.status.success() {
+        end := tail(&f"{out}{err}", 20)
+        fail(&f"{end}Falló: {name} (ver {log})")
+    }
+    return out
+}
+
+// Una orden con el PATH y el Cargo de build/host, y nada más antepuesto.
+fn tool(program string, root &string) process.Command {
+    path := os.env_or(&"PATH", &"/usr/bin").expect("PATH no es UTF-8")
+    return process.Command.new("/usr/bin/env").env("PATH", f"{root}/build/host/bin:{root}/build/host/rust/bin:{path}").env("CARGO_HOME", f"{root}/build/cargo-home").arg(program)
+}
+
+// Deja la carpeta vacía. No guarda registro: también prepara la de registros.
+fn clean(directory string, root &string) {
+    removed := tool("rm", root).arg("-rf").arg(directory.clone()).status().expect("no se pudo ejecutar rm")
+    created := tool("mkdir", root).arg("-p").arg(directory.clone()).status().expect("no se pudo ejecutar mkdir")
+    if !removed.success() || !created.success() {
+        fail(&f"No se pudo preparar {directory}")
+    }
+}
+
+fn same(left string, right string, root &string) bool {
+    return tool("cmp", root).arg("-s").arg(left).arg(right).status().expect("no se pudo comparar").success()
+}
+
+fn names(directory &string) Vec<string> {
+    entries := fs.read_dir(directory).expect("no se pudo leer la carpeta")
+    var result: Vec<string> = Vec.new()
+    for i in 0..entries.len() {
+        result.push(entries.get(i).name().clone())
+    }
+    return result
+}
+
+fn is_desktop(name &string) bool {
+    return string.starts_with(name, &"cairn-desktop-") && string.ends_with(name, &".pkg.tar.zst")
+}
+
+// Lo que cambia al publicar el escritorio: su paquete y la base de datos.
+fn may_change(name &string) bool {
+    return string.starts_with(name, &"cairn-desktop-") || string.starts_with(name, &"cairn.db")
+}
+
+// El programa que comprueba contraseñas solo sirve con setuid.
+fn has_setuid_lock(listing &string) bool {
+    lines := string.lines(listing)
+    for i in 0..lines.len() {
+        line := lines.get(i)
+        if string.starts_with(line, &"-rwsr-xr-x") && string.ends_with(line, &" usr/lib/cairn/cairn-lock-auth") {
+            return true
+        }
+    }
+    return false
+}
+
+fn build(root &string) {
+    say(&"== Escritorio")
+    step(&"escritorio", tool("python3", root).arg("scripts/build_compositor.py"))
+    say(&"== Terminal")
+    step(&"terminal", tool("python3", root).arg("scripts/build_terminal.py"))
+    say(&"== cairn y cairn-power")
+    step(&"programas", tool("python3", root).arg("scripts/update_desktop.py").arg("programs"))
+}
+
+fn package(root &string) string {
+    say(&"== Lo publicado ahora")
+    clean(PUBLISHED, root)
+    step(&"descarga", tool("gh", root).arg("release").arg("download").arg(RELEASE).arg("--repo").arg(GITHUB).arg("--dir").arg(PUBLISHED))
+    say(&"== Paquete y firma")
+    step(&"paquete", tool("python3", root).arg("scripts/update_desktop.py").arg("package"))
+    var found = ""
+    built := names(&CANDIDATE)
+    for i in 0..built.len() {
+        if is_desktop(built.get(i)) {
+            found = built.get(i).clone()
+        }
+    }
+    if found.is_empty() {
+        fail(&"No salió ningún paquete cairn-desktop")
+    }
+    return found
+}
+
+fn verify(name &string, root &string) {
+    say(&f"== Comprobación de {name}")
+    before := names(&PUBLISHED)
+    for i in 0..before.len() {
+        file := before.get(i)
+        if !may_change(file) && !same(f"{PUBLISHED}/{file}", f"{CANDIDATE}/{file}", root) {
+            fail(&f"Cambió {file}: no se publica")
+        }
+    }
+    listing := step(&"contenido", tool("bsdtar", root).arg("-tvf").arg(f"{CANDIDATE}/{name}"))
+    if !has_setuid_lock(&listing) {
+        fail(&"cairn-lock-auth sin setuid: no se publica")
+    }
+    clean(UNPACKED, root)
+    step(&"extraer", tool("bsdtar", root).arg("-xf").arg(f"{CANDIDATE}/{name}").arg("-C").arg(UNPACKED).arg("usr/bin/cairn-compositor"))
+    step(&"autoprueba", tool(f"{root}/{UNPACKED}/usr/bin/cairn-compositor", root).arg("--self-test"))
+}
+
+fn publish(name &string, root &string) {
+    say(&"== Publicación")
+    clean(REPOSITORY, root)
+    step(&"copiar", tool("cp", root).arg("-a").arg(f"{CANDIDATE}/.").arg(REPOSITORY))
+    step(&"publicar", tool("python3", root).arg("scripts/publish_repo.py"))
+    say(&"== Comprobación de lo publicado")
+    clean(DOWNLOADED, root)
+    step(&"descarga-publicado", tool("gh", root).arg("release").arg("download").arg(RELEASE).arg("--repo").arg(GITHUB).arg("--dir").arg(DOWNLOADED).arg("-p").arg("cairn.db*").arg("-p").arg(f"{name}*"))
+    check_download("cairn.db", root)
+    check_download(name.clone(), root)
+    // Solo informa: el aviso de actualización tarda en llegar a los espejos.
+    tool("cairn", root).arg("system").arg("--check").status().expect("no se pudo ejecutar cairn")
+}
+
+fn check_download(file string, root &string) {
+    if !same(f"{DOWNLOADED}/{file}", f"{REPOSITORY}/{file}", root) {
+        fail(&f"Lo publicado no coincide: {file}")
+    }
+    step(&"firma", tool("gpg", root).arg("--homedir").arg("build/package-manager/signing").arg("--batch").arg("--verify").arg(f"{DOWNLOADED}/{file}.sig").arg(f"{DOWNLOADED}/{file}"))
+}
+
+fn main() {
+    list := os.args().expect("argumentos que no son UTF-8")
+    args := list.as_slice()
+    only_check := args.len() == 2 && args[1] == "--check"
+    if args.len() > 1 && !only_check {
+        fail(&"uso: publish [--check]")
+    }
+    if !fs.exists(&"config/host-tools-sources.json").unwrap_or(false) {
+        fail(&"Ejecútalo desde la raíz del repositorio de CairnOS")
+    }
+    if !os.can_execute(&"build/host/rust/bin/rustc") || !os.can_execute(&"build/host/bin/fakeroot") {
+        fail(&"Faltan las herramientas: python3 scripts/build_host_tools.py")
+    }
+    root := os.env_or(&"PWD", &"").expect("PWD no es UTF-8")
+    clean(LOGS, &root)
+    build(&root)
+    name := package(&root)
+    verify(&name, &root)
+    if only_check {
+        say(&f"Listo para publicar: {name}")
+        return
+    }
+    publish(&name, &root)
+    say(&f"Publicado {name}: actualiza con «cairn system» y vuelve a iniciar sesión.")
+}
+
+fn test_only_desktop_and_database_may_change(t &mut testing.T) {
+    t.check(may_change(&"cairn-desktop-2026.12.22.2035-1-x86_64.pkg.tar.zst.sig"), &"firma del escritorio")
+    t.check(may_change(&"cairn.db.sig"), &"base de datos")
+    t.check(!may_change(&"cairn-kernel-7.3.10-1-x86_64.pkg.tar.zst"), &"kernel")
+}
+
+fn test_desktop_package_is_not_its_signature(t &mut testing.T) {
+    t.check(is_desktop(&"cairn-desktop-1-1-x86_64.pkg.tar.zst"), &"paquete")
+    t.check(!is_desktop(&"cairn-desktop-1-1-x86_64.pkg.tar.zst.sig"), &"firma")
+}
+
+fn test_lock_program_needs_setuid(t &mut testing.T) {
+    t.check(has_setuid_lock(&"-rwxr-xr-x  0 root root 1 x usr/bin/cairn\n-rwsr-xr-x  0 root root 1 x usr/lib/cairn/cairn-lock-auth\n"), &"con setuid")
+    t.check(!has_setuid_lock(&"-rwxr-xr-x  0 root root 1 x usr/lib/cairn/cairn-lock-auth\n"), &"sin setuid")
+}
+
+fn test_tail_keeps_the_last_lines(t &mut testing.T) {
+    t.eq(tail(&"a\nb\nc", 2), "b\nc\n")
+    t.eq(tail(&"a", 5), "a\n")
+}

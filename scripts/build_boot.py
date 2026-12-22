@@ -309,16 +309,21 @@ def login():
     las cuentas, escriben el registro y resuelven nombres sin NSS ni bibliotecas
     de la raíz."""
     # `sudo` sale del mismo crate que el login y comparte su verificación de contraseñas.
-    for crate, binary_name in (('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'), ('cairn-login', 'passwd'),
-                               ('cairn-logd', 'cairn-logd'), ('cairn-timesync', 'cairn-timesync'),
-                               ('cairn-timezone', 'cairn-timezone'),
-                               ('cairn-power', 'cairn-power'), ('cairn-wifi', 'cairn-wifi'),
-                               ('cairn-session', 'cairn-session'), ('cairn-services', 'cairn-services'),
-                               ('cairn-devsync', 'cairn-devsync'),
-                               ('cairn-programs', 'cairn')):
+    static_programs((('cairn-login', 'cairn-login'), ('cairn-login', 'sudo'), ('cairn-login', 'passwd'),
+                     ('cairn-logd', 'cairn-logd'), ('cairn-timesync', 'cairn-timesync'),
+                     ('cairn-timezone', 'cairn-timezone'),
+                     ('cairn-power', 'cairn-power'), ('cairn-wifi', 'cairn-wifi'),
+                     ('cairn-session', 'cairn-session'), ('cairn-services', 'cairn-services'),
+                     ('cairn-devsync', 'cairn-devsync'),
+                     ('cairn-programs', 'cairn')))
+
+
+def static_programs(programs, extra=None):
+    """Compila cada (crate, programa) sin bibliotecas dinámicas y lo deja en el sysroot."""
+    for crate, binary_name in programs:
         command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
                  'x86_64-unknown-linux-gnu', '-p', crate, '--bin', binary_name, '--',
-                 '-C', 'target-feature=+crt-static'], ROOT, binary_name)
+                 '-C', 'target-feature=+crt-static'], ROOT, binary_name, extra)
         binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release' / binary_name
         dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
         program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)
