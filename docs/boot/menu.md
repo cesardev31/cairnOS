@@ -28,6 +28,8 @@ GRUB sigue siendo lo primero que arranca y es quien abre el menú. La variable `
 | `failed` | El menú, si detecta un fallo propio | Arranca CairnOS sin menú |
 | `off` | `cairn-boot menu off` | Arranca CairnOS sin menú |
 
+El menú reconoce la ESP de CairnOS porque tiene `\EFI\BOOT\cairn.cfg` y `\EFI\cairn\menu.efi`, no por el disco que le indique GRUB (`chainloader` pasa el de `root`, que puede faltar). Si no la encuentra, devuelve el control a GRUB.
+
 Si se cuelga, basta con apagar y encender. Queda apagado hasta que llegue otra versión del menú o se pida con `sudo cairn-boot menu on`. `sudo cairn-boot status` enseña el valor.
 
 ## Construcción y prueba

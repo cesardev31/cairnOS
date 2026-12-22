@@ -16,7 +16,7 @@ insmod() { :; }
 search() { :; }
 load_env() { . ./env; }
 save_env() { shift 2; for name; do eval "echo guarda $name=\\$$name"; done; $SAVE; }
-chainloader() { echo "abre $1"; }
+chainloader() { echo "abre $1 desde $root"; }
 boot() { echo menú; $MENU; }
 '''
 
@@ -43,7 +43,7 @@ class BootConfigTest(unittest.TestCase):
     NORMAL = ['guarda cairn_state=stable', 'entrada cairn-current']
 
     def test_menu_opens_only_after_recording_the_attempt(self):
-        self.assertEqual(boot(), ['guarda cairn_menu=trying', 'abre ./EFI/cairn/menu.efi', 'menú'])
+        self.assertEqual(boot(), ['guarda cairn_menu=trying', 'abre ./EFI/cairn/menu.efi desde .', 'menú'])
         self.assertEqual(boot(save='false'), ['guarda cairn_menu=trying', *['guarda cairn_state=stable'], 'entrada cairn-current'])
 
     def test_a_menu_that_hung_or_was_turned_off_is_skipped(self):

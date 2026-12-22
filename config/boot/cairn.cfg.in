@@ -20,13 +20,15 @@ fi
 # El menú gráfico (menu.efi) elige entre los sistemas del equipo. Antes de abrirlo
 # se anota `trying`; él escribe `usable` cuando ya se ve y `chosen` si se eligió
 # CairnOS, y entonces vuelve aquí. Si se cuelga queda `trying`: el siguiente
-# arranque sigue de largo. Sin poder anotarlo no se abre.
+# arranque sigue de largo. Sin poder anotarlo no se abre. `chainloader` le dice al
+# menú que salió del disco de `root`, no del disco de su ruta.
 if [ -z "$cairn_live" ]; then
   if [ "$cairn_menu" = "chosen" ]; then
     set cairn_menu=usable
     save_env -f ($esp)/EFI/BOOT/grubenv cairn_menu
   elif [ "$cairn_menu" = "usable" ]; then
     if [ -f ($esp)/EFI/cairn/menu.efi ]; then
+      set root=$esp
       set cairn_menu=trying
       if save_env -f ($esp)/EFI/BOOT/grubenv cairn_menu; then
         if chainloader ($esp)/EFI/cairn/menu.efi; then

@@ -282,21 +282,39 @@ _Noreturn void tarn_rt_fault(void) {
  * reservan: no hay nada que devolver. */
 void tarn_free(void *memory) { (void)memory; }
 
+static bool has(uint32_t volume, const char *path) {
+    uint64_t length = 0;
+    while (path[length]) length++;
+    return firmware_exists(volume, (const uint8_t *)path, length);
+}
+
+/* Deja en `volumes` los discos, con la ESP de CairnOS en el 0. Sin ella queda vacía:
+ * arrancar otro disco en su lugar sería peor que no enseñar el menú. */
 static void find_volumes(void) {
     LoadedImage *image;
-    Handle *found;
+    Handle *found, own = NULL;
     uint64_t count;
     /* Con el arranque rápido el firmware solo prepara el disco del que arranca. */
     if (!services->handles(0, NULL, NULL, &count, &found)) {
         for (uint64_t i = 0; i < count; i++) services->connect(found[i], NULL, NULL, 1);
         services->release(found);
     }
-    /* El volumen 0 es siempre el del propio menú. */
-    if (!services->protocol(self, &IMAGE, (void **)&image) && image->device) volumes[volume_count++] = image->device;
-    if (services->handles(2, &VOLUME, NULL, &count, &found)) return;
-    for (uint64_t i = 0; i < count && volume_count < MAX_VOLUMES; i++)
-        if (!volume_count || found[i] != volumes[0]) volumes[volume_count++] = found[i];
-    services->release(found);
+    /* Quien abrió el menú puede no decir de qué disco salió, o decir otro. */
+    if (!services->protocol(self, &IMAGE, (void **)&image)) own = image->device;
+    if (own) volumes[volume_count++] = own;
+    if (!services->handles(2, &VOLUME, NULL, &count, &found)) {
+        for (uint64_t i = 0; i < count && volume_count < MAX_VOLUMES; i++)
+            if (found[i] != own) volumes[volume_count++] = found[i];
+        services->release(found);
+    }
+    for (uint32_t i = 0; i < volume_count; i++) {
+        if (!has(i, "\\EFI\\BOOT\\cairn.cfg") || !has(i, "\\EFI\\cairn\\menu.efi")) continue;
+        own = volumes[i];
+        volumes[i] = volumes[0];
+        volumes[0] = own;
+        return;
+    }
+    volume_count = 0;
 }
 
 EFI Status efi_main(Handle image, System *system) {
@@ -308,12 +326,12 @@ EFI Status efi_main(Handle image, System *system) {
     services->stall(10000);
     ticks_per_ms = (ticks() - first_tick) / 10;
     find_volumes();
-    if (ticks_per_ms && !services->locate(&GRAPHICS, NULL, (void **)&graphics)) {
+    if (volume_count && ticks_per_ms && !services->locate(&GRAPHICS, NULL, (void **)&graphics)) {
         if (system->output) system->output->cursor(system->output, 0);
         first_tick = ticks();
         tarn_main();
     }
     start_cairn("chosen");
-    /* Un error hace que el firmware pruebe la siguiente entrada de arranque. */
+    /* Con un error GRUB sigue de largo y arranca CairnOS. */
     return 0x8000000000000000ull | 14;
 }

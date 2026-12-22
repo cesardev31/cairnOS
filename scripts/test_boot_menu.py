@@ -33,11 +33,17 @@ CASES = {
     'un disco solo con el cargador genérico': (1366, 768, f'2:{RIGHT},2.4:{ENTER}', (CAIRN, r'5:\EFI\BOOT\BOOTX64.EFI'), 8,
                                               [r'1 \EFI\BOOT\BOOTX64.EFI']),
     'otro CairnOS sin menú no se ofrece': (1366, 768, '-', (CAIRN, r'5:\EFI\BOOT\BOOTX64.EFI|\EFI\BOOT\cairn.cfg'), 3, [f'0 {GRUB}']),
+    # GRUB lo abre así si `root` no es la ESP; el firmware enumera antes el otro disco.
+    'sin saber de qué disco salió arranca CairnOS': (1366, 768, '?-', (CAIRN, CACHY + r'|\EFI\BOOT\BOOTX64.EFI'), 12, [f'0 {GRUB}']),
+    'sin saber de qué disco salió arranca el otro': (1366, 768, f'?2:{RIGHT},2.6:{ENTER}', (CAIRN, CACHY + r'|\EFI\BOOT\BOOTX64.EFI'), 8,
+                                                   [r'1 \EFI\cachyos\grubx64.efi']),
+    'sin encontrar CairnOS vuelve a GRUB': (1366, 768, '?-', (CACHY,), 3, []),
     'una pantalla 4K': (3840, 2160, f'4:{RIGHT},5:{ENTER}', (CAIRN, CACHY), 14, [r'1 \EFI\cachyos\grubx64.efi']),
 }
 
 # Casos en los que CairnOS arranca sin llegar a enseñar el menú.
-NO_MENU = ('con un solo sistema no pregunta', 'sin pantalla arranca CairnOS', 'otro CairnOS sin menú no se ofrece')
+NO_MENU = ('con un solo sistema no pregunta', 'sin pantalla arranca CairnOS', 'otro CairnOS sin menú no se ofrece',
+           'sin encontrar CairnOS vuelve a GRUB')
 
 
 def boot(case):

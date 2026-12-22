@@ -5,6 +5,7 @@
  *
  * Uso: firmware MENU.efi ANCHO ALTO TECLAS DISCOS [CARPETA segundo…]
  *   TECLAS  segundo:código separados por comas (código = exploración<<16 | letra), o -
+ *           delante, ! hace fallar el primer cargador y ? no dice de qué disco salió el menú
  *   DISCOS  bus:ruta|ruta… separados por comas; el primero es el del menú
  *   CARPETA donde guardar en PPM la pantalla de cada segundo pedido
  * Escribe "arranca VOLUMEN RUTA" y los tiempos de los cuadros. */
@@ -244,6 +245,8 @@ int main(int count, char **args) {
     height = atoi(args[3]);
     screen = calloc((size_t)width * height + 1, 4);
     if (args[4][0] == '!') { fail_first = 1; args[4]++; }
+    int unknown_origin = args[4][0] == '?';
+    if (unknown_origin) args[4]++;
     if (args[4][0] != '-')
         for (char *part = strtok(args[4], ","); part; part = strtok(NULL, ",")) {
             char *colon;
@@ -287,7 +290,7 @@ int main(int count, char **args) {
     system[6] = input;
     system[8] = output;
     system[12] = services;
-    self_image.device = &disks[0];
+    self_image.device = unknown_origin ? NULL : &disks[0];
     EFI Status (*entry)(void *, void *) = place(args[1]);
     printf("vuelve al firmware con %#lx\n", (unsigned long)entry(&self_image, system));
     return 0;
