@@ -20,6 +20,7 @@ mod package;
 mod profile;
 mod progress;
 mod sandbox;
+mod session_x11;
 mod services;
 mod sources;
 mod store;

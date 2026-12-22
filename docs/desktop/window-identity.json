@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-22",
+  "cargo test --locked -p cairn-shell --features wayland-layer-shell --lib": {"passed": 295, "ignored": 5, "failed": 0},
+  "cargo test --locked -p cairn-compositor --no-default-features --features backend-drm": {"passed": 32, "ignored": 2, "failed": 0},
+  "not_tested": ["Dos ventanas con el mismo título en una sesión real de CairnOS"]
+}
