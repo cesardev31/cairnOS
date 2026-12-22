@@ -18,3 +18,16 @@ El `xdg-open` de dentro manda el enlace por el socket. Fuera, `cairn run` lo abr
 - qué enlaces pasan: no pasan `file:`, `javascript:`, `smb:`, ni enlaces con espacios o saltos;
 - un rechazo sin socket;
 - el servidor rechaza `file:///etc/shadow` aunque llegue directo al socket.
+
+## Programas que reordenan el PATH
+
+Orca pone `/usr/bin` delante de `/run/host/open` en el PATH de su proceso
+principal (`/proc/<pid>/environ`), así que usaba el `xdg-open` de xdg-utils
+que trae su árbol, y ese no ve ningún navegador. Ahora el encierro monta el
+propio `cairn` también sobre el `xdg-open` del programa. bwrap no monta sobre
+un enlace («Can't mount on symlink destination»), así que se tapa el archivo
+real en `/nix/store`.
+
+Prueba con el árbol de Orca, montando `true` en su lugar:
+`bwrap … --ro-bind /usr/bin/true $(readlink -f tree/usr/bin/xdg-open) /usr/bin/xdg-open`
+devuelve 0. Prueba unitaria: `sandbox::tests::tapa_el_xdg_open_del_programa`.

@@ -15,6 +15,8 @@ use std::time::{Duration, Instant};
 const BWRAP: &str = "/usr/bin/bwrap";
 /// Carpeta del `xdg-open` de dentro, la primera del PATH.
 const OPEN_DIR: &str = "/run/host/open";
+/// `xdg-open` del programa, que se tapa con el propio (`/bin` apunta a `/usr/bin`).
+const SYSTEM_XDG_OPEN: &str = "/usr/bin/xdg-open";
 
 /// Piezas comunes a todos estos programas, en `/nix/store`.
 #[derive(Debug, Clone, PartialEq)]
@@ -128,6 +130,20 @@ fn unmerge(path: &Path) {
         } else if fs::read_link(&path).is_ok_and(|t| t.starts_with("/nix/store")) {
             let _ = fs::remove_file(path);
         }
+    }
+}
+
+/// Archivo real del `xdg-open` que trae el programa, si lo trae: dentro solo
+/// existe lo de `/nix/store`, que se ve en la misma ruta.
+fn covered_xdg_open(tree: &Path) -> Option<PathBuf> {
+    let link = tree.join(SYSTEM_XDG_OPEN.trim_start_matches('/'));
+    let target = fs::canonicalize(&link).ok()?;
+    if target.starts_with("/nix/store") {
+        Some(target)
+    } else if target.starts_with(tree) {
+        target.strip_prefix(tree).ok().map(|p| Path::new("/").join(p))
+    } else {
+        None
     }
 }
 
@@ -536,7 +552,13 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
         let open_socket = run.join("open.sock");
         if let (Ok(listener), Ok(me)) = (std::os::unix::net::UnixListener::bind(&open_socket), std::env::current_exe()) {
             std::thread::spawn(move || crate::open::serve(listener));
-            c.arg("--ro-bind").arg(me).arg(Path::new(OPEN_DIR).join("xdg-open"));
+            c.arg("--ro-bind").arg(&me).arg(Path::new(OPEN_DIR).join("xdg-open"));
+            // Algunas (Orca) reordenan el PATH con `/usr/bin` delante: si el
+            // programa trae su propio `xdg-open`, que no ve el navegador, se tapa.
+            // bwrap no monta sobre un enlace: se tapa su destino en `/nix/store`.
+            if let Some(target) = covered_xdg_open(&directory.join("tree")) {
+                c.arg("--ro-bind").arg(&me).arg(target);
+            }
             c.arg("--bind").arg(&open_socket).arg(inner.join("cairn-open.sock"));
             c.arg("--setenv").arg(crate::open::SOCKET_VAR).arg(inner.join("cairn-open.sock"));
         }
@@ -557,6 +579,17 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn tapa_el_xdg_open_del_programa() {
+        let tree = std::env::temp_dir().join(format!("cairn-xdg-{}", std::process::id()));
+        let bin = tree.join("usr/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        assert_eq!(super::covered_xdg_open(&tree), None);
+        std::fs::write(bin.join("xdg-open"), b"#!/bin/sh").unwrap();
+        assert_eq!(super::covered_xdg_open(&tree).as_deref(), Some(std::path::Path::new("/usr/bin/xdg-open")));
+        std::fs::remove_dir_all(&tree).unwrap();
+    }
+
     use super::*;
 
     #[test]
