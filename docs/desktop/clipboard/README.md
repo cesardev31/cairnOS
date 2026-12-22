@@ -1,6 +1,6 @@
 # Portapapeles con historial
 
-Sigue `cairn-desktop-src/cairn/src/islands/ClipboardPanel.jsx`. Se abre con
+Se abre con
 **Super + V** o con el icono de la barra (bandeja derecha). Ctrl + Mayús + V no se
 usa para esto porque es la forma de pegar en las terminales.
 

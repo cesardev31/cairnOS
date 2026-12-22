@@ -1,4 +1,4 @@
-//! Historial del portapapeles (`cairn-desktop-src/cairn/src/islands/ClipboardPanel.jsx`).
+//! Historial del portapapeles.
 //!
 //! El compositor ve cada texto que copia una aplicación y lo deja en
 //! `$XDG_RUNTIME_DIR/cairn-clipboard/`, un archivo por copia. El escritorio los

@@ -126,7 +126,6 @@ los límites y las evidencias están en `docs/packages/`.
 | inspect_host.py | Inventario del equipo anfitrión |
 | build_host_tools.py / test_host_tools.py | Compilador, Rust y herramientas para compilar CairnOS dentro de CairnOS (ver `docs/toolchain/`) |
 | update_desktop.py y `tools/publish` | Actualización de `cairn-desktop` desde un equipo instalado: compilar, firmar, comprobar y publicar |
-| prepare_references.py / record_reference_motion.py | Referencias del diseño original |
 
 `config/base` contiene configuración del invitado. `build/` contiene cachés regenerables; `images/` contiene discos e imágenes de arranque. Ninguno se versiona. `docs/bootstrap`, `docs/boot`, `docs/base`, `docs/design`, `docs/graphics`, `docs/desktop`, `docs/apps`, `docs/install`, `docs/packages`, `docs/updates`, `docs/wifi` y `docs/usb` conservan evidencias por subsistema. Los directorios antiguos de compilación que permanezcan en build son cachés locales históricas, no interfaces del proyecto.
 

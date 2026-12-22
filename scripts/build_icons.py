@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Iconos lucide del escritorio a partir del paquete verificado.
 
-Descarga `lucide-react` en la versión fijada por el lockfile del prototipo,
+Descarga `lucide-react` en la versión fijada por el lockfile del diseño original,
 comprueba su SHA-512 (integridad npm) y SHA-256, y genera
-`crates/cairn-shell/src/lucide.rs` con la geometría de los iconos que usa el
-prototipo. Cada elemento SVG (path, circle, ellipse, rect, line, polyline,
+`crates/cairn-shell/src/lucide.rs` con la geometría de los iconos que lista
+`docs/desktop/icons.json`, más los de `SYSTEM_ICONS`. Cada elemento SVG (path, circle, ellipse, rect, line, polyline,
 polygon) se reescribe como un trazado `d` equivalente. La licencia ISC y el
 manifiesto quedan en `docs/desktop/`.
 """
@@ -20,7 +20,6 @@ from bootstrap import digest, download
 ROOT = Path(__file__).resolve().parent.parent
 DOWNLOADS = ROOT / 'downloads'
 DOCS = ROOT / 'docs/desktop'
-PROTOTYPE = ROOT / 'cairn-desktop-src/cairn/src'
 LOCK = ROOT / 'docs/design/references/prototype-package-lock.json'
 OUTPUT = ROOT / 'crates/cairn-shell/src/lucide.rs'
 SHA256 = '6154f9f36299d916928912d3d05e7b6a63c198f120a0ce1ea20322100a9bc40a'
@@ -32,18 +31,11 @@ def locked_package():
     return entry['version'], entry['resolved'], entry['integrity']
 
 
-def prototype_icons() -> list[str]:
-    names = set()
-    for source in sorted(PROTOTYPE.rglob('*.jsx')):
-        for block in re.findall(r'import\s*{([^}]*)}\s*from\s*"lucide-react"', source.read_text()):
-            for item in block.split(','):
-                item = item.strip()
-                if item:
-                    names.add(item.split(' as ')[0].strip())
-    return sorted(names)
+def listed_icons() -> list[str]:
+    return json.loads((DOCS / 'icons.json').read_text())['icons']
 
 
-# Iconos que no importa el prototipo pero usa el tema de iconos del sistema
+# Iconos que no estaban en el diseño original pero usa el tema de iconos del sistema
 # (lugares, tipos de archivo y acciones de GTK/Thunar).
 SYSTEM_ICONS = ['ArrowUp', 'ChevronUp', 'File', 'FileArchive', 'FileAudio', 'FileImage', 'FileVideo',
                 'FileTerminal', 'FolderOpen', 'Menu', 'Network', 'Trash', 'Upload', 'Link', 'Usb',
@@ -126,7 +118,7 @@ def main():
     if actual != expected or digest(archive) != SHA256:
         raise SystemExit(f'No coincide la verificación de {archive.name}')
 
-    names = sorted(set(prototype_icons()) | set(SYSTEM_ICONS))
+    names = sorted(set(listed_icons()) | set(SYSTEM_ICONS))
     with tarfile.open(archive) as tar:
         index = tar.extractfile('package/dist/esm/lucide-react.js').read().decode()
         exports = {}

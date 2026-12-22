@@ -1,7 +1,6 @@
 //! Tokens del contrato visual de CairnOS.
 //!
-//! Fuente autoritativa: `cairn-desktop-src/cairn/src/{brand.mjs,styles.css,App.jsx}`,
-//! `cairn-desktop-src/cairn/tailwind.config.js` y `docs/design/visual-contract.md`.
+//! El contrato está en `docs/design/visual-contract.md`.
 
 pub mod colors;
 pub mod motion;

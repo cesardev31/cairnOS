@@ -1,5 +1,7 @@
 # Inventario y recursos
 
+> El prototipo web y los scripts que lo capturaban se retiraron el 2026-12-22. Las capturas y la grabación de `references/` se conservan; lo que sigue es el registro de cómo se hicieron.
+
 Inventario, decisiones, referencias estáticas, grabación de movimiento y aceleración gráfica del host documentados. Los FPS del escritorio se medirán en el entorno gráfico nativo.
 
 ## Cierre

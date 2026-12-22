@@ -1,4 +1,4 @@
-//! Popovers de la bandeja (`cairn-desktop-src/cairn/src/islands/TrayPopovers.jsx`).
+//! Popovers de la bandeja.
 
 use cairn_theme::surfaces::RADII;
 

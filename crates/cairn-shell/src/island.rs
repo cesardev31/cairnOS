@@ -1,4 +1,4 @@
-//! Modelo de la Isla Dinámica (`cairn-desktop-src/cairn/src/islands/DynamicIsland.jsx`).
+//! Modelo de la Isla Dinámica.
 //!
 //! Reposo con reloj y fecha; actividades en vivo (temporizador y avisos breves);
 //! vista abierta con las pestañas Ahora, Temporizador y Bandeja. Se abre al

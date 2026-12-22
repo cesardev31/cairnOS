@@ -2,7 +2,7 @@
 
 ## Objetivo y decisiones iniciales
 
-Distribución Linux independiente, construida desde fuentes upstream, con escritorio Wayland propio e identidad visual tomada de `cairn-desktop-src/cairn`. En macOS Intel, la construcción se ejecuta en Debian x86_64 mediante Colima; Linux puede usar el mismo contenedor. El anfitrión no es la base ni el repositorio de paquetes del sistema resultante.
+Distribución Linux independiente, construida desde fuentes upstream, con escritorio Wayland propio e identidad visual definida en `docs/design/visual-contract.md`. En macOS Intel, la construcción se ejecuta en Debian x86_64 mediante Colima; Linux puede usar el mismo contenedor. El anfitrión no es la base ni el repositorio de paquetes del sistema resultante.
 
 Rust será el lenguaje preferido para componentes propios. Linux, libc, Mesa, firmware y otras piezas externas conservarán sus lenguajes originales. No se pretende reescribir todo el ecosistema.
 
@@ -47,7 +47,7 @@ GPU directa: VFIO/passthrough requiere IOMMU, grupos adecuados y una GPU que pue
 
 - Kernel estable: https://www.kernel.org/
 - Detalles del testbed: `docs/testbed/README.md`.
-- Referencia visual local: `cairn-desktop-src/cairn/src/App.jsx`, `styles.css`, `brand.mjs` e `islands/`.
+- Referencia visual: `docs/design/visual-contract.md` y las capturas de `docs/design/references/`.
 
 ## Alcance inmediato
 

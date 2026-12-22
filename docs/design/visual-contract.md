@@ -1,6 +1,6 @@
 # Contrato visual Cairn
 
-Referencia autoritativa: cairn-desktop-src/cairn/src. Los hashes SHA-256 en visual-source.sha256.json fijan el estado inicial; no se modificó el prototipo.
+Este documento y las capturas de `references/` son la referencia. Salieron de un prototipo web que ya no está en el repositorio (queda en el historial de git).
 
 ## Identidad y superficies
 
@@ -10,7 +10,9 @@ Tipografías: Bricolage Grotesque para títulos y Onest para cuerpo; tamaño bas
 
 Ventana: radio 26 px; tarjeta 18 px; popover 22 px. Vidrio: blur 38 px y saturación 1.9; popover: blur 40 px. Conservar bordes luminosos, sombra interior y sombras exteriores del CSS, además de la composición del fondo visible a través de cada superficie.
 
-Temas oscuro, claro y automático; seis acentos. themeVars() calcula alpha = 0.94 - transparencia/100 × 0.44. Transparencia inicial 45 → alpha 0.742. El tema oscuro usa texto #eef0ff y superficies RGB 22,24,54; el claro texto #1a1c3d y superficies RGB 250,250,255. Las fórmulas y los colores completos siguen en App.jsx, no deben sustituirse por una paleta aproximada.
+Acentos: indigo #5457d6, violeta #7c4ddb, azul #2f6fe0, turquesa #0f8f8a, rosa #d1408a, cobre #c9601a. Isla: blur 22 px y saturación 1.4. Puntos de corte de contenedor: sm 480 px, md 768 px, lg 1024 px, xl 1500 px.
+
+Temas oscuro, claro y automático; seis acentos. themeVars() calcula alpha = 0.94 - transparencia/100 × 0.44. Transparencia inicial 45 → alpha 0.742. El tema oscuro usa texto #eef0ff y superficies RGB 22,24,54; el claro texto #1a1c3d y superficies RGB 250,250,255. Las fórmulas y los colores completos están en `crates/cairn-theme`; no deben sustituirse por una paleta aproximada.
 
 Dock flotante, barra completa y dock lateral. Diseño compacto cuando el ancho disponible es menor que 768 px; la prioridad inicial del sistema será escritorio PC. Respetar foco visible, navegación por teclado y preferencia de movimiento reducido ya presentes en CSS y MotionConfig.
 

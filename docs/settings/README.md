@@ -1,7 +1,7 @@
 # Ajustes (`cairn-settings`)
 
-App de ajustes del escritorio. Sigue `SettingsApp` del prototipo
-(`cairn-desktop-src/cairn/src/App.jsx`, captura `docs/design/references/app-ajustes.png`):
+App de ajustes del escritorio. Sigue el diseño original
+(captura `docs/design/references/app-ajustes.png`):
 
 - **Barra lateral**: buscador, tarjeta de la cuenta y los grupos «Personal» y «Sistema».
 - **Cabecera**: icono, título y descripción de la sección.
