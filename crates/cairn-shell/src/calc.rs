@@ -37,7 +37,8 @@ pub fn format(value: f64) -> String {
     let text = if !(1e-9..1e15).contains(&magnitude) {
         let s = format!("{rounded:.8e}");
         let (mantissa, exp) = s.split_once('e').unwrap_or((&s, "0"));
-        format!("{}e{exp}", trim(mantissa))
+        // «E» y no «e», que es la constante: así el resultado se puede seguir usando.
+        format!("{}E{exp}", trim(mantissa))
     } else {
         let decimals = (11 - magnitude.log10().floor() as i32).clamp(0, 20) as usize;
         trim(&format!("{rounded:.decimals$}")).to_owned()
@@ -94,7 +95,19 @@ fn lex(input: &str) -> Option<Vec<Tok>> {
                 if text.matches('.').count() > 1 || text == "." {
                     return None;
                 }
-                out.push(Tok::Num(text.parse().ok()?));
+                // Notación científica: `2E-13`, como la escribe `format`, o `2e13`.
+                // `2e-1` sigue siendo «dos por e, menos uno».
+                let mut exponent = String::new();
+                if let Some(mark @ ('e' | 'E')) = chars.get(i) {
+                    let sign = usize::from(*mark == 'E' && matches!(chars.get(i + 1), Some('+' | '-' | '−')));
+                    let digits: String = chars[i + 1 + sign..].iter().take_while(|c| c.is_ascii_digit()).collect();
+                    if !digits.is_empty() {
+                        let minus = sign == 1 && chars[i + 1] != '+';
+                        i += 1 + sign + digits.len();
+                        exponent = format!("e{}{digits}", if minus { "-" } else { "" });
+                    }
+                }
+                out.push(Tok::Num((text + &exponent).parse().ok().filter(|n: &f64| n.is_finite())?));
             }
             '*' | '×' | '·' => single(&mut out, &mut i, Tok::Op('*')),
             'x' if is_times(&chars, i) => single(&mut out, &mut i, Tok::Op('*')),
@@ -252,7 +265,8 @@ impl Parser<'_> {
                 Some(value)
             }
             Tok::Func(f) => {
-                let (x, _) = self.power()?;
+                // Con paréntesis, lo que sigue se aplica al resultado: sin(30)^2 = 0,25.
+                let x = if self.peek() == Some(Tok::Open) { self.primary()? } else { self.power()?.0 };
                 let rad = x.to_radians();
                 let y = match f {
                     Func::Sqrt if x >= 0.0 => x.sqrt(),
@@ -323,8 +337,28 @@ mod tests {
         assert_eq!(es("√-4"), None);
         assert_eq!(es("2+"), None);
         assert_eq!(es("tan 90"), None);
-        assert_eq!(es("10^20"), Some("1e20".into()));
-        assert_eq!(es("1/10^12"), Some("1e-12".into()));
+        assert_eq!(es("10^20"), Some("1E20".into()));
+        assert_eq!(es("1/10^12"), Some("1E-12".into()));
+    }
+
+    #[test]
+    fn la_notacion_cientifica_se_vuelve_a_leer() {
+        for value in [1e20, 1.5e-13, -2.25e18] {
+            let text = { let _lock = crate::i18n::test_lock(); crate::i18n::set("es"); format(value) };
+            assert_eq!(eval(&text), Some(value), "{text}");
+        }
+        assert_eq!(es("1E15+1E15"), Some("2E15".into()));
+        assert_eq!(es("2e3"), Some("2000".into()));
+        assert_eq!(es("2e-1"), es("2*e-1"));
+        assert_eq!(es("1E999"), None);
+    }
+
+    #[test]
+    fn el_exponente_se_aplica_al_resultado_de_la_funcion() {
+        assert_eq!(es("sin(30)^2"), Some("0,25".into()));
+        assert_eq!(es("ln(e)^2*3"), Some("3".into()));
+        assert_eq!(es("sqrt(9)!"), Some("6".into()));
+        assert_eq!(es("√16"), Some("4".into()));
     }
 
     #[test]
