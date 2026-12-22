@@ -2,6 +2,8 @@
 use std::collections::BTreeMap;
 
 pub const MAX_CONTROL_REQUEST: usize = 4096;
+/// Tope de la lista de ventanas que se devuelve.
+const MAX_WINDOW_LIST: usize = 32 * 1024;
 
 /// Acumula una sola petición de línea sin permitir crecimiento ilimitado.
 #[derive(Debug, Default)]
@@ -271,15 +273,17 @@ impl super::CairnState {
                     });
                 let clean = |v: Option<String>| v.unwrap_or_default().replace(['\t', '\n', '\r'], " ");
                 let line = format!(
-                    "{space}\t{key}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                    "{space}\t{key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
                     clean(app_id),
                     clean(title),
                     location.x,
                     location.y,
                     geometry.size.w,
                     geometry.size.h,
+                    // Vacío: no se anuncia (una pestaña que no se ve).
+                    self.capture.identifier(window).unwrap_or_default(),
                 );
-                if out.len() + line.len() <= MAX_CONTROL_REQUEST {
+                if out.len() + line.len() <= MAX_WINDOW_LIST {
                     out.push_str(&line);
                 }
             }

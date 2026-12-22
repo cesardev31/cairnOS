@@ -97,6 +97,16 @@ impl Capture {
             .map(|(window, _)| window.clone())
     }
 
+    /// Identificador `ext` de una ventana anunciada.
+    pub fn identifier(&self, window: &Window) -> Option<String> {
+        self.handles.iter().find(|(w, _)| w == window).map(|(_, handle)| handle.identifier())
+    }
+
+    /// Ventanas anunciadas, en el orden en que las ve un cliente.
+    pub fn windows(&self) -> Vec<Window> {
+        self.handles.iter().map(|(window, _)| window.clone()).collect()
+    }
+
     /// Anuncia ventanas nuevas, actualiza títulos y retira las cerradas.
     /// `windows` lleva `(ventana, título, app_id)`.
     pub fn sync(&mut self, windows: &[(Window, String, String)]) {

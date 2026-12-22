@@ -518,9 +518,38 @@ struct WorkspaceWindow {
     y: i32,
     width: i32,
     height: i32,
+    /// Identificador `ext` de la ventana: vacío si no se anuncia, `None` si el
+    /// compositor es de una versión anterior y no lo envía.
+    identifier: Option<String>,
 }
 
 impl WorkspaceWindow {
+    /// Una línea de la respuesta a `list`.
+    fn parse(line: &str) -> Option<Self> {
+        let mut f = line.split('\t');
+        Some(Self {
+            space: f.next()?.to_owned(),
+            key: f.next()?.parse().ok()?,
+            app_id: f.next()?.to_owned(),
+            title: f.next()?.to_owned(),
+            x: f.next()?.parse().ok()?,
+            y: f.next()?.parse().ok()?,
+            width: f.next()?.parse().ok()?,
+            height: f.next()?.parse().ok()?,
+            identifier: f.next().map(str::to_owned),
+        })
+    }
+
+    /// Si es la ventana con ese identificador. La app y el título, que pueden
+    /// repetirse, solo cuentan cuando falta el identificador.
+    fn is(&self, identifier: Option<&str>, app_id: &str, title: &str) -> bool {
+        match (self.identifier.as_deref(), identifier) {
+            (Some(""), _) => false,
+            (Some(own), Some(other)) => own == other,
+            _ => self.app_id == app_id && self.title == title,
+        }
+    }
+
     fn preview_key(&self) -> String {
         format!("{}\0{}\0{}\0{}", self.space, self.key, self.app_id, self.title)
     }
@@ -1636,6 +1665,11 @@ impl App {
             .map(|e| e.identifier.clone())
     }
 
+    /// Ventana del dock que corresponde a una de la lista del compositor.
+    fn toplevel_of(&self, window: &WorkspaceWindow) -> Option<&Toplevel> {
+        self.toplevels.iter().find(|t| window.is(self.ext_key(t.id).as_deref(), &t.app_id, &t.title))
+    }
+
     fn start_capture(&mut self, window: u64) {
         self.start_capture_for(window, CaptureTarget::Dock);
     }
@@ -1679,10 +1713,7 @@ impl App {
             .iter()
             .filter(|window| !self.workspace_previews.contains_key(&window.preview_key()))
             .filter_map(|window| {
-                let shell_window = self.toplevels.iter().find(|top|
-                    top.app_id == window.app_id && top.title == window.title
-                )?;
-                Some((shell_window.id, window.preview_key()))
+                Some((self.toplevel_of(window)?.id, window.preview_key()))
             })
             .collect();
         for (window, key) in requests {
@@ -2698,19 +2729,7 @@ impl App {
         if let Some(response) = compositor_request("list") {
             self.window_spaces = response
                 .lines()
-                .filter_map(|line| {
-                    let mut f = line.splitn(8, '\t');
-                    Some(WorkspaceWindow {
-                        space: f.next()?.to_owned(),
-                        key: f.next()?.parse().ok()?,
-                        app_id: f.next()?.to_owned(),
-                        title: f.next()?.to_owned(),
-                        x: f.next()?.parse().ok()?,
-                        y: f.next()?.parse().ok()?,
-                        width: f.next()?.parse().ok()?,
-                        height: f.next()?.parse().ok()?,
-                    })
-                })
+                .filter_map(WorkspaceWindow::parse)
                 .collect();
         }
     }
@@ -3073,9 +3092,10 @@ impl App {
         self.refresh_window_spaces();
         let active = self.active_space();
         let here = |t: &Toplevel| {
+            let key = self.ext_key(t.id);
             active.is_none()
                 || self.window_spaces.is_empty()
-                || self.window_spaces.iter().any(|w| Some(&w.space) == active.as_ref() && w.app_id == t.app_id && w.title == t.title)
+                || self.window_spaces.iter().any(|w| Some(&w.space) == active.as_ref() && w.is(key.as_deref(), &t.app_id, &t.title))
         };
         let mut tops: Vec<&Toplevel> = self.toplevels.iter().filter(|t| here(t)).collect();
         let rank = |t: &Toplevel| self.recent.iter().position(|w| *w == t.id).unwrap_or(usize::MAX);
@@ -3184,7 +3204,8 @@ impl App {
             .window_spaces
             .iter()
             .filter(|w| active.is_none() || Some(&w.space) == active.as_ref())
-            .filter(|w| !self.toplevels.iter().any(|t| t.app_id == w.app_id && t.title == w.title && t.minimized))
+            // Sin las minimizadas ni las pestañas que no se ven.
+            .filter(|w| w.identifier.as_deref() != Some("") && !self.toplevel_of(w).is_some_and(|t| t.minimized))
             .map(|w| Rect::new(w.x as f32, w.y as f32, w.width as f32, w.height as f32))
             .rev()
             .collect();
@@ -3266,13 +3287,7 @@ impl App {
         let mut used = Vec::new();
         let mut items = Vec::new();
         for window in self.window_spaces.iter().filter(|w| active.is_none() || Some(&w.space) == active.as_ref()) {
-            let Some(top) = self
-                .toplevels
-                .iter()
-                .find(|t| t.app_id == window.app_id && t.title == window.title && !used.contains(&t.id))
-            else {
-                continue;
-            };
+            let Some(top) = self.toplevel_of(window).filter(|t| !used.contains(&t.id)) else { continue };
             used.push(top.id);
             items.push(item(top, Rect::new(window.x as f32, window.y as f32, window.width as f32, window.height as f32)));
         }
@@ -3377,11 +3392,7 @@ impl App {
                 let Some(window) = self.panel_rows.get(i).cloned() else {
                     return;
                 };
-                let handle = self
-                    .toplevels
-                    .iter()
-                    .find(|t| t.app_id == window.app_id && t.title == window.title)
-                    .and_then(|t| t.handle.clone());
+                let handle = self.toplevel_of(&window).and_then(|t| t.handle.clone());
                 match action {
                     RowAction::Move => {
                         let at = self.workspaces.iter().position(|s| s.active).unwrap_or(0);
@@ -5137,5 +5148,36 @@ mod topbar_tests {
         assert_eq!(plan[2].exclusive_zone, crate::topbar::EXCLUSIVE_ZONE);
         let open = crate::island::ISLAND_TOP_MARGIN + crate::island::ISLAND_OPEN_HEIGHT;
         assert!(TOPBAR_SURFACE_H as f32 >= open);
+    }
+}
+
+#[cfg(test)]
+mod window_identity_tests {
+    use super::WorkspaceWindow;
+
+    fn window(line: &str) -> WorkspaceWindow {
+        WorkspaceWindow::parse(line).unwrap()
+    }
+
+    #[test]
+    fn dos_ventanas_con_el_mismo_titulo_no_se_confunden() {
+        let one = window("workspace-1\t1\tTerminal\t~\t0\t0\t800\t600\taaa");
+        let two = window("workspace-2\t2\tTerminal\t~\t0\t0\t800\t600\tbbb");
+        assert!(one.is(Some("aaa"), "Terminal", "~") && !two.is(Some("aaa"), "Terminal", "~"));
+        // El título puede ir por detrás en una de las listas: manda el identificador.
+        assert!(two.is(Some("bbb"), "Terminal", "otro"));
+    }
+
+    #[test]
+    fn una_pestana_oculta_no_es_ninguna_ventana_del_dock() {
+        let hidden = window("workspace-1\t1\tTerminal\t~\t0\t0\t800\t600\t");
+        assert!(!hidden.is(Some("aaa"), "Terminal", "~") && !hidden.is(None, "Terminal", "~"));
+    }
+
+    #[test]
+    fn sin_identificador_se_usan_app_y_titulo() {
+        let old = window("workspace-1\t1\tTerminal\t~\t0\t0\t800\t600");
+        assert!(old.is(Some("aaa"), "Terminal", "~") && !old.is(Some("aaa"), "Terminal", "otro"));
+        assert!(WorkspaceWindow::parse("ok").is_none());
     }
 }

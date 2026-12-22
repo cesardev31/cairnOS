@@ -166,6 +166,9 @@ impl CairnState {
             })
             .collect();
         self.capture.sync(&listed);
+        // Las dos listas de ventanas van en el mismo orden: el escritorio
+        // empareja por él las que comparten app y título.
+        let windows = self.capture.windows();
         self.toplevels.managers.retain(Resource::is_alive);
         let mut handles = std::mem::take(&mut self.toplevels.handles);
         handles.retain(|(manager, window, handle, _)| {
