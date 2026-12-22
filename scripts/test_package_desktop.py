@@ -71,6 +71,44 @@ class DesktopPackage(unittest.TestCase):
                 self.assertEqual(old.resolve(), opener)
                 self.assertFalse((root / 'bin/.xdg-open.nuevo').exists())
 
+    def test_hook_updates_file_manager_defaults_but_keeps_local_changes(self):
+        names = ('Thunar/uca.xml', 'xfce4/xfconf/xfce-perchannel-xml/thunar.xml')
+        hook = (ROOT / 'packages/cairn-desktop/cairn-desktop.install').read_text()
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            hook = hook.replace('/usr/', f'{root}/usr/').replace('/etc/', f'{root}/etc/')
+
+            def upgrade():
+                return subprocess.run(['sh', '-c', hook + '\nfile_manager'], check=True, capture_output=True, text=True).stdout
+
+            for name in names:
+                default = root / 'usr/share/cairn/defaults' / name
+                default.parent.mkdir(parents=True)
+                default.write_bytes((ROOT / 'config/base/etc/xdg' / name).read_bytes())
+            # Sin archivo previo se instala; la versión publicada se reconoce como propia.
+            self.assertEqual(upgrade(), '')
+            self.assertEqual(upgrade(), '', 'falta el sha256 de la versión actual en shipped_default')
+            for name in names:
+                shipped = (root / 'usr/share/cairn/defaults' / name).read_bytes()
+                target = root / 'etc/xdg' / name
+                pacnew = target.with_name(target.name + '.pacnew')
+                self.assertEqual(target.read_bytes(), shipped)
+                self.assertEqual(target.stat().st_mode & 0o777, 0o644)
+                self.assertFalse(pacnew.exists())
+                target.write_text('cambio propio')
+                self.assertIn('.pacnew', upgrade())
+                self.assertEqual(target.read_text(), 'cambio propio')
+                self.assertEqual(pacnew.read_bytes(), shipped)
+                target.write_bytes(shipped)
+
+    def test_hook_replaces_an_older_shipped_default(self):
+        # La lista se comprueba con la función real y un sha256sum simulado.
+        hook = (ROOT / 'packages/cairn-desktop/cairn-desktop.install').read_text()
+        older = '4ceed8f381d9b754f163dfa5b1d77a3607356d56da62ea201ff3ec428c06e3a9'
+        for known, code in ((older, 0), ('0' * 64, 1)):
+            script = f"{hook}\nsha256sum() {{ echo '{known}  -'; }}\nshipped_default /dev/null"
+            self.assertEqual(subprocess.run(['sh', '-c', script]).returncode, code)
+
 
 if __name__ == '__main__':
     unittest.main()

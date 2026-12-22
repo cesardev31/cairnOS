@@ -35,16 +35,37 @@ camera_access() {
 
 # Archivos (Thunar): acciones de comprimidos, miniaturas e iconos por tipo. Los
 # valores por omisión de /etc/xdg no tienen dueño en los equipos instalados; el
-# paquete trae la versión nueva y se copian de golpe. El tema de iconos se vuelve
+# paquete trae la versión nueva y se copian de golpe, salvo que alguien los haya
+# cambiado: entonces se respetan y la nueva queda al lado como .pacnew. El tema de iconos se vuelve
 # a dibujar con el generador del paquete.
+#
+# Versiones de esos archivos que ha publicado CairnOS. Al cambiar uno en
+# config/base/etc/xdg se añade aquí su sha256sum (lo exige una prueba).
+shipped_default() {
+  case "$(sha256sum < "$1" | cut -d' ' -f1)" in
+    86123cf383576c80c46525bc86bcf2a7f592cd428225cab590dd30f14c674034) ;; # uca.xml
+    4ceed8f381d9b754f163dfa5b1d77a3607356d56da62ea201ff3ec428c06e3a9) ;;
+    7e16f4bcc766d829562b7c7fbb4b0ced680898951bf773e99c3484c9cec76c76) ;;
+    5910e1d48c299ce8e684e96b63e97fd03561a00f8248a76cb756ff147b125e5a) ;; # thunar.xml
+    b28b2f8fedabfb3c429ee4ba343d1899824fd5e1c34c355283438ce39d3345bc) ;;
+    a42b0e33c6c0caf70008a513ddb278461e4e047a9d248443339fbda997edbf1e) ;;
+    *) return 1 ;;
+  esac
+}
+
 file_manager() {
   defaults=/usr/share/cairn/defaults
   for file in Thunar/uca.xml xfce4/xfconf/xfce-perchannel-xml/thunar.xml; do
     [ -f "$defaults/$file" ] || continue
-    mkdir -p "/etc/xdg/$(dirname "$file")"
-    cp -f "$defaults/$file" "/etc/xdg/$file.nuevo" &&
-      chmod 644 "/etc/xdg/$file.nuevo" &&
-      mv -f "/etc/xdg/$file.nuevo" "/etc/xdg/$file"
+    target="/etc/xdg/$file"
+    mkdir -p "$(dirname "$target")"
+    if [ -f "$target" ] && ! shipped_default "$target"; then
+      echo "aviso: $target tiene cambios propios; la versión nueva queda en $target.pacnew"
+      target="$target.pacnew"
+    fi
+    cp -f "$defaults/$file" "$target.nuevo" &&
+      chmod 644 "$target.nuevo" &&
+      mv -f "$target.nuevo" "$target"
   done
   if [ -x /usr/lib/cairn/cairn-icon-theme ]; then
     /usr/lib/cairn/cairn-icon-theme /usr/share/icons/Cairn >/dev/null || :
