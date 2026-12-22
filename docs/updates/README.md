@@ -287,3 +287,36 @@ No hay KVM disponible en este entorno y no se usó emulación. La prueba con
 clientes foot reales en un compositor anidado está en
 [nested-terminal.json](../desktop/tabs/nested-terminal.json). Queda instalar la
 actualización y abrir otra sesión física para ver el nuevo compositor.
+
+## Publicación de `2026.12.22.2016-3`
+
+Corrige las pestañas creadas desde una Terminal maximizada: copian su estado
+maximizado y la geometría de restauración, y no retiran el foco anterior hasta
+recibir su primer buffer. El shell conserva una ventana activa maximizada
+durante toda la apertura y las islas permanecen ocultas. Pasan doce comprobaciones
+con clientes foot reales y el mismo protocolo foreign-toplevel que recibe el
+shell; véase [nested-terminal.json](../desktop/tabs/nested-terminal.json).
+
+La recuperación de Orca forma parte del binario `cairn` del paquete. El lanzador
+comprueba el contenedor anterior, conserva los cerrojos vivos y aparta los
+huérfanos como copia. Registra la identidad observada y la de la instalación
+para reconocer el bloqueo tras un reinicio. No se modifica la app ni se retira
+su aislamiento de PID. Ocho pruebas cubren esa recuperación y la batería de
+`cairn` pasa 44 pruebas, con una de X11 real ignorada. Se abrió Orca en el equipo
+con el lanzador corregido y se comprobó su registro persistente; el cambio de
+arranque se probó de forma simulada, no reiniciando el PC. Detalle en
+[orca-startup.json](../programs/orca-startup.json).
+
+Solo se reconstruyó `cairn-desktop`, con el sysroot, fuentes verificadas y la
+clave original. Los demás paquetes conservan sus bytes y firmas. El paquete
+final pasó la auditoría ELF y las comprobaciones de metadatos, setuid,
+autodiagnóstico del compositor, configuración de Terminal antigua y actual, y
+presencia de la recuperación de Orca en el `cairn` empaquetado.
+
+Tras publicar se descargaron de nuevo paquete, base y firmas: los hashes
+coinciden y las firmas son válidas. El cliente instalado detecta
+`2026.12.22.1800-3 → 2026.12.22.2016-3`. Resultados, hashes y límites en
+[session-recovery-release.json](session-recovery-release.json), con registros
+[del paquete](session-recovery-package.log), [de validación](session-recovery-validation.log),
+[de publicación](session-recovery-publish.log) y [del actualizador](session-recovery-update-check.log).
+Falta instalarla e iniciar otra sesión para validar el compositor en DRM físico.

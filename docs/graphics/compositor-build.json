@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "65c6defead9bc01ab235ba0e4517a1b793caff3ae66063fbf9ff2d31168ccde1",
+      "sha256": "a634afeedaf82d5d4f94ce56d1b01a4e5a286c3ebd55fa60c155ee16b7ced615",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",

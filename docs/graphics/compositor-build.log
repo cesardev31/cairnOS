@@ -4,16 +4,16 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling syn v3.0.10
    Compiling wayland-scanner v0.31.11
    Compiling wayland-client v0.31.15
-   Compiling wayland-server v0.31.14
    Compiling serde_derive v1.0.230
+   Compiling wayland-server v0.31.14
    Compiling wayland-protocols v0.32.13
    Compiling serde v1.0.230
    Compiling bytemuck_derive v1.12.1
    Compiling bytemuck v1.25.2
    Compiling zbus_utils v6.2.0
    Compiling zbus_macros v6.6.0
-   Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
    Compiling zcheapstr v1.4.0
+   Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
    Compiling serde_repr v0.1.21
    Compiling async-trait v0.1.92
    Compiling zbus v6.6.0
@@ -36,4 +36,4 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling cairn-screencast v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-screencast)
    Compiling cairn-compositor v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-compositor)
    Compiling cairn-wayland-check v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-wayland-check)
-    Finished `release` profile [optimized] target(s) in 4m 57s
+    Finished `release` profile [optimized] target(s) in 4m 59s

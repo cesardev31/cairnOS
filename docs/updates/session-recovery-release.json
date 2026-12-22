@@ -1,0 +1,73 @@
+{
+  "version": "2026.12.22.2016-3",
+  "package": "cairn-desktop-2026.12.22.2016-3-x86_64.pkg.tar.zst",
+  "signing_fingerprint": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "unchanged_other_packages": true,
+  "sha256": {
+    "cairn-desktop-2026.12.22.2016-3-x86_64.pkg.tar.zst": "58457e4e94d0bb6ff99928f5d50a9e9ca7776878ddf4df5e82c54326a7cd8ae4",
+    "cairn-desktop-2026.12.22.2016-3-x86_64.pkg.tar.zst.sig": "6474b9cf069cfc811b2e399fdc4c89dfd2355f62904636d42b2e6e28b6465fdd",
+    "cairn.db": "d83f22e4ebd8ac54097f4ccbf53a238c427e34d481436a1f79bbffc1f8e5fd4a",
+    "cairn.db.sig": "79343f5b0f16b2dedab93309c1469c37268bf6207fbcbb8439341483e2cce88e"
+  },
+  "checks": {
+    "package_metadata": true,
+    "lock_auth_setuid": true,
+    "packaged_compositor_self_test": true,
+    "packaged_terminal_config": true,
+    "terminal_config_accepted_by_foot": true,
+    "old_system_terminal_config": true,
+    "existing_system_tab_binding_not_duplicated": true,
+    "packaged_cairn_starts": true,
+    "orca_recovery_in_packaged_cairn": true,
+    "no_embedded_library_paths": true
+  },
+  "source_commit": "32737a1f012297eb1413b8358b9bd6e29c1b8a9d",
+  "limits": [
+    "No KVM disponible en el entorno; las pestañas fueron probadas con clientes reales en un compositor anidado.",
+    "El compositor instalado se renueva al iniciar otra sesión."
+  ],
+  "release": "https://github.com/cesardev31/cairnOS/releases/tag/cairn-x86_64",
+  "published_download_matches_local": true,
+  "published_signatures_verified": true,
+  "date": "2026-12-22",
+  "tab_checks": {
+    "second_tab_reserves_row": true,
+    "one_visible_tab": true,
+    "closing_hidden_keeps_row": true,
+    "last_tab_recovers_content": true,
+    "remaining_client_alive": true,
+    "closing_hidden_last_recovers_content": true,
+    "new_tab_stays_maximized": true,
+    "opening_tab_keeps_maximized_focus": true,
+    "closing_active_keeps_maximized": true,
+    "new_tab_keeps_restore_geometry": true,
+    "restored_tab_publishes_normal_state": true,
+    "last_restored_tab_keeps_original_size": true
+  },
+  "orca_checks": {
+    "persistent_owner_record": true,
+    "owner_matches_lock": true,
+    "stable_installation_identity": true,
+    "machine_id_absent": true,
+    "recovery_in_launcher": true,
+    "real_reboot_tested": false,
+    "date": "2026-12-22",
+    "unit_tests_passed": 8,
+    "programs_tests_passed": 44,
+    "ignored_tests": 1,
+    "live_start_with_new_launcher": true,
+    "stale_lock_backed_up": true,
+    "limits": [
+      "El cambio de boot_id se probó con un árbol proc de prueba; no se reinició el equipo físico.",
+      "Se conservan los cerrojos vivos, extranjeros o sin identidad verificable."
+    ]
+  },
+  "programs_tests": {
+    "passed": 44,
+    "failed": 0,
+    "ignored": 1
+  },
+  "elf_audit": "docs/graphics/compositor-build.json",
+  "physical_session_validation": "Pendiente de instalar esta versión e iniciar otra sesión.",
+  "installed_update_client_detects": "2026.12.22.1800-3 -> 2026.12.22.2016-3"
+}

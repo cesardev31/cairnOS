@@ -1,0 +1,87 @@
+gpg: Signature made Tue Dec 22 13:00:56 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:10 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:12 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:14 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Tue Dec 22 13:00:51 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Mon Dec 21 12:46:23 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:37 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Sun Dec 20 19:27:27 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Sun Dec 20 19:27:29 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:41 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+==> Making package: cairn-desktop 2026.12.22.2016-3 (Tue Dec 22 15:17:35 2026)
+==> WARNING: Skipping dependency checks.
+==> Retrieving sources...
+  -> Found binaries.tar
+==> Validating source files with sha256sums...
+    binaries.tar ... Skipped
+==> Extracting sources...
+  -> Extracting binaries.tar with bsdtar
+==> Entering fakeroot environment...
+==> Starting package()...
+==> Tidying install...
+  -> Removing libtool files...
+  -> Removing static library files...
+  -> Purging unwanted files...
+  -> Compressing man and info pages...
+==> Checking for packaging issues...
+==> Creating package "cairn-desktop"...
+  -> Generating .PKGINFO file...
+  -> Generating .BUILDINFO file...
+  -> Adding install file...
+  -> Generating .MTREE file...
+  -> Compressing package...
+==> Leaving fakeroot environment.
+==> Signing package(s)...
+  -> Created signature file cairn-desktop-2026.12.22.2016-3-x86_64.pkg.tar.zst.sig.
+==> Finished making: cairn-desktop 2026.12.22.2016-3 (Tue Dec 22 15:18:06 2026)
+gpg: Signature made Tue Dec 22 15:18:08 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:10 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:12 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:14 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Tue Dec 22 15:18:06 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Mon Dec 21 12:46:23 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:37 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Sun Dec 20 19:27:27 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Sun Dec 20 19:27:29 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Fri Dec 18 11:36:41 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+{"version": "2026.12.22.2016-3", "package": "cairn-desktop-2026.12.22.2016-3-x86_64.pkg.tar.zst", "signing_fingerprint": "A191413DBE59292406D95AE8132AF11659AB4735", "unchanged_other_packages": true, "sha256": {"cairn-desktop-2026.12.22.2016-3-x86_64.pkg.tar.zst": "58457e4e94d0bb6ff99928f5d50a9e9ca7776878ddf4df5e82c54326a7cd8ae4", "cairn-desktop-2026.12.22.2016-3-x86_64.pkg.tar.zst.sig": "6474b9cf069cfc811b2e399fdc4c89dfd2355f62904636d42b2e6e28b6465fdd", "cairn.db": "d83f22e4ebd8ac54097f4ccbf53a238c427e34d481436a1f79bbffc1f8e5fd4a", "cairn.db.sig": "79343f5b0f16b2dedab93309c1469c37268bf6207fbcbb8439341483e2cce88e"}}
