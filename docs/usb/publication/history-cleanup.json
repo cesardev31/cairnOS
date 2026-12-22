@@ -33,5 +33,12 @@
       "new": "f49ba3ad57ef945a53364551cbcb78868bd288fb",
       "tree_unchanged": true
     }
-  ]
+  ],
+  "local_worktree_branch": {
+    "ref": "refs/heads/cesardev31/taniwha",
+    "old": "b6923f0bc31fc623831e776dda2ede2e893c2ca3",
+    "new": "6487e3c9fe460d6778c0b255497e2f8a09422dc5",
+    "tree_unchanged": true,
+    "working_files_untouched": true
+  }
 }

@@ -37,6 +37,7 @@ CairnOS es una distribución Linux propia que se construye desde fuentes upstrea
 ## Git
 
 - Mensajes de commit en español, en pasos lógicos.
+- No añadas trailers `Co-Authored-By` para Claude ni Anthropic.
 - El trabajo terminado se integra en `main` y se sube con push. No uses `--force`.
 - No subas `build/`, `images/`, `sysroot/`, `downloads/` ni secretos.
 

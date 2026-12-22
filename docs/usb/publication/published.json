@@ -1,0 +1,8 @@
+{
+  "release": "https://github.com/cesardev31/cairnOS/releases/tag/usb-live",
+  "iso": "https://github.com/cesardev31/cairnOS/releases/download/usb-live/cairnos.iso",
+  "bytes": 1205223424,
+  "sha256": "51a6b2086a16752edd38aade506e5047d4a746d61cd24ab90fe81b38c7ec2089",
+  "github_digest_matches": true,
+  "prerelease": true
+}

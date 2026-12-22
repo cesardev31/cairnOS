@@ -18,7 +18,7 @@ HTTP 200 y coincidencia de hashes con los archivos locales para HTML, CSS,
 JavaScript, logotipo y captura. Falta revisión visual en navegador.
 
 La web selecciona la ISO si existe en usb-live, o la imagen USB comprimida
-publicada. No se ha subido una ISO nueva con este despliegue.
+publicada. La release usb-live ofrece cairnos.iso y cairnos.iso.sha256. La portada enlaza directamente a la ISO, también sin JavaScript.
 GitHub Pages fue descartado tras un bloqueo por facturación; su workflow
 permanece disponible solo para ejecución manual. La propuesta anterior de
 Cloudflare Pages se sustituyó por Workers estáticos, compatible con cf auth.

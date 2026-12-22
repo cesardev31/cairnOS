@@ -22,7 +22,7 @@ fetch('https://api.github.com/repos/cesardev31/cairnOS/releases/tags/usb-live')
     const sum = release.assets.find(a => a.name === asset.name + '.sha256');
     document.querySelector('#checksum').hidden = !sum;
     if (sum) document.querySelector('#checksum').href = sum.browser_download_url;
-    document.querySelector('#format-note').textContent = iso ? 'ISO híbrida para Ventoy, Rufus y herramientas de grabación USB.' : 'Archivo comprimido .img.xz: descomprímelo antes de grabarlo si tu herramienta lo necesita. No es una ISO para copiar a Ventoy.';
+    document.querySelector('#format-note').textContent = iso ? 'ISO híbrida para USB. Prelanzamiento: esta compilación aún no tiene una prueba de arranque; consulta las notas de la release.' : 'Archivo comprimido .img.xz: descomprímelo antes de grabarlo si tu herramienta lo necesita. No es una ISO para copiar a Ventoy.';
   }).catch(() => {});
 
 // El contenido sigue visible sin JavaScript o sin IntersectionObserver.
