@@ -8,5 +8,15 @@
   },
   "screenshot_inspection": "viewed source captures",
   "browser_visual_test": "not run",
-  "lightbox": "native dialog, Escape and explicit close, focus restored"
+  "lightbox": "native dialog, Escape and explicit close, focus restored",
+  "public_files_verified": [
+    "/",
+    "style.css",
+    "app.js",
+    "assets/appearance.png",
+    "assets/store.png",
+    "assets/terminal.png"
+  ],
+  "version_id": "0e3e0119-12a8-48d3-8664-6d054d74121e",
+  "url": "https://cairnos.cesadev.workers.dev/"
 }
