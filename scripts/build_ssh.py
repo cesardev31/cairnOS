@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """OpenSSH desde fuentes verificadas; cliente base y servidor opcional."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,7 +9,7 @@ import subprocess
 import tarfile
 
 import build_graphics as graphics
-from bootstrap import TARGET, target_env
+from bootstrap import TARGET, digest, target_env
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs/ssh'
@@ -41,9 +40,8 @@ def main():
         return
     p = PACKAGES[0]
     archive = graphics.DOWNLOADS / p['archive']
-    for algorithm in ('sha256', 'sha512'):
-        if hashlib.file_digest(archive.open('rb'), algorithm).hexdigest() != p[algorithm]:
-            raise RuntimeError('Fuente alterada: ' + algorithm)
+    if digest(archive) != p['sha256'] or graphics.sha512_digest(archive) != p['sha512']:
+        raise RuntimeError('Fuente alterada: ' + p['name'])
     if not (DOCS / 'sources.lock.json').exists():
         raise RuntimeError('Ejecuta primero build_ssh.py sources')
     source = WORK / ('openssh-' + p['version'])
@@ -86,7 +84,7 @@ def main():
     records = []
     for relative in paths() + paths(True):
         src = ROOT / 'config/base' / relative if relative == 'etc/cairn/ssh-service.sh' else graphics.SYSROOT / relative
-        records.append({'file': relative, 'sha256': hashlib.sha256(src.read_bytes()).hexdigest()})
+        records.append({'file': relative, 'sha256': digest(src)})
     (DOCS / 'files.json').write_text(json.dumps({'version': p['version'], 'files': records}, indent=2) + '\n')
 
 

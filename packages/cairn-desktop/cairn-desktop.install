@@ -80,14 +80,5 @@ post_install() {
 }
 
 post_upgrade() {
-  camera_access
-  user_paths /etc/zsh/zshenv /etc/profile
-  file_manager
-  link_program cairn-session
-  link_program cairn-login
-  link_program xdg-open
-  link_program cairn-power
-  if [ -S /run/cairn-power.sock ] && [ -x /usr/lib/cairn/cairn-power ]; then
-    /usr/lib/cairn/cairn-power --reload-service || return 1
-  fi
+  post_install
 }

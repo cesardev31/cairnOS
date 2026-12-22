@@ -20,10 +20,9 @@ import time
 from pathlib import Path
 
 from root_image import BYTES_PER_INODE
-from testbed import qemu_binary, qemu_host
+from testbed import KERNEL, qemu_binary, qemu_host
 
 ROOT = Path(__file__).resolve().parent.parent
-KERNEL = ROOT / 'images/vmlinuz-7.3.10-cairn'
 SYSTEM = ROOT / 'images/cairn-graphics.ext4'
 
 # En orden por ruta, sin la fecha de los directorios ni lost+found. El contenido

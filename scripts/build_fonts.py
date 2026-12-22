@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Instala las fuentes upstream verificadas sin reconstruir la pila gráfica."""
-import hashlib
 import shutil
 import build_graphics as graphics
+from bootstrap import digest
 
 if __name__ == '__main__':
     graphics.PACKAGES = [p for p in graphics.PACKAGES if p.get('kind') == 'font']
@@ -15,6 +15,6 @@ if __name__ == '__main__':
     destination.mkdir(parents=True, exist_ok=True)
     for package in graphics.PACKAGES:
         source = graphics.DOWNLOADS / package['archive']
-        if hashlib.sha256(source.read_bytes()).hexdigest() != package['sha256']:
+        if digest(source) != package['sha256']:
             raise RuntimeError('Fuente alterada: ' + package['name'])
         shutil.copy2(source, destination / package['archive'])

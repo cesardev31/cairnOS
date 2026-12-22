@@ -7,12 +7,10 @@ import re
 import subprocess
 import tempfile
 
+from bootstrap import digest as sha
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs/usb/publication'
-
-def sha(path):
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 def command(args):
     result = subprocess.run(list(map(str, args)), capture_output=True, text=True, check=True)

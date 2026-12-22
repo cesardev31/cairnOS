@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 printf 'CAIRN_SMOKE_START\n'
-test "$(uname -r)" = '7.3.8-cairn'
+test "$(uname -r)" = '@KERNEL_RELEASE@'
 test -r /proc/cmdline
 test -d /sys/bus/virtio/devices
 test -c /dev/ttyS0

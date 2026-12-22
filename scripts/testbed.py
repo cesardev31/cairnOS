@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / 'build/boot'
 IMAGES = ROOT / 'images'
 DOCS = ROOT / 'docs/testbed'
-CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())['testbed']
+RESOURCES = tomllib.loads((ROOT / 'config/resources.toml').read_text())
+CONFIG = RESOURCES['testbed']
+KERNEL = IMAGES / f"vmlinuz-{RESOURCES['boot']['kernel_release']}"
 
 
 def qemu_binary(name):
@@ -119,7 +121,7 @@ def qemu(mode, test, profile="rescue"):
             '-device', 'virtio-net-pci,netdev=net0',
             '-drive', f'file={disk},format=qcow2,if=virtio']
     if mode == 'direct':
-        args += ['-kernel', str(IMAGES / 'vmlinuz-7.3.10-cairn'),
+        args += ['-kernel', str(KERNEL),
                  '-initrd', str(IMAGES / 'initramfs.cpio.gz'), '-append',
                  'console=ttyS0,115200 rdinit=/init loglevel=4 panic=-1' + (' cairn.test=1' if test else '')]
     else:

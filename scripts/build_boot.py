@@ -28,7 +28,7 @@ TARGET = 'x86_64-cairn-linux-gnu'
 CONFIG = tomllib.loads((ROOT / 'config/resources.toml').read_text())
 KERNEL_RELEASE = CONFIG['boot']['kernel_release']
 LOADER_RELEASE = CONFIG['boot']['loader_release']
-SOURCE = ROOT / 'build/bootstrap/sources/linux-7.3.10'
+SOURCE = ROOT / 'build/bootstrap/sources' / ('linux-' + KERNEL_RELEASE.removesuffix('-cairn'))
 PACKAGES = json.loads((ROOT / 'config/boot-sources.json').read_text())
 
 
@@ -287,7 +287,9 @@ def initramfs():
     release = root / 'etc/os-release'
     release.write_text('\n'.join('BUILD_ID=rescue' if line.startswith('BUILD_ID=') else line
                                  for line in release.read_text().splitlines()) + '\n')
-    shutil.copy2(ROOT / 'config/cairn-smoke.sh', root / 'etc/cairn-smoke.sh')
+    smoke = root / 'etc/cairn-smoke.sh'
+    shutil.copy2(ROOT / 'config/cairn-smoke.sh', smoke)
+    smoke.write_text(smoke.read_text().replace('@KERNEL_RELEASE@', KERNEL_RELEASE))
     (root / 'etc/passwd').write_text('root:x:0:0:Cairn rescue:/root:/bin/sh\n')
     (root / 'etc/group').write_text('root:x:0:\n')
     (root / 'etc/profile').write_text('export PATH=/usr/bin:/bin\n')
