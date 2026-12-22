@@ -1,0 +1,9 @@
+{
+  "source": "foot-1.28.0.tar.gz",
+  "source_sha256": "ee73c292a4b457004b38c2df178eac025ab0b849fdd9e13253c1f8b5cf110710",
+  "patches": {
+    "foot-copiar-con-ctrl-c.patch": "298b21c54d6eec1b101d70d831942af5ba796f5f2f149ddd8532e4418ca40855",
+    "foot-barra-de-desplazamiento.patch": "9cbfc34cc86b482cd9551f8d4dad9c9c1be80cd9a0a1510a1d0181a45316e6c3"
+  },
+  "program_sha256": "5f9db10278f59e17356e2a151898d103237a37220829caee183ff7108db74062"
+}

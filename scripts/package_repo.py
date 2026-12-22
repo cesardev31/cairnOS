@@ -45,12 +45,15 @@ BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cair
 # Lo mismo con cairn-login, que la imagen trae en /usr/bin sin dueño.
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
            'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-notes', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
-           'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-lock-auth', '../lib/cairn/cairn-power', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn', '../lib/cairn/cairn-icon-theme')
+           'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-lock-auth', '../lib/cairn/cairn-power', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn', '../lib/cairn/cairn-icon-theme',
+           # La Terminal: foot con los parches propios (build_terminal.py o build_apps.py).
+           '../lib/cairn/foot')
 # Archivos que no son programas compilados y van con el escritorio: los comprimidos
 # de Archivos y los valores por omisión de Thunar, que cairn-desktop.install copia a
 # /etc/xdg en los equipos instalados (allí no tienen dueño).
 DESKTOP_DATA = (('sysroot/usr/lib/libatomic.so.1', 'usr/lib/libatomic.so.1', 0o755),
                 ('sysroot/usr/share/fonts/cairn/NotoEmoji-variable.ttf', 'usr/share/fonts/cairn/NotoEmoji-variable.ttf', 0o644),
+                ('docs/apps/licenses/foot/LICENSE', 'usr/share/licenses/cairn-desktop/foot-MIT.txt', 0o644),
                 ('docs/fonts/licenses/font-noto-emoji/OFL.txt', 'usr/share/licenses/cairn-desktop/NotoEmoji-OFL.txt', 0o644),
                 ('config/desktop/fastfetch/config.jsonc', 'etc/xdg/fastfetch/config.jsonc', 0o644),
                 ('config/desktop/fastfetch/logo.txt', 'usr/share/cairnos/fastfetch/logo.txt', 0o644),
@@ -496,7 +499,7 @@ Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
             if path.is_symlink() or path.is_file():
                 path.unlink()
         subprocess.run(['fakeroot', *command, '-Sy', *BASE], env=env, check=True)
-    for name in ('cairn-power', 'xdg-open'):
+    for name in ('cairn-power', 'xdg-open', 'foot'):
         link = root / 'usr/bin' / name
         if (root / 'usr/lib/cairn' / name).exists():
             link.unlink(missing_ok=True)

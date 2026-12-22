@@ -305,6 +305,14 @@ def icon_theme():
         png.write_bytes(bytes(out))
 
 
+def terminal_program():
+    """Copia de foot en la ruta que publica `cairn-desktop` (/usr/bin/foot es un enlace a ella)."""
+    import shutil
+    target = graphics.SYSROOT / 'usr/lib/cairn/foot'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(graphics.SYSROOT / 'usr/bin/foot', target)
+
+
 def gsettings_schemas():
     """Compila los esquemas de GSettings instalados (GTK, Xfce) para el sistema."""
     subprocess.run([str(graphics.WORK / 'native/bin/glib-compile-schemas'),
@@ -339,6 +347,7 @@ def main():
         drop_libtool_archives()
         apply_patches()
         graphics.packages()
+        terminal_program()
         gsettings_schemas()
         icon_theme()
         prebuilt_install()

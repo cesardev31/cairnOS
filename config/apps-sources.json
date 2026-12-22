@@ -100,7 +100,8 @@
       "-Dutmp-backend=none"
     ],
     "patches": [
-      "foot-copiar-con-ctrl-c.patch"
+      "foot-copiar-con-ctrl-c.patch",
+      "foot-barra-de-desplazamiento.patch"
     ]
   },
   {

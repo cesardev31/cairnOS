@@ -74,6 +74,19 @@ class DesktopPackage(unittest.TestCase):
                 self.assertEqual(old.resolve(), opener)
                 self.assertFalse((root / 'bin/.xdg-open.nuevo').exists())
 
+    def test_hook_moves_the_terminal_to_the_packaged_one(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            (root / 'bin').mkdir()
+            (root / 'lib/cairn').mkdir(parents=True)
+            packaged = root / 'lib/cairn/foot'
+            packaged.write_text('#!/bin/sh\nexit 0\n')
+            packaged.chmod(0o755)
+            (root / 'bin/foot').write_text('foot de la imagen')
+            hook = (ROOT / 'packages/cairn-desktop/cairn-desktop.install').read_text().replace('/usr/', str(root) + '/')
+            subprocess.run(['sh', '-c', hook + '\nlink_program foot'], check=True)
+            self.assertEqual((root / 'bin/foot').resolve(), packaged)
+
     def test_hook_updates_file_manager_defaults_but_keeps_local_changes(self):
         names = ('Thunar/uca.xml', 'xfce4/xfconf/xfce-perchannel-xml/thunar.xml')
         hook = (ROOT / 'packages/cairn-desktop/cairn-desktop.install').read_text()

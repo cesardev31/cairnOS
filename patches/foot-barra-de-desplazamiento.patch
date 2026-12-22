@@ -1,0 +1,375 @@
+Barra de desplazamiento de verdad en lugar del rótulo con el número de línea.
+
+Con `indicator-position=relative` se dibuja en el margen derecho una barra como
+la de las demás ventanas (tema GTK Cairn): se ve si hay historial, se arrastra,
+y pulsar fuera del tirador lleva a ese punto. No sale en la pantalla
+alternativa (vim, htop), que no tiene historial.
+
+diff --git a/foot-1.28.0/input.c b/foot-1.28.0/input.c
+index 0cb7635..6cc51b7 100644
+--- a/foot-1.28.0/input.c
++++ b/foot-1.28.0/input.c
+@@ -2466,6 +2466,60 @@ touch_is_active(const struct seat *seat)
+     return false;
+ }
+ 
++static void
++scrollbar_update_hover(const struct seat *seat, struct terminal *term)
++{
++    const bool hover =
++        term->active_surface == TERM_SURF_GRID &&
++        tll_length(seat->mouse.buttons) == 0 &&
++        render_scrollbar_hit(term, seat->mouse.x, seat->mouse.y);
++
++    if (hover != term->scrollbar.hover) {
++        term->scrollbar.hover = hover;
++        render_refresh(term);
++    }
++}
++
++/* Scroll so that the thumb follows the pointer */
++static void
++scrollbar_drag(struct terminal *term, int y)
++{
++    const int range = term->scrollbar.track_height - term->scrollbar.thumb_height;
++    if (range <= 0)
++        return;
++
++    const int top = min(
++        max(y - term->scrollbar.track_top - term->scrollbar.grab, 0), range);
++    const int target =
++        ((int64_t)top * term->scrollbar.max_view + range / 2) / range;
++
++    /* The view may have changed since the last frame */
++    const struct grid *grid = term->grid;
++    const int view = grid_row_abs_to_sb_precalc_sb_start(
++        grid, grid_sb_start_ignore_uninitialized(grid, term->rows), grid->view);
++
++    if (target < view)
++        cmd_scrollback_up(term, view - target);
++    else if (target > view)
++        cmd_scrollback_down(term, target - view);
++}
++
++static void
++scrollbar_press(struct terminal *term, int y)
++{
++    const int in_thumb =
++        y - term->scrollbar.track_top - term->scrollbar.thumb_top;
++
++    /* Clicking outside the thumb centers it on the pointer */
++    term->scrollbar.grab =
++        in_thumb >= 0 && in_thumb < term->scrollbar.thumb_height
++            ? in_thumb
++            : term->scrollbar.thumb_height / 2;
++    term->scrollbar.dragging = true;
++    scrollbar_drag(term, y);
++    render_refresh(term);
++}
++
+ static void
+ wl_pointer_enter(void *data, struct wl_pointer *wl_pointer,
+                  uint32_t serial, struct wl_surface *surface,
+@@ -2503,6 +2557,7 @@ wl_pointer_enter(void *data, struct wl_pointer *wl_pointer,
+ 
+     xassert(tll_length(seat->mouse.buttons) == 0);
+ 
++    scrollbar_update_hover(seat, term);
+     wayl_reload_xcursor_theme(seat, term->scale); /* Scale may have changed */
+     term_xcursor_update_for_seat(term, seat);
+ 
+@@ -2596,6 +2651,13 @@ wl_pointer_leave(void *data, struct wl_pointer *wl_pointer,
+ 
+         old_moused->active_surface = TERM_SURF_NONE;
+ 
++        if (old_moused->scrollbar.hover || old_moused->scrollbar.dragging) {
++            old_moused->scrollbar.hover = false;
++            old_moused->scrollbar.dragging = false;
++            if (!old_moused->shutdown.in_progress)
++                render_refresh(old_moused);
++        }
++
+         switch (active_surface) {
+         case TERM_SURF_BUTTON_MINIMIZE:
+         case TERM_SURF_BUTTON_MAXIMIZE:
+@@ -2707,6 +2769,12 @@ wl_pointer_motion(void *data, struct wl_pointer *wl_pointer,
+     seat->mouse.x = x;
+     seat->mouse.y = y;
+ 
++    if (term->scrollbar.dragging) {
++        scrollbar_drag(term, y);
++        return;
++    }
++
++    scrollbar_update_hover(seat, term);
+     term_xcursor_update_for_seat(term, seat);
+ 
+     if (tll_length(seat->mouse.buttons) > 0) {
+@@ -3251,6 +3319,26 @@ wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
+         break;
+ 
+     case TERM_SURF_GRID: {
++        if (button == BTN_LEFT) {
++            if (state == WL_POINTER_BUTTON_STATE_PRESSED &&
++                render_scrollbar_hit(term, seat->mouse.x, seat->mouse.y))
++            {
++                urls_reset(term);
++                scrollbar_press(term, seat->mouse.y);
++                return;
++            }
++
++            if (state == WL_POINTER_BUTTON_STATE_RELEASED &&
++                term->scrollbar.dragging)
++            {
++                term->scrollbar.dragging = false;
++                scrollbar_update_hover(seat, term);
++                term_xcursor_update_for_seat(term, seat);
++                render_refresh(term);
++                return;
++            }
++        }
++
+         search_cancel(term);
+         urls_reset(term);
+ 
+diff --git a/foot-1.28.0/render.c b/foot-1.28.0/render.c
+index 2bc4414..8695580 100644
+--- a/foot-1.28.0/render.c
++++ b/foot-1.28.0/render.c
+@@ -2990,12 +2990,182 @@ render_csd(struct terminal *term)
+     render_csd_title(term, &infos[CSD_SURF_TITLE], bufs[CSD_SURF_TITLE]);
+ }
+ 
++/* Logical pixels */
++#define SCROLLBAR_WIDTH 16
++#define SCROLLBAR_THUMB_WIDTH 6
++#define SCROLLBAR_THUMB_WIDTH_ACTIVE 8
++#define SCROLLBAR_THUMB_MARGIN 4
++#define SCROLLBAR_THUMB_MIN_HEIGHT 32
++#define SCROLLBAR_TOP 6
++#define SCROLLBAR_BOTTOM 16  /* Stay clear of the rounded window corner */
++
++bool
++render_scrollbar_hit(const struct terminal *term, int x, int y)
++{
++    return term->scrollbar.visible &&
++        x >= term->width - (int)roundf(SCROLLBAR_WIDTH * term->scale) &&
++        x < term->width &&
++        y >= term->scrollbar.track_top &&
++        y < term->scrollbar.track_top + term->scrollbar.track_height;
++}
++
++static void
++render_scrollbar_hide(struct terminal *term)
++{
++    if (term->window->scrollback_indicator.surface.surf != NULL)
++        wayl_win_subsurface_destroy(&term->window->scrollback_indicator);
++
++    term->scrollbar.visible = false;
++    term->scrollbar.hover = false;
++    term->scrollbar.dragging = false;
++}
++
++/* Coverage of a pixel by a vertical pill filling a width x height box */
++static uint8_t
++pill_coverage(int x, int y, int width, int height)
++{
++    const float r = width / 2.f;
++    const float px = x + .5f;
++    const float py = y + .5f;
++    const float cy = py < r ? r : py > height - r ? height - r : py;
++    const float d = r - hypotf(px - r, py - cy) + .5f;
++    return d <= 0.f ? 0 : d >= 1.f ? 255 : (uint8_t)(d * 255.f);
++}
++
++static void
++render_scrollbar(struct terminal *term)
++{
++    struct wl_window *win = term->window;
++    const struct grid *grid = term->grid;
++    const float scale = term->scale;
++
++    /* Lengths must be multiples of the scale; see wayl_surface_scale() */
++    const int width = roundf(scale * SCROLLBAR_WIDTH);
++    const int track_top = roundf(scale * SCROLLBAR_TOP);
++    const int track_height = roundf(
++        scale * (floorf(term->height / scale) - SCROLLBAR_TOP - SCROLLBAR_BOTTOM));
++    const int min_thumb = roundf(scale * SCROLLBAR_THUMB_MIN_HEIGHT);
++
++    if (grid == &term->alt || track_height < 2 * min_thumb ||
++        term->width < 2 * width)
++    {
++        render_scrollbar_hide(term);
++        return;
++    }
++
++    const int sb_start = grid_sb_start_ignore_uninitialized(grid, term->rows);
++    const int view = grid_row_abs_to_sb_precalc_sb_start(
++        grid, sb_start, grid->view);
++    const int max_view = grid_row_abs_to_sb_precalc_sb_start(
++        grid, sb_start, grid->offset);
++
++    if (max_view <= 0) {
++        /* Nothing to scroll to */
++        render_scrollbar_hide(term);
++        return;
++    }
++
++    const int thumb_height = max(
++        min_thumb,
++        (int)((int64_t)track_height * term->rows / (max_view + term->rows)));
++    const int thumb_top =
++        (int64_t)(track_height - thumb_height) * min(view, max_view) / max_view;
++
++    const bool is_new = win->scrollback_indicator.surface.surf == NULL;
++    if (is_new && !wayl_win_subsurface_new(
++            win, &win->scrollback_indicator, false))
++    {
++        LOG_ERR("failed to create scrollbar surface");
++        render_scrollbar_hide(term);
++        return;
++    }
++
++    term->scrollbar.visible = true;
++    term->scrollbar.track_top = track_top;
++    term->scrollbar.track_height = track_height;
++    term->scrollbar.thumb_top = thumb_top;
++    term->scrollbar.thumb_height = thumb_height;
++    term->scrollbar.view = view;
++    term->scrollbar.max_view = max_view;
++
++    /* Most frames (a blinking cursor, output at the bottom of a long
++     * history) don't change the bar */
++    const int drawn[] = {
++        term->width, track_height, width, thumb_top, thumb_height,
++        term->scrollbar.hover, term->scrollbar.dragging};
++    _Static_assert(sizeof(drawn) == sizeof(term->scrollbar.drawn), "size mismatch");
++
++    if (!is_new && memcmp(drawn, term->scrollbar.drawn, sizeof(drawn)) == 0)
++        return;
++    memcpy(term->scrollbar.drawn, drawn, sizeof(drawn));
++
++    struct buffer *buf = shm_get_buffer(
++        term->render.chains.scrollback_indicator, width, track_height);
++
++    pixman_image_set_clip_region32(buf->pix[0], NULL);
++    pixman_image_fill_rectangles(
++        PIXMAN_OP_SRC, buf->pix[0], &(pixman_color_t){0}, 1,
++        &(pixman_rectangle16_t){0, 0, buf->width, buf->height});
++
++    const bool active = term->scrollbar.hover || term->scrollbar.dragging;
++    const int thumb_width = roundf(
++        scale * (active ? SCROLLBAR_THUMB_WIDTH_ACTIVE : SCROLLBAR_THUMB_WIDTH));
++    const int thumb_x =
++        width - (int)roundf(scale * SCROLLBAR_THUMB_MARGIN) - thumb_width;
++
++    /* Same look as the scrollbars in the Cairn GTK theme */
++    const uint16_t alpha = term->scrollbar.dragging
++        ? 0x8000 : term->scrollbar.hover ? 0x6000 : 0x3851;
++
++    pixman_image_t *mask = pixman_image_create_bits(
++        PIXMAN_a8, thumb_width, thumb_height, NULL, 0);
++
++    if (mask != NULL) {
++        uint8_t *data = (uint8_t *)pixman_image_get_data(mask);
++        const int stride = pixman_image_get_stride(mask);
++
++        for (int y = 0; y < thumb_height; y++) {
++            for (int x = 0; x < thumb_width; x++) {
++                data[y * stride + x] =
++                    pill_coverage(x, y, thumb_width, thumb_height);
++            }
++        }
++
++        const pixman_color_t color = color_hex_to_pixman_with_alpha(
++            0xffffff, alpha, wayl_do_linear_blending(term->wl, term->conf));
++        pixman_image_t *src = pixman_image_create_solid_fill(&color);
++        pixman_image_composite32(
++            PIXMAN_OP_OVER, src, mask, buf->pix[0],
++            0, 0, 0, 0, thumb_x, thumb_top, thumb_width, thumb_height);
++        pixman_image_unref(src);
++        pixman_image_unref(mask);
++    }
++
++    const struct wayl_sub_surface *bar = &win->scrollback_indicator;
++
++    quirk_weston_subsurface_desync_on(bar->sub);
++    wayl_surface_scale(win, &bar->surface, buf, scale);
++    wl_subsurface_set_position(
++        bar->sub,
++        (int)floorf(term->width / scale) - SCROLLBAR_WIDTH, SCROLLBAR_TOP);
++    wl_surface_attach(bar->surface.surf, buf->wl_buf, 0, 0);
++    wl_surface_damage_buffer(bar->surface.surf, 0, 0, buf->width, buf->height);
++    wl_surface_commit(bar->surface.surf);
++    quirk_weston_subsurface_desync_off(bar->sub);
++}
++
+ static void
+ render_scrollback_position(struct terminal *term)
+ {
+     if (term->conf->scrollback.indicator.position == SCROLLBACK_INDICATOR_POSITION_NONE)
+         return;
+ 
++    /* CairnOS: 'relative' is a real scrollbar, not a text label */
++    if (term->conf->scrollback.indicator.position == SCROLLBACK_INDICATOR_POSITION_RELATIVE) {
++        render_scrollbar(term);
++        return;
++    }
++
+     struct wl_window *win = term->window;
+ 
+     if (term->grid->view == term->grid->offset) {
+diff --git a/foot-1.28.0/render.h b/foot-1.28.0/render.h
+index e6674ab..5bea24a 100644
+--- a/foot-1.28.0/render.h
++++ b/foot-1.28.0/render.h
+@@ -21,6 +21,9 @@ bool render_resize(
+     struct terminal *term, int width, int height, uint8_t resize_options);
+ 
+ void render_refresh(struct terminal *term);
++
++/* True if the (window relative) coordinate is on the scrollbar's track */
++bool render_scrollbar_hit(const struct terminal *term, int x, int y);
+ void render_refresh_app_id(struct terminal *term);
+ void render_refresh_icon(struct terminal *term);
+ void render_refresh_csd(struct terminal *term);
+diff --git a/foot-1.28.0/terminal.c b/foot-1.28.0/terminal.c
+index beee1f9..7e64d9a 100644
+--- a/foot-1.28.0/terminal.c
++++ b/foot-1.28.0/terminal.c
+@@ -3624,6 +3624,9 @@ term_xcursor_update_for_seat(struct terminal *term, struct seat *seat)
+         if (seat->pointer.hidden)
+             shape = CURSOR_SHAPE_HIDDEN;
+ 
++        else if (term->scrollbar.hover || term->scrollbar.dragging)
++            shape = CURSOR_SHAPE_LEFT_PTR;
++
+         else if (cursor_string_to_server_shape(
+             term->mouse_user_cursor,
+             term->wl->shape_manager_version) != 0 ||
+diff --git a/foot-1.28.0/terminal.h b/foot-1.28.0/terminal.h
+index 32145ca..7c47517 100644
+--- a/foot-1.28.0/terminal.h
++++ b/foot-1.28.0/terminal.h
+@@ -639,6 +639,21 @@ struct terminal {
+     bool kbd_focus;
+     enum term_surface active_surface;
+ 
++    /* Scrollbar, in buffer pixels relative to the main surface */
++    struct {
++        bool visible;
++        bool hover;
++        bool dragging;
++        int grab;          /* Pointer offset inside the thumb, while dragging */
++        int track_top;
++        int track_height;
++        int thumb_top;     /* Relative to track_top */
++        int thumb_height;
++        int view;          /* First visible row; 0 is the oldest one */
++        int max_view;      /* View when at the bottom */
++        int drawn[7];      /* What the current buffer shows */
++    } scrollbar;
++
+     struct {
+         struct {
+             struct buffer_chain *grid;
