@@ -56,6 +56,17 @@ def main():
                 def windows():
                     return [line.split('\t') for line in control('list').splitlines()]
 
+                probe = ROOT / 'build/cargo/debug/examples/window_state_probe'
+                probe_env = {**os.environ, 'XDG_RUNTIME_DIR': temporary, 'WAYLAND_DISPLAY': 'terminal-tabs'}
+                if os.environ.get('CAIRN_TEST_LIBRARY_PATH'):
+                    probe_env['LD_LIBRARY_PATH'] = os.environ['CAIRN_TEST_LIBRARY_PATH']
+
+                def states(*args):
+                    return json.loads(subprocess.check_output([str(probe), *args], env=probe_env, text=True))
+
+                def maximized(title):
+                    return any(w['title'] == title and w['maximized'] and w['active'] for w in states())
+
                 def opened(count):
                     rows = windows()
                     return rows if len(rows) == count and all(int(r[6]) > 1 for r in rows) else None
@@ -109,6 +120,47 @@ def main():
                 last = wait_for(lambda: next((r for r in windows() if r[3] == 'tab-4' and int(r[7]) == int(single[7])), None))
                 checks['closing_hidden_last_recovers_content'] = int(last[5]) == int(single[5]) and fourth.poll() is None
                 snapshots['last_after_hidden_close'] = last
+                fourth.terminate()
+                fourth.wait(timeout=5)
+                wait_for(lambda: len(windows()) == 0)
+                fifth = terminal(5)
+                normal = wait_for(lambda: opened(1))[0]
+                states('--maximize', 'tab-5')
+                wait_for(lambda: maximized('tab-5'))
+                # Esperar a que el cliente confirme también la geometría.
+                wait_for(lambda: int(windows()[0][6]) > int(normal[6]))
+                assert control('tab').strip() == 'ok'
+                sixth = terminal(6)
+                transition = []
+                def next_maximized():
+                    rows = states()
+                    transition.append(rows)
+                    return any(w['title'] == 'tab-6' and w['maximized'] and w['active'] for w in rows)
+                wait_for(next_maximized)
+                wait_for(lambda: opened(2))
+                checks['new_tab_stays_maximized'] = bool(wait_for(lambda: maximized('tab-6')))
+                checks['opening_tab_keeps_maximized_focus'] = all(any(w['active'] and w['maximized'] for w in rows) for rows in transition)
+                snapshots['new_tab_transition'] = transition
+                snapshots['maximized_tabs'] = states()
+                sixth.terminate()
+                sixth.wait(timeout=5)
+                wait_for(lambda: opened(1))
+                checks['closing_active_keeps_maximized'] = bool(wait_for(lambda: maximized('tab-5')))
+                assert control('tab').strip() == 'ok'
+                seventh = terminal(7)
+                wait_for(lambda: opened(2))
+                wait_for(lambda: maximized('tab-7'))
+                states('--restore', 'tab-7')
+                restored = wait_for(lambda: next((r for r in windows() if r[3] == 'tab-7' and r[8] and int(r[6]) == int(normal[6]) and int(r[7]) == int(normal[7]) - 30), None))
+                checks['new_tab_keeps_restore_geometry'] = bool(restored)
+                checks['restored_tab_publishes_normal_state'] = not any(w['maximized'] for w in states() if w['active'])
+                seventh.terminate()
+                seventh.wait(timeout=5)
+                wait_for(lambda: opened(1))
+                recovered = wait_for(lambda: next((r for r in windows() if r[3] == 'tab-5' and int(r[7]) == int(normal[7])), None))
+                checks['last_restored_tab_keeps_original_size'] = bool(recovered)
+                snapshots['restored_last'] = recovered
+
             finally:
                 for child in children:
                     if child.poll() is None:

@@ -6,7 +6,13 @@
     "closing_hidden_keeps_row": true,
     "last_tab_recovers_content": true,
     "remaining_client_alive": true,
-    "closing_hidden_last_recovers_content": true
+    "closing_hidden_last_recovers_content": true,
+    "new_tab_stays_maximized": true,
+    "opening_tab_keeps_maximized_focus": true,
+    "closing_active_keeps_maximized": true,
+    "new_tab_keeps_restore_geometry": true,
+    "restored_tab_publishes_normal_state": true,
+    "last_restored_tab_keeps_original_size": true
   },
   "snapshots": {
     "single": [
@@ -18,7 +24,7 @@
       "98",
       "600",
       "300",
-      "PgdC48PyAIE2RpjecYV3zLgptgZCxX7U"
+      "QSYxrHC9WQCak0sf40wJyGXdtEr3OPr9"
     ],
     "two": [
       [
@@ -41,7 +47,7 @@
         "128",
         "600",
         "270",
-        "B58Njz9YSA3zteoS7DyZx4fWuo2nhaIT"
+        "gA8EpCaTPnH6HqlqR2IOFbwhbYZ4BF3t"
       ]
     ],
     "three": [
@@ -76,7 +82,7 @@
         "128",
         "600",
         "270",
-        "qtsz3YZTPsIaXaVXYQztmfh0Tr51msXE"
+        "G4uzhCsB2G7QyX27P7F1L2XuxksO5S3o"
       ]
     ],
     "last": [
@@ -88,7 +94,7 @@
       "98",
       "600",
       "300",
-      "OESBnX0yhpQLUkKcco7IEJaxEoJuZe9P"
+      "g1t2iG3L7y1NYGqGWlBKBjYqNwySvuPR"
     ],
     "last_after_hidden_close": [
       "workspace-1",
@@ -99,7 +105,41 @@
       "98",
       "600",
       "300",
-      "zj78aJBkthqFWGe1nRtyGBzSEGNUFI3x"
+      "XUWDtI4RtA0YpsHIYBJZlUOuW49J7m9j"
+    ],
+    "new_tab_transition": [
+      [
+        {
+          "active": true,
+          "maximized": true,
+          "title": "tab-5"
+        }
+      ],
+      [
+        {
+          "active": true,
+          "maximized": true,
+          "title": "tab-6"
+        }
+      ]
+    ],
+    "maximized_tabs": [
+      {
+        "active": true,
+        "maximized": true,
+        "title": "tab-6"
+      }
+    ],
+    "restored_last": [
+      "workspace-1",
+      "5",
+      "org.cairnos.Terminal",
+      "tab-5",
+      "216",
+      "226",
+      "600",
+      "300",
+      "RexmRRBT3f4HcEIzFRfUsYC6ajoPdve2"
     ]
   },
   "passed": true

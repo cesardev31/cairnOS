@@ -18,6 +18,9 @@ use super::CairnState;
 /// Tiempo que espera una petición de pestaña a que la app abra su ventana.
 const PENDING: Duration = Duration::from_secs(5);
 
+/// No quitar el foco a la pestaña anterior hasta que la nueva pueda adoptarse.
+pub(super) struct DeferredFocus;
+
 #[derive(Default)]
 pub struct Tabs {
     /// Grupos de ventanas; `active` es la que se ve.
@@ -60,6 +63,10 @@ pub fn title(window: &Window) -> String {
 }
 
 impl CairnState {
+    pub fn pending_tab(&self) -> bool {
+        self.tabs.pending.as_ref().is_some_and(|(w, at)| w.alive() && at.elapsed() <= PENDING)
+    }
+
     pub fn refresh_tab_placements(&mut self) {
         for i in 0..self.tabs.groups.len() {
             let group = &self.tabs.groups[i];
@@ -117,8 +124,11 @@ impl CairnState {
         // La segunda pestaña reserva su fila dentro del marco existente.
         if app_id(&parent) == "org.cairnos.Terminal" && self.tab_count(&parent) <= 1 {
             let extra = cairn_shell::decoration::TERMINAL_TABBAR_H;
-            location.y += extra;
-            content.size.h = (content.size.h - extra).max(1);
+            self.adjust_tab_restore(&parent, extra);
+            if !super::decoration::is_fullscreen(&parent) {
+                location.y += extra;
+                content.size.h = (content.size.h - extra).max(1);
+            }
         }
         let g = match self.tabs.group_of(&parent) {
             Some(g) => g,
@@ -131,6 +141,7 @@ impl CairnState {
         let at = group.windows.iter().position(|w| *w == parent).map_or(group.windows.len(), |i| i + 1);
         group.windows.insert(at, window.clone());
         group.active = at;
+        self.copy_tab_layout(&parent, window);
         self.place_tab(window, location, content.size);
         self.space.unmap_elem(&parent);
         self.focus_window(window, SERIAL_COUNTER.next_serial());
@@ -164,6 +175,7 @@ impl CairnState {
         }
         let (Some(location), Some(content)) = (self.space.element_location(&current), self.content_rect(&current)) else { return };
         self.tabs.groups[g].active = index;
+        self.copy_tab_layout(&current, &next);
         self.space.unmap_elem(&current);
         self.place_tab(&next, location, content.size);
         self.focus_window(&next, SERIAL_COUNTER.next_serial());
@@ -227,12 +239,16 @@ impl CairnState {
             self.tabs.groups.remove(g);
         }
         if (was_active || collapse) && let Some(next) = next {
+            if was_active { self.copy_tab_layout(window, &next); }
             let mut location = place.loc;
             let mut size = place.size;
             if collapse {
                 let extra = cairn_shell::decoration::TERMINAL_TABBAR_H;
-                location.y -= extra;
-                size.h += extra;
+                self.adjust_tab_restore(&next, -extra);
+                if !super::decoration::is_fullscreen(&next) {
+                    location.y -= extra;
+                    size.h += extra;
+                }
             }
             if was_active { self.space.unmap_elem(window); }
             self.place_tab(&next, location, size);

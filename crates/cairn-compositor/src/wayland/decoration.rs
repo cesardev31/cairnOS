@@ -122,6 +122,32 @@ fn with_text<T>(f: impl FnOnce(&mut dyn TextPainter) -> T) -> T {
 }
 
 impl CairnState {
+    /// Las pestañas comparten estado y geometría de restauración, además del tamaño.
+    pub fn copy_tab_layout(&self, from: &Window, to: &Window) {
+        let Some(source) = from.toplevel() else { return };
+        let Some(target) = to.toplevel() else { return };
+        let states = source.with_pending_state(|s| (
+            s.states.contains(xdg_toplevel::State::Maximized),
+            s.states.contains(xdg_toplevel::State::Fullscreen),
+        ));
+        target.with_pending_state(|s| {
+            for (flag, enabled) in [(xdg_toplevel::State::Maximized, states.0), (xdg_toplevel::State::Fullscreen, states.1)] {
+                if enabled { s.states.set(flag); } else { s.states.unset(flag); }
+            }
+        });
+        data(to).restore.replace(*data(from).restore.borrow());
+        data(to).full_restore.replace(*data(from).full_restore.borrow());
+    }
+
+    pub fn adjust_tab_restore(&self, window: &Window, extra: i32) {
+        for saved in [&data(window).restore, &data(window).full_restore] {
+            if let Some(rect) = saved.borrow_mut().as_mut() {
+                rect.loc.y += extra;
+                rect.size.h = (rect.size.h - extra).max(1);
+            }
+        }
+    }
+
     /// Rectángulo del contenido de la ventana en coordenadas de la salida.
     pub fn content_rect(&self, window: &Window) -> Option<Rectangle<i32, Logical>> {
         self.space.element_geometry(window)
@@ -580,7 +606,7 @@ impl CairnState {
 }
 
 /// `true` si la ventana pidió pantalla completa y aún no la abandonó.
-fn is_fullscreen(window: &Window) -> bool {
+pub(super) fn is_fullscreen(window: &Window) -> bool {
     window.toplevel().is_some_and(|t| {
         t.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Fullscreen))
     })

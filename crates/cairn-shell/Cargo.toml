@@ -5,6 +5,10 @@ edition = "2024"
 publish = false
 description = "Prototipo vertical del escritorio Cairn (ventana, dock, isla dinámica, espacios y notificaciones)"
 
+[[example]]
+name = "window_state_probe"
+required-features = ["wayland-layer-shell"]
+
 [features]
 default = []
 # Cliente Wayland de capa (wlr-layer-shell) para Linux, desacoplado del compositor.

@@ -43,9 +43,20 @@ del compositor; no son capturas de la sesión instalada.
 `scripts/test_terminal_tabs.py` abre un compositor anidado acelerado por la
 Iris Xe y clientes foot reales. Comprueba abrir dos y tres pestañas, cerrar una
 oculta y la activa, y recuperar el tamaño y posición al volver a una sola,
-también cerrando la última pestaña oculta. Resultado: seis comprobaciones
+también cerrando la última pestaña oculta. Resultado inicial: seis comprobaciones
 correctas en [nested-terminal.json](nested-terminal.json), registro en
 [nested-terminal.log](nested-terminal.log).
+
+La prueba cubre también abrir una pestaña maximizada, conservar ese estado al
+cerrar la activa y recuperar la geometría anterior al desmaximizar. Las pestañas
+copian el estado y los rectángulos de restauración del marco, además del tamaño.
+Durante la apertura, el foco se conserva hasta que llega el primer buffer:
+el commit inicial sin imagen no retira la pestaña anterior. Así no hay un
+intervalo sin ventana activa maximizada que haga reaparecer las islas.
+
+`window_state_probe` consulta el mismo protocolo foreign-toplevel que recibe el
+shell. Comprueba el estado activo/maximizado durante la transición completa,
+además de la geometría. La batería ampliada pasa doce comprobaciones.
 
 El grupo conserva el último rectángulo válido: cuando el cliente retira su
 buffer antes de destruir la superficie, la siguiente pestaña recupera ese

@@ -1,22 +1,21 @@
 {"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
 cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
 cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=terminal-tabs
-{"power":"profile-saver","percent":20}
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
-{"window":"map","title":"","app_id":"org.cairnos.Terminal"}
+{"window":"map","title":"tab-1","app_id":"org.cairnos.Terminal"}
 {"tabs":"request","app_id":"org.cairnos.Terminal"}
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
-{"window":"map","title":"","app_id":"org.cairnos.Terminal"}
+{"window":"map","title":"tab-2","app_id":"org.cairnos.Terminal"}
 {"tabs":"adopted","count":2}
 {"tabs":"request","app_id":"org.cairnos.Terminal"}
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
-{"window":"map","title":"","app_id":"org.cairnos.Terminal"}
+{"window":"map","title":"tab-3","app_id":"org.cairnos.Terminal"}
 {"tabs":"adopted","count":3}
 warn: terminal.c:2034: slave exited with signal 1 (Hangup)
 warn: terminal.c:2034: slave exited with signal 1 (Hangup)
@@ -24,7 +23,30 @@ warn: terminal.c:2034: slave exited with signal 1 (Hangup)
 warn: wayland.c:1880: compositor does not implement fractional scaling
 warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
 warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
-{"window":"map","title":"","app_id":"org.cairnos.Terminal"}
+{"window":"map","title":"tab-4","app_id":"org.cairnos.Terminal"}
 {"tabs":"adopted","count":2}
+warn: terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: wayland.c:1880: compositor does not implement fractional scaling
+warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"tab-5","app_id":"org.cairnos.Terminal"}
+{"window":"animate","kind":"Resize","ms":220}
+{"window":"maximize","x":0,"y":34,"w":1920,"h":1046}
+{"tabs":"request","app_id":"org.cairnos.Terminal"}
+warn: wayland.c:1880: compositor does not implement fractional scaling
+warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"tab-6","app_id":"org.cairnos.Terminal"}
+{"tabs":"adopted","count":2}
+warn: terminal.c:2034: slave exited with signal 1 (Hangup)
+{"tabs":"request","app_id":"org.cairnos.Terminal"}
+warn: wayland.c:1880: compositor does not implement fractional scaling
+warn: wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"tab-7","app_id":"org.cairnos.Terminal"}
+{"tabs":"adopted","count":2}
+{"window":"animate","kind":"Resize","ms":220}
+{"window":"restore","x":216,"y":256,"w":600,"h":270}
 warn: terminal.c:2034: slave exited with signal 1 (Hangup)
 warn: terminal.c:2034: slave exited with signal 1 (Hangup)

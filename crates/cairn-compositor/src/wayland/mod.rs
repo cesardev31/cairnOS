@@ -764,6 +764,9 @@ impl CompositorHandler for CairnState {
                 }
                 if log_window_mapped(&window, surface) {
                     self.adopt_tab(&window);
+                    if window.user_data().get::<tabs::DeferredFocus>().is_some() {
+                        self.focus_window(&window, smithay::utils::SERIAL_COUNTER.next_serial());
+                    }
                 }
             }
         }
@@ -1084,6 +1087,8 @@ impl XdgShellHandler for CairnState {
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         let window = Window::new_wayland_window(surface.clone());
+        let deferred = self.pending_tab();
+        if deferred { window.user_data().insert_if_missing(|| tabs::DeferredFocus); }
         let area = self.work_area();
         let (x, y) = self
             .window_cascade
@@ -1091,7 +1096,7 @@ impl XdgShellHandler for CairnState {
         self.space.map_element(
             window.clone(),
             (area.loc.x + x, area.loc.y + decoration_h() + y),
-            true,
+            !deferred,
         );
         let workspace_key = self.workspaces.assign_new_window();
         self.workspace_windows.push((
@@ -1100,12 +1105,12 @@ impl XdgShellHandler for CairnState {
             self.space.element_location(&window).unwrap_or_default(),
         ));
         surface.with_pending_state(|state| {
-            state.states.set(xdg_toplevel::State::Activated);
+            if !deferred { state.states.set(xdg_toplevel::State::Activated); }
         });
         surface.send_configure();
 
         let serial = smithay::utils::SERIAL_COUNTER.next_serial();
-        self.focus_window(&window, serial);
+        if !deferred { self.focus_window(&window, serial); }
     }
 
     fn new_popup(&mut self, surface: PopupSurface, positioner: PositionerState) {
@@ -1232,6 +1237,12 @@ fn log_window_mapped(window: &Window, surface: &WlSurface) -> bool {
     if window.user_data().get::<Logged>().is_some() {
         return false;
     }
+    // El primer commit de xdg-shell configura el rol, pero aún no tiene imagen.
+    // Adoptarlo como pestaña en ese punto deja al shell sin ventana activa
+    // hasta que llega el buffer y hace reaparecer las islas de una maximizada.
+    if !smithay::backend::renderer::utils::with_renderer_surface_state(surface, |s| s.buffer().is_some())
+        .unwrap_or(false)
+    { return false; }
     let (title, app_id) = with_states(surface, |states| {
         states
             .data_map
