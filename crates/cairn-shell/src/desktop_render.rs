@@ -266,6 +266,28 @@ fn draw_system_object(canvas: &mut Canvas, rect: Rect, id: &str) -> bool {
                 crate::icon::draw(canvas, "Activity", r(0.26, 0.23, 0.48, 0.48), 2.0, sun);
             }
         }
+        "notas" => {
+            // Bloc: hoja clara con tapa de color y renglones.
+            canvas.fill_rounded_with(r(0.16, 0.12, 0.68, 0.78), rect.w * 0.07,
+                |t| mist.mix(lavender, t * 0.6));
+            canvas.fill_rounded(r(0.16, 0.12, 0.68, 0.17), rect.w * 0.07, sun);
+            canvas.fill_rect(r(0.16, 0.22, 0.68, 0.07), sun);
+            for (i, w) in [0.48, 0.48, 0.32].into_iter().enumerate() {
+                canvas.fill_rounded(r(0.26, 0.42 + i as f32 * 0.14, w, 0.05), rect.w * 0.025, iris);
+            }
+        }
+        "calculadora" => {
+            // Cuerpo, pantalla con la cifra y teclado de 3×3 con la tecla «=».
+            canvas.fill_rounded(r(0.17, 0.08, 0.66, 0.84), rect.w * 0.1, iris);
+            canvas.fill_rounded(r(0.24, 0.15, 0.52, 0.2), rect.w * 0.045, ink);
+            canvas.fill_rounded(r(0.46, 0.22, 0.24, 0.06), rect.w * 0.02, sun);
+            for i in 0..9 {
+                let x = 0.24 + (i % 3) as f32 * 0.185;
+                let y = 0.41 + (i / 3) as f32 * 0.165;
+                let color = if i == 8 { sun } else if i % 3 == 2 { lavender } else { mist };
+                canvas.fill_rounded(r(x, y, 0.15, 0.13), rect.w * 0.035, color);
+            }
+        }
         "tienda" => {
             canvas.stroke_rounded(r(0.36, 0.12, 0.28, 0.38), rect.w * 0.14, rect.w * 0.065, sun);
             canvas.fill_rounded_with(r(0.15, 0.31, 0.7, 0.57), rect.w * 0.1,
@@ -1269,6 +1291,21 @@ pub fn render_desktop(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Notas y Calculadora llevan objeto propio, como el resto del dock.
+    /// Con `CAIRN_ICON_DUMP=<ruta.ppm>` guarda la tira para revisarla.
+    #[test]
+    fn apps_del_sistema_dibujan_su_objeto() {
+        let ids = ["archivos", "terminal", "notas", "calculadora", "monitor", "tienda", "ajustes"];
+        let mut strip = Canvas::new(96 * ids.len(), 96);
+        for (i, id) in ids.iter().enumerate() {
+            let rect = Rect::new(i as f32 * 96.0 + 8.0, 8.0, 80.0, 80.0);
+            assert!(draw_system_object(&mut strip, rect, id), "{id}");
+        }
+        if let Ok(path) = std::env::var("CAIRN_ICON_DUMP") {
+            std::fs::write(path, strip.to_ppm()).unwrap();
+        }
+    }
 
     #[test]
     fn long_notice_fitting_uses_logarithmic_measurements() {
