@@ -1,0 +1,48 @@
+El Torito catalog  : 62  1
+El Torito cat path : /boot.catalog
+El Torito images   :   N  Pltf  B   Emul  Ld_seg  Hdpt  Ldsiz         LBA
+El Torito boot img :   1  UEFI  y   none  0x0000  0x00      0      522786
+El Torito img blks :   1  65536
+System area options: 0x00000201
+System area summary: MBR protective-msdos-label cyl-align-off GPT
+ISO image size/512 : 2353952
+Partition offset   : 16
+MBR heads per cyl  : 0
+MBR secs per head  : 0
+MBR partition table:   N Status  Type        Start       Blocks
+MBR partition      :   1   0x00  0xee            1      2353951
+GPT                :   N  Info
+GPT disk GUID      :      3230323630313041b030303030303030
+GPT entry array    :      2  248  separated
+GPT lba range      :      64  2353888  2353951
+GPT partition name :   1  490053004f003900360036003000
+GPT partname local :   1  ISO9660
+GPT partition GUID :   1  3230323630313041b031303030303030
+GPT type GUID      :   1  a2a0d0ebe5b9334487c068b6b72699c7
+GPT partition flags:   1  0x1000000000000001
+GPT start and size :   1  64  2091080
+GPT partition name :   2  41007000700065006e006400650064003200
+GPT partname local :   2  Appended2
+GPT partition GUID :   2  3230323630313041b032303030303030
+GPT type GUID      :   2  28732ac11ff8d211ba4b00a0c93ec93b
+GPT partition flags:   2  0x0000000000000000
+GPT start and size :   2  2091144  262144
+GPT partition name :   3  4700610070003100
+GPT partname local :   3  Gap1
+GPT partition GUID :   3  3230323630313041b033303030303030
+GPT type GUID      :   3  a2a0d0ebe5b9334487c068b6b72699c7
+GPT partition flags:   3  0x1000000000000001
+GPT start and size :   3  2353288  600
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Loading ISO image tree from LBA 0
+xorriso : UPDATE :      10 nodes read in 1 seconds
+libisofs: NOTE : Found hidden El-Torito image for EFI.
+libisofs: NOTE : EFI image start and size: 522786 * 2048 , 0 * 512
+xorriso : NOTE : Detected El-Torito boot information which currently is set to be discarded
+Drive current: -indev '/home/cesar/Documentos/proyectos/cairnOS/images/cairnos.iso'
+Media current: stdio file, overwriteable
+Media status : is written , is appendable
+Boot record  : El Torito , MBR protective-msdos-label cyl-align-off GPT
+Media summary: 1 session, 588488 data blocks, 1149m data,  393g free
+Volume id    : 'CAIRNOS'

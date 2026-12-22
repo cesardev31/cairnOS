@@ -1,0 +1,37 @@
+{
+  "removed_trailer": "Co-Authored-By matching Claude or Anthropic",
+  "backup": "build/history-cleanup/original.bundle",
+  "content_unchanged": true,
+  "refs": [
+    {
+      "ref": "refs/heads/CesarPereira-roda/revisar-avance-plan",
+      "old": "708da22b2b3fa1e59181aa7ae6e830b0fed4323f",
+      "new": "decf8795119c95b4d81a618013171a08573238bf",
+      "tree_unchanged": true
+    },
+    {
+      "ref": "refs/heads/main",
+      "old": "87eb93205c777b96178a60a2a81492b2a7ba5e65",
+      "new": "cd513bf5e1264ba9c95ca95f52d051f91e9f6c7d",
+      "tree_unchanged": true
+    },
+    {
+      "ref": "refs/tags/cairn-x86_64",
+      "old": "067d45187156b10162acce95e53e71ca4f720a02",
+      "new": "b05dbdf4cdb8c50f0df22f692a5db2cd4daeaaec",
+      "tree_unchanged": true
+    },
+    {
+      "ref": "refs/tags/repo-x86_64",
+      "old": "8099f4218287aeaac3df6cf261f0e088c57b295d",
+      "new": "651cc9652e498ff545300d0ff7f9c26c5e5204ef",
+      "tree_unchanged": true
+    },
+    {
+      "ref": "refs/tags/usb-live",
+      "old": "0d41d23793dcc4b0ff2c662bcada8e301a35d3d9",
+      "new": "f49ba3ad57ef945a53364551cbcb78868bd288fb",
+      "tree_unchanged": true
+    }
+  ]
+}

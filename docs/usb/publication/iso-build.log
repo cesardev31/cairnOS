@@ -1,0 +1,7 @@
+Ejecutando: /home/cesar/Documentos/proyectos/cairnOS/images/cairn-boot sync --root /home/cesar/Documentos/proyectos/cairnOS/build/boot/boot-root-usb --esp /home/cesar/Documentos/proyectos/cairnOS/build/usb/iso --esp-uuid BF7F-C743 --root-uuid 64183087-7912-45cd-9c90-fbd85f64f313 --live
+CAIRN_BOOT_LOADER grub-2.14
+CAIRN_BOOT_SYNC current=7.3.10-cairn previous=7.3.10-cairn loader=grub-2.14 esp_uuid=BF7F-C743
+Ejecutando: mkfs.vfat -F 32 -n CAIRN_USB -i bf7fc743 /home/cesar/Documentos/proyectos/cairnOS/build/usb/efiboot.img
+Ejecutando: mcopy -i /home/cesar/Documentos/proyectos/cairnOS/build/usb/efiboot.img -s /home/cesar/Documentos/proyectos/cairnOS/build/usb/iso/EFI /home/cesar/Documentos/proyectos/cairnOS/build/usb/iso/cairn ::/
+Ejecutando: xorriso -as mkisofs -iso-level 3 -full-iso9660-filenames -joliet -joliet-long -rational-rock -volid CAIRNOS -publisher CairnOS -appid VENTOY COMPATIBLE -partition_offset 16 -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B /home/cesar/Documentos/proyectos/cairnOS/build/usb/efiboot.img -appended_part_as_gpt -e --interval:appended_partition_2:all:: -no-emul-boot -output /home/cesar/Documentos/proyectos/cairnOS/images/cairnos.new /home/cesar/Documentos/proyectos/cairnOS/build/usb/iso
+ISO lista: /home/cesar/Documentos/proyectos/cairnOS/images/cairnos.iso (1.12 GiB)

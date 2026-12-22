@@ -1,14 +1,14 @@
 {
   "image": "cairnos.iso",
-  "bytes": 1059692544,
-  "sha256": "bc4a9707a60aa211667579a9cdae357b995fcf5c628a95f7f69945fa46831e17",
+  "bytes": 1205223424,
+  "sha256": "51a6b2086a16752edd38aade506e5047d4a746d61cd24ab90fe81b38c7ec2089",
   "format": "ISO 9660 h\u00edbrida (UEFI): El Torito + GPT con partici\u00f3n EFI",
   "ventoy_compatible": true,
   "esp_mib": 128,
   "root_file": "/cairn/root.img",
-  "root_bytes": 865144832,
+  "root_bytes": 1010589696,
   "root_uuid": "64183087-7912-45cd-9c90-fbd85f64f313",
   "esp_uuid": "BF7F-C743",
-  "kernel": "7.3.8-cairn",
+  "kernel": "7.3.10-cairn",
   "loader": "grub-2.14"
 }

@@ -97,6 +97,33 @@ def mime_databases(root):
             subprocess.run([*loader, str(SYSROOT / 'usr/bin' / tool), str(root / directory)], check=True)
 
 
+def normalize_public_modes(root):
+    """No heredar el umask privado del builder en archivos públicos del sistema."""
+    root.chmod(0o755)
+    for tree in ('usr', 'etc'):
+        base = root / tree
+        if not base.exists():
+            continue
+        for path in [base, *base.rglob('*')]:
+            if path.is_symlink():
+                continue
+            relative = path.relative_to(base)
+            private = ('gnupg' in relative.parts or 'private-keys-v1.d' in relative.parts
+                       or path.name in ('shadow', 'gshadow')
+                       or path.name.endswith(('.token', '.key'))
+                       or (path.name.startswith('ssh_host_') and path.name.endswith('_key')))
+            if private:
+                continue
+            if path.is_dir():
+                path.chmod(0o755)
+            elif path.is_file():
+                path.chmod(0o755 if path.stat().st_mode & 0o111 else 0o644)
+    for name in ('home', 'var', 'opt', 'mnt', 'dev', 'proc', 'sys', 'run'):
+        path = root / name
+        if path.is_dir() and not path.is_symlink():
+            path.chmod(0o755)
+
+
 def build(image=IMAGE, installer_payload=None):
     if image.exists():
         print('Imagen existente preservada:', image)
@@ -113,6 +140,7 @@ def build(image=IMAGE, installer_payload=None):
     shutil.copytree(ROOT / 'config/base', root, dirs_exist_ok=True)
     if installer_payload is not None:
         shutil.copytree(installer_payload, root / 'usr/share/cairnos/installer', dirs_exist_ok=True)
+    normalize_public_modes(root)
     trim(root)
     mime_databases(root)
     if (root / 'usr/bin/pacman').exists():

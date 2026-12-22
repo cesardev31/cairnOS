@@ -1,0 +1,14 @@
+[
+  {
+    "package": "cairn-boot-0.1.0-1-x86_64.pkg.tar.zst",
+    "signature_verified": true,
+    "file": "images/cairn-boot",
+    "sha256": "fa753878be8916cb8a2952c62453360ad397a61b5659d04fff656e8c6fe22a79"
+  },
+  {
+    "package": "cairn-bootloader-2.14-1-x86_64.pkg.tar.zst",
+    "signature_verified": true,
+    "file": "images/BOOTX64.EFI",
+    "sha256": "bf0e57471da6c816d35bd1ac0d1a6fc0464cee96dd80795aaab1a54cd41ff359"
+  }
+]

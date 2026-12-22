@@ -1,0 +1,6 @@
+test_private_builder_modes_do_not_leak_into_public_system_files (test_image_permissions.ImagePermissions.test_private_builder_modes_do_not_leak_into_public_system_files) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+OK

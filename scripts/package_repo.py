@@ -490,7 +490,8 @@ Server = file://{REPO.parent.parent.parent}/$repo/os/$arch
         # La copia del sysroot ya trae los binarios del escritorio: el paquete los hace suyos.
         for name in DESKTOP:
             (root / 'usr/bin' / name).unlink(missing_ok=True)  # admite ../libexec/…
-        for relative in [*x11_paths(), *bluetooth_paths(), *ssh_paths(), *ssh_paths(True)]:
+        for relative in [*(target for _, target, _ in DESKTOP_DATA),
+                         *x11_paths(), *bluetooth_paths(), *ssh_paths(), *ssh_paths(True)]:
             path = root / relative
             if path.is_symlink() or path.is_file():
                 path.unlink()

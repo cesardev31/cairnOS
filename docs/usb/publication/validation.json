@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "iso": {
+    "image": "cairnos.iso",
+    "bytes": 1205223424,
+    "sha256": "51a6b2086a16752edd38aade506e5047d4a746d61cd24ab90fe81b38c7ec2089",
+    "format": "ISO 9660 h\u00edbrida (UEFI): El Torito + GPT con partici\u00f3n EFI",
+    "ventoy_compatible": true,
+    "esp_mib": 128,
+    "root_file": "/cairn/root.img",
+    "root_bytes": 1010589696,
+    "root_uuid": "64183087-7912-45cd-9c90-fbd85f64f313",
+    "esp_uuid": "BF7F-C743",
+    "kernel": "7.3.10-cairn",
+    "loader": "grub-2.14"
+  },
+  "checks": [
+    "sha256 sidecar",
+    "UEFI El Torito and GPT",
+    "embedded root hash and size",
+    "e2fsck read-only",
+    "locked accounts",
+    "public and private permissions",
+    "installer manifest",
+    "no dev token or enabled SSH server",
+    "binaries match signature-verified installed packages"
+  ],
+  "files": [
+    {
+      "path": "usr/bin/cairn-shell",
+      "sha256": "b35b1f131c134992f55fcb1f3082f414938aebd33f5b97743614062da65597c5",
+      "package": "cairn-desktop-2026.12.22.0003-3-x86_64.pkg.tar.zst"
+    },
+    {
+      "path": "usr/bin/cairn-compositor",
+      "sha256": "bf02f1e895a1d00117d77e3833f10e287181e3a9f685118f187730f777cb833e",
+      "package": "cairn-desktop-2026.12.22.0003-3-x86_64.pkg.tar.zst"
+    },
+    {
+      "path": "usr/bin/cairn",
+      "sha256": "07c3b19e3ec8fef589612c3eb08a9d82b14ad949155b5923a54918d21a6eb281",
+      "package": "cairn-desktop-2026.12.22.0003-3-x86_64.pkg.tar.zst"
+    },
+    {
+      "path": "usr/bin/ssh",
+      "sha256": "ff1080a00b90d77cf53bdabd5a375188ff242dd8aefe800fa344e11c30cd9b16",
+      "package": "cairn-ssh-10.6p2-1-x86_64.pkg.tar.zst"
+    },
+    {
+      "path": "usr/share/fonts/cairn/NotoEmoji-variable.ttf",
+      "sha256": "de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551",
+      "package": "cairn-desktop-2026.12.22.0003-3-x86_64.pkg.tar.zst"
+    },
+    {
+      "path": "usr/lib/libatomic.so.1",
+      "sha256": "4256a63e43fbb8750698a4d095bb7aaf60520d9401637ffb7adb780ce5b33439",
+      "package": "cairn-desktop-2026.12.22.0003-3-x86_64.pkg.tar.zst"
+    }
+  ],
+  "boot_tested": false,
+  "boot_test_limit": "No /dev/kvm in the host; TCG is forbidden."
+}
