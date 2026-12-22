@@ -1,0 +1,44 @@
+{
+  "rustc": {
+    "url": "https://static.rust-lang.org/dist/2026-11-27/rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz",
+    "sha256": "e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e",
+    "signer_fingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+    "license": "MIT OR Apache-2.0"
+  },
+  "cargo": {
+    "url": "https://static.rust-lang.org/dist/2026-11-27/cargo-1.100.1-x86_64-unknown-linux-gnu.tar.xz",
+    "sha256": "f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638",
+    "signer_fingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+    "license": "MIT OR Apache-2.0"
+  },
+  "rust-std": {
+    "url": "https://static.rust-lang.org/dist/2026-11-27/rust-std-1.100.1-x86_64-unknown-linux-gnu.tar.xz",
+    "sha256": "27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1",
+    "signer_fingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+    "license": "MIT OR Apache-2.0"
+  },
+  "rust-src": {
+    "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
+    "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128",
+    "signer_fingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+    "license": "MIT OR Apache-2.0"
+  },
+  "make": {
+    "name": "make",
+    "version": "4.4.1",
+    "archive": "make-4.4.1.tar.gz",
+    "url": "https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz",
+    "license": "GPL-3.0-or-later",
+    "sha256": "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3",
+    "signer_fingerprint": "6D4EEB02AD834703510B117680CB727A20C79BB2"
+  },
+  "m4": {
+    "name": "m4",
+    "version": "1.4.20",
+    "archive": "m4-1.4.20.tar.xz",
+    "url": "https://ftp.gnu.org/gnu/m4/m4-1.4.20.tar.xz",
+    "license": "GPL-3.0-or-later",
+    "sha256": "e236ea3a1ccf5f6c270b1c4bb60726f371fa49459a8eaaebc90b216b328daf2b",
+    "signer_fingerprint": "71C2CC22B1C4602927D2F3AAA7A16B4A2527436A"
+  }
+}

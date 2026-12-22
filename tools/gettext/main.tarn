@@ -1,0 +1,16 @@
+// gettext mínimo para compilar paquetes: devuelve el mensaje sin traducir.
+//
+// makepkg lo llama para cada aviso, como `gettext "texto"`. En CairnOS las
+// recetas salen en el idioma original; no hay catálogos que consultar.
+import "console"
+import "os"
+
+fn main() {
+    list := os.args().expect("gettext: argumentos que no son UTF-8")
+    args := list.as_slice()
+    if args.len() < 2 {
+        os.exit(1)
+    }
+    var output = console.stdout()
+    output.write_text(&args[args.len() - 1]).unwrap()
+}

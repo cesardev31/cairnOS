@@ -221,3 +221,11 @@ endif
 .PHONY: fonts
 fonts:
 	python3 scripts/build_fonts.py
+
+# En un equipo con CairnOS: herramientas propias y publicación del escritorio.
+.PHONY: host-tools test-host-tools
+host-tools:
+	python3 scripts/build_host_tools.py
+
+test-host-tools:
+	python3 scripts/test_host_tools.py

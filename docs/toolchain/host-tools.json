@@ -1,0 +1,20 @@
+{
+  "system": "CairnOS",
+  "compiler": "x86_64-cairn-linux-gnu-gcc (GCC) 15.2.0",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "programs": {
+    "bin/fakeroot": "6751bec917193996f4cf01d5e354f2cca205ebc400251e4d3c90bce8e80d1bbe",
+    "bin/gettext": "056529a7ed4695b9eb5fd456c18e43feb2b5051f36df926e5955394d7d2f8edc",
+    "bin/m4": "25baf9fcb076c7a53e34a0990e4419121ab076ffdaf197adae0816c0902c5030",
+    "bin/make": "f3b60520979502021c806b012ff31d2868d296903f485caf1c0e1d58eac8e8df",
+    "bin/ngettext": "cc381e373cce7b2cb90a5123bc6ba5395d6997e7877fc6044d6cecccc033fe5a",
+    "bin/publish": "23e1e2eff089fffc13200abe041f4a9735a1510cca0cc9c2bc0e4635dde8ad13",
+    "bin/readelf": "e3f86330a8e4be32faf8daae0697b2b3a416bb19aaef8508deabc630bd6404a2",
+    "bin/strip": "212e5f6dbedb08815d09670b6a796775dcbf53dfe4fee0981ef911df80f9c266",
+    "bin/wayland-scanner": "59c7dffed2a28ae0fc77da8db7027a6ba8a37cf2729046f2d4639a2698e17bc5",
+    "toolchain/bin/x86_64-cairn-linux-gnu-gcc": "07f68347532a7cd6a5ec18738ef4a0b646f572147919663b21552c0d52d3b0de",
+    "toolchain/bin/x86_64-cairn-linux-gnu-g++": "9097c8622826cf76bf8132175fc49aa887aab775fd9a19ee12b368012e5abc9c",
+    "toolchain/bin/x86_64-cairn-linux-gnu-ld": "b3fb28d6b88e9bb25e7ea2098fdbc5489c3698308dffb3fce1dbd616e576207d",
+    "toolchain/bin/x86_64-cairn-linux-gnu-as": "f5cb9deaba3cf339d2d81230bee1c0cfa3dd015dc7c1e76dff87a128db5350d9"
+  }
+}

@@ -1,0 +1,26 @@
+// ngettext mínimo para compilar paquetes: elige singular o plural del original.
+//
+// Uso: ngettext "singular" "plural" cantidad (igual que GNU, sin traducir).
+import "console"
+import "os"
+import "string"
+
+fn main() {
+    list := os.args().expect("ngettext: argumentos que no son UTF-8")
+    args := list.as_slice()
+    if args.len() < 4 {
+        os.exit(1)
+    }
+    last := args.len()
+    var chosen = last - 2
+    match string.parse_u64(&args[last - 1]) {
+        Some(count) => {
+            if count == 1 {
+                chosen = last - 3
+            }
+        }
+        None => os.exit(1)
+    }
+    var output = console.stdout()
+    output.write_text(&args[chosen]).unwrap()
+}

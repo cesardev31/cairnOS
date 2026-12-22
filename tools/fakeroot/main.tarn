@@ -1,0 +1,44 @@
+// fakeroot de CairnOS: ejecuta una orden como root aparente, sin privilegios.
+//
+// makepkg lo usa para que los archivos del paquete queden a nombre de root. En
+// lugar de interceptar llamadas con una biblioteca, abre un espacio de usuarios
+// con bubblewrap donde la cuenta que compila es el uid y el gid 0. Solo existe
+// ese uid: no sirve para preparar una raíz con archivos de varias cuentas.
+// FAKEROOTKEY es la marca por la que makepkg sabe que ya está dentro.
+import "console"
+import "io"
+import "os"
+import "process"
+
+fn run(args &[]string) Result<i32, io.Error> {
+    status := try process.Command.new("/usr/bin/bwrap").env("FAKEROOTKEY", "cairn").arg("--unshare-user").arg("--uid").arg("0").arg("--gid").arg("0").arg("--dev-bind").arg("/").arg("/").arg("--die-with-parent").arg("--").args(args).status()
+    match status {
+        Exited(code) => return Ok(code)
+        Signaled(signal) => return Ok(128 + signal)
+    }
+}
+
+fn main() {
+    list := os.args().expect("fakeroot: argumentos que no son UTF-8")
+    args := list.as_slice()
+    var first: usize = 1
+    if args.len() > 1 && args[1] == "-v" {
+        print("fakeroot (CairnOS)")
+        return
+    }
+    if args.len() > 1 && args[1] == "--" {
+        first = 2
+    }
+    var output = console.stderr()
+    if args.len() <= first {
+        output.write_text(&"uso: fakeroot [-v] [--] orden [argumentos]\n").unwrap()
+        os.exit(2)
+    }
+    match run(&args[first..args.len()]) {
+        Ok(code) => os.exit(u8(code))
+        Err(_) => {
+            output.write_text(&"fakeroot: no se pudo ejecutar /usr/bin/bwrap\n").unwrap()
+            os.exit(1)
+        }
+    }
+}
