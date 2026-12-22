@@ -77,6 +77,9 @@ pub fn Systems.name_byte(self, index i64, at usize) u8 {
 // Arranca el sistema. Solo vuelve si su cargador falló o terminó.
 pub fn Systems.start(self, index i64) {
     data := self.entry(index).data
+    if index == 0 {
+        firmware.chosen()
+    }
     firmware.start(u32(byte_at(data, 0)), ffi.to_const(ffi.offset_mut(data, 8 + NAME_SIZE)), usize(byte_at(data, 3)))
 }
 
@@ -167,7 +170,7 @@ pub fn find() Option<Systems> {
     path := ffi.offset_mut(memory, RECORD * usize(LIMIT))
     vendor := ffi.offset_mut(path, 256)
     var list = Systems { data: memory, count: 0 }
-    list = list.add(0, Kind.Cairn, "CairnOS".bytes(), path, put_text(path, 0, "\\EFI\\cairn\\grubx64.efi".bytes()))
+    list = list.add(0, Kind.Cairn, "CairnOS".bytes(), path, put_text(path, 0, "\\EFI\\BOOT\\BOOTX64.EFI".bytes()))
     for volume in 0..firmware.volumes() {
         before := list.count
         for index in 0..64 {

@@ -2,7 +2,8 @@
 //!
 //! `sync` instala el kernel, el initramfs y el cargador del sistema en la ESP
 //! con dos versiones y regenera la configuración de GRUB. `mark-good` registra
-//! que el arranque llegó a los servicios. `status` lee el estado sin modificarlo.
+//! que el arranque llegó a los servicios. `menu` enciende o apaga el menú de
+//! arranque. `status` lee el estado sin modificarlo.
 mod boot;
 mod env;
 mod esp;
@@ -13,6 +14,7 @@ fn usage() -> ! {
     eprintln!(
         "uso: cairn-boot sync [--root DIR] [--esp DIR] [--root-uuid UUID] [--esp-uuid UUID] [--console ttyS0] [--live]\n\
          \x20     cairn-boot mark-good\n\
+         \x20     cairn-boot menu on|off\n\
          \x20     cairn-boot status [--esp DIR]"
     );
     std::process::exit(2)
@@ -64,6 +66,11 @@ fn main() {
             }
             boot::mark_good()
         }
+        "menu" => match (args.next().as_deref(), args.next()) {
+            (Some("on"), None) => boot::menu(true),
+            (Some("off"), None) => boot::menu(false),
+            _ => usage(),
+        },
         "status" => {
             let mut esp = None;
             while let Some(arg) = args.next() {

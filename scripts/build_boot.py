@@ -351,12 +351,12 @@ def static_programs(programs, extra=None):
             target.chmod(0o755)
 
 
-def tool():
+def tool(extra=None):
     # Binario estático: el mismo archivo sirve en el anfitrión de pruebas y en el
     # sistema instalado, sin depender de la versión de libc de ninguno de los dos.
     command(['cargo', 'rustc', '--release', '--offline', '--locked', '--target',
              'x86_64-unknown-linux-gnu', '-p', 'cairn-boot', '--',
-             '-C', 'target-feature=+crt-static'], ROOT, 'boot-tool')
+             '-C', 'target-feature=+crt-static'], ROOT, 'boot-tool', extra)
     binary = ROOT / 'build/cargo/x86_64-unknown-linux-gnu/release/cairn-boot'
     dynamic = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
     program = subprocess.check_output(['readelf', '-l', str(binary)], text=True)

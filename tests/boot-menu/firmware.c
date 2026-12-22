@@ -76,12 +76,29 @@ static EFI Status read_key(void *self, uint32_t *key) {
     return 6;
 }
 
-typedef struct Node { uint64_t revision; void *open, *close, *remove, *read; struct Disk *disk; char path[96]; int next; } Node;
+static uint8_t environment[1024];
+typedef struct Node { uint64_t revision; void *open, *close, *remove, *read, *write, *position, *seek; uint64_t mode, at; struct Disk *disk; char path[96]; int next; } Node;
 
 static EFI Status close_node(Node *node) { free(node); return 0; }
 
+#define GRUBENV "\\EFI\\BOOT\\grubenv"
+static EFI Status seek_node(Node *node, uint64_t at) { node->at = at; return 0; }
+static EFI Status write_node(Node *node, uint64_t *size, const uint8_t *data) {
+    if (node->mode != 3 || node->at + *size > sizeof environment) { puts("escritura fuera de lugar"); exit(3); }
+    memcpy(environment + node->at, data, *size);
+    node->at += *size;
+    printf("estado %.6s\n", strstr((char *)environment, "\ncairn_menu=") + 12);
+    return 0;
+}
+
 /* Entradas de una carpeta, deducidas de las rutas; puede repetir, como nadie promete orden. */
 static EFI Status read_node(Node *node, uint64_t *size, uint8_t *info) {
+    if (!strcasecmp(node->path, GRUBENV)) {
+        if (*size > sizeof environment - node->at) *size = sizeof environment - node->at;
+        memcpy(info, environment + node->at, *size);
+        node->at += *size;
+        return 0;
+    }
     size_t prefix = strlen(node->path);
     static const char *const fixed[] = {".", ".."};
     memset(info, 0, *size);
@@ -106,8 +123,8 @@ static EFI Status read_node(Node *node, uint64_t *size, uint8_t *info) {
 static EFI Status open_node(Node *from, Node **to, const Char16 *name, uint64_t mode, uint64_t attributes) {
     char path[96] = "";
     (void)attributes;
-    if (mode != 1) { puts("el menú intentó escribir en un disco"); exit(3); }
     for (int i = 0; name[i] && i < 95; i++) path[i] = name[i];
+    if (mode != 1 && (mode != 3 || from->disk != disks || strcasecmp(path, GRUBENV))) { puts("el menú intentó escribir en un disco"); exit(3); }
     size_t length = strlen(path);
     for (int i = 0; i < from->disk->count; i++) {
         const char *file = from->disk->files[i];
@@ -116,6 +133,8 @@ static EFI Status open_node(Node *from, Node **to, const Char16 *name, uint64_t 
         **to = *from;
         strcpy((*to)->path, path);
         (*to)->next = 0;
+        (*to)->mode = mode;
+        (*to)->at = 0;
         return 0;
     }
     return NOT_FOUND;
@@ -124,7 +143,7 @@ static EFI Status open_node(Node *from, Node **to, const Char16 *name, uint64_t 
 static struct { uint64_t revision; void *open; struct Disk *disk; } volumes[DISKS];
 static EFI Status open_volume(void *volume, Node **root) {
     *root = malloc(sizeof **root);
-    **root = (Node){1, open_node, close_node, NULL, read_node, ((typeof(&volumes[0]))volume)->disk, "", 0};
+    **root = (Node){1, open_node, close_node, NULL, read_node, write_node, NULL, seek_node, 1, 0, ((typeof(&volumes[0]))volume)->disk, "", 0};
     return 0;
 }
 
@@ -231,6 +250,10 @@ int main(int count, char **args) {
             keys[key_count].at = strtod(part, &colon);
             keys[key_count++].code = strtoul(colon + 1, NULL, 0);
         }
+    /* Como lo deja GRUB justo antes de abrir el menú. */
+    memset(environment, '#', sizeof environment);
+    const char *lines = "# GRUB Environment Block\ncairn_current=1\ncairn_menu=trying\ncairn_state=stable\n";
+    memcpy(environment, lines, strlen(lines));
     char *rest = args[5], *disk;
     while ((disk = strsep(&rest, ","))) {
         struct Disk *d = &disks[disk_count];

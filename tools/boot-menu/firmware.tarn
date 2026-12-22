@@ -1,4 +1,6 @@
 // Lo que el menú pide al firmware UEFI. El puente está en firmware.c.
+import "ffi"
+
 extern "C" fn firmware_width() u32
 extern "C" fn firmware_height() u32
 extern "C" fn firmware_font() *u8
@@ -12,6 +14,7 @@ extern "C" fn firmware_volumes() u32
 extern "C" fn firmware_exists(volume u32, path *u8, length u64) bool
 extern "C" fn firmware_directory(volume u32, path *u8, length u64, index u32, name *mut u8, capacity u32) u32
 extern "C" fn firmware_bus(volume u32) u32
+extern "C" fn firmware_state(state *u8)
 extern "C" fn firmware_start(volume u32, path *u8, length u64) i32
 
 pub copy enum Key {
@@ -94,6 +97,16 @@ pub fn directory(volume u32, path *u8, length usize, index u32, name *mut u8, ca
 
 pub fn bus(volume u32) u32 {
     unsafe { return firmware_bus(volume) }
+}
+
+// El menú ya se ve: si el equipo se apaga ahora, la próxima vez vuelve a salir.
+pub fn working() {
+    unsafe { firmware_state(ffi.slice("usable".bytes())) }
+}
+
+// Toca CairnOS: GRUB no debe abrir otra vez el menú.
+pub fn chosen() {
+    unsafe { firmware_state(ffi.slice("chosen".bytes())) }
 }
 
 pub fn start(volume u32, path *u8, length usize) {

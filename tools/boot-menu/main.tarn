@@ -303,6 +303,7 @@ fn ask(s Screen, list systems.Systems, settled &mut bool) i64 {
     begin := firmware.seconds()
     var before = 0.0
     var resting = false
+    var working = false
     for {
         time := firmware.seconds() - begin
         if state.chosen_at < 0.0 {
@@ -342,6 +343,10 @@ fn ask(s Screen, list systems.Systems, settled &mut bool) i64 {
             resting = true
         }
         draw(s, list, state, &focus, time, *settled, resting)
+        if !working && time > INTRO {
+            firmware.working()
+            working = true
+        }
         if state.chosen_at >= 0.0 && time - state.chosen_at >= LEAVE {
             return state.selected
         }

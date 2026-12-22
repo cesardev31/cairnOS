@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Compila el menú de arranque: Tarn y un puente en C, como programa UEFI.
 
-Usa las herramientas de `build/host` y deja `build/boot-menu/menu.efi`. El menú
-no se instala desde aquí: cairn-boot es quien escribe en la partición EFI.
+Usa las herramientas de `build/host` y deja `build/boot-menu/menu.efi`. Va en
+`cairn-bootloader`; cairn-boot lo copia a la partición EFI.
 """
-import argparse
 import shutil
 import struct
 import subprocess
@@ -109,25 +108,8 @@ def build():
     print('Menú de arranque:', WORK / 'menu.efi', (WORK / 'menu.efi').stat().st_size // 1024, 'KiB')
 
 
-def usb():
-    """Carpeta para copiar a una memoria FAT32 y probar el menú sin tocar los discos.
-
-    La entrada CairnOS usa el cargador de este equipo, que busca su configuración
-    en los discos: arranca el sistema instalado, no la memoria.
-    """
-    target = WORK / 'usb/EFI'
-    shutil.rmtree(target.parent, ignore_errors=True)
-    for source, name in ((WORK / 'menu.efi', 'BOOT/BOOTX64.EFI'),
-                         (Path('/usr/lib/cairn/boot/BOOTX64.EFI'), 'cairn/grubx64.efi')):
-        (target / name).parent.mkdir(parents=True)
-        shutil.copyfile(source, target / name)
-    print('Copia esta carpeta a la memoria:', target)
-
-
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('action', nargs='?', choices=['build', 'usb'], default='build')
     try:
-        {'build': build, 'usb': usb}[parser.parse_args().action]()
+        build()
     except (RuntimeError, subprocess.CalledProcessError) as error:
         raise SystemExit(str(error))

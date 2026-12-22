@@ -348,6 +348,10 @@ def boot_files(name):
         (directory / 'kernel-release').write_text(kernel_entry(kernel_build()) + '\n')
     else:
         shutil.copy2(IMAGES / 'BOOTX64.EFI', directory / 'BOOTX64.EFI')
+        menu = ROOT / 'build/boot-menu/menu.efi'
+        if not menu.exists():
+            raise RuntimeError('Falta el menú de arranque: `make boot-menu` en un equipo con Tarn')
+        shutil.copy2(menu, directory / 'menu.efi')
         (directory / 'loader-release').write_text(BOOT['loader_release'] + '\n')
     files = sorted(directory.iterdir())
     missing = [str(path) for path in files if path.stat().st_size == 0]

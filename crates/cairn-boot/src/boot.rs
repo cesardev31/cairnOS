@@ -19,6 +19,8 @@ const ESP_BOOT: &str = "EFI/BOOT";
 const ESP_ENTRIES: &str = "cairn";
 const LOADER: &str = "BOOTX64.EFI";
 const LOADER_PREVIOUS: &str = "BOOTOLD.EFI";
+const ESP_MENU: &str = "EFI/cairn";
+const MENU: &str = "menu.efi";
 const ENV_FILE: &str = "grubenv";
 const CONFIG_FILE: &str = "cairn.cfg";
 
@@ -44,6 +46,7 @@ struct Artifacts {
     kernel: PathBuf,
     initramfs: PathBuf,
     loader: Option<(PathBuf, String)>,
+    menu: Option<PathBuf>,
 }
 
 fn valid_name(text: &str) -> bool {
@@ -91,11 +94,18 @@ fn artifacts(root: &Path) -> Result<Artifacts, String> {
     } else {
         None
     };
+    let menu = Some(root.join(ARTIFACTS).join(MENU)).filter(|path| path.is_file());
+    if let Some(path) = &menu
+        && !is_efi(path)?
+    {
+        return Err(format!("{} no es un ejecutable EFI", path.display()));
+    }
     Ok(Artifacts {
         version,
         kernel,
         initramfs,
         loader,
+        menu,
     })
 }
 
@@ -280,6 +290,40 @@ fn install_loader(esp: &Path, loader: &Path, version: &str) -> Result<(), String
     Ok(())
 }
 
+/// Copia el menú y lo activa si es nuevo: uno que se colgó sigue apagado hasta
+/// que llega otra versión o se pide con `cairn-boot menu on`.
+fn install_menu(esp: &Path, menu: &Path, environment: &mut GrubEnv) -> Result<(), String> {
+    let directory = esp.join(ESP_MENU);
+    let target = directory.join(MENU);
+    let new = fs::read(menu).map_err(|e| e.to_string())?;
+    if fs::read(&target).is_ok_and(|old| old == new) {
+        return Ok(());
+    }
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    copy_atomic(menu, &target)?;
+    if environment.get("cairn_menu") != Some("off") {
+        environment.set("cairn_menu", "usable");
+    }
+    println!("CAIRN_BOOT_MENU installed");
+    Ok(())
+}
+
+/// Enciende o apaga el menú de arranque.
+pub fn menu(on: bool) -> Result<(), String> {
+    let esp = Esp::open(None)?;
+    if on && !esp.path.join(ESP_MENU).join(MENU).is_file() {
+        return Err("el menú no está instalado".into());
+    }
+    let env_path = esp.path.join(ESP_BOOT).join(ENV_FILE);
+    let mut environment = GrubEnv::load(&env_path)?;
+    environment.set("cairn_menu", if on { "usable" } else { "off" });
+    environment.save(&env_path)?;
+    unsafe {
+        libc::sync();
+    }
+    Ok(())
+}
+
 pub fn sync(options: &SyncOptions) -> Result<(), String> {
     let root = options.root.clone();
     if options.esp.is_none() && !root.join(INSTALLED).exists() {
@@ -301,7 +345,8 @@ pub fn sync(options: &SyncOptions) -> Result<(), String> {
     let mut previous = environment.get("cairn_previous").map(str::to_owned);
     // La versión que arrancó bien es el respaldo natural; una versión que solo se
     // instaló y nunca llegó a los servicios no reemplaza a la anterior.
-    if current.is_some() && good == current {
+    // Repetir la versión instalada conserva el respaldo que hubiera.
+    if current.is_some() && good == current && current.as_ref() != Some(&artifacts.version) {
         previous = current.clone();
     }
     if previous.as_deref() == Some(artifacts.version.as_str()) {
@@ -347,6 +392,9 @@ pub fn sync(options: &SyncOptions) -> Result<(), String> {
     if let Some((loader, version)) = &artifacts.loader {
         install_loader(&esp.path, loader, version)?;
         environment.set("cairn_loader", version);
+    }
+    if let Some(menu) = &artifacts.menu {
+        install_menu(&esp.path, menu, &mut environment)?;
     }
     environment.save(&env_path)?;
     let config = render_config(
@@ -411,6 +459,7 @@ pub fn status(esp: Option<PathBuf>) -> Result<(), String> {
     println!("state={}", value("cairn_state"));
     println!("good={}", value("cairn_good"));
     println!("loader={}", value("cairn_loader"));
+    println!("menu={}", value("cairn_menu"));
     println!("esp_uuid={}", value("cairn_esp_uuid"));
     println!("loader_previous={}", if previous_loader { "yes" } else { "no" });
     Ok(())
@@ -492,6 +541,50 @@ mod tests {
         let config = fs::read_to_string(esp.join(ESP_BOOT).join(CONFIG_FILE)).unwrap();
         assert!(config.contains("current=3.0 previous=1.0"));
         assert!(config.contains("cairn.rootuuid=64183087-7912-45cd-9c90-fbd85f64f313"));
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn repetir_la_version_conserva_el_respaldo_y_el_menu_apagado() {
+        let base = std::env::temp_dir().join(format!("cairn-boot-menu-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let esp = base.join("esp");
+        fs::create_dir_all(&esp).unwrap();
+        let write = |name: &str, value: &str| {
+            let mut environment = env(&esp);
+            environment.set(name, value);
+            environment.save(&esp.join(ESP_BOOT).join(ENV_FILE)).unwrap();
+        };
+        let menu = |version: &str, mark: u8| {
+            let mut image = vec![mark; 70 * 1024];
+            image[..2].copy_from_slice(b"MZ");
+            image[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+            image[0x40..0x46].copy_from_slice(b"PE\0\0\x64\x86");
+            let root = root(&base, version);
+            fs::write(root.join(ARTIFACTS).join(MENU), image).unwrap();
+            root
+        };
+        sync_to(root(&base, "1.0"), &esp);
+        assert_eq!(env(&esp).get("cairn_menu"), None);
+        write("cairn_good", "1.0");
+        sync_to(menu("2.0", 1), &esp);
+        assert_eq!(env(&esp).get("cairn_menu"), Some("usable"));
+        assert!(esp.join("EFI/cairn/menu.efi").is_file());
+
+        // Se colgó: la misma copia no lo vuelve a encender, y 1.0 sigue de respaldo.
+        write("cairn_good", "2.0");
+        write("cairn_menu", "trying");
+        sync_to(menu("2.0", 1), &esp);
+        assert_eq!(env(&esp).get("cairn_menu"), Some("trying"));
+        assert_eq!(env(&esp).get("cairn_previous"), Some("1.0"));
+        assert!(esp.join("cairn/kernel-1.0").is_file());
+
+        // Otra versión del menú sí, salvo que la persona lo haya apagado.
+        sync_to(menu("2.0", 2), &esp);
+        assert_eq!(env(&esp).get("cairn_menu"), Some("usable"));
+        write("cairn_menu", "off");
+        sync_to(menu("2.0", 3), &esp);
+        assert_eq!(env(&esp).get("cairn_menu"), Some("off"));
         fs::remove_dir_all(&base).unwrap();
     }
 

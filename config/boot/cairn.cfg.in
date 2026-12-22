@@ -17,6 +17,25 @@ fi
 if [ -f ($esp)/EFI/BOOT/grubenv ]; then
   load_env -f ($esp)/EFI/BOOT/grubenv
 fi
+# El menú gráfico (menu.efi) elige entre los sistemas del equipo. Antes de abrirlo
+# se anota `trying`; él escribe `usable` cuando ya se ve y `chosen` si se eligió
+# CairnOS, y entonces vuelve aquí. Si se cuelga queda `trying`: el siguiente
+# arranque sigue de largo. Sin poder anotarlo no se abre.
+if [ -z "$cairn_live" ]; then
+  if [ "$cairn_menu" = "chosen" ]; then
+    set cairn_menu=usable
+    save_env -f ($esp)/EFI/BOOT/grubenv cairn_menu
+  elif [ "$cairn_menu" = "usable" ]; then
+    if [ -f ($esp)/EFI/cairn/menu.efi ]; then
+      set cairn_menu=trying
+      if save_env -f ($esp)/EFI/BOOT/grubenv cairn_menu; then
+        if chainloader ($esp)/EFI/cairn/menu.efi; then
+          boot
+        fi
+      fi
+    fi
+  fi
+fi
 # La consola es la pantalla. La serie solo si la ESP la pide (`cairn_console`,
 # lo escribe `cairn-boot sync --console ttyS0`): un servidor sin pantalla o el
 # banco de pruebas. Entonces es la última `console=` y /dev/console va por ella.

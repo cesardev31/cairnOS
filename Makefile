@@ -235,4 +235,5 @@ boot-menu:
 	python3 scripts/build_boot_menu.py
 
 test-boot-menu: boot-menu
+	python3 scripts/test_boot_config.py
 	python3 scripts/test_boot_menu.py

@@ -76,6 +76,9 @@ typedef struct File {
     Status (EFI *close)(struct File *);
     void *remove;
     Status (EFI *read)(struct File *, uint64_t *, void *);
+    Status (EFI *write)(struct File *, uint64_t *, const void *);
+    void *position;
+    Status (EFI *seek)(struct File *, uint64_t);
 } File;
 typedef struct Volume { uint64_t revision; Status (EFI *open)(struct Volume *, File **); } Volume;
 typedef struct { uint32_t revision; Handle parent; System *system; Handle device; } LoadedImage;
@@ -86,7 +89,7 @@ static const Guid VOLUME = {0x964e5b22, 0x6459, 0x11d2, {0x8e, 0x39, 0x00, 0xa0,
 static const Guid IMAGE = {0x5b1b31a1, 0x9562, 0x11d2, {0x8e, 0x3f, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b}};
 static const Guid PATH = {0x09576e91, 0x6d3f, 0x11d2, {0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b}};
 
-enum { MAX_VOLUMES = 32, MAX_PATH_UNITS = 200, LOADER_DATA = 2, BUFFER_TO_VIDEO = 2 };
+enum { MAX_VOLUMES = 32, MAX_PATH_UNITS = 200, LOADER_DATA = 2, BUFFER_TO_VIDEO = 2, READ = 1, READ_WRITE = 3, STATE_LENGTH = 6 };
 
 static System *firmware;
 static Services *services;
@@ -151,19 +154,19 @@ static int wide(Char16 *to, const uint8_t *path, uint64_t length) {
     return 1;
 }
 
-static File *open_file(uint32_t volume, const uint8_t *path, uint64_t length) {
+static File *open_file(uint32_t volume, const uint8_t *path, uint64_t length, uint64_t mode) {
     Char16 name[MAX_PATH_UNITS];
     Volume *system;
     File *root, *file = NULL;
     if (volume >= volume_count || !wide(name, path, length)) return NULL;
     if (services->protocol(volumes[volume], &VOLUME, (void **)&system) || system->open(system, &root)) return NULL;
-    if (root->open(root, &file, name, 1, 0)) file = NULL;
+    if (root->open(root, &file, name, mode, 0)) file = NULL;
     root->close(root);
     return file;
 }
 
 bool firmware_exists(uint32_t volume, const uint8_t *path, uint64_t length) {
-    File *file = open_file(volume, path, length);
+    File *file = open_file(volume, path, length, READ);
     if (file) file->close(file);
     return file != NULL;
 }
@@ -173,7 +176,7 @@ bool firmware_exists(uint32_t volume, const uint8_t *path, uint64_t length) {
 uint32_t firmware_directory(uint32_t volume, const uint8_t *path, uint64_t length, uint32_t index, uint8_t *name,
                             uint32_t capacity) {
     union { uint64_t align; uint8_t bytes[1024]; } info;
-    File *directory = open_file(volume, path, length);
+    File *directory = open_file(volume, path, length, READ);
     uint32_t result = 0;
     if (!directory) return 0;
     for (uint32_t i = 0; i <= index; i++) {
@@ -242,14 +245,36 @@ int32_t firmware_start(uint32_t volume, const uint8_t *path, uint64_t length) {
     return 3;
 }
 
+
+/* Anota en el entorno de GRUB cómo va el menú: `cairn_menu` pasa a valer `state`,
+ * de seis letras como lo que había (ver config/boot/cairn.cfg.in). Se reescribe en
+ * su sitio, sin cambiar el tamaño del archivo. Es lo único que el menú escribe. */
+void firmware_state(const uint8_t *state) {
+    static const char path[] = "\\EFI\\BOOT\\grubenv", name[] = "\ncairn_menu=";
+    uint8_t text[1024];
+    uint64_t size = sizeof text, at = 0, match;
+    File *file = open_file(0, (const uint8_t *)path, sizeof path - 1, READ_WRITE);
+    if (!file) return;
+    if (!file->read(file, &size, text) && size == sizeof text)
+        for (; at + sizeof name - 1 + STATE_LENGTH < size; at++) {
+            for (match = 0; match < sizeof name - 1 && text[at + match] == (uint8_t)name[match]; match++) {}
+            if (match < sizeof name - 1 || text[at + match + STATE_LENGTH] != '\n') continue;
+            memcpy(text + at + match, state, STATE_LENGTH);
+            if (!file->seek(file, 0)) file->write(file, &size, text);
+            break;
+        }
+    file->close(file);
+}
+
 /* CairnOS arranca siempre, aunque el menú no pueda dibujarse o tenga un fallo. */
-static void start_cairn(void) {
-    static const char loader[] = "\\EFI\\cairn\\grubx64.efi";
+static void start_cairn(const char *state) {
+    static const char loader[] = "\\EFI\\BOOT\\BOOTX64.EFI";
+    firmware_state((const uint8_t *)state);
     firmware_start(0, (const uint8_t *)loader, sizeof loader - 1);
 }
 
 _Noreturn void tarn_rt_fault(void) {
-    start_cairn();
+    start_cairn("failed");
     for (;;) services->stall(1000000);
 }
 
@@ -288,7 +313,7 @@ EFI Status efi_main(Handle image, System *system) {
         first_tick = ticks();
         tarn_main();
     }
-    start_cairn();
+    start_cairn("chosen");
     /* Un error hace que el firmware pruebe la siguiente entrada de arranque. */
     return 0x8000000000000000ull | 14;
 }
