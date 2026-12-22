@@ -47,7 +47,28 @@ terminal: lo pegado es exactamente la entrada elegida. La misma prueba cubre el
 aviso de actualizaciones (ver `docs/updates/README.md`). Resultado en
 [testbed.json](testbed.json) y [testbed.log](testbed.log).
 
-## Límites
+## Pegar capturas en programas de terminal
+
+Ctrl+V llega al programa para que Codex y Claude puedan leer imágenes del
+portapapeles. Ctrl+Mayús+V pega texto mediante foot. Si foot consume Ctrl+V
+como `clipboard-paste`, solo intenta pegar texto y el programa nunca recibe
+el atajo para consultar el PNG.
+
+El 22 de diciembre de 2026 se comprobó en la sesión física que el compositor
+entrega `image/png` con 390.784 bytes y firma PNG válida. La configuración
+corregida pasa `foot --check-config`. Registros en [image-paste.log](image-paste.log)
+y límites en [image-paste.json](image-paste.json). Se puede repetir la lectura,
+después de realizar una captura, con:
+
+```sh
+cargo build --offline -p cairn-shell --features wayland-layer-shell --example clipboard_probe
+timeout 8 build/cargo/debug/examples/clipboard_probe
+```
+
+El cambio de configuración requiere abrir una terminal nueva. El historial
+visual del escritorio continúa mostrando solo texto.
+
+## Límites del historial
 
 - Solo texto. Las imágenes copiadas se pegan con normalidad, pero no entran en
   el historial.

@@ -1,0 +1,11 @@
+cargo build --offline -p cairn-shell --features wayland-layer-shell --example clipboard_probe
+Finished dev profile
+
+foot --check-config --config config/base/etc/xdg/foot/foot.ini
+exit=0
+
+timeout 8 build/cargo/debug/examples/clipboard_probe
+mime=image/png
+selection_present=true
+png_bytes=390784
+exit=0

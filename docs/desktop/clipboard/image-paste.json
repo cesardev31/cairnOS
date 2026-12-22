@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-22",
+  "checks": {
+    "clipboard_probe_build": true,
+    "foot_configuration_valid": true,
+    "live_wayland_selection_mime": "image/png",
+    "live_png_bytes": 390784,
+    "live_png_signature_valid": true,
+    "orca_stale_pid_namespace_absent": true,
+    "orca_lock_backed_up": true,
+    "orca_restarted_with_new_lock": true
+  },
+  "limits": [
+    "Atajo validado en configuración; falta aplicar al /etc instalado y probar Ctrl+V en una terminal nueva.",
+    "El historial del shell sigue mostrando solo texto.",
+    "El bloqueo de Orca se recuperó en esta cuenta; no se añadió borrado automático de bloqueos."
+  ],
+  "commands": [
+    "cargo build --offline -p cairn-shell --features wayland-layer-shell --example clipboard_probe",
+    "timeout 8 build/cargo/debug/examples/clipboard_probe",
+    "foot --check-config --config config/base/etc/xdg/foot/foot.ini"
+  ]
+}
