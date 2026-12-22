@@ -1,0 +1,50 @@
+
+running 45 tests
+test apps::tests::entries_open_inside_their_sandbox ... ok
+test apps::tests::links_never_leave_the_package ... ok
+test apps::tests::quoting_survives_a_round_trip ... ok
+test catalog::tests::catalogo_y_busqueda ... ok
+test elf::tests::this_test_is_a_program_that_needs_libc ... ok
+test flatpak::activation_tests::el_portal_sin_display_se_reinicia ... ok
+test flatpak::activation_tests::publica_display_en_la_activacion_de_dbus ... ok
+test flatpak::chromium_browsers_open_in_wayland ... ok
+test flatpak::identifiers ... ok
+test flatpak::only_apps_enter_the_catalog ... ok
+test flatpak::progress_of_every_operation_adds_up ... ok
+test flatpak::x11_is_only_for_apps_that_need_it ... ok
+test host::tests::ejecuta_fuera_con_la_salida_de_quien_pide ... ok
+test host::tests::peticion_ida_y_vuelta_y_rechazo_de_vacias ... ok
+test nar::tests::extrae_y_comprueba ... ok
+test nar::tests::rechaza_salir_del_directorio ... ok
+test narinfo::tests::firma_real_y_alterada ... ok
+test narinfo::tests::nombres ... ok
+test open::tests::ida_y_vuelta_por_el_socket ... ok
+test open::tests::peticion_rechazada_sin_socket ... ok
+test open::tests::solo_enlaces_web_y_de_correo ... ok
+test orca_lock::tests::does_not_guess_the_owner_of_a_lock_from_another_boot ... ok
+test orca_lock::tests::does_not_reclaim_another_machine_or_a_replaced_lock ... ok
+test orca_lock::tests::installed_root_uuid_is_an_identity_when_machine_id_is_absent ... ok
+test orca_lock::tests::never_reclaims_a_live_namespace ... ok
+test orca_lock::tests::preserves_unknown_formats_and_other_user_identities ... ok
+test orca_lock::tests::recognizes_its_observed_owner_after_a_reboot ... ok
+test orca_lock::tests::recovers_a_dead_container_without_deleting_the_lock_contents ... ok
+test orca_lock::tests::refuses_symlinks_instead_of_following_them ... ok
+test package::tests::a_file_is_told_from_a_catalog_name ... ok
+test package::tests::download_names_become_tidy_names ... ok
+test package::tests::rpm_header_is_read_and_damage_is_not_fatal ... ok
+test profile::tests::versiones_y_vuelta_atras ... ok
+test sandbox::tests::development_tools_find_the_account_commands ... ok
+test sandbox::tests::tapa_el_xdg_open_del_programa ... ok
+test session_x11::tests::con_el_puente_real ... ignored, necesita xwayland-satellite y una sesión Wayland
+test session_x11::tests::las_apps_comparten_el_servidor_y_se_repone_si_cae ... ok
+test session_x11::tests::un_estado_viejo_no_vale ... ok
+test sources::tests::every_store_row_is_understood ... ok
+test sources::tests::vendor_lists_give_the_newest_version_with_its_sum ... ok
+test system::tests::reads_names_and_versions_from_desc_files ... ok
+test system::tests::says_whether_to_restart_or_log_out ... ok
+test system::tests::status_lists_each_newer_package ... ok
+test system::tests::takes_the_first_server_with_repo_and_arch ... ok
+test system::tests::understands_pacman_progress_lines ... ok
+
+test result: ok. 44 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.34s
+

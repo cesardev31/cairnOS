@@ -1,0 +1,18 @@
+{
+  "persistent_owner_record": true,
+  "owner_matches_lock": true,
+  "stable_installation_identity": true,
+  "machine_id_absent": true,
+  "recovery_in_launcher": true,
+  "real_reboot_tested": false,
+  "date": "2026-12-22",
+  "unit_tests_passed": 8,
+  "programs_tests_passed": 44,
+  "ignored_tests": 1,
+  "live_start_with_new_launcher": true,
+  "stale_lock_backed_up": true,
+  "limits": [
+    "El cambio de boot_id se probó con un árbol proc de prueba; no se reinició el equipo físico.",
+    "Se conservan los cerrojos vivos, extranjeros o sin identidad verificable."
+  ]
+}

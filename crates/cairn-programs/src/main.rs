@@ -14,6 +14,7 @@ mod elf;
 mod flatpak;
 mod nar;
 mod open;
+mod orca_lock;
 mod narinfo;
 mod net;
 mod package;

@@ -58,3 +58,33 @@ El permiso **desarrollo** se concede a cada app desde su ficha en la tienda («H
 - puede ejecutar órdenes en el sistema real con `cairn host ORDEN…`, como `flatpak-spawn --host`. Por ejemplo, `cairn host tail /var/log/messages` o `cairn host ls -l /usr/lib/cairn`. `cairn run` sigue fuera del encierro y la ejecuta con tu cuenta y el entorno de la sesión. Le pasa la entrada y la salida de quien la pidió, y la detiene si este se va. No da más privilegios que los de tu cuenta: `sudo` sigue pidiendo contraseña y una terminal.
 
 Por sí misma, sin la pasarela, la app no ve `/usr` del sistema, sus procesos ni los demás servicios del bus. Evidencia en `development-tools.json` y `development-tools.log`: Orca, con y sin el permiso.
+
+## Orca: cerrojos entre ejecuciones y reinicios
+
+El lanzador de la app `orca-ide` comprueba su `~/.config/orca/orcad.lock` desde
+el sistema real, antes de crear el contenedor. El PID y el namespace que Orca
+ve dentro no son los de la siguiente ejecución: un bloqueo huérfano podía
+impedir abrirla incluso después de volver a iniciar sesión.
+
+`cairn` comprueba el UID, el arranque y los namespaces vivos de la cuenta.
+Conserva los bloqueos activos. Si confirma que el contenedor ya no existe,
+aparta el archivo como `orcad.lock.stale-cairn-*`, sin borrar su contenido.
+Mientras arranca la app registra la identidad del bloqueo observado en
+`~/.local/share/cairn/data/orca/orca-lock-owner.json`, con permisos 0600 y
+sincronización a disco. Ese registro permite reconocerlo después de reiniciar;
+la UUID de la raíz instalada sirve como identidad estable en los equipos de
+CairnOS que todavía no tienen `/etc/machine-id`.
+
+No se modifican los binarios de Orca ni se elimina el aislamiento de PID.
+Los bloqueos desconocidos, de otro equipo, de otro usuario o sustituidos por
+otra ejecución se conservan. Sin una identidad estable del equipo solo se
+pueden recuperar los del arranque actual.
+
+Ocho pruebas cubren namespace vivo y muerto, cambio de arranque, otro equipo,
+cambio de propietario, formatos desconocidos y enlaces simbólicos. La batería
+completa de `cairn` pasa 44 pruebas (una de X11 real queda ignorada). En el
+equipo se abrió Orca con el nuevo lanzador y se comprobó que el registro
+persistente coincide con su bloqueo nuevo. Resultados y límites en
+[orca-startup.json](orca-startup.json) y [orca-startup-tests.log](orca-startup-tests.log).
+El reinicio se simuló cambiando el boot_id del árbol proc de prueba; falta
+repetirlo tras un reinicio físico con el paquete instalado.

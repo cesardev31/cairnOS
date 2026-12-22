@@ -430,6 +430,10 @@ pub fn start_x11(satellite: &Path, run: &Path, detached: bool) -> Result<(Child,
 pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[String]) -> Result<i32, String> {
     let env = |key: &str| std::env::var(key).ok().filter(|v| !v.is_empty());
     let home = PathBuf::from(env("HOME").ok_or("falta HOME")?);
+    let orca = if app.name == "orca" && app.entry == "orca-ide" && env(crate::host::SOCKET_VAR).is_none() {
+        Some(crate::orca_lock::Launch::prepare(if app.development { &home } else { private }, private)
+            .map_err(|e| format!("Orca: no se pudo comprobar su cerrojo: {e}"))?)
+    } else { None };
     let runtime = PathBuf::from(env("XDG_RUNTIME_DIR").unwrap_or_else(|| format!("/run/user/{}", unsafe { libc::getuid() })));
     let run = runtime.join(format!("cairn-app-{}", std::process::id()));
     fs::create_dir_all(&run).map_err(|e| e.to_string())?;
@@ -569,7 +573,9 @@ pub fn run(base: &Base, app: &App, directory: &Path, private: &Path, command: &[
             c.arg("--ozone-platform=wayland");
         }
         c.args(rest);
-        let status = c.status().map_err(|e| format!("bwrap: {e}"))?;
+        let mut child = c.spawn().map_err(|e| format!("bwrap: {e}"))?;
+        let status = if let Some(orca) = orca { orca.wait(&mut child) } else { child.wait() }
+            .map_err(|e| format!("bwrap: {e}"))?;
         drop(helpers);
         Ok(status.code().unwrap_or(128))
     })();
