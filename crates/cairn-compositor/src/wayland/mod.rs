@@ -138,6 +138,8 @@ pub struct CairnState {
     /// como el de Orca): las dos versiones del protocolo data-control.
     pub ext_data_control_state: smithay::wayland::selection::ext_data_control::DataControlState,
     pub wlr_data_control_state: smithay::wayland::selection::wlr_data_control::DataControlState,
+    /// Traer al frente la ventana de otro programa (un enlace abre el navegador).
+    pub activation_state: smithay::wayland::xdg_activation::XdgActivationState,
     /// Copias de texto para el historial del escritorio.
     pub clipboard: clipboard::Clipboard,
 
@@ -229,6 +231,7 @@ impl CairnState {
             Some(&primary_selection_state),
             |_| true,
         );
+        let activation_state = smithay::wayland::xdg_activation::XdgActivationState::new::<Self>(&dh);
         // Vídeos y juegos piden mantener la pantalla encendida.
         smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
@@ -446,6 +449,7 @@ impl CairnState {
             primary_selection_state,
             ext_data_control_state,
             wlr_data_control_state,
+            activation_state,
             clipboard: Default::default(),
             space,
             popups: smithay::desktop::PopupManager::default(),
@@ -1361,6 +1365,54 @@ impl smithay::wayland::selection::wlr_data_control::DataControlHandler for Cairn
     }
 }
 smithay::delegate_data_control!(CairnState);
+
+/// Vigencia de un permiso de activación: lo que tarda en abrirse un enlace.
+const ACTIVATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(10);
+
+impl smithay::wayland::xdg_activation::XdgActivationHandler for CairnState {
+    fn activation_state(&mut self) -> &mut smithay::wayland::xdg_activation::XdgActivationState {
+        &mut self.activation_state
+    }
+
+    /// Un programa pide traer su ventana al frente (el navegador al abrir un
+    /// enlace de otra app). Se acepta si el permiso es reciente: los viejos
+    /// robarían el foco a destiempo.
+    fn request_activation(
+        &mut self,
+        _token: smithay::wayland::xdg_activation::XdgActivationToken,
+        data: smithay::wayland::xdg_activation::XdgActivationTokenData,
+        surface: smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    ) {
+        if !activation_fresh(data.timestamp.elapsed()) {
+            return;
+        }
+        let window = self
+            .space
+            .elements()
+            .chain(self.toplevels.minimized.iter().map(|(w, _)| w))
+            .chain(self.workspace_windows.iter().map(|(_, w, _)| w))
+            .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &surface))
+            .cloned();
+        if let Some(window) = window {
+            eprintln!("{{\"window\":\"activate\"}}");
+            self.restore_window(&window, true);
+        }
+    }
+}
+smithay::delegate_xdg_activation!(CairnState);
+
+fn activation_fresh(age: std::time::Duration) -> bool {
+    age <= ACTIVATION_WINDOW
+}
+
+#[cfg(test)]
+mod activation_tests {
+    #[test]
+    fn solo_permisos_recientes() {
+        assert!(super::activation_fresh(std::time::Duration::from_secs(2)));
+        assert!(!super::activation_fresh(std::time::Duration::from_secs(60)));
+    }
+}
 
 impl ClientDndGrabHandler for CairnState {}
 impl ServerDndGrabHandler for CairnState {}
