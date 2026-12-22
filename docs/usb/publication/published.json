@@ -4,5 +4,12 @@
   "bytes": 1205223424,
   "sha256": "51a6b2086a16752edd38aade506e5047d4a746d61cd24ab90fe81b38c7ec2089",
   "github_digest_matches": true,
-  "prerelease": true
+  "prerelease": true,
+  "website": "https://cairnos.cesadev.workers.dev/",
+  "website_files_verified": [
+    "index.html",
+    "app.js"
+  ],
+  "cloudflare_version": "4e237fc3-b3b0-4c24-9c46-0cf02e717031",
+  "public_checksum_matches": true
 }
