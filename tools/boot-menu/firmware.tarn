@@ -1,0 +1,101 @@
+// Lo que el menú pide al firmware UEFI. El puente está en firmware.c.
+extern "C" fn firmware_width() u32
+extern "C" fn firmware_height() u32
+extern "C" fn firmware_font() *u8
+extern "C" fn firmware_wait(microseconds u32)
+extern "C" fn firmware_seconds() f64
+extern "C" fn firmware_copy(to *mut u32, source *u32, pixels u64)
+extern "C" fn firmware_memory(bytes u64) *mut u8
+extern "C" fn firmware_show(pixels *mut u32, x u32, y u32, w u32, h u32)
+extern "C" fn firmware_key() u32
+extern "C" fn firmware_volumes() u32
+extern "C" fn firmware_exists(volume u32, path *u8, length u64) bool
+extern "C" fn firmware_directory(volume u32, path *u8, length u64, index u32, name *mut u8, capacity u32) u32
+extern "C" fn firmware_bus(volume u32) u32
+extern "C" fn firmware_start(volume u32, path *u8, length u64) i32
+
+pub copy enum Key {
+    Nothing
+    Previous
+    Next
+    Accept
+    Digit(i64)
+    Other
+}
+
+pub fn width() i64 {
+    unsafe { return i64(firmware_width()) }
+}
+
+pub fn height() i64 {
+    unsafe { return i64(firmware_height()) }
+}
+
+pub fn font() *u8 {
+    unsafe { return firmware_font() }
+}
+
+pub fn wait(microseconds u32) {
+    unsafe { firmware_wait(microseconds) }
+}
+
+// Segundos desde que empezó el menú.
+pub fn seconds() f64 {
+    unsafe { return firmware_seconds() }
+}
+
+pub fn copy_pixels(to *mut u32, source *u32, count i64) {
+    unsafe { firmware_copy(to, source, u64(count)) }
+}
+
+// Nulo si no hay memoria. No se devuelve: el menú vive hasta que arranca el sistema.
+pub fn memory(bytes i64) *mut u8 {
+    unsafe { return firmware_memory(u64(bytes)) }
+}
+
+pub fn show(pixels *mut u32, x i64, y i64, w i64, h i64) {
+    unsafe { firmware_show(pixels, u32(x), u32(y), u32(w), u32(h)) }
+}
+
+pub fn key() Key {
+    var raw: u32 = 0
+    unsafe { raw = firmware_key() }
+    if raw == 0 {
+        return Key.Nothing
+    }
+    scan := raw / 65536
+    character := raw % 65536
+    if scan == 1 || scan == 4 {
+        return Key.Previous
+    }
+    if scan == 2 || scan == 3 || character == 9 {
+        return Key.Next
+    }
+    if character == 13 || character == 32 {
+        return Key.Accept
+    }
+    if character >= 49 && character <= 57 {
+        return Key.Digit(i64(character) - 49)
+    }
+    return Key.Other
+}
+
+pub fn volumes() u32 {
+    unsafe { return firmware_volumes() }
+}
+
+pub fn exists(volume u32, path *u8, length usize) bool {
+    unsafe { return firmware_exists(volume, path, u64(length)) }
+}
+
+pub fn directory(volume u32, path *u8, length usize, index u32, name *mut u8, capacity u32) usize {
+    unsafe { return usize(firmware_directory(volume, path, u64(length), index, name, capacity)) }
+}
+
+pub fn bus(volume u32) u32 {
+    unsafe { return firmware_bus(volume) }
+}
+
+pub fn start(volume u32, path *u8, length usize) {
+    unsafe { firmware_start(volume, path, u64(length)) }
+}

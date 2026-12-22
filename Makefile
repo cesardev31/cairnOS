@@ -229,3 +229,10 @@ host-tools:
 
 test-host-tools:
 	python3 scripts/test_host_tools.py
+
+.PHONY: boot-menu test-boot-menu
+boot-menu:
+	python3 scripts/build_boot_menu.py
+
+test-boot-menu: boot-menu
+	python3 scripts/test_boot_menu.py

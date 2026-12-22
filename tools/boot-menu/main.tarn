@@ -1,0 +1,376 @@
+// Menú de arranque de CairnOS: elige entre los sistemas instalados en el equipo.
+//
+// Es un programa UEFI (lo compila scripts/build_boot_menu.py). Si solo hay un
+// sistema, no hay memoria o algo falla, arranca CairnOS sin preguntar.
+import "ffi"
+import "firmware"
+import "paint"
+import "scene"
+import "systems"
+import "text"
+
+const COUNTDOWN f64 = 5.0
+const INTRO f64 = 1.5
+const LEAVE f64 = 0.55
+const FRAME f64 = 0.0166
+const TEXT u32 = 0xeef0ff
+const MUTED u32 = 0xa9abd6
+
+copy struct Screen {
+    back paint.Canvas  // lo que se enseña
+    scenery paint.Canvas  // el fondo ya dibujado
+    blurred paint.Canvas  // el fondo visto a través del vidrio
+    still paint.Canvas  // el fondo con el menú en reposo encima
+    font text.Font
+    unit f64
+    // En una pantalla lenta solo se repinta el centro y el fondo queda quieto.
+    alive bool
+}
+
+copy struct State {
+    selected i64
+    waiting bool
+    since f64  // cuándo empezó la cuenta atrás
+    chosen_at f64  // negativo mientras no se elige
+}
+
+fn canvas(w i64, h i64) Option<paint.Canvas> {
+    memory := firmware.memory(w * h * 4)
+    if ffi.is_null(ffi.to_const(memory)) {
+        return None
+    }
+    return Some(paint.Canvas.new(ffi.from_address(ffi.address(ffi.to_const(memory))), w, h))
+}
+
+fn prepare() Option<Screen> {
+    w := firmware.width()
+    h := firmware.height()
+    back := try canvas(w, h)
+    scenery := try canvas(w, h)
+    blurred := try canvas(w, h)
+    still := try canvas(w, h)
+    unit := paint.min(f64(h) / 768.0, f64(w) / 1024.0)
+    scene.background(scenery)
+    paint.blur(scenery, blurred, back, i64(11.0 * unit) + 1)
+    // `back` sirvió de paso intermedio: empieza en negro, y de paso se mide la pantalla.
+    for y in 0..h {
+        for x in 0..w {
+            back.set(x, y, 0)
+        }
+    }
+    start := firmware.seconds()
+    firmware.show(back.pixels, 0, 0, w, h)
+    alive := firmware.seconds() - start < 0.012
+    return Some(Screen { back: back, scenery: scenery, blurred: blurred, still: still, font: text.Font.new(unit), unit: unit, alive: alive })
+}
+
+fn icon(s Screen, kind systems.Kind, initial &[]u8, x f64, y f64, size f64, amount f64) {
+    if is_cairn(kind) {
+        for index in 0..3 {
+            scene.stone(s.back, index, x + size / 2.0, y + size / 2.0, size * 1.12, amount)
+        }
+        return
+    }
+    body := paint.Box.new(x, y, size, size, size * 0.28)
+    match kind {
+        Windows => {
+            paint.fill(s.back, body, 0x4cc2ff, 0x0a63c9, amount)
+            pane := size * 0.225
+            for i in 0..4 {
+                paint.fill(s.back, paint.Box.new(x + size * 0.255 + f64(i % 2) * pane * 1.18, y + size * 0.255 + f64(i / 2) * pane * 1.18, pane, pane, 1.0), 0xffffff, 0xe8f4ff, amount)
+            }
+            return
+        }
+        Cachy => paint.fill(s.back, body, 0x1fe0c0, 0x07837a, amount)
+        _ => paint.fill(s.back, body, 0xffc48a, 0xe0694a, amount)
+    }
+    paint.border(s.back, body, 0xffffff, 1.2 * s.unit, 0.55 * amount, 0.05 * amount)
+    s.font.centered(s.back, text.Style.Title, initial, x + size / 2.0, y + size * 0.5 + 11.0 * s.unit, 0xffffff, amount)
+}
+
+fn is_cairn(kind systems.Kind) bool {
+    match kind {
+        Cairn => return true
+        _ => return false
+    }
+}
+
+fn disk_label(bus u32) string {
+    match bus {
+        23 => return "Disco NVMe"
+        18 => return "Disco SATA"
+        5 => return "Memoria USB"
+        _ => return "Disco interno"
+    }
+}
+
+fn card(s Screen, list systems.Systems, index i64, x f64, y f64, w f64, h f64, focus f64, amount f64) {
+    u := s.unit
+    b := paint.Box.new(x, y - focus * 5.0 * u, w, h, 20.0 * u)
+    paint.halo(s.back, paint.Box.new(b.x, b.y + 8.0 * u, w, h, b.radius), 26.0 * u, 0x05061a, 0.38 * amount)
+    paint.halo(s.back, b, 30.0 * u, 0x6f72ff, 0.55 * focus * amount)
+    paint.frost(s.back, s.blurred, b, 0x16183a, 0.58 - 0.12 * focus, amount)
+    // Una luz suave que entra por arriba, como en los paneles del escritorio.
+    paint.fill(s.back, paint.Box.new(b.x, b.y, w, h, b.radius), 0x9aa0ff, 0x2a2c70,(0.07 + 0.13 * focus) * amount)
+    paint.border(s.back, b, 0xffffff, 1.0 * u, 0.30 * amount, 0.07 * amount)
+    paint.border(s.back, b, 0xb8bcff, 1.8 * u, 0.95 * focus * amount, 0.55 * focus * amount)
+    size := 54.0 * u
+    var name = [32]u8 { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+    length := list.name_length(index)
+    for i in 0..length {
+        name[i] = list.name_byte(index, i)
+    }
+    icon(s, list.kind(index), &name[0..1], b.x + 20.0 * u, b.y + (h - size) / 2.0, size, amount)
+    label := b.x + 20.0 * u + size + 16.0 * u
+    s.font.draw(s.back, text.Style.Name, &name[0..length], label, b.y + h / 2.0 - 2.0 * u, TEXT, amount)
+    s.font.draw(s.back, text.Style.Body, disk_label(firmware.bus(list.volume(index))).bytes(), label, b.y + h / 2.0 + 20.0 * u, MUTED, amount)
+}
+
+fn keycap(s Screen, x f64, y f64, w f64, amount f64) {
+    b := paint.Box.new(x, y, w, 26.0 * s.unit, 8.0 * s.unit)
+    paint.fill(s.back, b, 0xffffff, 0xffffff, 0.09 * amount)
+    paint.border(s.back, b, 0xffffff, s.unit, 0.30 * amount, 0.10 * amount)
+}
+
+// Punta de flecha: dos trazos en ángulo.
+fn arrow(s Screen, x f64, y f64, direction f64, amount f64) {
+    for i in 0 - 9..10 {
+        along := f64(i) / 9.0
+        paint.glow(s.back, x + direction * (2.4 - 4.8 * along.abs()) * s.unit, y + along * 4.8 * s.unit, 1.7 * s.unit, TEXT, amount * 0.85)
+    }
+}
+
+fn legend(s Screen, y f64, amount f64) {
+    u := s.unit
+    c := s.back
+    key := 28.0 * u
+    choose := "Elegir"
+    enter := "Enter"
+    start := "Arrancar"
+    choose_w := s.font.width(c, text.Style.Body, choose.bytes())
+    enter_w := s.font.width(c, text.Style.Body, enter.bytes()) + 20.0 * u
+    start_w := s.font.width(c, text.Style.Body, start.bytes())
+    total := key * 2.0 + 6.0 * u + 10.0 * u + choose_w + 34.0 * u + enter_w + 10.0 * u + start_w
+    var x = (f64(c.width) - total) / 2.0
+    line := y + 18.0 * u
+    for side in 0..2 {
+        keycap(s, x, y, key, amount)
+        arrow(s, x + key / 2.0, y + 13.0 * u, f64(side) * 2.0 - 1.0, amount)
+        x = x + key + 6.0 * u
+    }
+    x = x + 4.0 * u
+    s.font.draw(c, text.Style.Body, choose.bytes(), x, line, MUTED, amount)
+    x = x + choose_w + 34.0 * u
+    keycap(s, x, y, enter_w, amount)
+    s.font.draw(c, text.Style.Body, enter.bytes(), x + 10.0 * u, line, TEXT, amount * 0.9)
+    s.font.draw(c, text.Style.Body, start.bytes(), x + enter_w + 10.0 * u, line, MUTED, amount)
+}
+
+// Aparición escalonada: 0 antes de `at`, 1 poco después.
+fn arrive(time f64, at f64) f64 {
+    return paint.smooth((time - at) / 0.45)
+}
+
+fn mark(s Screen, c paint.Canvas, time f64) {
+    scene.cairn(c, f64(c.width) / 2.0, f64(c.height) / 2.0 - 190.0 * s.unit, 172.0 * s.unit, time)
+}
+
+// Dónde va cada tarjeta: la caja abarca todas.
+copy struct Row {
+    panel paint.Box
+    wide f64
+    step f64
+}
+
+fn row(s Screen, count i64) Row {
+    u := s.unit
+    w := f64(s.back.width)
+    gap := 20.0 * u
+    n := f64(count)
+    wide := paint.min(252.0 * u,(w - 80.0 * u - gap * (n - 1.0)) / n)
+    total := wide * n + gap * (n - 1.0)
+    return Row { panel: paint.Box.new((w - total) / 2.0, f64(s.back.height) / 2.0 - 8.0 * u, total, 98.0 * u, 20.0 * u), wide: wide, step: wide + gap }
+}
+
+// Título, tarjetas y teclas. `leaving` va de 0 a 1 mientras se cierra el menú.
+fn menu(s Screen, list systems.Systems, selected i64, focus &[4]f64, time f64, leaving f64) {
+    c := s.back
+    u := s.unit
+    middle := f64(c.height) / 2.0
+    stay := 1.0 - paint.smooth(leaving * 1.8)
+    appear := arrive(time, 0.95)
+    s.font.centered(c, text.Style.Title, "¿Qué arrancamos?".bytes(), f64(c.width) / 2.0, middle - 46.0 * u + (1.0 - appear) * 12.0 * u, TEXT, appear * stay)
+    place := row(s, list.count)
+    for index in 0..list.count {
+        shown := arrive(time, 1.05 + 0.10 * f64(index))
+        var amount = shown * stay
+        // La elegida se queda un poco más que las otras.
+        if index == selected {
+            amount = shown * (1.0 - paint.smooth(leaving * 1.4 - 0.3))
+        }
+        if amount > 0.0 {
+            card(s, list, index, place.panel.x + f64(index) * place.step, place.panel.y + (1.0 - shown) * 26.0 * u, place.wide, place.panel.h, focus[usize(index)], amount)
+        }
+    }
+    legend(s, middle + 122.0 * u, arrive(time, 1.35) * stay * 0.95)
+}
+
+// Lo que queda de cuenta atrás, dentro de la tarjeta elegida.
+fn countdown(s Screen, count i64, state State, focus f64, time f64) {
+    u := s.unit
+    place := row(s, count)
+    x := place.panel.x + f64(state.selected) * place.step + 20.0 * u
+    y := place.panel.y + place.panel.h - (11.0 + 5.0 * focus) * u
+    track := place.wide - 40.0 * u
+    amount := arrive(time, 1.2)
+    left := paint.clamp(1.0 - (time - state.since) / COUNTDOWN, 0.0, 1.0)
+    paint.fill(s.back, paint.Box.new(x, y, track, 3.0 * u, 1.5 * u), 0xffffff, 0xffffff, 0.12 * amount)
+    paint.fill(s.back, paint.Box.new(x, y, paint.max(track * left, 3.0 * u), 3.0 * u, 1.5 * u), 0xffd9b0, scene.SUN, amount)
+}
+
+fn copy_all(to paint.Canvas, source paint.Canvas) {
+    firmware.copy_pixels(to.pixels, ffi.to_const(source.pixels), to.width * to.height)
+}
+
+// `resting`: nada del menú se mueve y `still` ya lo tiene dibujado.
+fn draw(s Screen, list systems.Systems, state State, focus &[4]f64, time f64, settled bool, resting bool) {
+    c := s.back
+    var leaving = 0.0
+    if state.chosen_at >= 0.0 {
+        leaving = paint.clamp((time - state.chosen_at) / LEAVE, 0.0, 1.0)
+    }
+    if resting {
+        copy_all(c, s.still)
+    } else {
+        copy_all(c, s.scenery)
+    }
+    if s.alive {
+        scene.stars(c, time, 1.0)
+        scene.shooting_star(c, time)
+        cards := row(s, list.count).panel
+        scene.fireflies(c, time, arrive(time, 1.0), paint.Box.new(cards.x, cards.y - 70.0 * s.unit, cards.w, cards.h + 128.0 * s.unit, 0.0))
+    } else {
+        scene.stars(c, 0.0, 1.0)
+    }
+    if !settled {
+        mark(s, c, time)
+    }
+    if !resting {
+        menu(s, list, state.selected, focus, time, leaving)
+    }
+    if state.waiting && state.chosen_at < 0.0 {
+        countdown(s, list.count, state, focus[usize(state.selected)], time)
+    }
+    // Entra desde negro y se va a negro.
+    light := paint.smooth(time / 0.5) * (1.0 - paint.smooth(leaving * 1.6 - 0.6))
+    if light < 1.0 {
+        paint.dim(c, light)
+    }
+    if s.alive || light < 1.0 {
+        firmware.show(c.pixels, 0, 0, c.width, c.height)
+    } else {
+        // Solo la franja del centro.
+        x := i64(paint.max(f64(c.width) / 2.0 - 560.0 * s.unit, 0.0))
+        y := i64(paint.max(f64(c.height) / 2.0 - 330.0 * s.unit, 0.0))
+        firmware.show(c.pixels, x, y, c.width - x * 2, i64(paint.min(f64(c.height), f64(c.height) / 2.0 + 160.0 * s.unit)) - y)
+    }
+}
+
+fn react(state State, key firmware.Key, count i64, time f64) State {
+    var next = state
+    // Una tecla detiene la cuenta atrás: quien está delante decide.
+    match key {
+        Nothing => return state
+        Previous => next.selected = (state.selected + count - 1) % count
+        Next => next.selected = (state.selected + 1) % count
+        Digit(number) => {
+            if number < count {
+                next.selected = number
+            }
+        }
+        Accept => next.chosen_at = time
+        Other => {}
+    }
+    next.waiting = false
+    return next
+}
+
+// Muestra el menú y devuelve el sistema elegido.
+fn ask(s Screen, list systems.Systems, settled &mut bool) i64 {
+    var state = State { selected: 0, waiting: true, since: INTRO, chosen_at: 0.0 - 1.0 }
+    var focus = [4]f64 { 0.0, 0.0, 0.0, 0.0 }
+    var speed = [4]f64 { 0.0, 0.0, 0.0, 0.0 }
+    begin := firmware.seconds()
+    var before = 0.0
+    var resting = false
+    for {
+        time := firmware.seconds() - begin
+        if state.chosen_at < 0.0 {
+            state = react(state, firmware.key(), list.count, time)
+            if state.waiting && time - state.since >= COUNTDOWN {
+                state.chosen_at = time
+            }
+        }
+        // Muelle del foco (rigidez 420, amortiguación 32), en pasos cortos.
+        steps := i64(paint.clamp((time - before) * 500.0, 0.0, 100.0)) + 1
+        step := paint.min(time - before, 0.2) / f64(steps)
+        var moving = 0.0
+        for index in 0..list.count {
+            i := usize(index)
+            var goal = 0.0
+            if index == state.selected && time > 1.1 {
+                goal = 1.0
+            }
+            for _ in 0..steps {
+                speed[i] = speed[i] + ((goal - focus[i]) * 420.0 - speed[i] * 32.0) * step
+                focus[i] = focus[i] + speed[i] * step
+            }
+            moving = paint.max(moving, paint.max((goal - focus[i]).abs(), speed[i].abs() * 0.05))
+        }
+        before = time
+        // Cuando la marca queda quieta pasa a formar parte del fondo.
+        if !*settled && time > scene.SETTLED {
+            mark(s, s.scenery, time)
+            *settled = true
+        }
+        if !*settled || state.chosen_at >= 0.0 || moving > 0.004 {
+            resting = false
+        } else if !resting {
+            copy_all(s.back, s.scenery)
+            menu(s, list, state.selected, &focus, time, 0.0)
+            copy_all(s.still, s.back)
+            resting = true
+        }
+        draw(s, list, state, &focus, time, *settled, resting)
+        if state.chosen_at >= 0.0 && time - state.chosen_at >= LEAVE {
+            return state.selected
+        }
+        spent := firmware.seconds() - begin - time
+        if spent < FRAME {
+            firmware.wait(u32((FRAME - spent) * 1000000.0))
+        }
+    }
+}
+
+fn main() {
+    list := match systems.find() {
+        Some(value) => value
+        None => return
+    }
+    if list.count < 2 {
+        return
+    }
+    screen := match prepare() {
+        Some(value) => value
+        None => return
+    }
+    // Si un cargador falla se vuelve a preguntar; al salir de aquí arranca CairnOS.
+    var settled = false
+    for {
+        chosen := ask(screen, list, &mut settled)
+        list.start(chosen)
+        if chosen == 0 {
+            return
+        }
+    }
+}

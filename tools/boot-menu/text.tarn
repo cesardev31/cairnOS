@@ -1,0 +1,117 @@
+// Texto con las letras que dibujó font.c al compilar.
+import "ffi"
+import "firmware"
+import "paint"
+
+const FIELDS usize = 9
+
+pub copy enum Style {
+    Title
+    Name
+    Body
+}
+
+copy struct Glyph {
+    w i64
+    h i64
+    left i64
+    top i64
+    advance f64
+    cover usize
+}
+
+pub copy struct Font {
+    data *u8
+    count usize
+    scale i32
+}
+
+// Usa la mayor escala dibujada que no pasa de la pedida.
+pub fn Font.new(scale f64) Font {
+    data := firmware.font()
+    var count: usize = 0
+    unsafe { count = usize(ffi.read(int_at(data, 0))) }
+    var best: i32 = 100
+    for index in 0..count {
+        size := field(data, index, 1)
+        if size > best && f64(size) <= scale * 100.0 + 4.0 {
+            best = size
+        }
+    }
+    return Font { data: data, count: count, scale: best }
+}
+
+fn int_at(data *u8, index usize) *i32 {
+    return ffi.to_const(ffi.from_address(ffi.address(data) + index * 4))
+}
+
+fn field(data *u8, glyph usize, index usize) i32 {
+    unsafe { return ffi.read(int_at(data, 1 + glyph * FIELDS + index)) }
+}
+
+fn style_number(style Style) i32 {
+    match style {
+        Title => return 0
+        Name => return 1
+        Body => return 2
+    }
+}
+
+fn Font.glyph(self, style Style, code i32) Glyph {
+    wanted := style_number(style)
+    var at: usize = 0
+    for index in 0..self.count {
+        if field(self.data, index, 2) == code && field(self.data, index, 0) == wanted && field(self.data, index, 1) == self.scale {
+            at = index
+            break
+        }
+    }
+    cover := 4 + self.count * FIELDS * 4 + usize(field(self.data, at, 8))
+    return Glyph { w: i64(field(self.data, at, 3)), h: i64(field(self.data, at, 4)), left: i64(field(self.data, at, 5)), top: i64(field(self.data, at, 6)), advance: f64(field(self.data, at, 7)) / 64.0, cover: cover }
+}
+
+// Recorre el texto (hasta U+00FF, lo que hay dibujado). Con `amount` 0 solo mide.
+fn Font.run(self, c paint.Canvas, style Style, text &[]u8, x f64, baseline f64, color u32, amount f64) f64 {
+    var pen = x
+    var pending: i32 = 0
+    for byte in text {
+        var code = i32(byte)
+        if code >= 192 {
+            pending = code - 192
+            continue
+        }
+        if code >= 128 {
+            code = pending * 64 + code - 128
+        }
+        glyph := self.glyph(style, code)
+        if amount > 0.0 {
+            left := i64(pen + 0.5) + glyph.left
+            top := i64(baseline + 0.5) - glyph.top
+            for row in 0..glyph.h {
+                for column in 0..glyph.w {
+                    var cover: u8 = 0
+                    unsafe { cover = ffi.read(ffi.offset(self.data, glyph.cover + usize(row * glyph.w + column))) }
+                    if cover > 0 {
+                        c.blend(left + column, top + row, color, amount * f64(cover) / 255.0)
+                    }
+                }
+            }
+        }
+        pen = pen + glyph.advance
+    }
+    return pen - x
+}
+
+pub fn Font.width(self, c paint.Canvas, style Style, text &[]u8) f64 {
+    return self.run(c, style, text, 0.0, 0.0, 0, 0.0)
+}
+
+pub fn Font.draw(self, c paint.Canvas, style Style, text &[]u8, x f64, baseline f64, color u32, amount f64) {
+    if amount > 0.0 {
+        self.run(c, style, text, x, baseline, color, amount)
+    }
+}
+
+pub fn Font.centered(self, c paint.Canvas, style Style, text &[]u8, x f64, baseline f64, color u32, amount f64) {
+    self.draw(c, style, text, x - self.width(c, style, text) / 2.0, baseline, color, amount)
+}

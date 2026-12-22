@@ -1,0 +1,263 @@
+// El fondo y la marca de CairnOS: un lago de noche, montañas y tres losas.
+import "paint"
+
+const NIGHT u32 = 0x0a0b22
+const INDIGO u32 = 0x5457d6
+const LAVENDER u32 = 0xb8bcff
+pub const SUN u32 = 0xffb877
+const HORIZON f64 = 0.735
+
+// Seno por serie; basta para dibujar.
+pub fn sine(value f64) f64 {
+    turns := value / 6.283185307179586
+    var whole = f64(i64(turns))
+    if turns < whole {
+        whole = whole - 1.0
+    }
+    var x = (turns - whole) * 6.283185307179586
+    var sign = 1.0
+    if x > 3.141592653589793 {
+        x = x - 3.141592653589793
+        sign = -1.0
+    }
+    // Aproximación de Bhaskara.
+    p := x * (3.141592653589793 - x)
+    return sign * 16.0 * p / (49.34802200544679 - 4.0 * p)
+}
+
+// e^-x para x >= 0.
+pub fn decay(x f64) f64 {
+    var y = 1.0 + x / 64.0
+    for _ in 0..6 {
+        y = y * y
+    }
+    return 1.0 / y
+}
+
+// Ruido repetible entre 0 y 1.
+pub fn noise(seed i64) f64 {
+    var n = u32(seed % 1000003) * 2654
+    n = (n ^ n / 8192).wrapping_mul(1274126177)
+    n = n ^ n / 65536
+    return f64(n % 65536) / 65536.0
+}
+
+fn ridge(layer i64, x f64) f64 {
+    if layer == 0 {
+        return 0.555 - 0.050 * sine(x * 3.1 + 0.6) - 0.026 * sine(x * 8.3 + 2.0) - 0.010 * sine(x * 21.0) - 0.004 * sine(x * 53.0)
+    }
+    if layer == 1 {
+        return 0.625 - 0.045 * sine(x * 4.3 + 3.4) - 0.020 * sine(x * 11.0 + 0.5) - 0.007 * sine(x * 31.0 + 1.0)
+    }
+    return 0.690 - 0.030 * sine(x * 5.2 + 5.6) - 0.012 * sine(x * 17.0 + 2.2) - 0.004 * sine(x * 47.0)
+}
+
+fn sky(y f64) u32 {
+    if y < 0.40 {
+        return paint.mix(NIGHT, 0x1a1b52, paint.smooth(y / 0.40))
+    }
+    if y < 0.60 {
+        return paint.mix(0x1a1b52, 0x4a3f8f, paint.smooth((y - 0.40) / 0.20))
+    }
+    return paint.mix(0x4a3f8f, 0xc98a8f, paint.smooth((y - 0.60) / 0.14))
+}
+
+// Rompe las bandas del degradado con medio nivel de ruido por canal.
+fn dither(color u32, x i64, y i64) u32 {
+    if noise(x * 7919 + y * 104729) > 0.5 && color & 0xff < 255 && color / 256 & 0xff < 255 && color / 65536 & 0xff < 255 {
+        return color + 0x010101
+    }
+    return color
+}
+
+pub fn background(c paint.Canvas) {
+    w := f64(c.width)
+    h := f64(c.height)
+    aspect := w / h
+    water := i64(h * HORIZON)
+    for x in 0..c.width {
+        across := f64(x) / w * aspect
+        first := ridge(0, across)
+        second := ridge(1, across)
+        third := ridge(2, across)
+        for y in 0..water {
+            v := (f64(y) + 0.5) / h
+            var color = sky(v)
+            // Cada cresta se aclara hacia su base, como con niebla.
+            color = paint.mix(color, paint.mix(0x343070, 0x8d6f9e,(v - first) / 0.17),(v - first) * h + 0.5)
+            color = paint.mix(color, paint.mix(0x232357, 0x6b5a90,(v - second) / 0.13),(v - second) * h + 0.5)
+            color = paint.mix(color, paint.mix(0x12133a, 0x2f2b62,(v - third) / 0.06),(v - third) * h + 0.5)
+            c.set(x, y, dither(color, x, y))
+        }
+    }
+    // El lago refleja lo de arriba, más oscuro y con ondas que crecen al acercarse.
+    for y in water..c.height {
+        depth := f64(y - water) / (h - f64(water))
+        var mirror = water - 1 - i64(f64(y - water) * 1.55)
+        if mirror < 0 {
+            mirror = 0
+        }
+        sway := sine(depth * depth * 60.0 + depth * 90.0) * (0.4 + depth * 5.0) * h / 768.0
+        for x in 0..c.width {
+            ripple := sine(f64(x) / h * 38.0 + f64(y) * 1.7)
+            source := i64(paint.clamp(f64(x) + sway + ripple * depth * 3.0, 0.0, w - 1.0))
+            var color = paint.mix(c.get(source, mirror), NIGHT, 0.30 + depth * 0.55)
+            color = paint.mix(color, LAVENDER, 0.05 * paint.smooth(ripple * 2.0 - 1.0) * (1.0 - depth))
+            c.set(x, y, dither(color, x, y))
+        }
+    }
+    // Línea de luz donde el agua toca la orilla.
+    for x in 0..c.width {
+        off := (f64(x) - w / 2.0) / (w * 0.42)
+        c.blend(x, water, 0xffd9b0, 0.55 * paint.clamp(1.0 - off * off, 0.0, 1.0))
+    }
+}
+
+pub fn star_count() i64 {
+    return 90
+}
+
+// Estrellas que parpadean, cada una a su ritmo; se apagan cerca del horizonte.
+pub fn stars(c paint.Canvas, time f64, amount f64) {
+    scale := f64(c.height) / 768.0
+    for i in 0..star_count() {
+        x := noise(i * 31 + 5) * f64(c.width)
+        height := noise(i * 57 + 11)
+        y := height * height * 0.46 * f64(c.height)
+        // Detrás de la marca no se ven.
+        dx := (x - f64(c.width) / 2.0) / scale
+        dy := (y - f64(c.height) / 2.0) / scale + 190.0
+        if dx * dx + dy * dy < 9500.0 {
+            continue
+        }
+        pulse := 0.62 + 0.38 * sine(time * (0.7 + 1.6 * noise(i * 13)) + f64(i))
+        size := (0.8 + 1.1 * noise(i * 91 + 2) * noise(i * 17 + 3)) * scale
+        paint.glow(c, x, y, size * 1.7, 0xeef0ff, amount * pulse * (1.0 - height * 0.6))
+    }
+}
+
+// Una estrella fugaz cada pocos segundos.
+pub fn shooting_star(c paint.Canvas, time f64) {
+    cycle := 4.2
+    turn := i64(time / cycle)
+    t := (time - f64(turn) * cycle - 2.0) / 0.75
+    if t <= 0.0 || t >= 1.0 {
+        return
+    }
+    h := f64(c.height)
+    x := f64(c.width) * (0.10 + 0.70 * noise(turn * 71 + 9)) + t * h * 0.34
+    y := h * (0.05 + 0.10 * noise(turn * 37 + 4)) + t * h * 0.12
+    for i in 0..34 {
+        back := f64(i) / 34.0
+        paint.glow(c, x - back * h * 0.13, y - back * h * 0.046,(2.0 - back * 1.3) * h / 768.0, 0xffffff, paint.smooth(4.0 * t * (1.0 - t)) * (1.0 - back) * 0.8)
+    }
+}
+
+// Luciérnagas que suben despacio desde la orilla. Se apagan al acercarse a `panel`,
+// donde está el menú: así da igual que se dibujen antes o después de ellas.
+pub fn fireflies(c paint.Canvas, time f64, amount f64, panel paint.Box) {
+    h := f64(c.height)
+    for i in 0..16 {
+        life := 5.0 + 4.0 * noise(i * 19 + 1)
+        t0 := time / life + noise(i * 23 + 7)
+        t := t0 - f64(i64(t0))
+        x := f64(c.width) * noise(i * 41 + i64(t0) * 97 + 3) + sine(time * 0.8 + f64(i)) * 14.0 * h / 768.0
+        y := h * (HORIZON + 0.05 - t * 0.26)
+        away := paint.clamp((panel.distance(i64(x), i64(y)) - 6.0) / 24.0, 0.0, 1.0)
+        light := away * amount * 4.0 * t * (1.0 - t) * (0.6 + 0.4 * sine(time * 3.0 + f64(i) * 2.0))
+        paint.glow(c, x, y, 9.0 * h / 768.0, SUN, light * 0.35)
+        paint.glow(c, x, y, 2.6 * h / 768.0, 0xffe9cc, light)
+    }
+}
+
+copy struct Tone {
+    top u32
+    bottom u32
+}
+
+fn slab(index i64) paint.Slab {
+    if index == 0 {
+        return paint.Slab { ax: 10.8, ay: 45.5, bx: 52.5, by: 44.0, cx: 59.5, cy: 57.0, dx: 4.5, dy: 57.0 }
+    }
+    if index == 1 {
+        return paint.Slab { ax: 18.9, ay: 27.0, bx: 40.7, by: 25.5, cx: 48.0, cy: 39.0, dx: 11.6, dy: 40.5 }
+    }
+    return paint.Slab { ax: 34.2, ay: 7.0, bx: 42.0, by: 20.5, cx: 25.6, cy: 22.0, dx: 25.6, dy: 22.0 }
+}
+
+fn tone(index i64) Tone {
+    if index == 0 {
+        return Tone { top: 0x9aa0ff, bottom: 0x4a43df }
+    }
+    if index == 1 {
+        return Tone { top: 0xb4b9ff, bottom: 0x5f58ec }
+    }
+    return Tone { top: 0xd2d4ff, bottom: 0x8a85f6 }
+}
+
+// Una losa de la marca (mark.svg, 64×64) con su centro en (x, y).
+pub fn stone(c paint.Canvas, index i64, x f64, y f64, size f64, amount f64) {
+    if amount <= 0.0 {
+        return
+    }
+    unit := size / 64.0
+    s := slab(index)
+    colors := tone(index)
+    high := min3(s.ay, s.by, s.cy) - 1.2
+    low := paint.max(paint.max(s.cy, s.dy), s.by) + 1.2
+    // Donde empieza la cara en sombra de cada losa.
+    var edge = 32.0
+    if index == 1 {
+        edge = 30.2
+    }
+    if index == 2 {
+        edge = 34.2
+    }
+    left := x - size / 2.0
+    top := y - size / 2.0
+    for py in i64(paint.max(top + high * unit, 0.0))..i64(paint.max(top + low * unit + 2.0, 0.0)) {
+        v := (f64(py) + 0.5 - top) / unit
+        t := paint.clamp((v - high) / (low - high), 0.0, 1.0)
+        base := paint.mix(colors.top, colors.bottom, t)
+        shine := 0.8 * paint.clamp(1.0 - t / 0.55, 0.0, 1.0)
+        for px in i64(paint.max(left + unit * 2.0, 0.0))..i64(paint.max(left + unit * 62.0, 0.0)) {
+            u := (f64(px) + 0.5 - left) / unit
+            d := s.distance(u, v)
+            cover := paint.clamp(0.5 - (d - 1.2) * unit, 0.0, 1.0)
+            if cover <= 0.0 {
+                continue
+            }
+            var color = base
+            right := paint.clamp((u - edge) * unit + 0.5, 0.0, 1.0) * paint.clamp(0.5 - d * unit, 0.0, 1.0)
+            if index == 2 {
+                color = paint.mix(color, paint.mix(0xffe2b8, 0xff9a55,(u - edge + v - 7.0) / 21.0), right)
+            } else {
+                color = paint.mix(color, 0x0b0d33, right * 0.18)
+            }
+            color = paint.mix(color, 0xffffff, shine * paint.clamp(0.5 - (d.abs() - 0.5) * unit, 0.0, 1.0))
+            c.blend(px, py, color, amount * cover)
+        }
+    }
+}
+
+fn min3(a f64, b f64, c f64) f64 {
+    return paint.min(paint.min(a, b), c)
+}
+
+// Segundos hasta que la marca queda quieta.
+pub const SETTLED f64 = 3.0
+
+// Las losas caen de abajo arriba, rebotan y encajan; la cima se enciende al final.
+pub fn cairn(c paint.Canvas, x f64, y f64, size f64, time f64) {
+    lit := paint.smooth((time - 1.05) / 0.5)
+    flash := lit * decay(paint.max(time - 1.05, 0.0) * 2.2)
+    paint.glow(c, x + size * 0.05, y - size * 0.18, size * 1.55, INDIGO, 0.38 * paint.smooth(time / 0.9))
+    paint.glow(c, x + size * 0.08, y - size * 0.30, size * (0.85 + 0.35 * flash), SUN, lit * 0.32 + 0.45 * flash)
+    for index in 0..3 {
+        t := time - 0.15 - 0.26 * f64(index)
+        if t > 0.0 {
+            bounce := decay(t * 6.0) * sine(1.5707963 + t * 8.6).abs()
+            stone(c, index, x, y - bounce * size * 0.75, size, paint.smooth(t / 0.16))
+        }
+    }
+}
