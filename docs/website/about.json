@@ -1,0 +1,22 @@
+{
+  "description": "Distribución Linux independiente, construida desde fuentes verificadas, con compositor Wayland y escritorio propios desarrollados en Rust. En desarrollo y utilizada a diario en hardware real.",
+  "homepageUrl": "https://cairnos.cesadev.workers.dev",
+  "repositoryTopics": [
+    {
+      "name": "compositor"
+    },
+    {
+      "name": "linux-distribution"
+    },
+    {
+      "name": "rust"
+    },
+    {
+      "name": "wayland"
+    }
+  ],
+  "website_matches_source": true,
+  "website_sha256": "64a4ba950fa402bcfdb03c1f21538fdcfe4afc934ddf6e6b29ee0fd16a89d715",
+  "verification_url": "https://cairnos.cesadev.workers.dev/?about=rust",
+  "cloudflare_version": "ad05f34f-9082-471d-a80a-2b82d678ee52"
+}
