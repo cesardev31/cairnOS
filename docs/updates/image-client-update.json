@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "mirror": "http://10.0.2.2:8766",
+  "mirror": "release cairn-x86_64 de GitHub",
   "checks": {
     "update_succeeded": true,
     "updated_to_published": true,

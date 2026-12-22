@@ -1,0 +1,114 @@
+$ tail -n 25 /tmp/update.log
+@paso buscar
+@paso descargar
+@descarga 0 60366520
+@descarga 60366520 60366520
+@paso comprobar
+@paso instalar
+@avance 1000
+@paso terminar
+@listo reiniciar
+(código 0)
+
+$ pacman -Q cairn-desktop
+[?25lcairn-desktop 2026.12.22.0143-3
+[?25h(código 0)
+
+$ tail -n 25 /tmp/update.log
+@paso buscar
+@paso descargar
+@descarga 0 9133096
+@descarga 9133096 9133096
+@paso comprobar
+@paso instalar
+@listo escritorio
+(código 0)
+
+$ pacman -Q
+[?25lcairn-bluetooth 5.88.2.2-1
+cairn-boot 0.1.0-1
+cairn-bootloader 2.14-1
+cairn-desktop 2026.12.22.1648-3
+cairn-kernel 7.3.10-15
+cairn-keyring 1-1
+cairn-ssh 10.6p2-1
+cairn-x11 26.1.0.0.8.3-1
+[?25h(código 0)
+
+$ pacman -Qkk cairn-desktop cairn-x11 cairn-ssh cairn-kernel 2>&1 | tail -20; pacman -Qk cairn-desktop cairn-kernel
+warning: cairn-x11: /usr/share/licenses/x11/xwayland-satellite/cargo/fnv-1.0.7/LICENSE-APACHE (failed to calculate SHA256 checksum)
+warning: cairn-x11: /usr/share/licenses/x11/xwayland-satellite/cargo/fnv-1.0.7/LICENSE-MIT (failed to calculate SHA256 checksum)
+cairn-desktop: 61 total files, 0 altered files
+cairn-x11: 443 total files, 2 altered files
+cairn-ssh: 20 total files, 0 altered files
+cairn-kernel: 7 total files, 0 altered files
+[?25lcairn-desktop: 60 total files, 0 missing files
+cairn-kernel: 7 total files, 0 missing files
+[?25h(código 0)
+
+$ test -u /usr/lib/cairn/cairn-lock-auth
+(código 0)
+
+$ for p in session login power; do test "$(readlink /usr/bin/cairn-$p)" = /usr/lib/cairn/cairn-$p || exit 1; done
+(código 0)
+
+$ ls -lR /etc/xdg/Thunar /etc/xdg/xfce4 | head -40
+/etc/xdg/Thunar:
+total 4
+-rw-r--r-- 1 root root 1888 Dec 22 11:50 uca.xml
+
+/etc/xdg/xfce4:
+total 4
+drwxr-xr-x 3 root root 4096 Dec 14 15:28 xfconf
+
+/etc/xdg/xfce4/xfconf:
+total 4
+drwxr-xr-x 2 root root 4096 Dec 22 11:50 xfce-perchannel-xml
+
+/etc/xdg/xfce4/xfconf/xfce-perchannel-xml:
+total 12
+-rw-r--r-- 1 root root 1688 Dec 22 11:50 thunar.xml
+-rw-r--r-- 1 root root 7672 Dec 14 15:39 xfce4-keyboard-shortcuts.xml
+(código 0)
+
+$ cairn-calculator >/tmp/a.log 2>&1 & cairn-terminal >/tmp/t1.log 2>&1 & cairn-terminal >/tmp/t2.log 2>&1 & true
+(código 0)
+
+$ test $(cat /proc/[0-9]*/comm | grep -cx foot) -ge 2 && cat /proc/[0-9]*/comm | grep -q cairn-calculat
+(código 0)
+
+$ ! grep -iE "panicked|segfault" /tmp/*.log ~/.local/state/cairn/*.log
+(código 0)
+
+$ for f in ~/.local/state/cairn/*.log /tmp/session.log; do echo "== $f"; tail -n 15 $f; done
+== /home/cairn/.local/state/cairn/dbus-daemon.log
+== /home/cairn/.local/state/cairn/pipewire-pulse.log
+== /home/cairn/.local/state/cairn/pipewire.log
+== /home/cairn/.local/state/cairn/shell.log
+{"shell":"glass","available":true}
+{"shell":"privacy","microphone":[],"camera":[],"screen":false}
+{"shell":"app-icons","own":[]}
+{"shell":"started","surfaces":7}
+{"shell":"notifications","bus":true}
+{"shell":"thumbnails","bus":true}
+{"shell":"mapped","output":[1280,800]}
+{"shell":"dock-state","app":"calculadora","running":true,"minimized":false,"pinned":true}
+{"shell":"dock-state","app":"terminal","running":true,"minimized":false,"pinned":true}
+== /home/cairn/.local/state/cairn/wireplumber.log
+N 11:50:39.918433 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x2cedafe0> optional component 'support.logind [module: libwireplumber-module-logind]' failed to load: Failed to locate module libwireplumber-module-logind
+N 11:50:39.918470 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x2cedafe0> skipping component 'monitor.bluez.seat-monitoring [virtual]' because some of its dependencies were not loaded
+E 11:50:39.922218            default ../../sources/pipewire-1.6.12/spa/plugins/bluez5/upower.c:54:upower_get_percentage_properties_reply: Failed to get percentage from UPower: org.freedesktop.DBus.Error.NameHasNoOwner
+N 11:50:39.927485 wp-internal-comp-l ../../sources/wireplumber-0.5.21/lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x2cedafe0> skipping component 'monitor.camera.seat-monitoring [virtual]' because some of its dependencies were not loaded
+N 11:50:39.928909          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.v4l2.enum.udev' could not be loaded: No existe el fichero o el directorio
+N 11:50:39.928926    s-monitors-v4l2 enumerate-device.lua:33:createMonitor: PipeWire's V4L2 SPA plugin is missing or broken. Some camera types may not be supported.
+N 11:50:39.930564          wp-device ../../sources/wireplumber-0.5.21/lib/wp/device.c:1035:wp_spa_device_new_from_spa_factory: SPA handle 'api.libcamera.enum.manager' could not be loaded: No existe el fichero o el directorio
+N 11:50:39.930582 s-monitors-libcame enumerate-device.lua:33:createMonitor: PipeWire's libcamera SPA plugin is missing or broken. Some camera types may not be supported.
+== /tmp/session.log
+{"renderer":"softpipe","vendor":"Mesa","version":"OpenGL ES 3.1 Mesa 26.3.2","software":true}
+cairn-compositor [drm]: conector=Virtual-1 crtc=crtc::Handle(40) modo=Mode { name: "1280x800", clock: 107300, size: (1280, 800), hsync: (1600, 1638, 1728), vsync: (804, 808, 828), hskew: 0, vscan: 0, vrefresh: 75, mode_type: ModeTypeFlags(PREFERRED | DRIVER) }
+{"displays":"layout","heads":[{"connector":"Virtual-1","mode":"1280x800@75","x":0,"y":0,"primary":true,"mirror":false}]}
+cairn-compositor [drm]: nodo=/dev/dri/card0 seat=seat0 WAYLAND_DISPLAY=cairn-0
+{"window":"map","title":"Calculadora","app_id":"org.cairnos.Calculator"}
+{"window":"map","title":"","app_id":"org.cairnos.Terminal"}
+{"window":"map","title":"","app_id":"org.cairnos.Terminal"}
+(código 0)

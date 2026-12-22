@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-22",
+  "package": "cairn-desktop",
+  "version": "2026.12.22.1648-3",
+  "source_commit": "ea6ddf3",
+  "contents": [
+    "un solo servidor X11 por sesión para las apps de Flathub (cairn)",
+    "identidad de ventanas con el mismo título (compositor y shell)",
+    "ajustes de Archivos: .pacnew en vez de pisar los cambios propios (script del paquete)",
+    "limpieza de la calculadora, Notas, el shell y el compositor"
+  ],
+  "release": "https://github.com/cesardev31/cairnOS/releases/tag/cairn-x86_64",
+  "signing_fingerprint": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "published_download_matches_local": true,
+  "published_signatures_verified": true,
+  "unchanged_other_packages": true,
+  "elf_audit": "docs/graphics/compositor-build.json",
+  "vm_update_from_previous_release": {
+    "from": "2026.12.22.0143-3",
+    "passed": true,
+    "checks": {
+      "update_to_published": true,
+      "is_published": true,
+      "update_to_new": true,
+      "is_new": true,
+      "files_intact": true,
+      "lock_auth_setuid": true,
+      "links": true,
+      "desktop_opens": true,
+      "apps_alive": true,
+      "no_panics": true
+    }
+  },
+  "vm_update_from_github": "docs/updates/image-client-update.json",
+  "not_tested": [
+    "Steam y otra app X11 reales con el servidor compartido",
+    "dos ventanas con el mismo título en escritorios distintos en una sesión real"
+  ],
+  "physical_session_validation": "pending installation and new session",
+  "sha256": {
+    "cairn.db": "afe07396687c0b244fe0d0a76b00c46c41e7da331f0cc7cd6833e0c6e67ce8c3",
+    "cairn.db.sig": "c14b089fa70e4b35c463b46fef05925bf9c6203e6a1e7c0cf0206b05185608da",
+    "cairn-desktop-2026.12.22.1648-3-x86_64.pkg.tar.zst": "af4c50a7db0433b3a1db576849b02154c8e57b020d6dac153774a91ed4bbc478",
+    "cairn-desktop-2026.12.22.1648-3-x86_64.pkg.tar.zst.sig": "ba7eeda66ec40efc5a412163ad221080e61a8ae75066063f25370e1ede10e07f"
+  }
+}

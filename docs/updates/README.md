@@ -228,3 +228,30 @@ vez de GitHub, comprobando firmas y hashes, y ejecutando `cairn system --check`.
 Comandos y resultado: `desktop-release-*.log` y `desktop-release.json`.
 El usuario instaló la actualización y volvió a abrir la sesión. El autodiagnóstico
 portable del paquete es sintético; no equivale a una prueba completa del escritorio.
+
+
+## Publicación de `2026.12.22.1648-3`
+
+Lleva el servidor X11 único por sesión, la identidad de ventanas con el mismo
+título y el `.pacnew` de los ajustes de Archivos. Se compiló `main` en un clon
+dentro de `build/` con copias del sysroot, el toolchain y las descargas del
+builder; `libatomic` y Noto Emoji salieron del paquete publicado, con la firma
+comprobada (la primera coincide con `docs/toolchain/libatomic.json` y la segunda
+con `config/graphics-sources.json`). Solo se reconstruyó `cairn-desktop`: los
+demás paquetes conservan sus bytes y firmas.
+
+Tres cosas a tener en cuenta al repetirlo en otra carpeta:
+
+- la clave se monta en solo lectura en el contenedor y se copia a su `/tmp`: en
+  rutas largas no cabe el socket de `gpg-agent`, la clave no se ve y
+  `package_repo.py` crearía otra, que los equipos instalados rechazan;
+- `build/package-manager/native` lleva rutas absolutas: no se copia, se compila
+  con `build_package_manager.py tools` antes de empaquetar;
+- se sube primero el paquete, después `cairn.db` y su firma, y al final se borra
+  el paquete anterior, para que la base nunca apunte a un archivo que no está.
+
+Antes de publicar, una máquina de prueba pasó de `2026.12.22.0143-3` a esta
+versión, abrió el escritorio, la calculadora y dos terminales. Después, el cliente
+antiguo de la imagen la instaló desde GitHub. Resultados en
+`shared-x11-desktop.json`, `shared-x11-desktop-check.log` e
+`image-client-update.json`. Falta validarla en el equipo físico.
