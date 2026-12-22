@@ -41,7 +41,10 @@ class DesktopPackage(unittest.TestCase):
             binary.write_bytes(b'\x7fELFtest')
             for source, _, _ in package_repo.DESKTOP_DATA + (('config/base/usr/bin/xdg-open', '', 0),):
                 (root / source).parent.mkdir(parents=True, exist_ok=True)
-                (root / source).write_bytes((ROOT / source).read_bytes())
+                # Lo compilado no está en todos los equipos y aquí solo importan la ruta
+                # y los permisos; lo que sí está en git se copia y debe existir.
+                compiled = source.startswith('sysroot/')
+                (root / source).write_bytes(b'compilado' if compiled else (ROOT / source).read_bytes())
             with patch.multiple(package_repo, ROOT=root, WORK=root / 'build/package-manager',
                                 SYSROOT_BIN=binary.parent, DESKTOP=('cairn-compositor',)), \
                     patch.object(package_repo.subprocess, 'run'):
