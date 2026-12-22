@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-22",
+  "cause": "/etc/xdg/foot/foot.ini instalado no tiene pipe-visible para las pestañas aunque cairn-terminal sí admite --tab.",
+  "change": "cairn-terminal incluye los atajos en su configuración generada; respeta la configuración propia de foot del usuario.",
+  "checks": {
+    "terminal_unit_tests_passed": 2,
+    "terminal_binary_built": true,
+    "generated_config_checked_by_foot": true,
+    "generated_tab_keys": [
+      "Control+t",
+      "Control+Shift+t"
+    ],
+    "generated_clipboard_keys": [
+      "Control+Shift+v",
+      "Shift+Insert",
+      "XF86Paste"
+    ]
+  },
+  "limits": [
+    "No se instaló el binario ni se cambió /etc: sudo requiere autenticación.",
+    "Falta probar el atajo en una terminal nueva tras aplicar la corrección."
+  ]
+}

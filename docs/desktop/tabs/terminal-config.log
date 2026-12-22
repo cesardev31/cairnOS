@@ -1,0 +1,26 @@
+LIBRARY_PATH=/usr/lib cargo build --offline -p cairn-shell --features wayland-layer-shell --bin cairn-terminal
+exit=0
+
+Pruebas terminal::tests con glibc de la toolchain y bibliotecas del sistema:
+2 passed; 0 failed
+
+LD_LIBRARY_PATH=/usr/lib build/cargo/debug/cairn-terminal --version
+foot version: 1.28.0
+
+foot --check-config --config /run/user/1000/cairn-terminal.ini
+exit=0
+
+Configuración generada:
+include=/etc/xdg/foot/foot.ini
+
+[mouse-bindings]
+select-extend=none
+clipboard-paste=none
+pipe-visible=[cairn-terminal --menu] BTN_RIGHT
+
+[key-bindings]
+pipe-visible=[cairn-terminal --tab] Control+t Control+Shift+t
+clipboard-paste=Control+Shift+v Shift+Insert XF86Paste
+
+[colors-dark]
+alpha=0.90

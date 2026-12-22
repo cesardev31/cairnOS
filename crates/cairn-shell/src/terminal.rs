@@ -16,6 +16,10 @@ const BACKGROUND: &str = "0e102c";
 /// usan el ratón (vim, htop) lo siguen recibiendo; con Mayús sale igualmente.
 const MENU: &str = "[mouse-bindings]\nselect-extend=none\nclipboard-paste=none\npipe-visible=[cairn-terminal --menu] BTN_RIGHT\n";
 
+// Viajan con cairn-terminal: /etc puede conservar la configuración de una
+// imagen anterior aunque el paquete del escritorio ya se haya actualizado.
+const KEYS: &str = "[key-bindings]\npipe-visible=[cairn-terminal --tab] Control+t Control+Shift+t\nclipboard-paste=Control+Shift+v Shift+Insert XF86Paste\n";
+
 /// Archivo con el que la Terminal pide el menú: el shell vigila su carpeta.
 pub fn menu_path() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-terminal-menu"))
@@ -32,7 +36,7 @@ fn customized() -> bool {
 /// Configuración de foot: la del sistema con la opacidad elegida.
 fn configuration(transparency: u8) -> String {
     let alpha = cairn_theme::colors::surface_alpha(transparency);
-    format!("include=/etc/xdg/foot/foot.ini\n\n{MENU}\n[colors-dark]\nalpha={alpha:.2}\n")
+    format!("include=/etc/xdg/foot/foot.ini\n\n{MENU}\n{KEYS}\n[colors-dark]\nalpha={alpha:.2}\n")
 }
 
 /// Guarda la configuración para la sesión y devuelve dónde. Va en un archivo
