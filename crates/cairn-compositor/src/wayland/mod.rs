@@ -519,7 +519,7 @@ impl CairnState {
         if self.lock.active {
             return;
         }
-        let Some(path) = screenshot_path() else {
+        let Some(path) = cairn_shell::user_dirs::screenshot_path() else {
             eprintln!("{{\"screenshot\":\"sin carpeta de imágenes\"}}");
             return;
         };
@@ -977,15 +977,11 @@ impl CairnState {
         }) else {
             return false;
         };
-        let Some((key, _, _)) = self.workspace_windows.iter().find(|(_, w, _)| *w == window) else {
-            return false;
-        };
-        let key = *key;
         let mut target = self.workspaces.adjacent(direction);
         if target == self.workspaces.active {
             target = self.create_workspace(None);
         }
-        if !self.workspaces.move_window(key, &target) {
+        if !self.move_window_to_workspace(&window, &target) {
             return false;
         }
         if let Some(top) = window.toplevel() {
@@ -1000,15 +996,6 @@ impl CairnState {
                 }
             });
         }
-        if let Some(location) = self.space.element_location(&window)
-            && let Some((_, _, saved)) = self
-                .workspace_windows
-                .iter_mut()
-                .find(|(id, _, _)| *id == key)
-        {
-            *saved = location;
-        }
-        self.space.unmap_elem(&window);
         let next = self.space.elements().next_back().cloned();
         if let Some(next) = next {
             self.focus_window(&next, smithay::utils::SERIAL_COUNTER.next_serial());
@@ -1437,11 +1424,7 @@ impl CairnState {
         }
         self.lock_tick();
         self.restore_tick(false);
-        // `tick` cambia `power` y consulta qué se ve en el resto del estado.
-        let mut power = std::mem::take(&mut self.power);
-        let acts = power.tick(|surface| self.surface_visible(surface));
-        self.power = power;
-        for act in acts {
+        for act in self.power.tick(inhibited) {
             match act {
                 power::Act::Suspend => self.power.suspend(),
                 power::Act::PowerOff => {
@@ -1603,47 +1586,5 @@ impl CairnState {
                 manager.done();
             }
         }
-    }
-}
-
-/// `~/Imágenes/Capturas de pantalla/Captura de pantalla AAAA-MM-DD HH-MM-SS.png`,
-/// con la carpeta de imágenes de `user-dirs.dirs` y la hora local.
-fn screenshot_path() -> Option<std::path::PathBuf> {
-    let home = std::path::PathBuf::from(std::env::var_os("HOME")?);
-    let dirs = std::fs::read_to_string(home.join(".config/user-dirs.dirs")).unwrap_or_default();
-    let pictures = pictures_dir(&home, &dirs);
-    let folder = pictures.join("Capturas de pantalla");
-    std::fs::create_dir_all(&folder).ok()?;
-    let now = unsafe { libc::time(std::ptr::null_mut()) };
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    if unsafe { libc::localtime_r(&now, &mut tm) }.is_null() {
-        return None;
-    }
-    let stem = format!(
-        "Captura de pantalla {:04}-{:02}-{:02} {:02}-{:02}-{:02}",
-        tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec
-    );
-    // Dos capturas en el mismo segundo no se pisan.
-    (0..100)
-        .map(|n| folder.join(if n == 0 { format!("{stem}.png") } else { format!("{stem} ({n}).png") }))
-        .find(|p| !p.exists())
-}
-
-fn pictures_dir(home: &std::path::Path, dirs: &str) -> std::path::PathBuf {
-    dirs.lines()
-        .filter_map(|l| l.strip_prefix("XDG_PICTURES_DIR="))
-        .filter_map(|v| v.trim().trim_matches('"').strip_prefix("$HOME/").map(|r| home.join(r)))
-        .find(|p| p.starts_with(home) && !p.components().any(|c| matches!(c, std::path::Component::ParentDir)))
-        .unwrap_or_else(|| home.join("Imágenes"))
-}
-
-#[cfg(test)]
-mod screenshot_tests {
-    #[test]
-    fn la_carpeta_de_imagenes_sale_de_user_dirs_y_no_escapa_de_la_cuenta() {
-        let home = std::path::Path::new("/home/ana");
-        assert_eq!(super::pictures_dir(home, "XDG_PICTURES_DIR=\"$HOME/Fotos\"\n"), home.join("Fotos"));
-        assert_eq!(super::pictures_dir(home, "XDG_PICTURES_DIR=\"$HOME/../x\"\n"), home.join("Imágenes"));
-        assert_eq!(super::pictures_dir(home, ""), home.join("Imágenes"));
     }
 }

@@ -211,14 +211,7 @@ impl super::CairnState {
         let Some(window) = self.space.elements().next_back().cloned() else {
             return false;
         };
-        let is_terminal = window.toplevel().is_some_and(|top| {
-            smithay::wayland::compositor::with_states(top.wl_surface(), |states| {
-                states
-                    .data_map
-                    .get::<smithay::wayland::shell::xdg::XdgToplevelSurfaceData>()
-                    .is_some_and(|data| data.lock().unwrap().app_id.as_deref() == Some("org.cairnos.Terminal"))
-            })
-        });
+        let is_terminal = super::tabs::app_id(&window) == "org.cairnos.Terminal";
         let Some(keyboard) = self.seat.get_keyboard().filter(|_| is_terminal) else {
             return false;
         };
@@ -311,32 +304,13 @@ impl super::CairnState {
         else {
             return "error\n".into();
         };
-        let app_id = window
-            .toplevel()
-            .and_then(|top| {
-                smithay::wayland::compositor::with_states(top.wl_surface(), |states| {
-                    states
-                        .data_map
-                        .get::<smithay::wayland::shell::xdg::XdgToplevelSurfaceData>()
-                        .and_then(|data| data.lock().unwrap().app_id.clone())
-                })
-            })
-            .unwrap_or_default();
-        if !self.workspaces.move_window(key, space) {
+        let app_id = super::tabs::app_id(&window);
+        if !self.move_window_to_workspace(&window, space) {
             return "error\n".into();
         }
         eprintln!(
             "{{\"workspace\":\"move-window\",\"app_id\":{app_id:?},\"key\":{key},\"to\":{space:?}}}"
         );
-        if let Some(location) = self.space.element_location(&window)
-            && let Some((_, _, saved)) = self
-                .workspace_windows
-                .iter_mut()
-                .find(|(id, _, _)| *id == key)
-        {
-            *saved = location;
-        }
-        self.space.unmap_elem(&window);
         let next = self.space.elements().next_back().cloned();
         if let Some(next) = next {
             self.focus_window(&next, smithay::utils::SERIAL_COUNTER.next_serial());

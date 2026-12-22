@@ -167,7 +167,7 @@ impl Power {
     }
 
     /// Mira los tiempos y la batería. Devuelve lo que hay que hacer ahora.
-    pub fn tick(&mut self, visible: impl Fn(&WlSurface) -> bool) -> Vec<Act> {
+    pub fn tick(&mut self, inhibited: bool) -> Vec<Act> {
         let now = Instant::now();
         let mut acts = std::mem::take(&mut self.pending);
         if now < self.next_check && acts.is_empty() {
@@ -181,7 +181,6 @@ impl Power {
         let prefs = preferences::cached().1.unwrap_or_default();
         self.battery(&prefs, &mut acts);
         let idle = now.duration_since(self.last_input);
-        let inhibited = self.inhibited(visible);
         if let Some(action) = decide(&prefs, self.supply, idle, inhibited, self.lid_closed && !self.external) {
             match action {
                 Decision::Blank if !self.blanked => {

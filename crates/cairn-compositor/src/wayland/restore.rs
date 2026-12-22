@@ -1,10 +1,9 @@
 //! Guardado de colocación a baja frecuencia; las escrituras salen del hilo gráfico.
-use super::{CairnState, XdgToplevelSurfaceData};
+use super::CairnState;
 use cairn_shell::session_restore::{self, Window as Saved};
 use smithay::{
     desktop::Window,
     utils::{IsAlive, Logical, Point},
-    wayland::compositor::with_states,
 };
 use std::{
     sync::mpsc,
@@ -112,13 +111,7 @@ impl CairnState {
             let Some(top) = window.toplevel() else {
                 continue;
             };
-            let app = with_states(top.wl_surface(), |states| {
-                states
-                    .data_map
-                    .get::<XdgToplevelSurfaceData>()
-                    .and_then(|data| data.lock().unwrap().app_id.clone())
-                    .unwrap_or_default()
-            });
+            let app = super::tabs::app_id(window);
             let size = window.geometry().size;
             if !session_restore::valid_app(&app)
                 || size.w <= 0
@@ -185,13 +178,7 @@ impl CairnState {
             return;
         }
         let Some(top) = window.toplevel() else { return };
-        let app = with_states(top.wl_surface(), |states| {
-            states
-                .data_map
-                .get::<XdgToplevelSurfaceData>()
-                .and_then(|data| data.lock().unwrap().app_id.clone())
-                .unwrap_or_default()
-        });
+        let app = super::tabs::app_id(window);
         let Some(at) = self.restore.pending.iter().position(|w| w.app == app) else {
             return;
         };

@@ -154,16 +154,7 @@ impl CairnState {
 
     fn frame_style(&self, window: &Window) -> FrameStyle {
         let toplevel = window.toplevel();
-        let title = toplevel
-            .and_then(|t| {
-                smithay::wayland::compositor::with_states(t.wl_surface(), |states| {
-                    states
-                        .data_map
-                        .get::<smithay::wayland::shell::xdg::XdgToplevelSurfaceData>()
-                        .and_then(|d| d.lock().unwrap().title.clone())
-                })
-            })
-            .unwrap_or_default();
+        let title = super::tabs::title(window);
         let focused = self
             .seat
             .get_keyboard()

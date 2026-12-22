@@ -49,7 +49,7 @@ pub fn app_id(window: &Window) -> String {
         .unwrap_or_default()
 }
 
-fn title(window: &Window) -> String {
+pub fn title(window: &Window) -> String {
     window
         .toplevel()
         .and_then(|t| with_states(t.wl_surface(), |s| s.data_map.get::<XdgToplevelSurfaceData>().and_then(|d| d.lock().unwrap().title.clone())))
@@ -138,16 +138,35 @@ impl CairnState {
         self.sync_toplevels();
     }
 
+    /// Lleva una ventana a otro escritorio y la quita de la vista. Sus pestañas
+    /// van con ella: comparten marco, así que nunca quedan repartidas.
+    pub fn move_window_to_workspace(&mut self, window: &Window, space: &str) -> bool {
+        let group = self.tabs.group_of(window).map_or_else(|| vec![window.clone()], |g| self.tabs.groups[g].windows.clone());
+        let location = group.iter().find_map(|w| self.space.element_location(w));
+        let mut moved = false;
+        for (key, _, saved) in self.workspace_windows.iter_mut().filter(|(_, w, _)| group.contains(w)) {
+            if self.workspaces.move_window(*key, space) {
+                moved = true;
+                *saved = location.unwrap_or(*saved);
+            }
+        }
+        if moved {
+            for window in &group {
+                self.space.unmap_elem(window);
+            }
+        }
+        moved
+    }
+
     /// Ctrl+Tab y Ctrl+Mayús+Tab: la pestaña siguiente o la anterior de la
-    /// ventana con el foco. Devuelve si había pestañas.
-    pub fn step_tab(&mut self, forward: bool) -> bool {
-        let Some(window) = self.space.elements().next_back().cloned() else { return false };
-        let Some(g) = self.tabs.group_of(&window) else { return false };
+    /// ventana con el foco, si tiene.
+    pub fn step_tab(&mut self, forward: bool) {
+        let Some(window) = self.space.elements().next_back().cloned() else { return };
+        let Some(g) = self.tabs.group_of(&window) else { return };
         let n = self.tabs.groups[g].windows.len();
         let active = self.tabs.groups[g].active;
         let next = if forward { (active + 1) % n } else { (active + n - 1) % n };
         self.show_tab(&window, next);
-        true
     }
 
     /// La × de una pestaña: pide a esa ventana que se cierre.
