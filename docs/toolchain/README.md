@@ -7,6 +7,7 @@ make host-tools        # una vez: prepara build/host
 make test-host-tools
 build/host/bin/publish --check   # todo menos publicar
 build/host/bin/publish
+build/host/bin/publish cairn-boot cairn-bootloader   # y además estos paquetes
 ```
 
 `publish` se ejecuta en la Terminal, no desde una app encerrada: usa la clave de firma y el `gpg` del sistema.

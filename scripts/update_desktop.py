@@ -4,9 +4,11 @@
 La usa `tools/publish` en un equipo con CairnOS instalado, con las herramientas
 de `build_host_tools.py`.
 
-- `programs`: compila `cairn` y `cairn-power` estáticos y los deja en el sysroot.
+- `programs`: compila `cairn` y `cairn-power` estáticos y los deja en el sysroot. Con
+  `cairn-boot` o `cairn-bootloader`, también `cairn-boot` o el menú de arranque.
 - `package`: empaqueta y firma `cairn-desktop` y rehace la base de datos con los
-  demás paquetes tal como están publicados (`build/package-manager/published`).
+  demás paquetes tal como están publicados (`build/package-manager/published`),
+  salvo los que se nombren, que también se construyen.
 """
 import argparse
 import os
@@ -19,17 +21,24 @@ import package_repo as repo
 ROOT = repo.ROOT
 PUBLISHED = repo.WORK / 'published'
 CANDIDATE = repo.WORK / 'update/cairn/os/x86_64'
+# El kernel no: necesita herramientas que aún no se compilan en CairnOS.
+EXTRA = ('cairn-boot', 'cairn-bootloader')
 # La clave con la que ya confían los equipos instalados: nunca se crea otra aquí.
 FINGERPRINT = 'A191413DBE59292406D95AE8132AF11659AB4735'
 
 
-def programs():
+def programs(extra):
     import build_boot as boot
     for directory in (boot.WORK / 'logs', boot.WORK / 'home'):
         directory.mkdir(parents=True, exist_ok=True)
     env = {**boot.env(), 'PATH': os.environ['PATH'],
            'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER': str(ROOT / 'build/graphics/target-linker.sh')}
     boot.static_programs((('cairn-power', 'cairn-power'), ('cairn-programs', 'cairn')), env)
+    if 'cairn-boot' in extra:
+        boot.tool(env)
+    if 'cairn-bootloader' in extra:
+        import build_boot_menu
+        build_boot_menu.build()
 
 
 def portable_script(name):
@@ -41,7 +50,7 @@ def portable_script(name):
     return path
 
 
-def package():
+def package(extra):
     repo.tool = portable_script
     repo.REPO = CANDIDATE
     os.environ.update({'MAKEPKG_LIBRARY': str(repo.NATIVE / 'share/makepkg'), 'PACMAN': '/usr/bin/pacman'})
@@ -52,16 +61,25 @@ def package():
     CANDIDATE.mkdir(parents=True)
     for path in sorted(PUBLISHED.glob('*.pkg.tar.zst')):
         verify(path)
-        if not path.name.startswith('cairn-desktop-'):
+        if package_name(path) not in ('cairn-desktop', *extra):
             for source in (path, signature(path)):
                 shutil.copy2(source, CANDIDATE / source.name)
     files, version = repo.desktop_files()
     repo.makepkg(ROOT / 'packages/cairn-desktop', CANDIDATE, fingerprint=FINGERPRINT, files=files, version=version)
+    for name in extra:
+        repo.makepkg(ROOT / 'packages' / name, CANDIDATE, fingerprint=FINGERPRINT, files=repo.boot_files(name))
+        # La misma versión con otro contenido no llegaría a los equipos.
+        if any((PUBLISHED / p.name).exists() for p in CANDIDATE.glob('*.zst') if package_name(p) == name):
+            raise RuntimeError(f'Sube pkgrel en packages/{name}/PKGBUILD: esa versión ya está publicada')
     packages = sorted(CANDIDATE.glob('*.pkg.tar.zst'))
     repo.repo_add(CANDIDATE, packages, fingerprint=FINGERPRINT)
     for path in (CANDIDATE / 'cairn.db', *packages):
         verify(path)
     print('Preparado y verificado: cairn-desktop', version)
+
+
+def package_name(path):
+    return path.name.rsplit('-', 3)[0]
 
 
 def signature(path):
@@ -75,7 +93,11 @@ def verify(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('action', choices=['programs', 'package'])
-    {'programs': programs, 'package': package}[parser.parse_args().action]()
+    parser.add_argument('extra', nargs='*', help='otros paquetes que se actualizan: ' + ', '.join(EXTRA))
+    args = parser.parse_args()
+    if not set(args.extra) <= set(EXTRA):
+        parser.error('solo se admiten: ' + ', '.join(EXTRA))
+    {'programs': programs, 'package': package}[args.action](args.extra)
 
 
 if __name__ == '__main__':

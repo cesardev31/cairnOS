@@ -8,7 +8,7 @@
     "bin/m4": "25baf9fcb076c7a53e34a0990e4419121ab076ffdaf197adae0816c0902c5030",
     "bin/make": "f3b60520979502021c806b012ff31d2868d296903f485caf1c0e1d58eac8e8df",
     "bin/ngettext": "cc381e373cce7b2cb90a5123bc6ba5395d6997e7877fc6044d6cecccc033fe5a",
-    "bin/publish": "23e1e2eff089fffc13200abe041f4a9735a1510cca0cc9c2bc0e4635dde8ad13",
+    "bin/publish": "629f0de854cfc2c205cdb2b7b92e6dc9555d3c80147d87ab73411bee6da2dbdd",
     "bin/readelf": "e3f86330a8e4be32faf8daae0697b2b3a416bb19aaef8508deabc630bd6404a2",
     "bin/strip": "212e5f6dbedb08815d09670b6a796775dcbf53dfe4fee0981ef911df80f9c266",
     "bin/wayland-scanner": "59c7dffed2a28ae0fc77da8db7027a6ba8a37cf2729046f2d4639a2698e17bc5",
