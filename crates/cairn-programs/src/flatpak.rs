@@ -172,7 +172,7 @@ pub fn clean() -> Result<(), String> {
 }
 
 /// Abre una app. `args` es lo que iría tras `flatpak run`: opciones, el
-/// identificador y lo que reciba la app. Las de X11 llevan su propio servidor.
+/// identificador y lo que reciba la app. Las de X11 comparten el servidor de la sesión.
 pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
     use std::os::unix::process::CommandExt;
     let id = args.iter().find(|a| !a.starts_with('-')).ok_or("uso: cairn run APP")?;
@@ -192,21 +192,14 @@ pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
         return Err("falta la compatibilidad con X11; repárala con: cairn x11".into());
     };
     let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).ok_or("falta XDG_RUNTIME_DIR")?;
-    let directory = runtime.join(format!("cairn-x11-{}", std::process::id()));
-    std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
-    let result = crate::sandbox::x11(&satellite, &directory).and_then(|(helper, number)| {
-        activation_display(&number);
-        let status = cmd.env("DISPLAY", format!(":{number}")).status().map_err(|e| format!("Flatpak: {e}"));
-        drop(helper);
-        Ok(status?.code().unwrap_or(128))
-    });
-    let _ = std::fs::remove_dir_all(directory);
-    result
+    let number = crate::session_x11::display(&satellite, &runtime.join("cairn-x11"), activation_display)?;
+    Err(format!("Flatpak: {}", cmd.env("DISPLAY", format!(":{number}")).exec()))
 }
 
-/// Publica el `DISPLAY` de la app en el entorno de activación de D-Bus, como
+/// Publica el `DISPLAY` de la sesión en el entorno de activación de D-Bus, como
 /// `dbus-update-activation-environment DISPLAY`: Steam se niega a abrir sin él
 /// y los servicios que la app arranque por D-Bus usan su mismo servidor X11.
+/// Solo al arrancar el servidor: abrir otra app no toca nada de esto.
 fn activation_display(number: &str) {
     let ok = std::process::Command::new("dbus-send")
         .args(activation_args(number))

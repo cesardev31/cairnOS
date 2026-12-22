@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-22",
+  "cargo test --locked -p cairn-programs": {"passed": 35, "ignored": 1, "failed": 0},
+  "con_el_puente_real (xwayland-satellite 0.8.3, Xwayland del anfitrión)": "ok",
+  "cairn run, dos apps a la vez y una tercera después, con un flatpak simulado y bus D-Bus aislado": {
+    "display": [":20", ":20", ":20"], "servers": 1, "portal_restarts": 1
+  },
+  "not_tested": ["Steam real con un juego y otra app X11 a la vez", "Cierre de sesión en CairnOS"]
+}

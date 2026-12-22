@@ -341,9 +341,16 @@ fn bus(base: &Base, run: &Path, development: bool) -> Option<(Helper, PathBuf)> 
     ready.then_some((helper, path))
 }
 
-/// Servidor X11 propio para los programas que no hablan Wayland.
-/// `satellite` es el programa `xwayland-satellite`.
+/// Servidor X11 propio para un programa encerrado: termina con él y no comparte
+/// ventanas ni teclado con los demás. Las apps de Flathub usan el de la sesión
+/// (`session_x11`). `satellite` es el programa `xwayland-satellite`.
 pub fn x11(satellite: &Path, run: &Path) -> Result<(Helper, String), String> {
+    start_x11(satellite, run, false).map(|(child, number)| (Helper(child), number))
+}
+
+/// Arranca el servidor en el primer número libre. Con `detached` queda en su
+/// propia sesión de procesos: no lo cierran Ctrl+C ni la terminal que abrió la app.
+pub fn start_x11(satellite: &Path, run: &Path, detached: bool) -> Result<(Child, String), String> {
     let directory = Path::new("/tmp/.X11-unix");
     if !directory.is_dir() {
         // Como la deja cualquier sistema con X11: de todos, y cada cual borra solo lo suyo.
@@ -376,6 +383,13 @@ pub fn x11(satellite: &Path, run: &Path) -> Result<(Helper, String), String> {
             // al libGL de glvnd, sin proveedor, y caería a dibujar por software.
             command.args(["-glamor", "es"]);
         }
+        if detached {
+            use std::os::unix::process::CommandExt;
+            // SAFETY: entre fork y exec solo se llama a setsid, que es segura ahí.
+            unsafe {
+                command.pre_exec(|| if libc::setsid() < 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
+            }
+        }
         let mut child = command
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -383,10 +397,10 @@ pub fn x11(satellite: &Path, run: &Path) -> Result<(Helper, String), String> {
             .spawn()
             .map_err(|e| format!("X11: {e}"))?;
         let ready = wait_for(&socket, &mut child);
-        let helper = Helper(child);
         if ready {
-            return Ok((helper, number.to_string()));
+            return Ok((child, number.to_string()));
         }
+        drop(Helper(child));
         failures += 1;
         if failures == 3 {
             break;
