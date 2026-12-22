@@ -1,39 +1,24 @@
 # Web pública de CairnOS
 
-Fuentes estáticas en `website/`. Destino elegido: Cloudflare Pages con subida
-directa, sin compilación ni GitHub Actions. El nombre solicitado del proyecto
-es cairnos; la dirección definitiva la devuelve Cloudflare al publicar.
-
-Incluye presentación, captura real, buscador de comandos y descargas desde la
-release usb-live. La API elige cairnos.iso si existe, o la imagen USB comprimida
-publicada. Sin JavaScript o sin API conserva el enlace de esa imagen.
-La ISO no está publicada ni disponible en images en esta sesión. El sitio no
-alberga imágenes de sistema ni promete que la descarga actual sea una ISO.
-
-## Primera publicación
+Publicada en https://cairnos.cesadev.workers.dev mediante Cloudflare CLI,
+como archivos estáticos en Workers. Sin funciones, bindings ni servidor propio.
+La sesión se inicia con `cf auth login`; para publicar cambios:
 
 ```sh
-npx --yes wrangler@4 login
-npx --yes wrangler@4 pages project create cairnos --production-branch main
 sh scripts/deploy_website.sh
 ```
 
-El inicio de sesión se realiza en el navegador mediante Cloudflare OAuth;
-no guardar claves ni tokens en el repositorio. Si el nombre está ocupado,
-elegir otro al crear el proyecto y actualizar el script con ese nombre.
-Para próximas publicaciones basta con ejecutar deploy_website.sh.
-También puede subirse el contenido de website/ desde la opción Direct Upload
-del panel de Cloudflare Pages; index.html debe estar en la raíz de la subida.
+El script comprueba la sintaxis, prepara los assets con `cf deploy website
+--dry-run`, fija el nombre cairnos y publica con `cf deploy --prebuilt`.
+La salida local `.cloudflare/` está excluida de Git. No guardar tokens.
+La web está en `website/`; las descargas del sistema permanecen en Releases.
 
-## Evidencia
+La prueba pública y la versión desplegada están en cloudflare-deployment.json:
+HTTP 200 y coincidencia de hashes con los archivos locales para HTML, CSS,
+JavaScript, logotipo y captura. Falta revisión visual en navegador.
 
-Referencias locales y anclas HTML comprobadas; `node --check website/app.js`;
-release consultada con gh. No se realizó prueba visual en navegador.
-El estado de publicación está en validation.json; preparar los archivos no
-significa que la web esté publicada.
-
-GitHub Pages quedó configurado, pero su despliegue fue bloqueado por una
-incidencia de facturación de la cuenta. El workflow se conserva para uso manual,
-sin lanzarlo al modificar la web. Su dirección devolvía 404.
-
-Referencia: https://developers.cloudflare.com/pages/get-started/direct-upload/
+La web selecciona la ISO si existe en usb-live, o la imagen USB comprimida
+publicada. No se ha subido una ISO nueva con este despliegue.
+GitHub Pages fue descartado tras un bloqueo por facturación; su workflow
+permanece disponible solo para ejecución manual. La propuesta anterior de
+Cloudflare Pages se sustituyó por Workers estáticos, compatible con cf auth.

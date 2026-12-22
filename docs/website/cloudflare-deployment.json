@@ -1,0 +1,33 @@
+{
+  "url": "https://cairnos.cesadev.workers.dev",
+  "provider": "Cloudflare Workers static assets",
+  "version_id": "da84140b-d65f-4e37-bfcd-10777a043209",
+  "checks": [
+    {
+      "path": "/",
+      "http": 200,
+      "matches_source": true
+    },
+    {
+      "path": "/style.css",
+      "http": 200,
+      "matches_source": true
+    },
+    {
+      "path": "/app.js",
+      "http": 200,
+      "matches_source": true
+    },
+    {
+      "path": "/assets/mark.svg",
+      "http": 200,
+      "matches_source": true
+    },
+    {
+      "path": "/assets/desktop.png",
+      "http": 200,
+      "matches_source": true
+    }
+  ],
+  "browser_visual_test": "not run"
+}

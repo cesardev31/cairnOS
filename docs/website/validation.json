@@ -6,12 +6,12 @@
   "browser_visual_test": "not run",
   "javascript_syntax": "passed",
   "pages_configured": true,
-  "public_url": "https://cesardev31.github.io/cairnOS/",
+  "public_url": "https://cairnos.cesadev.workers.dev",
   "deployment": "blocked",
   "github_message": "The job was not started because your account is locked due to a billing issue.",
   "run": "https://github.com/cesardev31/cairnOS/actions/runs/50897394571",
-  "http_status": 404,
-  "target": "Cloudflare Pages Direct Upload",
-  "cloudflare_deployment": "pending authentication",
+  "http_status": 200,
+  "target": "Cloudflare Workers static assets",
+  "cloudflare_deployment": "published",
   "deployment_script_syntax": "passed"
 }

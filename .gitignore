@@ -6,3 +6,6 @@
 **/node_modules/
 **/dist/
 __pycache__/
+
+# Salida y estado local de la CLI de Cloudflare
+.cloudflare/
