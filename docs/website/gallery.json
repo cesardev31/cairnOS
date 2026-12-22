@@ -1,0 +1,12 @@
+{
+  "local_references": "passed",
+  "javascript_syntax": "passed",
+  "screenshots": {
+    "terminal.png": "docs/apps/terminal.png",
+    "store.png": "docs/desktop/store-home.png",
+    "appearance.png": "docs/settings/apariencia.png"
+  },
+  "screenshot_inspection": "viewed source captures",
+  "browser_visual_test": "not run",
+  "lightbox": "native dialog, Escape and explicit close, focus restored"
+}

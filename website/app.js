@@ -65,3 +65,20 @@ document.querySelectorAll('.commands article').forEach(card => {
     }
   });
 });
+
+const photoDialog = document.querySelector('.photo-dialog');
+if (photoDialog && typeof photoDialog.showModal === 'function') {
+  let photoTrigger;
+  document.querySelectorAll('.photo').forEach(button => {
+    button.addEventListener('click', () => {
+      photoTrigger = button;
+      const original = button.querySelector('img');
+      const enlarged = photoDialog.querySelector('img');
+      enlarged.src = original.src;
+      enlarged.alt = original.alt;
+      photoDialog.querySelector('p').textContent = original.alt;
+      photoDialog.showModal();
+    });
+  });
+  photoDialog.addEventListener('close', () => photoTrigger?.focus());
+}
