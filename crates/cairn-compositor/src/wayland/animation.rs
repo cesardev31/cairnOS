@@ -11,6 +11,7 @@ use smithay::desktop::Window;
 use smithay::utils::{IsAlive, Logical, Rectangle};
 
 use super::CairnState;
+#[cfg(test)]
 use cairn_shell::decoration::TITLEBAR_H;
 use cairn_theme::motion::MotionSpec;
 
@@ -92,10 +93,10 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
 }
 
 /// Marco visible (cabecera de servidor incluida) de un contenido.
-pub fn frame_of(content: Rectangle<i32, Logical>) -> Rectangle<f64, Logical> {
+pub fn frame_of(content: Rectangle<i32, Logical>, header: i32) -> Rectangle<f64, Logical> {
     Rectangle::new(
-        (content.loc.x as f64, (content.loc.y - TITLEBAR_H) as f64).into(),
-        (content.size.w as f64, (content.size.h + TITLEBAR_H) as f64).into(),
+        (content.loc.x as f64, (content.loc.y - header) as f64).into(),
+        (content.size.w as f64, (content.size.h + header) as f64).into(),
     )
 }
 
@@ -282,7 +283,7 @@ mod tests {
     #[test]
     fn marco_incluye_la_cabecera() {
         let content = Rectangle::new((10, 100).into(), (300, 200).into());
-        let frame = frame_of(content);
+        let frame = frame_of(content, TITLEBAR_H);
         assert_eq!(frame.loc.y, (100 - TITLEBAR_H) as f64);
         assert_eq!(frame.size.h, (200 + TITLEBAR_H) as f64);
     }

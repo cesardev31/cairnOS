@@ -3,6 +3,41 @@ use cairn_shell::decoration::{self, Fill, FrameStyle};
 use cairn_shell::desktop_render::NoText;
 use cairn_theme::colors::{Accent, DEFAULT_TRANSPARENCY_PCT, ThemeMode, theme_vars};
 
+#[cfg(feature = "wayland-layer-shell")]
+#[test]
+#[ignore = "genera vistas del renderizador en CAIRN_TAB_PREVIEW_DIR"]
+fn vistas_de_la_barra_de_terminal() {
+    use cairn_shell::{desktop_render::{TextPainter, TextStyle}, paint::{Canvas, Color, Rect}};
+    let directory = std::path::PathBuf::from(std::env::var_os("CAIRN_TAB_PREVIEW_DIR").expect("directorio de vistas"));
+    std::fs::create_dir_all(&directory).unwrap();
+    let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+    let mut text = cairn_shell::text::FontText::new().unwrap();
+    for count in [1, 2, 3] {
+        let terminal_tabs = count > 1;
+        let style = FrameStyle {
+            title: "Terminal".into(), active: true, lights_hover: false,
+            terminal_tabs, maximized: false, fill: Fill::Glass,
+            tabs: ["~/proyectos/cairnOS", "~/Documentos", "~/Descargas"].iter().take(count).map(|s| s.to_string()).collect(), tab: count - 1,
+        };
+        let header = decoration::header_height(terminal_tabs);
+        let frame = decoration::draw_frame(780, 150 - header, &style, &theme, &mut text);
+        let mut canvas = Canvas::new(frame.width, frame.height);
+        canvas.fill_rect(Rect::new(0.0, 0.0, frame.width as f32, frame.height as f32), Color::hex(0x101126));
+        canvas.draw_canvas(&frame, 0, 0);
+        let top = decoration::MARGIN.top + header;
+        canvas.fill_rect(Rect::new(decoration::MARGIN.left as f32, top as f32, 780.0, (150 - header) as f32), Color::hex(0x0e102c));
+        text.draw(&mut canvas, (decoration::MARGIN.left + 20) as f32, (top + 30) as f32, "cesar@cairn  ~/proyectos/cairnOS  $", TextStyle { size_px: 13.0, weight: 500.0, display: false, color: Color::hex(0xb8bcff) });
+        let mut bgra = vec![0; canvas.width * canvas.height * 4];
+        canvas.write_argb8888(&mut bgra);
+        for pixel in bgra.chunks_exact_mut(4) { pixel.swap(0, 2); }
+        let file = std::fs::File::create(directory.join(format!("terminal-{count}-tabs.png"))).unwrap();
+        let mut encoder = png::Encoder::new(file, canvas.width as u32, canvas.height as u32);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header().unwrap().write_image_data(&bgra).unwrap();
+    }
+}
+
 #[test]
 fn cambiar_titulo_foco_o_botones_conserva_el_fondo_del_marco() {
     let theme = theme_vars(
@@ -15,7 +50,7 @@ fn cambiar_titulo_foco_o_botones_conserva_el_fondo_del_marco() {
         let mut style = FrameStyle {
             title: "Terminal".into(),
             active: false,
-            lights_hover: false,
+            lights_hover: false, terminal_tabs: false,
             maximized: false,
             fill, tabs: Vec::new(), tab: 0,
 };
@@ -51,7 +86,7 @@ fn coste_de_actualizar_una_cabecera() {
     let style = FrameStyle {
         title: "Terminal".into(),
         active: true,
-        lights_hover: false,
+        lights_hover: false, terminal_tabs: false,
         maximized: false,
         fill: Fill::Glass, tabs: Vec::new(), tab: 0,
 };
@@ -94,16 +129,18 @@ fn estirar_el_centro_conserva_esquinas_sombras_y_relleno() {
     for mode in [ThemeMode::Dark, ThemeMode::Light] {
         let theme = theme_vars(mode, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
         for fill in [Fill::Glass, Fill::SolidBody, Fill::Solid] {
-            for (w, h, maximized) in [
-                (700, 500, false),
-                (320, 160, false),
-                (192, 400, true),
-                (1366, 768, true),
+            for (w, h, maximized, terminal_tabs) in [
+                (700, 500, false, false),
+                (320, 160, false, false),
+                (192, 400, true, false),
+                (1366, 768, true, false),
+                (780, 392, false, true),
+                (1366, 700, true, true),
             ] {
                 let style = FrameStyle {
                     title: String::new(),
                     active: false,
-                    lights_hover: false,
+                    lights_hover: false, terminal_tabs,
                     maximized,
                     fill, tabs: Vec::new(), tab: 0,
 };
@@ -162,7 +199,7 @@ fn coste_de_redimensionar_el_marco() {
     let style = FrameStyle {
         title: "Terminal".into(),
         active: true,
-        lights_hover: false,
+        lights_hover: false, terminal_tabs: false,
         maximized: false,
         fill: Fill::Glass, tabs: Vec::new(), tab: 0,
 };

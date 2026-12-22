@@ -3,7 +3,6 @@
 //! cursor muestra la dirección (`ew-resize`, `nwse-resize`…). También atiende
 //! `xdg_toplevel.resize` cuando lo pide la aplicación.
 
-use cairn_shell::decoration::TITLEBAR_H;
 use smithay::desktop::Window;
 use smithay::input::pointer::CursorIcon;
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
@@ -86,8 +85,8 @@ impl CairnState {
     fn frame_rect(&self, window: &Window) -> Option<Rectangle<f64, Logical>> {
         let content = self.content_rect(window)?;
         Some(Rectangle::new(
-            (content.loc.x as f64, (content.loc.y - TITLEBAR_H) as f64).into(),
-            (content.size.w as f64, (content.size.h + TITLEBAR_H) as f64).into(),
+            (content.loc.x as f64, (content.loc.y - self.decoration_height(window)) as f64).into(),
+            (content.size.w as f64, (content.size.h + self.decoration_height(window)) as f64).into(),
         ))
     }
 

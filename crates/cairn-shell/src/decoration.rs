@@ -14,6 +14,11 @@ use crate::paint::{Canvas, Color, Rect, Shadow};
 
 /// Alto de la cabecera (`h-11`).
 pub const TITLEBAR_H: i32 = 34;
+pub const TERMINAL_TABBAR_H: i32 = 30;
+
+pub fn header_height(terminal: bool) -> i32 {
+    TITLEBAR_H + if terminal { TERMINAL_TABBAR_H } else { 0 }
+}
 /// Radio de ventana maximizada (`borderRadius: 12`).
 pub const MAXIMIZED_RADIUS: f32 = 12.0;
 
@@ -81,6 +86,8 @@ pub struct FrameStyle {
     pub active: bool,
     /// El puntero está sobre el semáforo: se muestran los glifos.
     pub lights_hover: bool,
+    /// Barra propia de la Terminal, debajo del título.
+    pub terminal_tabs: bool,
     pub maximized: bool,
     pub fill: Fill,
     /// Títulos de las pestañas si la ventana va agrupada con otras (vacío si
@@ -126,6 +133,24 @@ pub fn hit_test_tabs(x: f32, y: f32, width: f32, tabs: usize) -> Option<Hit> {
         }
     }
     Some(Hit::Title)
+}
+
+/// La Terminal conserva su cabecera y añade una fila independiente de pestañas.
+pub fn hit_test_terminal(x: f32, y: f32, width: f32, tabs: usize) -> Option<Hit> {
+    if y < TITLEBAR_H as f32 { return hit_test(x, y, width); }
+    if !(0.0..width).contains(&x) || !(TITLEBAR_H as f32..header_height(true) as f32).contains(&y) { return None; }
+    for (i, tab) in terminal_tab_rects(width, tabs).into_iter().enumerate() {
+        if tab.contains(x, y) {
+            return Some(if tab_close_rect(tab).contains(x, y) { Hit::TabClose(i) } else { Hit::Tab(i) });
+        }
+    }
+    Some(Hit::Title)
+}
+
+pub fn terminal_tab_rects(width: f32, tabs: usize) -> Vec<Rect> {
+    let available = (width - 16.0).max(0.0);
+    let w = available / tabs.max(1) as f32;
+    (0..tabs).map(|i| Rect::new(8.0 + i as f32 * w, TITLEBAR_H as f32 + 2.0, w, TERMINAL_TABBAR_H as f32 - 2.0)).collect()
 }
 
 /// Pestañas de la cabecera: reparten el hueco tras el semáforo, hasta 220 px cada una.
@@ -180,13 +205,14 @@ pub fn draw_frame_base(
     theme: &ThemeTokens,
     _text: &mut dyn TextPainter,
 ) -> Canvas {
-    let (cw, ch) = canvas_size(content_w, content_h);
+    let extra = header_height(style.terminal_tabs) - TITLEBAR_H;
+    let (cw, ch) = canvas_size(content_w, content_h + extra);
     let mut canvas = Canvas::new(cw.max(1) as usize, ch.max(1) as usize);
     let window = Rect::new(
         MARGIN.left as f32,
         MARGIN.top as f32,
         content_w as f32,
-        (content_h + TITLEBAR_H) as f32,
+        (content_h + header_height(style.terminal_tabs)) as f32,
     );
     let radius = if style.maximized {
         MAXIMIZED_RADIUS
@@ -205,7 +231,7 @@ pub fn draw_frame_base(
         Fill::Glass => canvas.fill_rounded(window, radius, theme.surface.into()),
         Fill::Solid => canvas.fill_rounded(window, radius, solid),
         Fill::SolidBody => {
-            let header = TITLEBAR_H as f32 / window.h;
+            let header = header_height(style.terminal_tabs) as f32 / window.h;
             let (glass, dark): (Color, Color) = (theme.surface.into(), solid);
             canvas.fill_rounded_with(window, radius, |t| if t < header { glass } else { dark });
         }
@@ -224,7 +250,7 @@ pub fn draw_frame_base(
 
 /// Solo controles y título: no depende de la altura del contenido ni redibuja sombras.
 pub fn draw_header(content_w: i32, style: &FrameStyle, theme: &ThemeTokens, text: &mut dyn TextPainter) -> Canvas {
-    let mut canvas = Canvas::new(content_w.max(1) as usize, TITLEBAR_H as usize);
+    let mut canvas = Canvas::new(content_w.max(1) as usize, header_height(style.terminal_tabs) as usize);
     // Semáforo.
     let cy = TITLEBAR_H as f32 * 0.5;
     for (index, (_, hex, glyph)) in LIGHTS.iter().enumerate() {
@@ -256,7 +282,9 @@ pub fn draw_header(content_w: i32, style: &FrameStyle, theme: &ThemeTokens, text
             Color::from(theme.text).with_alpha(0.6)
         },
     };
-    if style.tabs.len() > 1 {
+    if style.terminal_tabs {
+        draw_terminal_tabs(&mut canvas, content_w as f32, style, theme, title_style, text);
+    } else if style.tabs.len() > 1 {
         draw_tabs(&mut canvas, content_w as f32, style, theme, title_style, text);
         return canvas;
     }
@@ -270,6 +298,32 @@ pub fn draw_header(content_w: i32, style: &FrameStyle, theme: &ThemeTokens, text
         text.draw(&mut canvas, x, cy + 4.5, &title, title_style);
     }
     canvas
+}
+
+fn draw_terminal_tabs(canvas: &mut Canvas, width: f32, style: &FrameStyle, theme: &ThemeTokens, title: TextStyle, text: &mut dyn TextPainter) {
+    let ink: Color = theme.text.into();
+    canvas.fill_rect(Rect::new(1.0, TITLEBAR_H as f32, width - 2.0, TERMINAL_TABBAR_H as f32), ink.with_alpha(0.018));
+    for (i, (tab, label)) in terminal_tab_rects(width, style.tabs.len()).into_iter().zip(&style.tabs).enumerate() {
+        let selected = i == style.tab;
+        if selected {
+            canvas.fill_rounded(Rect::new(tab.x + 2.0, tab.y, (tab.w - 4.0).max(0.0), tab.h - 2.0), 5.0, ink.with_alpha(if style.active { 0.065 } else { 0.035 }));
+            let marker = (tab.w - 16.0).clamp(0.0, 24.0);
+            canvas.fill_rounded(Rect::new(tab.x + (tab.w - marker) * 0.5, tab.y + tab.h - 2.0, marker, 1.5), 0.75, Color::from(theme.accent).with_alpha(if style.active { 0.8 } else { 0.35 }));
+        } else if i + 1 < style.tabs.len() && i + 1 != style.tab {
+            canvas.fill_rect(Rect::new(tab.x + tab.w - 0.5, tab.y + 7.0, 1.0, tab.h - 14.0), ink.with_alpha(0.09));
+        }
+        let close = tab_close_rect(tab);
+        let room = (tab.w - 48.0).max(0.0);
+        if room > 8.0 {
+            let font = TextStyle { size_px: 11.5, weight: if selected { 550.0 } else { 450.0 }, color: ink.with_alpha(if selected { 0.9 } else { 0.48 }), ..title };
+            let label = fit(text, label, font, room);
+            let label_w = text.measure(&label, font);
+            text.draw(canvas, tab.x + 16.0 + (room - label_w) * 0.5, tab.y + tab.h * 0.5 + 4.0, &label, font);
+        }
+        if tab.w >= 30.0 {
+            crate::icon::draw(canvas, "X", Rect::new(close.x + 4.0, close.y + 4.0, 8.0, 8.0), 1.7, ink.with_alpha(if selected { 0.5 } else { 0.22 }));
+        }
+    }
 }
 
 /// Pestañas de un grupo: la visible resaltada, cada una con su título y una ×.
@@ -298,9 +352,9 @@ fn draw_tabs(canvas: &mut Canvas, width: f32, style: &FrameStyle, theme: &ThemeT
 
 /// Contorno (x, y, ancho, alto) de la ventana entera, cabecera incluida, y el
 /// radio de sus esquinas: ahí el compositor dibuja el vidrio desenfocado.
-pub fn glass_shape(x: i32, content_y: i32, w: i32, content_h: i32, maximized: bool) -> ((i32, i32, i32, i32), f32) {
+pub fn glass_shape(x: i32, content_y: i32, w: i32, content_h: i32, maximized: bool, header: i32) -> ((i32, i32, i32, i32), f32) {
     let radius = if maximized { MAXIMIZED_RADIUS } else { RADII.window_px };
-    ((x, content_y - TITLEBAR_H, w, content_h + TITLEBAR_H), radius)
+    ((x, content_y - header, w, content_h + header), radius)
 }
 
 /// Color sólido de ventana y cabecera: la superficie del tema sobre el tono
@@ -331,6 +385,44 @@ fn fit(text: &mut dyn TextPainter, title: &str, style: TextStyle, max: f32) -> S
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn las_pestanas_de_terminal_ocupan_una_fila_bajo_la_cabecera() {
+        for count in [2, 3, 8, 20] {
+            let tabs = terminal_tab_rects(780.0, count);
+            assert_eq!(tabs.len(), count);
+            assert!((tabs.iter().map(|t| t.w).sum::<f32>() - 764.0).abs() < 0.01);
+            for (i, tab) in tabs.iter().enumerate() {
+                assert!(tab.y >= TITLEBAR_H as f32);
+                assert!(tab.x >= 0.0 && tab.x + tab.w <= 780.01);
+                assert_eq!(hit_test_terminal(tab.x + 1.0, tab.y + 1.0, 780.0, count), Some(Hit::Tab(i)));
+                if tab.w >= 30.0 {
+                    let close = tab_close_rect(*tab);
+                    assert_eq!(hit_test_terminal(close.x + 8.0, close.y + 8.0, 780.0, count), Some(Hit::TabClose(i)));
+                }
+            }
+            // La cabecera conserva el arrastre; las pestañas no lo sustituyen.
+            assert_eq!(hit_test_terminal(300.0, 17.0, 780.0, count), Some(Hit::Title));
+            assert_eq!(hit_test_terminal(300.0, 70.0, 780.0, count), None);
+        }
+    }
+
+    #[test]
+    fn el_contenido_de_terminal_queda_debajo_de_la_barra() {
+        let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
+        let style = FrameStyle {
+            title: "Terminal".into(), active: true, lights_hover: false,
+            terminal_tabs: true, maximized: false, fill: Fill::Glass,
+            tabs: vec!["primera".into(), "segunda".into()], tab: 1,
+        };
+        let header = draw_header(780, &style, &theme, &mut NoText);
+        assert_eq!((header.width, header.height), (780, 64));
+        let full = draw_frame(780, 396, &style, &theme, &mut NoText);
+        // El marco exterior mide lo mismo que una ventana sin pestañas con
+        // 426 px de contenido: la barra ocupa espacio dentro de la ventana.
+        assert_eq!((full.width as i32, full.height as i32), canvas_size(780, 426));
+        assert_eq!(glass_shape(100, 164, 780, 396, false, 64).0, (100, 100, 780, 460));
+    }
+
     #[test]
     fn las_pestanas_se_reparten_y_se_eligen_con_el_raton() {
         use super::*;
@@ -369,7 +461,7 @@ mod tests {
         let style = FrameStyle {
             title: "Prueba".into(),
             active: true,
-            lights_hover: false,
+            lights_hover: false, terminal_tabs: false,
             maximized: false,
             fill: Fill::Glass, tabs: Vec::new(), tab: 0,
 };

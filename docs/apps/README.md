@@ -56,11 +56,14 @@ Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independi
 
 ### Uso práctico, al estilo de Ghostty
 
-foot no tiene pestañas ni divisiones; el resto del comportamiento cotidiano de Ghostty se cubre así:
+Las pestañas de la Terminal se agrupan en el compositor, con una barra propia
+debajo de la cabecera; ver [pestañas](../desktop/tabs/README.md). Las divisiones
+de terminal quedan pendientes. El resto del comportamiento cotidiano se cubre así:
 
 | Función | Cómo |
 | --- | --- |
-| Copiar / pegar | Ctrl+C con texto seleccionado / Ctrl+V. Sin selección, Ctrl+C interrumpe. También Ctrl+Mayús+C / V, y con el ratón: seleccionar copia y el clic derecho abre un menú con Copiar, Pegar, Buscar y Nueva ventana |
+| Copiar / pegar | Ctrl+C copia la selección; sin selección, interrumpe. Ctrl+Mayús+V pega texto; Ctrl+V llega al programa para pegar imágenes. Con el ratón: seleccionar copia y el clic derecho abre un menú con Copiar, Pegar, Buscar y Nueva ventana |
+| Nueva pestaña | Ctrl+T o Ctrl+Mayús+T; la barra aparece desde la segunda pestaña y desaparece al quedar una |
 | Nueva ventana en la misma carpeta | Ctrl+Mayús+N; zsh informa la carpeta con OSC 7 |
 | Saltar entre órdenes | Ctrl+Mayús+Z / X (o Ctrl+Mayús+RePág / AvPág); zsh marca cada orden con OSC 133 |
 | Buscar en el historial | Ctrl+Mayús+F (o Ctrl+Mayús+R); dentro, Ctrl+R / Ctrl+S |

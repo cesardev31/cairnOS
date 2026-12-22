@@ -9,7 +9,7 @@
 use std::time::{Duration, Instant};
 
 use smithay::desktop::Window;
-use smithay::utils::{IsAlive, SERIAL_COUNTER};
+use smithay::utils::{IsAlive, Logical, Rectangle, SERIAL_COUNTER};
 use smithay::wayland::compositor::with_states;
 use smithay::wayland::shell::xdg::XdgToplevelSurfaceData;
 
@@ -29,6 +29,9 @@ pub struct Tabs {
 pub struct Group {
     pub windows: Vec<Window>,
     pub active: usize,
+    /// El cliente puede retirar su buffer antes de destruir el toplevel.
+    /// Se conserva el último rectángulo válido para mostrar la pestaña siguiente.
+    placement: Rectangle<i32, Logical>,
 }
 
 impl Tabs {
@@ -57,6 +60,26 @@ pub fn title(window: &Window) -> String {
 }
 
 impl CairnState {
+    pub fn refresh_tab_placements(&mut self) {
+        for i in 0..self.tabs.groups.len() {
+            let group = &self.tabs.groups[i];
+            let Some(window) = group.windows.get(group.active) else { continue };
+            if let Some(content) = self.content_rect(window)
+                && content.size.w > 1 && content.size.h > 1
+            {
+                self.tabs.groups[i].placement = content;
+            }
+        }
+    }
+
+    pub fn terminal_tabbar(&self, window: &Window) -> bool {
+        app_id(window) == "org.cairnos.Terminal" && self.tab_count(window) > 1
+    }
+
+    pub fn decoration_height(&self, window: &Window) -> i32 {
+        cairn_shell::decoration::header_height(self.terminal_tabbar(window))
+    }
+
     /// Títulos de las pestañas del grupo de `window` (vacío si va sola).
     pub fn tab_titles(&self, window: &Window) -> Vec<String> {
         let Some(g) = self.tabs.group_of(window) else { return Vec::new() };
@@ -88,13 +111,19 @@ impl CairnState {
         if at.elapsed() > PENDING || !parent.alive() || parent == *window || app_id(&parent) != app_id(window) {
             return;
         }
-        let (Some(location), Some(content)) = (self.space.element_location(&parent), self.content_rect(&parent)) else {
+        let (Some(mut location), Some(mut content)) = (self.space.element_location(&parent), self.content_rect(&parent)) else {
             return;
         };
+        // La segunda pestaña reserva su fila dentro del marco existente.
+        if app_id(&parent) == "org.cairnos.Terminal" && self.tab_count(&parent) <= 1 {
+            let extra = cairn_shell::decoration::TERMINAL_TABBAR_H;
+            location.y += extra;
+            content.size.h = (content.size.h - extra).max(1);
+        }
         let g = match self.tabs.group_of(&parent) {
             Some(g) => g,
             None => {
-                self.tabs.groups.push(Group { windows: vec![parent.clone()], active: 0 });
+                self.tabs.groups.push(Group { windows: vec![parent.clone()], active: 0, placement: Rectangle::new(location, content.size) });
                 self.tabs.groups.len() - 1
             }
         };
@@ -111,6 +140,9 @@ impl CairnState {
 
     /// Pone `window` donde estaba la pestaña anterior, con su tamaño.
     fn place_tab(&mut self, window: &Window, location: smithay::utils::Point<i32, smithay::utils::Logical>, size: smithay::utils::Size<i32, smithay::utils::Logical>) {
+        if let Some(g) = self.tabs.group_of(window) {
+            self.tabs.groups[g].placement = Rectangle::new(location, size);
+        }
         self.space.map_element(window.clone(), location, true);
         if let Some(entry) = self.workspace_windows.iter_mut().find(|(_, w, _)| w == window) {
             entry.2 = location;
@@ -181,7 +213,7 @@ impl CairnState {
     /// al lado en su sitio. Con una sola ventana el grupo desaparece.
     pub fn tab_closed(&mut self, window: &Window) {
         let Some(g) = self.tabs.group_of(window) else { return };
-        let place = self.space.element_location(window).zip(self.content_rect(window));
+        let place = self.tabs.groups[g].placement;
         let group = &mut self.tabs.groups[g];
         let index = group.windows.iter().position(|w| w == window).unwrap_or(0);
         let was_active = index == group.active;
@@ -190,13 +222,21 @@ impl CairnState {
             group.active = group.active.saturating_sub(1);
         }
         let next = group.windows.get(group.active).cloned();
+        let collapse = group.windows.len() == 1 && app_id(window) == "org.cairnos.Terminal";
         if group.windows.len() <= 1 {
             self.tabs.groups.remove(g);
         }
-        if was_active && let (Some(next), Some((location, content))) = (next, place) {
-            self.space.unmap_elem(window);
-            self.place_tab(&next, location, content.size);
-            self.focus_window(&next, SERIAL_COUNTER.next_serial());
+        if (was_active || collapse) && let Some(next) = next {
+            let mut location = place.loc;
+            let mut size = place.size;
+            if collapse {
+                let extra = cairn_shell::decoration::TERMINAL_TABBAR_H;
+                location.y -= extra;
+                size.h += extra;
+            }
+            if was_active { self.space.unmap_elem(window); }
+            self.place_tab(&next, location, size);
+            if was_active { self.focus_window(&next, SERIAL_COUNTER.next_serial()); }
         }
         self.sync_toplevels();
     }

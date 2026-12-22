@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-22",
+  "design": {
+    "row_height_px": 30,
+    "below_titlebar": true,
+    "new_button": false,
+    "equal_width_tabs": true,
+    "hide_when_single": true
+  },
+  "checks": {
+    "shell_decoration_tests_passed": 5,
+    "frame_comparison_tests_passed": 2,
+    "preview_generation_passed": true,
+    "drm_backend_compilation": true,
+    "nested_backend_compilation": true,
+    "real_terminal_lifecycle_checks_passed": 6
+  },
+  "commands": [
+    "PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/share/pkgconfig LIBRARY_PATH=/usr/lib cargo check --offline -p cairn-compositor --no-default-features --features backend-drm",
+    "PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/share/pkgconfig LIBRARY_PATH=/usr/lib cargo test --offline -p cairn-shell --features wayland-layer-shell --test decoration_comparison --lib --no-run",
+    "LD_LIBRARY_PATH=/nix/store/fnbham638axrrfpkmkhrmkhs50d76cyh-glibc-2.44-79/lib:/usr/lib build/cargo/debug/deps/cairn_shell-4d7212ae0f16e7ec decoration::tests",
+    "LD_LIBRARY_PATH=/nix/store/fnbham638axrrfpkmkhrmkhs50d76cyh-glibc-2.44-79/lib:/usr/lib build/cargo/debug/deps/decoration_comparison-4ae799f3938e69d7",
+    "CAIRN_TAB_PREVIEW_DIR=docs/desktop/tabs LD_LIBRARY_PATH=/nix/store/fnbham638axrrfpkmkhrmkhs50d76cyh-glibc-2.44-79/lib:/usr/lib build/cargo/debug/deps/decoration_comparison-4ae799f3938e69d7 vistas_de_la_barra_de_terminal --ignored",
+    "CAIRN_TEST_LIBRARY_PATH=/nix/store/fnbham638axrrfpkmkhrmkhs50d76cyh-glibc-2.44-79/lib:/usr/lib python3 scripts/test_terminal_tabs.py"
+  ],
+  "limits": [
+    "Prueba real anidada con Mesa Iris Xe; el escritorio instalado no fue reemplazado.",
+    "Pendiente publicar el paquete construido con el sysroot y validar en otra sesión DRM.",
+    "Las vistas PNG se generan con el renderizador de decoraciones y texto de ejemplo."
+  ]
+}

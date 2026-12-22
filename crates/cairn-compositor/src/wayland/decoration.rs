@@ -134,10 +134,14 @@ impl CairnState {
                 continue;
             };
             let local = point - content.loc.to_f64();
-            let header_y = local.y + TITLEBAR_H as f64;
+            let header_y = local.y + self.decoration_height(window) as f64;
             if local.y < 0.0
                 && let Some(hit) =
-                    decoration::hit_test_tabs(local.x as f32, header_y as f32, content.size.w as f32, self.tab_count(window))
+                    if self.terminal_tabbar(window) {
+                        decoration::hit_test_terminal(local.x as f32, header_y as f32, content.size.w as f32, self.tab_count(window))
+                    } else {
+                        decoration::hit_test_tabs(local.x as f32, header_y as f32, content.size.w as f32, self.tab_count(window))
+                    }
             {
                 return Some((window.clone(), Some(hit)));
             }
@@ -168,6 +172,7 @@ impl CairnState {
             title,
             active: focused,
             lights_hover: self.decorations.hover_lights.as_ref() == Some(window),
+            terminal_tabs: self.terminal_tabbar(window),
             maximized,
             fill: toplevel.map_or(Fill::Glass, frame_fill),
             tabs: self.tab_titles(window),
@@ -228,7 +233,7 @@ impl CairnState {
             let (_, _, _, buffer) = cache.as_ref()?;
             let origin = Point::<f64, Logical>::from((
                 (content.loc.x - MARGIN.left) as f64,
-                (content.loc.y - TITLEBAR_H - MARGIN.top) as f64,
+                (content.loc.y - self.decoration_height(window) - MARGIN.top) as f64,
             ));
             return MemoryRenderBufferRenderElement::from_buffer(
                 renderer, origin.to_physical(scale), buffer, Some(alpha), None, None, Kind::Unspecified,
@@ -241,7 +246,7 @@ impl CairnState {
         let mut cache = data.cache.borrow_mut();
         let (stamp, prefs) = cairn_shell::preferences::cached();
         let base_style = FrameStyle {
-            title: String::new(), active: false, lights_hover: false,
+            title: String::new(), active: false, lights_hover: false, terminal_tabs: style.terminal_tabs,
             maximized: style.maximized, fill: style.fill, tabs: Vec::new(), tab: 0,
         };
         let fresh = cache
@@ -277,10 +282,10 @@ impl CairnState {
         let (_, _, _, buffer) = cache.as_ref()?;
         let origin = Point::<f64, Logical>::from((
             (content.loc.x - MARGIN.left) as f64,
-            (content.loc.y - TITLEBAR_H - MARGIN.top) as f64,
+            (content.loc.y - self.decoration_height(window) - MARGIN.top) as f64,
         ));
-        let source: Size<i32, Logical> = decoration::canvas_size(base_size.w, base_size.h).into();
-        let target: Size<i32, Logical> = decoration::canvas_size(content.size.w, content.size.h).into();
+        let source: Size<i32, Logical> = decoration::canvas_size(base_size.w, base_size.h + self.decoration_height(window) - TITLEBAR_H).into();
+        let target: Size<i32, Logical> = decoration::canvas_size(content.size.w, content.size.h + self.decoration_height(window) - TITLEBAR_H).into();
         let base = MemoryRenderBufferRenderElement::from_buffer(
             renderer, origin.to_physical(scale), buffer, None,
             Some(Rectangle::from_size(source.to_f64())), Some(target), Kind::Unspecified,
@@ -291,7 +296,7 @@ impl CairnState {
             FrameElement::plain(base)
         };
         let mut header = data.header.borrow_mut();
-        let header_size = Size::from((content.size.w, TITLEBAR_H));
+        let header_size = Size::from((content.size.w, self.decoration_height(window)));
         if !header.as_ref().is_some_and(|(s, size, t, _)| *s == style && *size == header_size && *t == stamp) {
             let canvas = with_text(|text| {
                 let theme = prefs.as_ref().map(cairn_shell::preferences::theme).unwrap_or_else(|| {
@@ -305,7 +310,7 @@ impl CairnState {
             *header = Some((style, header_size, stamp, buffer));
         }
         let (_, _, _, buffer) = header.as_ref()?;
-        let origin = Point::<f64, Logical>::from((content.loc.x as f64, (content.loc.y - TITLEBAR_H) as f64));
+        let origin = Point::<f64, Logical>::from((content.loc.x as f64, (content.loc.y - self.decoration_height(window)) as f64));
         let header = MemoryRenderBufferRenderElement::from_buffer(
             renderer, origin.to_physical(scale), buffer,
             (alpha < 1.0).then_some(alpha), None, None, Kind::Unspecified,
@@ -371,7 +376,7 @@ impl CairnState {
         let screen = self.area_at(self.pointer_location);
         let area = if screen == self.primary_area() { self.work_area() } else { screen };
         let target = self.pointer_location - drag.offset;
-        let min_y = area.loc.y + TITLEBAR_H;
+        let min_y = area.loc.y + self.decoration_height(&window);
         let max_y = (area.loc.y + area.size.h - 40).max(min_y);
         let loc: Point<i32, Logical> = (
             target.x.round() as i32,
@@ -403,7 +408,7 @@ impl CairnState {
         let hover = match self.window_under(self.pointer_location) {
             Some((window, Some(_))) => self.content_rect(&window).and_then(|content| {
                 let local = self.pointer_location - content.loc.to_f64();
-                decoration::over_lights(local.x as f32, (local.y + TITLEBAR_H as f64) as f32)
+                decoration::over_lights(local.x as f32, (local.y + self.decoration_height(&window) as f64) as f32)
                     .then_some(window)
             }),
             _ => None,
@@ -416,7 +421,7 @@ impl CairnState {
     /// activa está maximizada y los muestra al acercar el puntero al borde.
     fn maximized_rect(&self, window: Option<&Window>) -> Rectangle<i32, Logical> {
         let area = window.map_or_else(|| self.primary_area(), |w| self.area_of(w));
-        self.maximized_in(area)
+        self.maximized_in(area, window.map_or(TITLEBAR_H, |w| self.decoration_height(w)))
     }
 
     pub fn toggle_maximize(&mut self, window: &Window) {
@@ -448,8 +453,8 @@ impl CairnState {
                 self.start_animation(
                     &window,
                     AnimationKind::Resize,
-                    frame_of(content),
-                    frame_of(rect),
+                    frame_of(content, self.decoration_height(&window)),
+                    frame_of(rect, self.decoration_height(&window)),
                     content,
                 );
             }
@@ -499,8 +504,8 @@ impl CairnState {
                 self.start_animation(
                     &window,
                     AnimationKind::Resize,
-                    frame_of(content),
-                    frame_of(rect),
+                    frame_of(content, self.decoration_height(&window)),
+                    frame_of(rect, self.decoration_height(&window)),
                     content,
                 );
             }
@@ -539,7 +544,7 @@ impl CairnState {
         for window in windows {
             let Some(top) = window.toplevel().cloned() else { continue };
             let area = self.area_of(&window);
-            let maximized = self.maximized_in(area);
+            let maximized = self.maximized_in(area, self.decoration_height(&window));
             let rect = top.with_pending_state(|s| {
                 if s.states.contains(xdg_toplevel::State::Fullscreen) {
                     Some(area)

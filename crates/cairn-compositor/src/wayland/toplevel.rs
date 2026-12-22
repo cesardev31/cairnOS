@@ -52,7 +52,7 @@ impl CairnState {
             self.start_animation(
                 window,
                 AnimationKind::Minimize,
-                frame_of(content),
+                frame_of(content, self.decoration_height(&window)),
                 target,
                 content,
             );
@@ -91,7 +91,7 @@ impl CairnState {
                     &window,
                     AnimationKind::Restore,
                     icon,
-                    frame_of(content),
+                    frame_of(content, self.decoration_height(&window)),
                     content,
                 );
             }
@@ -143,6 +143,7 @@ impl CairnState {
 
     /// Publica solo cambios; un dock que se reconecta recibe también las ocultas.
     pub fn sync_toplevels(&mut self) {
+        self.refresh_tab_placements();
         self.toplevels
             .minimized
             .retain(|(window, _)| window.alive());

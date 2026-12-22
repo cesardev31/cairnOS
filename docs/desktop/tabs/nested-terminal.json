@@ -1,0 +1,106 @@
+{
+  "command": "python3 scripts/test_terminal_tabs.py",
+  "checks": {
+    "second_tab_reserves_row": true,
+    "one_visible_tab": true,
+    "closing_hidden_keeps_row": true,
+    "last_tab_recovers_content": true,
+    "remaining_client_alive": true,
+    "closing_hidden_last_recovers_content": true
+  },
+  "snapshots": {
+    "single": [
+      "workspace-1",
+      "1",
+      "org.cairnos.Terminal",
+      "tab-1",
+      "72",
+      "98",
+      "600",
+      "300",
+      "PgdC48PyAIE2RpjecYV3zLgptgZCxX7U"
+    ],
+    "two": [
+      [
+        "workspace-1",
+        "1",
+        "org.cairnos.Terminal",
+        "tab-1",
+        "72",
+        "98",
+        "600",
+        "300",
+        ""
+      ],
+      [
+        "workspace-1",
+        "2",
+        "org.cairnos.Terminal",
+        "tab-2",
+        "72",
+        "128",
+        "600",
+        "270",
+        "B58Njz9YSA3zteoS7DyZx4fWuo2nhaIT"
+      ]
+    ],
+    "three": [
+      [
+        "workspace-1",
+        "1",
+        "org.cairnos.Terminal",
+        "tab-1",
+        "72",
+        "98",
+        "600",
+        "300",
+        ""
+      ],
+      [
+        "workspace-1",
+        "2",
+        "org.cairnos.Terminal",
+        "tab-2",
+        "72",
+        "128",
+        "600",
+        "270",
+        ""
+      ],
+      [
+        "workspace-1",
+        "3",
+        "org.cairnos.Terminal",
+        "tab-3",
+        "72",
+        "128",
+        "600",
+        "270",
+        "qtsz3YZTPsIaXaVXYQztmfh0Tr51msXE"
+      ]
+    ],
+    "last": [
+      "workspace-1",
+      "2",
+      "org.cairnos.Terminal",
+      "tab-2",
+      "72",
+      "98",
+      "600",
+      "300",
+      "OESBnX0yhpQLUkKcco7IEJaxEoJuZe9P"
+    ],
+    "last_after_hidden_close": [
+      "workspace-1",
+      "4",
+      "org.cairnos.Terminal",
+      "tab-4",
+      "72",
+      "98",
+      "600",
+      "300",
+      "zj78aJBkthqFWGe1nRtyGBzSEGNUFI3x"
+    ]
+  },
+  "passed": true
+}

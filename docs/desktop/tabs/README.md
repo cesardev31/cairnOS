@@ -11,9 +11,14 @@ conservan sus atajos hasta que se abren de nuevo. Validación de la configuraci�
 generada con foot y dos pruebas unitarias en
 [terminal-config.json](terminal-config.json) y [terminal-config.log](terminal-config.log).
 
-- foot no tiene pestañas, así que las gestiona el compositor: varias ventanas
-  comparten un marco y la cabecera dibuja una pestaña por cada una
-  (`cairn_shell::decoration::tab_rects`, `hit_test_tabs`).
+- La Terminal conserva su cabecera y, al abrir una segunda pestaña, muestra
+  debajo una fila de 30 px. No tiene botón «+»: los títulos se reparten el ancho
+  disponible, con separadores finos, cierre individual y un acento discreto en
+  la activa. Al quedar una sola pestaña, la fila desaparece.
+- foot no tiene pestañas, así que el compositor agrupa sus superficies y reserva
+  la fila dentro del marco existente: no tapa el contenido ni agranda la ventana.
+  Las zonas de clic, el desenfoque, el redimensionado y la maximización usan la
+  altura real de la cabecera más la fila (`terminal_tab_rects`, `hit_test_terminal`).
 - `cairn-terminal --tab` (atajo `pipe-visible` de `foot.ini`) manda `tab` por
   `cairn-workspaces.sock` y abre otra Terminal; el compositor la une al grupo
   de la ventana con el foco en su primer commit (`wayland/tabs.rs`).
@@ -23,3 +28,26 @@ generada con foot y dos pruebas unitarias en
 
 Pruebas: `cargo test -p cairn-shell --features wayland-layer-shell --lib pestanas`
 y la batería del compositor (33 pasan), en `tests.json`.
+
+## Barra de Terminal
+
+Vistas del renderizador con [una](terminal-1-tabs.png), [dos](terminal-2-tabs.png)
+y [tres pestañas](terminal-3-tabs.png). Son vistas generadas por el mismo dibujo
+del compositor; no son capturas de la sesión instalada.
+
+`scripts/test_terminal_tabs.py` abre un compositor anidado acelerado por la
+Iris Xe y clientes foot reales. Comprueba abrir dos y tres pestañas, cerrar una
+oculta y la activa, y recuperar el tamaño y posición al volver a una sola,
+también cerrando la última pestaña oculta. Resultado: seis comprobaciones
+correctas en [nested-terminal.json](nested-terminal.json), registro en
+[nested-terminal.log](nested-terminal.log).
+
+El grupo conserva el último rectángulo válido: cuando el cliente retira su
+buffer antes de destruir la superficie, la siguiente pestaña recupera ese
+tamaño en lugar de heredar una altura de cero.
+
+Cinco pruebas de dibujo y clic, y dos de composición del marco (incluido el
+estiramiento de la plantilla con la fila adicional), pasan. Comandos y límites
+en [tabbar-validation.json](tabbar-validation.json). El compositor instalado
+requiere una actualización del paquete y otra sesión para mostrar el cambio;
+la prueba anidada no reemplaza el escritorio en uso.

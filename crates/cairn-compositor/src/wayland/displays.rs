@@ -11,7 +11,6 @@ use smithay::reexports::wayland_server::backend::GlobalId;
 use smithay::utils::{Logical, Point, Rectangle, Size, Transform};
 
 use super::CairnState;
-use cairn_shell::decoration::TITLEBAR_H;
 
 /// Una pantalla más.
 pub struct Extra {
@@ -90,10 +89,10 @@ impl CairnState {
 
     /// Contenido maximizado en `area`: en la principal, todo menos la cabecera
     /// (el escritorio esconde el dock y las islas); en las demás, igual.
-    pub fn maximized_in(&self, area: Rectangle<i32, Logical>) -> Rectangle<i32, Logical> {
+    pub fn maximized_in(&self, area: Rectangle<i32, Logical>, header: i32) -> Rectangle<i32, Logical> {
         Rectangle::new(
-            (area.loc.x, area.loc.y + TITLEBAR_H).into(),
-            (area.size.w, (area.size.h - TITLEBAR_H).max(1)).into(),
+            (area.loc.x, area.loc.y + header).into(),
+            (area.size.w, (area.size.h - header).max(1)).into(),
         )
     }
 
@@ -176,13 +175,13 @@ impl CairnState {
             });
             let rect = match state {
                 (true, _) => area,
-                (_, true) => self.maximized_in(area),
+                (_, true) => self.maximized_in(area, self.decoration_height(&window)),
                 _ if visible => continue,
                 _ => {
                     let work = self.work_area();
                     let w = content.size.w.min(work.size.w);
-                    let h = content.size.h.min(work.size.h - TITLEBAR_H);
-                    let loc = (work.loc.x + (work.size.w - w) / 2, work.loc.y + TITLEBAR_H + (work.size.h - TITLEBAR_H - h).max(0) / 2);
+                    let h = content.size.h.min(work.size.h - self.decoration_height(&window));
+                    let loc = (work.loc.x + (work.size.w - w) / 2, work.loc.y + self.decoration_height(&window) + (work.size.h - self.decoration_height(&window) - h).max(0) / 2);
                     self.space.map_element(window, loc, false);
                     eprintln!("{{\"displays\":\"rescued\",\"x\":{},\"y\":{}}}", loc.0, loc.1);
                     continue;
@@ -219,14 +218,14 @@ impl CairnState {
         let rect = if full {
             to
         } else if maxed {
-            self.maximized_in(to)
+            self.maximized_in(to, self.decoration_height(&window))
         } else {
             let fx = (content.loc.x - from.loc.x) as f64 / from.size.w.max(1) as f64;
             let fy = (content.loc.y - from.loc.y) as f64 / from.size.h.max(1) as f64;
             let w = content.size.w.min(to.size.w);
-            let h = content.size.h.min(to.size.h - TITLEBAR_H);
+            let h = content.size.h.min(to.size.h - self.decoration_height(&window));
             let x = (to.loc.x + (fx * to.size.w as f64) as i32).clamp(to.loc.x, to.loc.x + to.size.w - w);
-            let y = (to.loc.y + (fy * to.size.h as f64) as i32).clamp(to.loc.y + TITLEBAR_H, (to.loc.y + to.size.h - h).max(to.loc.y + TITLEBAR_H));
+            let y = (to.loc.y + (fy * to.size.h as f64) as i32).clamp(to.loc.y + self.decoration_height(&window), (to.loc.y + to.size.h - h).max(to.loc.y + self.decoration_height(&window)));
             Rectangle::new((x, y).into(), (w, h).into())
         };
         self.space.map_element(window.clone(), rect.loc, true);

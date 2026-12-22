@@ -872,7 +872,7 @@ impl CairnState {
                 })
                 .collect();
             for (window, content) in leaving {
-                let from = animation::frame_of(content);
+                let from = animation::frame_of(content, self.decoration_height(&window));
                 let offset = if reduced_motion {
                     0.0
                 } else {
@@ -915,7 +915,7 @@ impl CairnState {
         for (window, location) in show {
             self.space.map_element(window.clone(), location, false);
             if let Some(content) = self.content_rect(&window) {
-                let target = animation::frame_of(content);
+                let target = animation::frame_of(content, self.decoration_height(&window));
                 let offset = self.output_size.w as f64 * 0.16 * direction;
                 let from = smithay::utils::Rectangle::new(
                     (

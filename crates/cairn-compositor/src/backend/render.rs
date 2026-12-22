@@ -128,12 +128,12 @@ fn glass_shapes(state: &CairnState) -> Vec<FadedShape> {
 }
 
 /// Contorno del marco de `window` con su contenido en `content`.
-fn window_shape(window: &smithay::desktop::Window, content: Rectangle<i32, Logical>) -> GlassShape {
+fn window_shape(state: &CairnState, window: &smithay::desktop::Window, content: Rectangle<i32, Logical>) -> GlassShape {
     use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State;
     let maximized = window
         .toplevel()
         .is_some_and(|t| t.with_pending_state(|s| s.states.contains(State::Maximized)));
-    cairn_shell::decoration::glass_shape(content.loc.x, content.loc.y, content.size.w, content.size.h, maximized)
+    cairn_shell::decoration::glass_shape(content.loc.x, content.loc.y, content.size.w, content.size.h, maximized, state.decoration_height(window))
 }
 
 /// Contenido y marco de `window` con su contenido en `content`.
@@ -175,7 +175,7 @@ fn single_window(
             Kind::Unspecified,
         ).into_iter().map(WindowElement::from));
     }
-    let ((x, y, w, h), radius) = window_shape(window, content);
+    let ((x, y, w, h), radius) = window_shape(state, window, content);
     let shape = Rectangle::<i32, Logical>::new((x, y).into(), (w, h).into()).to_physical_precise_round(scale);
     out.extend(
         render_elements_from_surface_tree::<_, WaylandSurfaceRenderElement<GlowRenderer>>(
@@ -238,7 +238,7 @@ fn window_elements(
         );
         out.extend(animate(
             elements,
-            frame_of(animation.content),
+            frame_of(animation.content, state.decoration_height(&animation.window)),
             frame.rect,
             scale,
         ));
@@ -255,7 +255,7 @@ fn window_elements(
         );
         out.extend(animate(
             elements,
-            frame_of(animation.content),
+            frame_of(animation.content, state.decoration_height(&animation.window)),
             frame.rect,
             scale,
         ));
@@ -268,7 +268,7 @@ fn window_elements(
             Some(animation) => {
                 let frame = animation.frame(now);
                 let elements = single_window(renderer, state, window, content, scale, frame.alpha);
-                out.extend(animate(elements, frame_of(content), frame.rect, scale));
+                out.extend(animate(elements, frame_of(content, state.decoration_height(window)), frame.rect, scale));
             }
             None => {
                 let elements = single_window(renderer, state, window, content, scale, 1.0);
@@ -276,7 +276,7 @@ fn window_elements(
                 let framed = elements.iter().any(|e| matches!(e, WindowElement::Decoration(_)));
                 out.extend(elements.into_iter().map(SceneWindowElement::Plain));
                 if framed && let Some(blur) = glass.as_deref_mut() {
-                    let shape = window_shape(window, content);
+                    let shape = window_shape(state, window, content);
                     out.extend(blur.elements(renderer, &[(shape, 1.0)]).into_iter().map(SceneWindowElement::Glass));
                 }
             }
