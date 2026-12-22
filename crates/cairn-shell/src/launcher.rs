@@ -456,19 +456,7 @@ fn style(size_px: f32, weight: f32, color: Color) -> TextStyle {
     TextStyle { size_px, weight, display: false, color }
 }
 
-pub(crate) fn fit(text: &str, max: f32, s: TextStyle, painter: &mut dyn TextPainter) -> String {
-    if painter.measure(text, s) <= max {
-        return text.to_string();
-    }
-    let mut chars: Vec<char> = text.chars().collect();
-    while chars.pop().is_some() {
-        let candidate: String = chars.iter().collect::<String>() + "…";
-        if painter.measure(&candidate, s) <= max {
-            return candidate;
-        }
-    }
-    String::from("…")
-}
+pub(crate) use crate::desktop_render::fit;
 
 /// Lo que devuelve el dibujo: zonas pulsables y contorno del vidrio.
 pub struct Drawn {

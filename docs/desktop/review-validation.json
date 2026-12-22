@@ -1,0 +1,10 @@
+{
+  "commands": {
+    "cargo test --locked -p cairn-shell --features wayland-layer-shell --lib --tests --examples": {"lib_passed": 292, "ignored": 5, "failed": 0},
+    "cargo test --locked -p cairn-compositor --no-default-features --features backend-drm": {"passed": 32, "ignored": 2, "failed": 0},
+    "cargo test --locked --workspace --exclude cairn-shell --exclude cairn-compositor": {"failed": 0},
+    "python3 -m unittest discover -s tests": {"passed": 3, "failed": 0}
+  },
+  "environment": "Fuentes del proyecto en un directorio temporal; libseat simulada solo para enlazar las pruebas del compositor",
+  "not_tested": ["Mover un grupo de pestañas entre escritorios en una sesión real", "Imagen de arranque, paquetes y máquina de prueba"]
+}

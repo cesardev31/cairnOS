@@ -33,3 +33,41 @@ pub fn list(home: &Path) -> Vec<(&'static str, &'static str, PathBuf)> {
 pub fn get(home: &Path, key: &str) -> Option<PathBuf> {
     list(home).into_iter().find(|(k, ..)| *k == key).map(|(.., path)| path)
 }
+
+/// Carpeta de imágenes de `user-dirs.dirs` (o `~/Imágenes`), sin salir de `home`.
+pub fn pictures_dir(home: &Path, dirs: &str) -> PathBuf {
+    dirs.lines()
+        .filter_map(|l| l.strip_prefix("XDG_PICTURES_DIR="))
+        .filter_map(|v| v.trim().trim_matches('"').strip_prefix("$HOME/").map(|r| home.join(r)))
+        .find(|p| p.starts_with(home) && !p.components().any(|c| matches!(c, std::path::Component::ParentDir)))
+        .unwrap_or_else(|| home.join("Imágenes"))
+}
+
+/// Ruta libre «Capturas de pantalla/Captura de pantalla AAAA-MM-DD HH-MM-SS.png».
+pub fn screenshot_path() -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let dirs = std::fs::read_to_string(home.join(".config/user-dirs.dirs")).unwrap_or_default();
+    let folder = pictures_dir(&home, &dirs).join("Capturas de pantalla");
+    std::fs::create_dir_all(&folder).ok()?;
+    let t = crate::clock::local_time();
+    let stem = format!(
+        "Captura de pantalla {:04}-{:02}-{:02} {:02}-{:02}-{:02}",
+        t.year, t.month, t.day, t.hour, t.minute, t.second
+    );
+    (0..100)
+        .map(|n| folder.join(if n == 0 { format!("{stem}.png") } else { format!("{stem} ({n}).png") }))
+        .find(|p| !p.exists())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_carpeta_de_imagenes_no_escapa_de_la_cuenta() {
+        let home = Path::new("/home/ana");
+        assert_eq!(pictures_dir(home, "XDG_PICTURES_DIR=\"$HOME/Fotos\"\n"), home.join("Fotos"));
+        assert_eq!(pictures_dir(home, "XDG_PICTURES_DIR=\"$HOME/../x\"\n"), home.join("Imágenes"));
+        assert_eq!(pictures_dir(home, ""), home.join("Imágenes"));
+    }
+}

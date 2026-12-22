@@ -65,9 +65,7 @@ pub fn title_of(body: &str) -> String {
     body.lines().next().unwrap_or_default().trim().chars().take(120).collect()
 }
 
-pub fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
-}
+use crate::clock::now_ms;
 
 #[derive(Debug, Clone, PartialEq)]
 struct Lock {
@@ -367,14 +365,16 @@ impl Store {
         Ok(())
     }
 
-    /// Guarda y olvida la llave y el texto de las notas con clave.
-    pub fn lock_now(&mut self) {
-        let _ = self.save();
+    /// Guarda y olvida la llave y el texto de las notas con clave. Si no se pudo
+    /// guardar, no se bloquea: en memoria está la única copia de lo escrito.
+    pub fn lock_now(&mut self) -> std::io::Result<()> {
+        self.save()?;
         self.key = None;
         for n in self.notes.iter_mut().filter(|n| n.locked) {
             n.title = n.title();
             n.body = None;
         }
+        Ok(())
     }
 
     /// Pone o quita la clave de una nota. Hace falta Notas desbloqueada.
@@ -453,7 +453,7 @@ mod tests {
         assert_eq!(s.notes[0].body.as_deref(), Some("Bancos\nPIN 4321 secreto"));
         // Se edita abierta y se guarda cifrada.
         s.edit(0, "Bancos\nPIN 9999".into());
-        s.lock_now();
+        s.lock_now().unwrap();
         assert_eq!(s.notes[0].body, None);
         let mut s = Store::load(d.clone());
         s.unlock("correcto caballo").unwrap();
@@ -461,6 +461,26 @@ mod tests {
         // Quitar la clave la deja otra vez en texto plano.
         s.set_locked(0, false).unwrap();
         assert!(d.join(format!("{id}.md")).exists() && !d.join(format!("{id}.lock")).exists());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn sin_poder_guardar_no_se_bloquea_ni_se_pierde_lo_escrito() {
+        let d = dir("sin-disco");
+        let mut s = Store::load(d.clone());
+        let i = s.create("");
+        s.set_password("clave", "").unwrap();
+        s.set_locked(i, true).unwrap();
+        s.edit(i, "sin guardar".into());
+        // La carpeta deja de ser una carpeta: toda escritura falla.
+        std::fs::remove_dir_all(&d).unwrap();
+        std::fs::write(&d, "").unwrap();
+        assert!(s.lock_now().is_err());
+        assert!(s.unlocked());
+        assert_eq!(s.notes[i].body.as_deref(), Some("sin guardar"));
+        std::fs::remove_file(&d).unwrap();
+        s.lock_now().unwrap();
+        assert_eq!(s.notes[i].body, None);
         let _ = std::fs::remove_dir_all(d);
     }
 }

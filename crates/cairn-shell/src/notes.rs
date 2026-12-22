@@ -127,6 +127,8 @@ pub struct Notes {
     scroll: f32,
     list_scroll: f32,
     lines: Vec<VLine>,
+    /// Texto y ancho con los que se compusieron `lines`.
+    laid_out: (String, f32),
     text_origin: (f32, f32),
     pending: Vec<Pending>,
     hits: Vec<(Rect, Hit)>,
@@ -147,10 +149,6 @@ pub struct Notes {
 
 fn style(size: f32, weight: f32, color: Color) -> TextStyle {
     text_edit::style(size, weight, color)
-}
-
-fn inside(r: Rect, x: f32, y: f32) -> bool {
-    x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h
 }
 
 fn fit(t: &mut dyn TextPainter, text: &str, max: f32, s: TextStyle) -> String {
@@ -175,14 +173,18 @@ pub fn when(ms: u64, now_ms: u64) -> String {
     format!("{:02}/{:02}/{:02}", t.day, t.month, t.year % 100)
 }
 
+/// Medianoche de hoy, en milisegundos desde 1970.
+fn midnight(now: u64) -> u64 {
+    let today = crate::clock::at((now / 1000) as i64);
+    now - (u64::from(today.hour) * 3600 + u64::from(today.minute) * 60 + u64::from(today.second)) * 1000
+}
+
 /// Grupo de la lista según la fecha.
-fn group(n: &Note, now: u64) -> &'static str {
+fn group(n: &Note, now: u64, midnight: u64) -> &'static str {
     if n.pinned {
         return "Fijadas";
     }
     let age = now.saturating_sub(n.modified);
-    let today = crate::clock::at((now / 1000) as i64);
-    let midnight = now - (u64::from(today.hour) * 3600 + u64::from(today.minute) * 60 + u64::from(today.second)) * 1000;
     if n.modified >= midnight {
         "Hoy"
     } else if n.modified >= midnight.saturating_sub(86_400_000) {
@@ -210,6 +212,7 @@ impl Notes {
             scroll: 0.0,
             list_scroll: 0.0,
             lines: Vec::new(),
+            laid_out: (String::new(), -1.0),
             text_origin: (0.0, 0.0),
             pending: Vec::new(),
             hits: Vec::new(),
@@ -237,8 +240,7 @@ impl Notes {
             notes.store.edit(i, welcome.join("\n"));
             let _ = notes.store.save();
         }
-        let first = notes.visible().first().map(|&i| notes.store.notes[i].id.clone());
-        notes.select(first);
+        notes.select(notes.first_visible());
         notes
     }
 
@@ -248,6 +250,17 @@ impl Notes {
 
     fn current(&self) -> Option<usize> {
         self.selected.as_deref().and_then(|id| self.index(id))
+    }
+
+    fn first_visible(&self) -> Option<String> {
+        self.visible().first().map(|&i| self.store.notes[i].id.clone())
+    }
+
+    fn delete_folder(&mut self, folder: String) {
+        self.store.remove_folder(&folder);
+        if self.view == View::Folder(folder) {
+            self.view = View::All;
+        }
     }
 
     /// Notas de la vista y la búsqueda, ordenadas: fijadas y más recientes primero.
@@ -261,9 +274,12 @@ impl Notes {
                     View::Folder(f) => n.trashed.is_none() && &n.folder == f,
                     View::Trash => n.trashed.is_some(),
                 };
+                if !shown || query.is_empty() {
+                    return shown;
+                }
                 // El texto de las bloqueadas no se busca, aunque estén abiertas.
-                let text = if n.locked { n.title() } else { n.body.clone().unwrap_or_default() };
-                shown && (query.is_empty() || crate::apps::normalize(&text).contains(&query))
+                let text = if n.locked { crate::apps::normalize(&n.title()) } else { crate::apps::normalize(n.body.as_deref().unwrap_or_default()) };
+                text.contains(&query)
             })
             .collect();
         out.sort_by_key(|&i| {
@@ -364,9 +380,13 @@ impl Notes {
             Tool::Lock => self.toggle_lock(),
             Tool::LockAll => {
                 self.flush();
-                self.store.lock_now();
-                let id = self.selected.clone();
-                self.select(id);
+                match self.store.lock_now() {
+                    Ok(()) => {
+                        let id = self.selected.clone();
+                        self.select(id);
+                    }
+                    Err(e) => self.message = Some(trf("No se pudo guardar: {}", &[&e])),
+                }
             }
             Tool::Checklist => {}
         }
@@ -453,12 +473,16 @@ impl Notes {
     // ── Eventos ──────────────────────────────────────────────
 
     fn hit(&self, x: f32, y: f32) -> Option<Hit> {
-        self.hits.iter().rev().find(|(r, _)| inside(*r, x, y)).map(|h| h.1.clone())
+        self.hits.iter().rev().find(|(r, _)| r.contains(x, y)).map(|h| h.1.clone())
     }
 
     pub fn pointer(&mut self, x: f32, y: f32) -> crate::app_window::Cursor {
         use crate::app_window::Cursor;
         if self.dragging {
+            // Solo cuenta la última posición: un ratón rápido manda muchas por cuadro.
+            if let Some(Pending::Drag { .. }) = self.pending.last() {
+                self.pending.pop();
+            }
             self.pending.push(Pending::Drag { x, y });
             self.dirty = true;
             return Cursor::Text;
@@ -501,18 +525,14 @@ impl Notes {
                 self.view = v;
                 self.query.clear();
                 self.list_scroll = 0.0;
-                let first = self.visible().first().map(|&i| self.store.notes[i].id.clone());
-                self.select(first);
+                self.select(self.first_visible());
             }
             Some(Hit::NewFolder) => {
                 self.new_folder.get_or_insert_default();
                 self.focus = Focus::Folder;
             }
             Some(Hit::DeleteFolder(f)) => {
-                self.store.remove_folder(&f);
-                if self.view == View::Folder(f) {
-                    self.view = View::All;
-                }
+                self.delete_folder(f);
             }
             Some(Hit::Note(id)) => {
                 if self.selected.as_deref() != Some(&id) {
@@ -598,7 +618,7 @@ impl Notes {
                 items.push(None);
                 items.push(item(tr("Seleccionar todo"), Act::SelectAll, !self.editor.text.is_empty()));
                 let start = self.editor.line_start(self.editor.cursor);
-                let end = self.editor.text[start..].find('\n').map_or(self.editor.text.len(), |i| start + i);
+                let end = self.editor.line_end(start);
                 let check = matches!(Marker::of(&self.editor.text[start..end]).0, Marker::Check(_)) && start > 0;
                 items.push(item(if check { tr("Quitar casilla") } else { tr("Convertir en casilla") }, Act::Checklist, start > 0));
             }
@@ -632,8 +652,7 @@ impl Notes {
                     self.flush();
                     // Si ya no es de la carpeta que se ve, se elige otra.
                     if !self.visible().contains(&i) {
-                        let first = self.visible().first().map(|&j| self.store.notes[j].id.clone());
-                        self.select(first);
+                        self.select(self.first_visible());
                     }
                 }
             }
@@ -647,10 +666,7 @@ impl Notes {
                 self.focus = Focus::Folder;
             }
             Act::DeleteFolder(f) => {
-                self.store.remove_folder(&f);
-                if self.view == View::Folder(f) {
-                    self.view = View::All;
-                }
+                self.delete_folder(f);
             }
         }
         self.dirty = true;
@@ -670,8 +686,7 @@ impl Notes {
             let name = name.trim().to_owned();
             if self.store.add_folder(&name) {
                 self.view = View::Folder(name);
-                let first = self.visible().first().map(|&i| self.store.notes[i].id.clone());
-                self.select(first);
+                self.select(self.first_visible());
             }
         }
         self.focus = Focus::Editor;
@@ -750,8 +765,7 @@ impl Notes {
                 // La selección sigue a la búsqueda.
                 let visible = self.visible();
                 if !visible.iter().any(|&i| Some(&self.store.notes[i].id) == self.selected.as_ref()) {
-                    let first = visible.first().map(|&i| self.store.notes[i].id.clone());
-                    self.select(first);
+                    self.select(self.first_visible());
                     self.focus = Focus::Search;
                 }
             }
@@ -1013,7 +1027,8 @@ impl Notes {
         self.hits.push((search, Hit::Search));
 
         let visible = self.visible();
-        let now = crate::notes_store::now_ms();
+        let now = crate::clock::now_ms();
+        let midnight = midnight(now);
         let top = 58.;
         if visible.is_empty() {
             let msg = if self.query.is_empty() { tr("Sin notas") } else { tr("Sin resultados") };
@@ -1025,7 +1040,7 @@ impl Notes {
         let mut total = 0.;
         let mut last = "";
         for &i in &visible {
-            let g = if self.view == View::Trash { "" } else { group(&self.store.notes[i], now) };
+            let g = if self.view == View::Trash { "" } else { group(&self.store.notes[i], now, midnight) };
             if g != last {
                 total += 30.;
                 last = g;
@@ -1038,7 +1053,7 @@ impl Notes {
         let selected = self.selected.clone();
         for &i in &visible {
             let n = &self.store.notes[i];
-            let g = if self.view == View::Trash { "" } else { group(n, now) };
+            let g = if self.view == View::Trash { "" } else { group(n, now, midnight) };
             if g != last {
                 if y > top - 30. && !g.is_empty() {
                     t.draw(c, x0 + 22., y + 21., tr(g), style(11.5, 650., ink.muted));
@@ -1088,16 +1103,16 @@ impl Notes {
         }
     }
 
-    fn toolbar(&mut self, c: &mut Canvas, ink: &Ink, x0: f32, wf: f32) {
-        let current = self.current().map(|i| self.store.notes[i].clone());
-        let trash = current.as_ref().is_some_and(|n| n.trashed.is_some());
+    fn toolbar(&mut self, c: &mut Canvas, ink: &Ink, wf: f32) {
+        let current = self.current().map(|i| &self.store.notes[i]);
+        let trash = current.is_some_and(|n| n.trashed.is_some());
         let mut tools: Vec<(Tool, &str, bool)> = Vec::new();
         if trash {
             tools.push((Tool::Restore, "RotateCcw", false));
             tools.push((Tool::Delete, "Trash2", false));
         } else {
             tools.push((Tool::Checklist, "CheckSquare", false));
-            if let Some(n) = &current {
+            if let Some(n) = current {
                 tools.push((Tool::Lock, "Lock", n.locked));
                 tools.push((Tool::Pin, "Pin", n.pinned));
                 tools.push((Tool::Delete, "Trash2", false));
@@ -1114,12 +1129,11 @@ impl Notes {
             self.hits.push((r, Hit::Tool(tool)));
             x += 38.;
         }
-        let _ = x0;
     }
 
     fn editor_pane(&mut self, c: &mut Canvas, t: &mut dyn TextPainter, ink: &Ink, wf: f32, hf: f32) {
         let x0 = SIDEBAR + LIST;
-        self.toolbar(c, ink, x0, wf);
+        self.toolbar(c, ink, wf);
         let Some(i) = self.current() else {
             let msg = tr("Crea una nota con el lápiz o Ctrl+N");
             let s = style(13., 460., ink.muted);
@@ -1128,7 +1142,8 @@ impl Notes {
             self.pending.clear();
             return;
         };
-        let note = self.store.notes[i].clone();
+        let note = &self.store.notes[i];
+        let (modified, trashed) = (note.modified, note.trashed.is_some());
         if note.body.is_none() {
             self.pending.clear();
             return self.locked_pane(c, t, ink, x0, wf, hf);
@@ -1136,7 +1151,7 @@ impl Notes {
         let area = Rect::new(x0 + PAD, TOOLBAR + 30., wf - x0 - PAD * 2., hf - TOOLBAR - 30.);
         // Fecha, centrada arriba como en macOS.
         let date = {
-            let lt = crate::clock::at((note.modified / 1000) as i64);
+            let lt = crate::clock::at((modified / 1000) as i64);
             let pref = crate::preferences::cached().1.unwrap_or_default();
             format!("{} · {}", crate::clock::long_date(lt), crate::clock::time(lt, pref.clock_24h))
         };
@@ -1149,10 +1164,14 @@ impl Notes {
             t.draw(c, area.x, hf - 14., &m, ms);
         }
 
-        self.lines = text_edit::layout(&self.editor.text, area.w, true, t);
+        // La composición solo cambia con el texto o el ancho, no al desplazar.
+        if self.laid_out.1 != area.w || self.laid_out.0 != self.editor.text {
+            self.lines = text_edit::layout(&self.editor.text, area.w, true, t);
+            self.laid_out = (self.editor.text.clone(), area.w);
+        }
         self.text_origin = (area.x, area.y - self.scroll);
         // Teclas y clics que dependen de la composición.
-        let mut caret_moved = !self.pending.is_empty();
+        let caret_moved = !self.pending.is_empty();
         for p in std::mem::take(&mut self.pending) {
             let (ox, oy) = self.text_origin;
             match p {
@@ -1183,16 +1202,14 @@ impl Notes {
                 self.scroll = l.top + l.height - area.h + 20.;
             }
         }
-        caret_moved = false;
-        let _ = caret_moved;
         self.scroll = self.scroll.clamp(0., (total - area.h).max(0.));
         let (ox, oy) = (area.x, area.y - self.scroll);
         self.text_origin = (ox, oy);
         self.hits.push((Rect::new(x0, TOOLBAR, wf - x0, hf - TOOLBAR), Hit::Text));
 
-        let text = self.editor.text.clone();
+        let text = &self.editor.text;
         let sel = self.editor.selection();
-        let editing = self.focus == Focus::Editor && note.trashed.is_none();
+        let editing = self.focus == Focus::Editor && !trashed;
         for (index, l) in self.lines.iter().enumerate() {
             let y = oy + l.top;
             if y + l.height < TOOLBAR || y > hf {
@@ -1202,8 +1219,8 @@ impl Notes {
             if let Some((a, b)) = sel {
                 let next_start = self.lines.get(index + 1).map_or(text.len() + 1, |n| n.start);
                 if a < next_start && b > l.start {
-                    let xa = text_edit::x_of(&text, l, a.max(l.start), t);
-                    let xb = if b > l.end { text_edit::x_of(&text, l, l.end, t) + 6. } else { text_edit::x_of(&text, l, b, t) };
+                    let xa = text_edit::x_of(text, l, a.max(l.start), t);
+                    let xb = if b > l.end { text_edit::x_of(text, l, l.end, t) + 6. } else { text_edit::x_of(text, l, b, t) };
                     c.fill_rounded(Rect::new(ox + xa, y + 2., (xb - xa).max(2.), l.height - 4.), 3., ink.accent.with_alpha(0.35));
                 }
             }
@@ -1238,7 +1255,7 @@ impl Notes {
         // Cursor.
         if editing && sel.is_none() {
             if let Some(l) = self.lines.get(li) {
-                let x = ox + text_edit::x_of(&text, l, self.editor.cursor, t);
+                let x = ox + text_edit::x_of(text, l, self.editor.cursor, t);
                 let ch = l.size * 1.25;
                 let y = oy + l.top + (l.height - ch) * 0.5;
                 if y > TOOLBAR - 4. && y < hf {
@@ -1453,7 +1470,9 @@ mod ui {
         }
         fn close(&mut self) {
             self.flush();
-            self.store.lock_now();
+            if let Err(e) = self.store.lock_now() {
+                eprintln!("{{\"notes\":\"save\",\"error\":{:?}}}", e.to_string());
+            }
             self.closed = true;
         }
     }
@@ -1695,7 +1714,7 @@ mod tests {
         n.paint(1080, 680, &mut NoText);
         n.store.set_password("abcd", "").unwrap();
         n.toggle_lock();
-        n.store.lock_now();
+        n.store.lock_now().unwrap();
         let id = n.selected.clone();
         n.select(id);
         std::fs::write(out.join("notes-locked.ppm"), n.paint(1080, 680, &mut text).to_ppm()).unwrap();

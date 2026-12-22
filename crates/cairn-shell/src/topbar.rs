@@ -681,15 +681,14 @@ pub fn draw_with_indicators(
     if let (Some(slot), Some(mut look)) = (layout.battery, model.battery) {
         state.animate_battery(&mut look);
         let near = if state.tray_hover == Some(BATTERY_SLOT) { ta } else { 0.0 };
-        draw_battery(canvas, slot, right.y + BAR_H * 0.5, look, accent, (0.78 + near * 0.22) * ra, text);
+        draw_battery(canvas, slot, right.y + BAR_H * 0.5, look, (0.78 + near * 0.22) * ra, text);
     }
     TopbarLayout { left, switcher, right, slots: layout.slots, indicators: layout.indicators, update: layout.update, battery: layout.battery }
 }
 
 /// Pila con su nivel: horizontal o vertical, con el porcentaje al lado,
-/// dentro o sin él. Roja con 15 % o menos y del acento con un rayo al cargar.
-pub fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook, accent: Color, alpha: f32, text: &mut dyn TextPainter) {
-    let _ = accent;
+/// dentro o sin él. El color es el de [`battery_color`], con un rayo al cargar.
+pub fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook, alpha: f32, text: &mut dyn TextPainter) {
     let inside = look.label == BatteryLabel::Inside;
     let (bw, bh) = match (look.vertical, inside) {
         (false, false) => (21.0, 11.0),
@@ -698,7 +697,7 @@ pub fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook,
         (true, true) => (17.0, 22.0),
     };
     let body = Rect::new(slot.x + 7.0, cy - bh * 0.5 + if look.vertical { 1.0 } else { 0.0 }, bw, bh);
-    let color = battery_color(&look);
+    let color = battery_color(look.plugged(), look.percent);
     // Con el cargador el contorno toma el color del estado.
     let edge = if look.plugged() { color.mix(Color::WHITE, 0.35) } else { Color::WHITE }.with_alpha(0.75 * alpha);
     canvas.stroke_rounded(body, 3.0, 1.3, edge);
@@ -762,12 +761,12 @@ pub fn draw_battery(canvas: &mut Canvas, slot: Rect, cy: f32, look: BatteryLook,
 }
 
 /// Verde con el cargador, rojo casi vacía, ámbar baja y blanco en uso.
-pub fn battery_color(look: &BatteryLook) -> Color {
-    if look.plugged() {
+pub fn battery_color(plugged: bool, percent: u8) -> Color {
+    if plugged {
         Color::hex(0x5ee08a)
-    } else if look.percent <= 10 {
+    } else if percent <= 10 {
         Color::hex(0xff5f57)
-    } else if look.percent <= 20 {
+    } else if percent <= 20 {
         Color::hex(0xffc46b)
     } else {
         Color::WHITE

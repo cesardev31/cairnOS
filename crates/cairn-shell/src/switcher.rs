@@ -100,7 +100,7 @@ impl Switcher {
 
     /// Celda bajo el puntero (tras el primer dibujo).
     pub fn hit(&self, x: f32, y: f32) -> Option<usize> {
-        self.cells.iter().position(|c| x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h)
+        self.cells.iter().position(|c| c.contains(x, y))
     }
 
     /// Avanza las animaciones; `true` mientras algo se mueve.

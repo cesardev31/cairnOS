@@ -86,17 +86,6 @@ impl Hotkey {
     }
 }
 
-/// Selección circular estable, incluso sin foco o con una sola ventana.
-pub fn next_window(active: Option<usize>, count: usize, reverse: bool) -> Option<usize> {
-    if count == 0 { return None; }
-    Some(match (active.filter(|i| *i < count), reverse) {
-        (Some(i), true) => (i + count - 1) % count,
-        (Some(i), false) => (i + 1) % count,
-        (None, true) => count - 1,
-        (None, false) => 0,
-    })
-}
-
 /// Pantalla congelada para el recorte (Super + Mayús + S), la deja el compositor.
 pub fn snip_path() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-snip.png"))
@@ -172,16 +161,6 @@ pub fn stepped(current: u8, up: bool, min: u8) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn recorre_ventanas_en_ambos_sentidos() {
-        assert_eq!(next_window(None, 0, false), None);
-        assert_eq!(next_window(None, 3, false), Some(0));
-        assert_eq!(next_window(None, 3, true), Some(2));
-        assert_eq!(next_window(Some(2), 3, false), Some(0));
-        assert_eq!(next_window(Some(0), 3, true), Some(2));
-        assert_eq!(next_window(Some(0), 1, true), Some(0));
-    }
 
     #[test]
     fn los_nombres_van_y_vuelven() {

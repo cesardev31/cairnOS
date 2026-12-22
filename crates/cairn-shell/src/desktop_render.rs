@@ -648,7 +648,7 @@ fn style(size_px: f32, weight: f32, display: bool, color: Color) -> TextStyle {
 }
 
 /// Recorta `text` con «…» para que quepa en `max` píxeles.
-fn fit(text: &str, max: f32, style: TextStyle, painter: &mut dyn TextPainter) -> String {
+pub(crate) fn fit(text: &str, max: f32, style: TextStyle, painter: &mut dyn TextPainter) -> String {
     if painter.measure(text, style) <= max {
         return text.to_string();
     }
@@ -730,7 +730,7 @@ fn draw_island_compact(
             // Baja o muy baja: la pila late para llamar la atención.
             let pulse = if matches!(tone, PowerTone::Low | PowerTone::Critical) { 0.65 + 0.35 * (t * 5.0).cos().abs() } else { 1.0 };
             let slot = Rect::new(left - 7.0, cy - 10.0, 30.0, 20.0);
-            crate::topbar::draw_battery(canvas, slot, cy, look, island_ink::accent(), pulse, text);
+            crate::topbar::draw_battery(canvas, slot, cy, look, pulse, text);
             let color = match tone {
                 PowerTone::Low => island_ink::warn(),
                 PowerTone::Critical => island_ink::danger(),
@@ -876,11 +876,10 @@ fn draw_island_open(
         let pill = Rect::new(a.x + (b.x - a.x) * f, top, a.w + (b.w - a.w) * f, 28.0);
         canvas.fill_rounded(pill, 14.0, Color::WHITE.with_alpha(0.14));
     }
-    for ((tab, r), width) in tabs.iter().zip(&rects).zip(&widths) {
+    for (tab, r) in tabs.iter().zip(&rects) {
         let selected = island.tab == *tab;
         let s = style(12.0, 600.0, false, if selected { Color::WHITE } else { island_ink::muted() });
         let dot = *tab == IslandTab::Timer && island.timer.active();
-        let _ = width;
         let label = fit(tab.label(), r.w - if dot { 16.0 } else { 6.0 }, s, text);
         let left = r.x + (r.w - text.measure(&label, s)) * 0.5 - if dot { 5.0 } else { 0.0 };
         text.draw(canvas, left, top + 18.5, &label, s);

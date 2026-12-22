@@ -20,14 +20,6 @@ pub enum PowerTone {
 }
 
 impl PowerTone {
-    /// Icono de Lucide para la isla.
-    pub fn icon(self) -> &'static str {
-        match self {
-            PowerTone::Charging => "BatteryCharging",
-            _ => "BatteryFull",
-        }
-    }
-
     /// Segundos visibles: lo crítico se queda más.
     pub fn secs(self) -> f32 {
         match self {

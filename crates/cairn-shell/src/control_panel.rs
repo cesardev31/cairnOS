@@ -871,15 +871,7 @@ fn draw_body(c: &mut Canvas, layout: &Layout, anim: &Anim, p: f32, accent: Color
             }
             Kind::Battery { percent, charging, full, detail } => {
                 let plugged = *charging || *full;
-                let color = if plugged {
-                    Color::hex(0x5ee08a)
-                } else if *percent <= 10 {
-                    Color::hex(0xff5f57)
-                } else if *percent <= 20 {
-                    Color::hex(0xffc46b)
-                } else {
-                    white
-                };
+                let color = crate::topbar::battery_color(plugged, *percent);
                 // Pila grande: el nivel crece mientras el panel se abre.
                 let body = Rect::new(b.x + 6.0, b.y + 8.0, 92.0, 44.0);
                 c.stroke_rounded(body, 10.0, 2.0, ink(0.8));

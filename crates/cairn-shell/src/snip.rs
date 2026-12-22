@@ -7,46 +7,16 @@
 //! El resultado se guarda en «Imágenes/Capturas de pantalla» y se pone en el
 //! portapapeles como `image/png`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::desktop_render::{TextPainter, TextStyle};
 use crate::i18n::tr;
 use crate::paint::{Canvas, Color, Rect};
 
-/// Pantalla congelada que deja el compositor.
-pub fn frozen_path() -> Option<PathBuf> {
-    crate::hotkeys::snip_path()
-}
-
-/// Carpeta de imágenes de `user-dirs.dirs` (o `~/Imágenes`), sin salir de `home`.
-pub fn pictures_dir(home: &Path, dirs: &str) -> PathBuf {
-    dirs.lines()
-        .filter_map(|l| l.strip_prefix("XDG_PICTURES_DIR="))
-        .filter_map(|v| v.trim().trim_matches('"').strip_prefix("$HOME/").map(|r| home.join(r)))
-        .find(|p| p.starts_with(home) && !p.components().any(|c| matches!(c, std::path::Component::ParentDir)))
-        .unwrap_or_else(|| home.join("Imágenes"))
-}
-
-/// Ruta libre «Capturas de pantalla/Captura de pantalla AAAA-MM-DD HH-MM-SS.png».
-pub fn screenshot_path() -> Option<PathBuf> {
-    let home = PathBuf::from(std::env::var_os("HOME")?);
-    let dirs = std::fs::read_to_string(home.join(".config/user-dirs.dirs")).unwrap_or_default();
-    let folder = pictures_dir(&home, &dirs).join("Capturas de pantalla");
-    std::fs::create_dir_all(&folder).ok()?;
-    let t = crate::clock::local_time();
-    let stem = format!(
-        "Captura de pantalla {:04}-{:02}-{:02} {:02}-{:02}-{:02}",
-        t.year, t.month, t.day, t.hour, t.minute, t.second
-    );
-    (0..100)
-        .map(|n| folder.join(if n == 0 { format!("{stem}.png") } else { format!("{stem} ({n}).png") }))
-        .find(|p| !p.exists())
-}
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Choice {
-    Region(Rect),
-    Window(Rect),
+    /// Una zona arrastrada o la ventana señalada.
+    Area(Rect),
     Screen,
 }
 
@@ -91,7 +61,7 @@ impl Snip {
 
     /// Ventana bajo el puntero (la de más arriba).
     pub fn window_at(&self, x: f32, y: f32) -> Option<Rect> {
-        self.windows.iter().copied().find(|r| x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)
+        self.windows.iter().copied().find(|r| r.contains(x, y))
     }
 
     /// Lo que se tomaría ahora mismo: la zona arrastrada o la ventana señalada.
@@ -100,11 +70,8 @@ impl Snip {
     }
 
     /// Al soltar el botón: qué se eligió.
-    pub fn release(&mut self) -> Option<Choice> {
-        let choice = match self.dragged() {
-            Some(r) => Some(Choice::Region(r)),
-            None => self.window_at(self.pointer.0, self.pointer.1).map(Choice::Window).or(Some(Choice::Screen)),
-        };
+    pub fn release(&mut self) -> Choice {
+        let choice = self.highlighted().map_or(Choice::Screen, Choice::Area);
         self.press = None;
         choice
     }
@@ -114,7 +81,7 @@ impl Snip {
         let full = Rect::new(0.0, 0.0, self.width as f32, self.height as f32);
         let r = match choice {
             Choice::Screen => full,
-            Choice::Region(r) | Choice::Window(r) => Rect::new(r.x * scale, r.y * scale, r.w * scale, r.h * scale),
+            Choice::Area(r) => Rect::new(r.x * scale, r.y * scale, r.w * scale, r.h * scale),
         };
         let x0 = (r.x.round().max(0.0) as usize).min(self.width);
         let y0 = (r.y.round().max(0.0) as usize).min(self.height);
@@ -206,20 +173,20 @@ mod tests {
         let mut s = snip();
         s.press = Some((20.0, 20.0));
         s.pointer = (22.0, 21.0);
-        assert_eq!(s.release(), Some(Choice::Window(Rect::new(10.0, 10.0, 50.0, 40.0))));
+        assert_eq!(s.release(), Choice::Area(Rect::new(10.0, 10.0, 50.0, 40.0)));
         s.press = Some((120.0, 60.0));
         s.pointer = (100.0, 30.0);
-        assert_eq!(s.release(), Some(Choice::Region(Rect::new(100.0, 30.0, 20.0, 30.0))));
+        assert_eq!(s.release(), Choice::Area(Rect::new(100.0, 30.0, 20.0, 30.0)));
         // Fuera de toda ventana, un clic toma la pantalla.
         s.press = Some((190.0, 95.0));
         s.pointer = (190.0, 95.0);
-        assert_eq!(s.release(), Some(Choice::Screen));
+        assert_eq!(s.release(), Choice::Screen);
     }
 
     #[test]
     fn recorta_los_pixeles_exactos() {
         let s = snip();
-        let (png, size) = s.crop_png(Choice::Region(Rect::new(100.0, 30.0, 20.0, 30.0)), 1.0).unwrap();
+        let (png, size) = s.crop_png(Choice::Area(Rect::new(100.0, 30.0, 20.0, 30.0)), 1.0).unwrap();
         assert_eq!(size, (20, 30));
         let decoder = png::Decoder::new(std::io::Cursor::new(png));
         let mut reader = decoder.read_info().unwrap();
@@ -227,15 +194,8 @@ mod tests {
         reader.next_frame(&mut buf).unwrap();
         assert_eq!(&buf[..4], &[100, 30, 7, 255]);
         // Fuera de la pantalla se recorta al borde.
-        let (_, size) = s.crop_png(Choice::Region(Rect::new(190.0, 90.0, 50.0, 50.0)), 1.0).unwrap();
+        let (_, size) = s.crop_png(Choice::Area(Rect::new(190.0, 90.0, 50.0, 50.0)), 1.0).unwrap();
         assert_eq!(size, (10, 10));
         assert_eq!(s.crop_png(Choice::Screen, 1.0).unwrap().1, (200, 100));
-    }
-
-    #[test]
-    fn carpeta_de_imagenes_de_user_dirs() {
-        let home = Path::new("/home/a");
-        assert_eq!(pictures_dir(home, "XDG_PICTURES_DIR=\"$HOME/Fotos\"\n"), PathBuf::from("/home/a/Fotos"));
-        assert_eq!(pictures_dir(home, "XDG_PICTURES_DIR=\"$HOME/../x\"\n"), PathBuf::from("/home/a/Imágenes"));
     }
 }

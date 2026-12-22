@@ -104,7 +104,7 @@ impl Calculator {
     }
 
     fn hit(&self, x: f32, y: f32) -> Option<Hit> {
-        self.hits.iter().rev().find(|(r, _)| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h).map(|h| h.1.clone())
+        self.hits.iter().rev().find(|(r, _)| r.contains(x, y)).map(|h| h.1.clone())
     }
 
     pub fn hovering(&self, x: f32, y: f32) -> bool {

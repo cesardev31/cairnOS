@@ -252,7 +252,7 @@ impl Editor {
     /// Intro: en una lista sigue la lista; en un elemento vacío, la termina.
     pub fn newline(&mut self) {
         let start = self.line_start(self.cursor);
-        let end = self.text[self.cursor..].find('\n').map_or(self.text.len(), |i| self.cursor + i);
+        let end = self.line_end(self.cursor);
         let (marker, prefix) = if start == 0 { (Marker::None, 0) } else { Marker::of(&self.text[start..end]) };
         if marker != Marker::None && self.selection().is_none() && end - start == prefix {
             self.snapshot(false);
@@ -272,13 +272,17 @@ impl Editor {
         self.text[..pos].rfind('\n').map_or(0, |i| i + 1)
     }
 
+    pub fn line_end(&self, pos: usize) -> usize {
+        self.text[pos..].find('\n').map_or(self.text.len(), |i| pos + i)
+    }
+
     /// Prefijo de marca del párrafo de `pos` (el cursor no entra en él).
     fn prefix_end(&self, pos: usize) -> usize {
         let start = self.line_start(pos);
         if start == 0 {
             return 0;
         }
-        let end = self.text[start..].find('\n').map_or(self.text.len(), |i| start + i);
+        let end = self.line_end(start);
         start + Marker::of(&self.text[start..end]).1
     }
 
@@ -411,7 +415,7 @@ impl Editor {
 
     /// Marca o desmarca la casilla del párrafo que empieza en `paragraph`.
     pub fn toggle_check(&mut self, paragraph: usize) {
-        let end = self.text[paragraph..].find('\n').map_or(self.text.len(), |i| paragraph + i);
+        let end = self.line_end(paragraph);
         let new = match Marker::of(&self.text[paragraph..end]).0 {
             Marker::Check(false) => "- [x] ",
             Marker::Check(true) => "- [ ] ",
@@ -427,7 +431,7 @@ impl Editor {
         if start == 0 {
             return;
         }
-        let end = self.text[start..].find('\n').map_or(self.text.len(), |i| start + i);
+        let end = self.line_end(start);
         let (marker, prefix) = Marker::of(&self.text[start..end]);
         self.snapshot(false);
         let offset = self.cursor - start;

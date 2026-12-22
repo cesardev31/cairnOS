@@ -905,7 +905,7 @@ impl App {
             do_not_disturb: self.do_not_disturb,
             confirm: self.quick_confirm,
             bluetooth: Some(&self.bluetooth_state.report),
-            clipboard: Some((&self.clipboard, now_ms())),
+            clipboard: Some((&self.clipboard, crate::clock::now_ms())),
         };
         let above = self.shell.dock.mode == DockMode::FullBar;
         let layout = control_panel::layout(self.quick.shown, &view, output, self.quick_icon, above);
@@ -920,7 +920,7 @@ impl App {
     /// Panel de escritorios; devuelve su vidrio (rectángulo y radio).
     fn draw_spaces_panel(&mut self, canvas: &mut Canvas, width: f32, height: f32) -> (Rect, f32) {
         use crate::spaces_panel as sp;
-        let active_id = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        let active_id = self.active_space();
         self.panel_rows = self
             .window_spaces
             .iter()
@@ -996,10 +996,19 @@ impl App {
         glass
     }
 
+    /// Algo distinto del lanzador ocupa su capa.
+    fn overlay_visible(&self) -> bool {
+        self.panel.visible() || self.quick.visible() || self.overview.visible() || self.snip.is_some() || self.switcher.is_some()
+    }
+
+    fn launcher_layer_visible(&self) -> bool {
+        self.overlay_visible() || self.launcher.visible()
+    }
+
     /// Las capas cerradas no necesitan reservar una pantalla transparente.
     fn render_size(&self, kind: Kind) -> (u32, u32) {
         let hidden = match kind {
-            Kind::Launcher => !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none() && self.switcher.is_none(),
+            Kind::Launcher => !self.launcher_layer_visible(),
             Kind::Ghost => self.ghost.is_none(),
             Kind::Menu => self.menu.is_none(),
             Kind::Previews => self.previews.is_none(),
@@ -1072,6 +1081,7 @@ impl App {
             } else {
                 center_glass.map(|shape| vec![shape])
             };
+            let launcher_alone = !self.overlay_visible() && self.launcher.visible();
             let s = &mut self.surfaces[index];
             if kind == Kind::Previews {
                 // Junto al icono, fuera de lo que ocupan los iconos magnificados.
@@ -1090,7 +1100,7 @@ impl App {
             }
             if kind == Kind::Launcher {
                 // Los demás paneles de esta superficie hacen su propio fundido.
-                let own = !self.quick.visible() && !self.panel.visible() && !self.overview.visible() && self.snip.is_none() && self.switcher.is_none() && self.launcher.visible();
+                let own = launcher_alone;
                 let opacity = match &self.switcher {
                     Some(switcher) => switcher.appear.value.clamp(0.0, 1.0),
                     None if own => self.launcher.opacity(),
@@ -1188,13 +1198,12 @@ impl App {
             s.surface.commit();
         }
         // Un lienzo de pantalla completa no se guarda si nadie lo está animando.
-        if !self.panel.visible() && !self.quick.visible() && !self.launcher.visible() && !self.overview.visible() && self.snip.is_none() && self.switcher.is_none() {
+        if !self.launcher_layer_visible() {
             let (w, h) = self.output();
             self.reclaim_heap |= self.scratch.capacity() >= (w * h) as usize;
             self.scratch = Vec::new();
         }
-        if self.reclaim_heap && !self.animating && !self.panel.visible() && !self.quick.visible() && !self.overview.visible()
-            && !self.launcher.visible() && self.menu.is_none()
+        if self.reclaim_heap && !self.animating && !self.launcher_layer_visible() && self.menu.is_none()
         {
             // Devolver a Linux las páginas que el asignador dejó libres al
             // cerrar un panel; no se descartan cachés ni búferes vivos.
@@ -2413,8 +2422,12 @@ impl App {
             }
         }
         if self.pointer_on == Some(Kind::Launcher) && let Some(snip) = &mut self.snip {
+            let before = snip.highlighted();
             snip.pointer = (x, y);
-            self.surfaces[Kind::Launcher as usize].dirty = true;
+            // Repintar cuesta una pantalla entera: solo si cambia lo señalado.
+            if snip.highlighted() != before {
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
             self.set_shape(Shape::Crosshair);
             return;
         }
@@ -2725,7 +2738,7 @@ impl App {
         if texts.is_empty() {
             return;
         }
-        let now = now_ms();
+        let now = crate::clock::now_ms();
         for text in texts {
             eprintln!("{{\"shell\":\"clipboard-copied\",\"chars\":{}}}", text.chars().count());
             self.clipboard.push(text, now);
@@ -2748,7 +2761,7 @@ impl App {
         let Some(text) = self.clipboard.get(id).map(|e| e.text.clone()) else { return };
         let ok = crate::clipboard::request_set(&text);
         eprintln!("{{\"shell\":\"clipboard-set\",\"chars\":{},\"ok\":{ok}}}", text.chars().count());
-        self.clipboard.push(text, now_ms());
+        self.clipboard.push(text, crate::clock::now_ms());
         self.set_quick(None);
         let reduced = self.shell.reduced_motion;
         self.shell.island.flash(tr("Copiado al portapapeles").to_string(), reduced);
@@ -3040,10 +3053,25 @@ impl App {
         }
     }
 
+    fn active_space(&self) -> Option<String> {
+        self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone())
+    }
+
+    /// Devuelve la ventana si estaba minimizada y le da el foco.
+    fn activate_window(&self, window: u64) -> Option<&Toplevel> {
+        let top = self.toplevels.iter().find(|t| t.id == window)?;
+        let (seat, handle) = (self.seat.as_ref()?, top.handle.as_ref()?);
+        if top.minimized {
+            handle.unset_minimized();
+        }
+        handle.activate(seat);
+        Some(top)
+    }
+
     /// Ventanas del escritorio activo: la activa primero y luego por uso reciente.
     fn space_windows(&mut self) -> Vec<u64> {
         self.refresh_window_spaces();
-        let active = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        let active = self.active_space();
         let here = |t: &Toplevel| {
             active.is_none()
                 || self.window_spaces.is_empty()
@@ -3134,20 +3162,14 @@ impl App {
             return;
         }
         let Some(window) = switcher.chosen() else { return };
-        if let (Some(top), Some(seat)) = (self.toplevels.iter().find(|t| t.id == window), &self.seat)
-            && let Some(handle) = &top.handle
-        {
-            if top.minimized {
-                handle.unset_minimized();
-            }
-            handle.activate(seat);
+        if let Some(top) = self.activate_window(window) {
             eprintln!("{{\"shell\":\"switcher\",\"activated\":{:?}}}", top.app_id);
         }
     }
 
     /// Recorte: carga la pantalla congelada y las ventanas visibles del escritorio activo.
     fn open_snip(&mut self) {
-        let Some(path) = crate::snip::frozen_path() else { return };
+        let Some(path) = crate::hotkeys::snip_path() else { return };
         self.set_overview(false);
         self.set_spaces_panel(false);
         self.set_quick(None);
@@ -3156,7 +3178,7 @@ impl App {
             self.toggle_launcher();
         }
         self.refresh_window_spaces();
-        let active = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        let active = self.active_space();
         // La lista va de la ventana de abajo a la de arriba: se invierte.
         let windows = self
             .window_spaces
@@ -3189,7 +3211,7 @@ impl App {
         };
         let scale = snip.width as f32 / self.output().0.max(1.0);
         let saved = snip.crop_png(choice, scale).and_then(|(png, size)| {
-            let path = crate::snip::screenshot_path().ok_or("sin carpeta de imágenes")?;
+            let path = crate::user_dirs::screenshot_path().ok_or("sin carpeta de imágenes")?;
             crate::clipboard::write_atomic(&path, &png).map_err(|e| e.to_string())?;
             crate::clipboard::request_image(&png);
             Ok((path, size))
@@ -3228,7 +3250,19 @@ impl App {
             self.toggle_launcher();
         }
         self.refresh_window_spaces();
-        let active = self.workspaces.iter().find(|s| s.active).map(|s| s.id.clone());
+        let active = self.active_space();
+        let item = |top: &Toplevel, source: Rect| {
+            let app = self.dock_id(&top.app_id);
+            crate::window_overview::Item {
+                window: top.id,
+                label: crate::apps::label_for(&app, &self.catalog),
+                app,
+                title: top.title.clone(),
+                minimized: top.minimized,
+                source,
+                image: None,
+            }
+        };
         let mut used = Vec::new();
         let mut items = Vec::new();
         for window in self.window_spaces.iter().filter(|w| active.is_none() || Some(&w.space) == active.as_ref()) {
@@ -3240,31 +3274,13 @@ impl App {
                 continue;
             };
             used.push(top.id);
-            let app = self.dock_id(&top.app_id);
-            items.push(crate::window_overview::Item {
-                window: top.id,
-                label: crate::apps::label_for(&app, &self.catalog),
-                app,
-                title: top.title.clone(),
-                minimized: top.minimized,
-                source: Rect::new(window.x as f32, window.y as f32, window.width as f32, window.height as f32),
-                image: None,
-            });
+            items.push(item(top, Rect::new(window.x as f32, window.y as f32, window.width as f32, window.height as f32)));
         }
         // Sin lista del compositor: las ventanas que conoce el escritorio.
         if self.window_spaces.is_empty() {
             let (ow, oh) = self.output();
             for top in &self.toplevels {
-                let app = self.dock_id(&top.app_id);
-                items.push(crate::window_overview::Item {
-                    window: top.id,
-                    label: crate::apps::label_for(&app, &self.catalog),
-                    app,
-                    title: top.title.clone(),
-                    minimized: top.minimized,
-                    source: Rect::new(ow * 0.2, oh * 0.15, ow * 0.6, oh * 0.6),
-                    image: None,
-                });
+                items.push(item(top, Rect::new(ow * 0.2, oh * 0.15, ow * 0.6, oh * 0.6)));
             }
         }
         let windows: Vec<u64> = items.iter().map(|i| i.window).collect();
@@ -3298,14 +3314,7 @@ impl App {
             self.set_overview(false);
             return;
         };
-        if let (Some(top), Some(seat)) = (self.toplevels.iter().find(|t| t.id == window), &self.seat)
-            && let Some(handle) = &top.handle
-        {
-            if top.minimized {
-                handle.unset_minimized();
-            }
-            handle.activate(seat);
-        }
+        self.activate_window(window);
         self.set_overview(false);
     }
 
@@ -4429,7 +4438,7 @@ impl Dispatch<WlPointer, ()> for App {
                 state: WEnum::Value(wl_pointer::ButtonState::Released),
                 ..
             } if app.snip.as_ref().is_some_and(|s| s.press.is_some()) => {
-                let choice = app.snip.as_mut().and_then(|s| s.release());
+                let choice = app.snip.as_mut().map(|s| s.release());
                 app.finish_snip(choice);
             }
             wl_pointer::Event::Button {
@@ -5129,9 +5138,4 @@ mod topbar_tests {
         let open = crate::island::ISLAND_TOP_MARGIN + crate::island::ISLAND_OPEN_HEIGHT;
         assert!(TOPBAR_SURFACE_H as f32 >= open);
     }
-}
-
-/// Milisegundos desde 1970, para la hora de cada copia.
-fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }

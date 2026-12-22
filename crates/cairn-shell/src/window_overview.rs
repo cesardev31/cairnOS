@@ -104,6 +104,16 @@ impl Overview {
         self.open = false;
         self.hover = None;
         self.progress.set_target(0.0, reduced);
+        self.release();
+    }
+
+    /// Cerrada del todo, suelta capturas y sombras: ocupan decenas de megas.
+    fn release(&mut self) {
+        if !self.visible() {
+            self.items = Vec::new();
+            self.targets = Vec::new();
+            self.shadows = Vec::new();
+        }
     }
 
     pub fn visible(&self) -> bool {
@@ -112,9 +122,7 @@ impl Overview {
 
     pub fn tick(&mut self, dt: f32, reduced: bool) -> bool {
         let moving = self.progress.step(dt, reduced);
-        if !self.visible() {
-            self.items.clear();
-        }
+        self.release();
         moving
     }
 
@@ -150,20 +158,16 @@ impl Overview {
         let targets = self.targets(output).to_vec();
         for (i, r) in targets.iter().enumerate() {
             if hover.is_some_and(|h| matches!(h, Hit::Window(j) | Hit::Close(j) if j == i))
-                && contains(close_rect(*r), x, y)
+                && close_rect(*r).contains(x, y)
             {
                 return Hit::Close(i);
             }
-            if contains(Rect::new(r.x, r.y, r.w, r.h + TITLE_H), x, y) {
+            if Rect::new(r.x, r.y, r.w, r.h + TITLE_H).contains(x, y) {
                 return Hit::Window(i);
             }
         }
         Hit::Empty
     }
-}
-
-fn contains(r: Rect, x: f32, y: f32) -> bool {
-    x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h
 }
 
 fn close_rect(r: Rect) -> Rect {
