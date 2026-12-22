@@ -1,184 +1,39 @@
 $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=std,panic_abort --no-default-features --features cairn-compositor/backend-drm,cairn-wayland-check/font-check,cairn-shell/wayland-layer-shell -p cairn-compositor -p cairn-wayland-check -p cairn-shell -p cairn-installer -p xdg-desktop-portal-cairn -p cairn-screencast -p cairn-login
-   Compiling compiler_builtins v0.1.160 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
-   Compiling core v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
-   Compiling libc v0.2.189
-   Compiling object v0.39.1
-   Compiling std v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
-   Compiling libc v0.2.191
    Compiling proc-macro2 v1.0.107
-   Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
-   Compiling pkg-config v0.3.34
-   Compiling version_check v0.9.5
-   Compiling generic-array v0.14.7
-   Compiling rustix v1.1.6
-   Compiling find-msvc-tools v0.1.18
-   Compiling shlex v2.0.1
    Compiling syn v3.0.10
-   Compiling cc v1.14.0
-   Compiling serde_core v1.0.230
-   Compiling wayland-sys v0.31.11
-   Compiling memchr v2.8.4
-   Compiling quick-xml v0.41.0
-   Compiling serde v1.0.230
    Compiling wayland-scanner v0.31.11
-   Compiling wayland-backend v0.3.17
    Compiling wayland-client v0.31.15
-   Compiling crc32fast v1.5.6
-   Compiling autocfg v1.5.2
-   Compiling num-traits v0.2.19
-   Compiling getrandom v0.4.4
-   Compiling serde_json v1.0.145
-   Compiling winnow v1.0.5
-   Compiling getrandom v0.3.4
-   Compiling drm-sys v0.8.1
-   Compiling khronos_api v3.1.0
-   Compiling zerocopy v0.8.66
-   Compiling libudev-sys v0.1.4
-   Compiling drm-fourcc v2.2.0
-   Compiling rustix v0.38.44
-   Compiling io-lifetimes v1.0.11
+   Compiling wayland-server v0.31.14
    Compiling serde_derive v1.0.230
+   Compiling wayland-protocols v0.32.13
+   Compiling serde v1.0.230
    Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling zbus_utils v6.2.0
+   Compiling zbus_macros v6.6.0
+   Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
+   Compiling zcheapstr v1.4.0
    Compiling serde_repr v0.1.21
    Compiling async-trait v0.1.92
-   Compiling libseat-sys v0.2.0
-   Compiling input-sys v1.19.0
-   Compiling log v0.4.35
-   Compiling gbm-sys v0.4.0
-   Compiling xml-rs v0.8.29
-   Compiling tracing-attributes v0.1.32
-   Compiling gl_generator v0.14.0
-   Compiling syn v2.0.119
-   Compiling libseat v0.2.4
-   Compiling thiserror v2.0.21
-   Compiling cgmath v0.18.0
-   Compiling smithay v0.7.0
-   Compiling zbus_utils v6.2.0
-   Compiling thiserror-impl v2.0.21
-   Compiling zbus_macros v6.6.0
-   Compiling profiling-procmacros v1.0.18
-   Compiling rustc-std-workspace-core v1.99.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-core)
-   Compiling alloc v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc)
-   Compiling unwind v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/unwind)
-   Compiling adler2 v2.0.1
-   Compiling memchr v2.8.3
-   Compiling rustc-demangle v0.1.28
-   Compiling cfg-if v1.0.4
-   Compiling rustc-literal-escaper v0.0.8
-   Compiling rustc-std-workspace-alloc v1.99.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-alloc)
-   Compiling panic_abort v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_abort)
-   Compiling panic_unwind v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_unwind)
-   Compiling gimli v0.34.0
-   Compiling miniz_oxide v0.9.1
-   Compiling std_detect v0.1.5 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std_detect)
-   Compiling hashbrown v0.17.1
-   Compiling addr2line v0.27.1
-   Compiling proc_macro v0.0.0 (/opt/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/proc_macro)
-   Compiling cfg-if v1.0.5
-   Compiling bitflags v2.13.2
-   Compiling typenum v1.20.1
-   Compiling getrandom v0.2.17
-   Compiling rand_core v0.6.4
-   Compiling linux-raw-sys v0.12.1
-   Compiling crypto-common v0.1.7
-   Compiling subtle v2.6.1
-   Compiling cpufeatures v0.2.17
-   Compiling block-buffer v0.10.4
-   Compiling digest v0.10.7
-   Compiling smallvec v1.16.6
-   Compiling downcast-rs v1.2.1
-   Compiling simd-adler32 v0.3.10
-   Compiling sha2 v0.10.9
-   Compiling flate2 v1.1.11
-   Compiling cairn-login v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-login)
-   Compiling miniz_oxide v0.8.9
-   Compiling fdeflate v0.3.7
-   Compiling memmap2 v0.9.12
-   Compiling wayland-server v0.31.14
-   Compiling pin-project-lite v0.2.19
-   Compiling wayland-protocols v0.32.13
-   Compiling bitflags v1.3.2
-   Compiling bytemuck v1.25.2
-   Compiling png v0.17.16
-   Compiling inout v0.1.4
-   Compiling zeroize v1.9.2
-   Compiling futures-core v0.3.34
-   Compiling ryu v1.0.23
-   Compiling itoa v1.0.19
-   Compiling cipher v0.4.4
-   Compiling universal-hash v0.5.1
-   Compiling zocket v0.2.1
-   Compiling weezl v0.1.12
-   Compiling opaque-debug v0.3.1
-   Compiling zune-core v0.5.5
-   Compiling base64ct v1.8.3
-   Compiling quick-error v2.0.1
-   Compiling pxfm v0.2.2
-   Compiling color_quant v1.1.0
-   Compiling xkeysym v0.2.1
-   Compiling byteorder-lite v0.1.0
-   Compiling futures-io v0.3.34
-   Compiling xkbcommon v0.8.0
-   Compiling zruntime v0.2.5
-   Compiling moxcms v0.8.2
-   Compiling image-webp v0.2.5
-   Compiling gif v0.14.2
-   Compiling wayland-protocols-wlr v0.3.12
-   Compiling password-hash v0.5.0
-   Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-installer)
-   Compiling zune-jpeg v0.5.17
-   Compiling poly1305 v0.8.0
-   Compiling chacha20 v0.9.1
-   Compiling ordered-stream v0.2.0
-   Compiling uuid v1.29.3
-   Compiling zcheapstr v1.4.0
-   Compiling png v0.18.1
-   Compiling blake2 v0.10.6
-   Compiling aead v0.5.2
-   Compiling socket2 v0.6.7
-   Compiling endi v1.1.1
-   Compiling hex v0.4.3
    Compiling zbus v6.6.0
+   Compiling wayland-protocols-wlr v0.3.12
    Compiling image v0.25.10
-   Compiling chacha20poly1305 v0.10.1
-   Compiling argon2 v0.5.3
-   Compiling cairn-wifi v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-wifi)
-   Compiling cairn-theme v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-theme)
-   Compiling cairn-settingsd v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-settingsd)
-   Compiling linux-raw-sys v0.9.4
-   Compiling linux-raw-sys v0.4.15
-   Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-shell)
-   Compiling ppv-lite86 v0.2.21
-   Compiling rand_core v0.9.5
-   Compiling drm-ffi v0.9.1
-   Compiling tracing-core v0.1.37
-   Compiling drm v0.14.1
+   Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+   Compiling tracing-attributes v0.1.32
+   Compiling syn v2.0.119
+   Compiling profiling-procmacros v1.0.18
    Compiling tracing v0.1.44
-   Compiling udev v0.9.3
-   Compiling rand_chacha v0.9.0
-   Compiling approx v0.4.0
-   Compiling polling v3.12.0
-   Compiling errno v0.3.15
-   Compiling fastrand v2.5.0
-   Compiling once_cell v1.21.4
-   Compiling hashbrown v0.17.2
-   Compiling equivalent v1.0.3
-   Compiling indexmap v2.15.0
-   Compiling tempfile v3.27.0
-   Compiling input v0.9.1
+   Compiling drm v0.14.1
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
    Compiling gbm v0.18.0
    Compiling calloop v0.14.5
-   Compiling rand v0.9.5
-   Compiling wayland-protocols-misc v0.3.12
-   Compiling libloading v0.8.9
    Compiling profiling v1.0.18
-   Compiling cursor-icon v1.2.0
-   Compiling glow v0.16.0
-   Compiling atomic_float v1.1.0
-   Compiling appendlist v1.4.0
-   Compiling cairn-screencast v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-screencast)
-   Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/xdg-desktop-portal-cairn)
-   Compiling cairn-wayland-check v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-wayland-check)
-   Compiling cairn-compositor v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/build/release-desktop/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 2m 37s
+   Compiling wayland-protocols-misc v0.3.12
+   Compiling smithay v0.7.0
+   Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/xdg-desktop-portal-cairn)
+   Compiling cairn-screencast v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-screencast)
+   Compiling cairn-compositor v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-compositor)
+   Compiling cairn-wayland-check v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-wayland-check)
+    Finished `release` profile [optimized] target(s) in 4m 57s

@@ -1,0 +1,16 @@
+$ gh release download cairn-x86_64 --dir /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/remote-before --pattern cairn.db --pattern cairn.db.sig
+$ gh release upload cairn-x86_64 /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/candidate/cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/candidate/cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst.sig --clobber
+$ gh release download cairn-x86_64 --dir /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/remote-package --pattern cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst --pattern cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst.sig
+gpg: Signature made Tue Dec 22 13:00:51 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+$ gh release upload cairn-x86_64 /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/candidate/cairn.db /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/candidate/cairn.db.sig --clobber
+$ gh release download cairn-x86_64 --dir /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/published --pattern cairn.db --pattern cairn.db.sig --pattern cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst --pattern cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst.sig
+gpg: Signature made Tue Dec 22 13:00:56 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+gpg: Signature made Tue Dec 22 13:00:51 2026 -05
+gpg:                using EDDSA key A191413DBE59292406D95AE8132AF11659AB4735
+gpg: Good signature from "Repositorio de CairnOS" [ultimate]
+$ gh release delete-asset cairn-x86_64 cairn-desktop-2026.12.22.1711-3-x86_64.pkg.tar.zst --yes
+$ gh release delete-asset cairn-x86_64 cairn-desktop-2026.12.22.1711-3-x86_64.pkg.tar.zst.sig --yes

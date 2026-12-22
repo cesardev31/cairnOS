@@ -1,0 +1,8 @@
+
+running 3 tests
+test terminal::tests::process_names_with_spaces_do_not_confuse_the_parent ... ok
+test terminal::tests::the_terminal_uses_the_opacity_of_the_other_windows ... ok
+test terminal::tests::the_system_tab_pipe_is_inherited_only_once ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 300 filtered out; finished in 0.00s
+

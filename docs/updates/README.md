@@ -255,3 +255,35 @@ versión, abrió el escritorio, la calculadora y dos terminales. Después, el cl
 antiguo de la imagen la instaló desde GitHub. Resultados en
 `shared-x11-desktop.json`, `shared-x11-desktop-check.log` e
 `image-client-update.json`. Falta validarla en el equipo físico.
+
+## Publicación de `2026.12.22.1800-3`
+
+Incluye la barra de pestañas de la Terminal debajo de la cabecera: aparece con
+la segunda pestaña, reparte el ancho disponible sin botón «+» y desaparece al
+quedar una sola. También lleva Ctrl+V para pegar imágenes desde los programas
+de terminal y los atajos de pestañas en equipos con la configuración antigua.
+Cuando el sistema ya tiene el pipe de pestañas, lo hereda sin duplicarlo: la
+validación previa detectó un fallo de foot al leerlo dos veces y se corrigió
+antes de publicar.
+
+Se construyó con Rust std desde fuentes verificadas, el toolchain cruzado y el
+sysroot. Solo cambió `cairn-desktop`; los demás paquetes conservan bytes y firmas.
+Pasaron tres pruebas de Terminal y la comprobación del paquete final: metadatos,
+setuid del comprobador de contraseña, autodiagnóstico portable del compositor,
+ausencia de rutas de bibliotecas incrustadas y configuración de foot tanto con
+el archivo antiguo como con el atajo ya instalado. Las dos configuraciones se
+probaron con el binario empaquetado; la antigua se montó en un entorno aislado
+sin modificar `/etc` del equipo.
+
+Se subieron primero el paquete y su firma; tras descargarlos y verificarlos,
+la base firmada. Una segunda descarga confirmó hashes y firmas antes de retirar
+el escritorio anterior de la release. El cliente instalado detecta
+`2026.12.22.1711-3 → 2026.12.22.1800-3`. Resultado y límites en
+[terminal-tabs-release.json](terminal-tabs-release.json), con registros
+[del paquete](terminal-tabs-package.log), [de validación](terminal-tabs-validation.log),
+[de publicación](terminal-tabs-publish.log) y [del actualizador](terminal-tabs-update-check.log).
+
+No hay KVM disponible en este entorno y no se usó emulación. La prueba con
+clientes foot reales en un compositor anidado está en
+[nested-terminal.json](../desktop/tabs/nested-terminal.json). Queda instalar la
+actualización y abrir otra sesión física para ver el nuevo compositor.

@@ -1,0 +1,32 @@
+$ bsdtar -xf /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/candidate/cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst -C /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/validation
+$ /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/validation/usr/bin/cairn-compositor --self-test
+[cairn-compositor] {"ts_ms":1797962478776,"backend":"self-test(auto)","samples":30,"total_frames":30,"dropped_frames":3,"min_ms":7.500,"p50_ms":12.575,"p95_ms":17.142,"p99_ms":17.549,"max_ms":17.650,"mean_ms":12.575}
+[cairn-compositor] {"ts_ms":1797962478776,"backend":"self-test(auto)","samples":30,"total_frames":30,"dropped_frames":3,"min_ms":7.500,"p50_ms":12.575,"p95_ms":17.142,"p99_ms":17.549,"max_ms":17.650,"mean_ms":12.575}
+$ /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/validation/usr/bin/cairn-terminal --version
+foot version: 1.28.0 -pgo +ime -graphemes +toplevel-tag +blur -assertions
+$ foot --check-config --config /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/runtime/cairn-terminal.ini
+$ bwrap --die-with-parent --ro-bind / / --ro-bind /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/foot-before-tabs.ini /etc/xdg/foot/foot.ini --bind /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/old-runtime /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/old-runtime --setenv XDG_RUNTIME_DIR /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/old-runtime -- /usr/bin/sh -c "$1" --version && foot --check-config --config "$2" check-terminal /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/validation/usr/bin/cairn-terminal /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/old-runtime/cairn-terminal.ini
+foot version: 1.28.0 -pgo +ime -graphemes +toplevel-tag +blur -assertions
+$ /home/cesar/Documentos/proyectos/cairnOS/build/tabbar-release/validation/usr/bin/cairn --help
+cairn: programas para CairnOS
+
+  cairn install PROGRAMA…   instala (también: instalar)
+  cairn install org.mozilla.firefox   instala desde Flathub para tu cuenta
+  cairn install ARCHIVO     instala un .deb, .rpm, AppImage o .tar descargado
+  cairn remove PROGRAMA…    quita (quitar)
+  cairn search TEXTO        busca en el catálogo (buscar)
+  cairn info PROGRAMA       muestra detalles
+  cairn list                programas instalados (lista)
+  cairn update              actualiza todos los programas (actualizar)
+  cairn system              actualiza CairnOS desde el repositorio [cairn] (sistema)
+  cairn system --check      solo mira si hay versión nueva de CairnOS
+  cairn rollback            deshace el último cambio (deshacer)
+  cairn permit APP archivos|internet|desarrollo si|no
+                            permisos de una app descargada (permitir);
+                            desarrollo le da tu carpeta personal y tus órdenes
+  cairn host ORDEN…         dentro de una app con permiso de desarrollo,
+                            ejecuta la orden en el sistema real
+  cairn clean               libera espacio; después no se puede deshacer (limpiar)
+
+Los programas vienen compilados: de Nixpkgs, firmados, o de su fabricante, y
+estos últimos corren aislados. Ninguno modifica el sistema.

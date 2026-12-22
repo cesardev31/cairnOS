@@ -1,0 +1,37 @@
+{
+  "version": "2026.12.22.1800-3",
+  "package": "cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst",
+  "signing_fingerprint": "A191413DBE59292406D95AE8132AF11659AB4735",
+  "unchanged_other_packages": true,
+  "sha256": {
+    "cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst": "95aa4fbf17f8a111dcd1feabd8da628c399db61e1d2cfcfcd0eed59bf0eca8fd",
+    "cairn-desktop-2026.12.22.1800-3-x86_64.pkg.tar.zst.sig": "04d609334d6a96018f7bd8d49fa5c9d1b7535bc22e5dc4e7cea59e1d4af7e2cb",
+    "cairn.db": "ce38359f4ef2f6b50cf8f237ce2d480f8e84b7d4faa8a794e76eaf21ead09458",
+    "cairn.db.sig": "cf2588ebe2fed68298e3dd7a6bf104493b26ae607a064c791626c7d384f53202"
+  },
+  "checks": {
+    "package_metadata": true,
+    "lock_auth_setuid": true,
+    "packaged_compositor_self_test": true,
+    "packaged_terminal_config": true,
+    "terminal_config_accepted_by_foot": true,
+    "old_system_terminal_config": true,
+    "existing_system_tab_binding_not_duplicated": true,
+    "packaged_cairn_starts": true,
+    "no_embedded_library_paths": true
+  },
+  "source_commit": "1fbbc5c7da7c2e410c7a46d73e88ca9ac8e516db",
+  "limits": [
+    "No KVM disponible en el entorno; las pestañas fueron probadas con clientes reales en un compositor anidado.",
+    "El compositor instalado se renueva al iniciar otra sesión."
+  ],
+  "release": "https://github.com/cesardev31/cairnOS/releases/tag/cairn-x86_64",
+  "published_download_matches_local": true,
+  "published_signatures_verified": true,
+  "date": "2026-12-22",
+  "elf_audit": "docs/graphics/compositor-build.json",
+  "terminal_lifecycle_test": "docs/desktop/tabs/nested-terminal.json",
+  "terminal_unit_tests_passed": 3,
+  "installed_update_client_detects": "2026.12.22.1711-3 -> 2026.12.22.1800-3",
+  "physical_session_validation": "Pendiente de instalar la actualización e iniciar otra sesión."
+}
