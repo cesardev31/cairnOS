@@ -27,7 +27,9 @@ CairnOS es una distribución Linux propia que se construye desde fuentes upstrea
   - Esta regla es para el sistema. Los programas que el usuario instala con `cairn` no forman parte de él.
 - En macOS la compilación se hace dentro de un contenedor Linux (colima). En Linux se hace igual o de forma nativa. Las recetas tienen que dar el mismo resultado en ambos.
 - Respeta "Control del espacio" de `PLAN.md`.
-- Componentes propios en Rust, dentro del workspace Cargo común.
+- Los componentes propios del sistema se escriben en Rust, dentro del workspace Cargo común.
+- Las herramientas propias de compilación y publicación, y el menú de arranque, se escriben en Tarn, en `tools/` (ver `docs/toolchain/README.md` y `docs/boot/menu.md`). El C queda para lo que Tarn no alcanza, como el puente con el firmware UEFI.
+- Las herramientas que vienen de upstream (GCC, make, Rust…) no se reescriben. Un equipo con CairnOS las prepara con `make host-tools`.
 
 ## Paquetes
 
