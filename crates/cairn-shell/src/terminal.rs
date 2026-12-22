@@ -18,7 +18,25 @@ const MENU: &str = "[mouse-bindings]\nselect-extend=none\nclipboard-paste=none\n
 
 // Viajan con cairn-terminal: /etc puede conservar la configuración de una
 // imagen anterior aunque el paquete del escritorio ya se haya actualizado.
-const KEYS: &str = "[key-bindings]\npipe-visible=[cairn-terminal --tab] Control+t Control+Shift+t\nclipboard-paste=Control+Shift+v Shift+Insert XF86Paste\n";
+const TAB_KEY: &str = "pipe-visible=[cairn-terminal --tab] Control+t Control+Shift+t\n";
+const PASTE_KEY: &str = "clipboard-paste=Control+Shift+v Shift+Insert XF86Paste\n";
+
+fn system_has_tab_binding(config: &str) -> bool {
+    let mut keys = false;
+    for line in config.lines().map(str::trim) {
+        if line.starts_with('[') {
+            keys = line == "[key-bindings]";
+        } else if keys
+            && let Some(binding) = line.strip_prefix("pipe-visible=")
+            && let Some((command, shortcuts)) = binding.trim().strip_prefix('[').and_then(|s| s.split_once(']'))
+            && command.split_whitespace().eq(["cairn-terminal", "--tab"])
+            && shortcuts.split('#').next().unwrap_or("").split_whitespace().any(|s| s != "none")
+        {
+            return true;
+        }
+    }
+    false
+}
 
 /// Archivo con el que la Terminal pide el menú: el shell vigila su carpeta.
 pub fn menu_path() -> Option<PathBuf> {
@@ -36,7 +54,12 @@ fn customized() -> bool {
 /// Configuración de foot: la del sistema con la opacidad elegida.
 fn configuration(transparency: u8) -> String {
     let alpha = cairn_theme::colors::surface_alpha(transparency);
-    format!("include=/etc/xdg/foot/foot.ini\n\n{MENU}\n{KEYS}\n[colors-dark]\nalpha={alpha:.2}\n")
+    // Los pipes son acumulativos en foot. Repetir el mismo comando al incluir
+    // una configuración que ya lo lleva provoca un fallo en su lector de ini.
+    let inherited = std::fs::read_to_string("/etc/xdg/foot/foot.ini")
+        .is_ok_and(|config| system_has_tab_binding(&config));
+    let tab = if inherited { "" } else { TAB_KEY };
+    format!("include=/etc/xdg/foot/foot.ini\n\n{MENU}\n[key-bindings]\n{tab}{PASTE_KEY}\n[colors-dark]\nalpha={alpha:.2}\n")
 }
 
 /// Guarda la configuración para la sesión y devuelve dónde. Va en un archivo
@@ -124,6 +147,16 @@ fn parse_stat(stat: &str) -> Option<(u32, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_system_tab_pipe_is_inherited_only_once() {
+        assert!(system_has_tab_binding(&format!("[key-bindings]\n{TAB_KEY}")));
+        assert!(!system_has_tab_binding(&format!("[mouse-bindings]\n{TAB_KEY}")));
+        assert!(!system_has_tab_binding(&format!("[key-bindings]\n#{TAB_KEY}")));
+        assert!(!system_has_tab_binding("[key-bindings]\npipe-visible=[cairn-terminal --tab] none\n"));
+        assert!(!system_has_tab_binding("[key-bindings]\npipe-visible=[cairn-terminal --tab] none # sin atajo\n"));
+        assert!(!system_has_tab_binding("[key-bindings]\npipe-visible=[cairn-terminal --menu] Control+t\n"));
+    }
 
     #[test]
     fn the_terminal_uses_the_opacity_of_the_other_windows() {

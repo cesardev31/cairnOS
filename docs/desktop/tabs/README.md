@@ -11,6 +11,11 @@ conservan sus atajos hasta que se abren de nuevo. Validación de la configuraci�
 generada con foot y dos pruebas unitarias en
 [terminal-config.json](terminal-config.json) y [terminal-config.log](terminal-config.log).
 
+Si `/etc/xdg/foot/foot.ini` ya tiene el pipe de `cairn-terminal --tab`, se hereda
+en lugar de repetirlo: foot 1.28 falla al leer ese comando dos veces. La detección
+ignora comentarios, pipes del ratón y atajos desactivados. La publicación prueba
+la configuración antigua y la que ya contiene el atajo con el binario empaquetado.
+
 - La Terminal conserva su cabecera y, al abrir una segunda pestaña, muestra
   debajo una fila de 30 px. No tiene botón «+»: los títulos se reparten el ancho
   disponible, con separadores finos, cierre individual y un acento discreto en
