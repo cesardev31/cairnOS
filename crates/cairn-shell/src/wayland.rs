@@ -933,6 +933,7 @@ impl App {
             dark: self.shell.theme.dark,
             do_not_disturb: self.do_not_disturb,
             confirm: self.quick_confirm,
+            reopen: self.shell_restore_enabled(),
             bluetooth: Some(&self.bluetooth_state.report),
             clipboard: Some((&self.clipboard, crate::clock::now_ms())),
         };
@@ -2931,6 +2932,7 @@ impl App {
             }
             Hit::Cancel => self.set_quick(None),
             Hit::Confirm(_) => self.accept_power(),
+            Hit::Reopen => self.toggle_reopen(),
             Hit::Outside if self.quick.open == Some(Panel::Confirm) => self.set_quick(None),
             Hit::Outside => {
                 // Un clic en otro icono de la barra pasa directamente a su panel.
@@ -3028,6 +3030,16 @@ impl App {
                     self.set_quick(None);
                 }
             }
+        }
+        self.surfaces[Kind::Launcher as usize].dirty = true;
+    }
+
+    /// Marca o desmarca que las ventanas vuelvan al entrar; es la misma opción de Ajustes.
+    fn toggle_reopen(&mut self) {
+        let mut p = crate::preferences::cached().1.unwrap_or_default();
+        p.restore_session = !p.restore_session;
+        if let Err(e) = crate::preferences::save(&p) {
+            eprintln!("{{\"shell\":\"preferences\",\"error\":{:?}}}", e.to_string());
         }
         self.surfaces[Kind::Launcher as usize].dirty = true;
     }
@@ -3714,9 +3726,9 @@ impl App {
         if self.restore_queue.is_none() { return; }
         if !self.shell_restore_enabled(){self.restore_queue=None;return;}
         let observed:Vec<_>=self.toplevels.iter().map(|t|self.dock_id(&t.app_id)).collect();
-        let now=Instant::now();let busy=self.restore_load.busy(now);
+        let now=Instant::now();let load=self.restore_load.percent(now);
         if let Some(queue)=&mut self.restore_queue {
-            let launch=queue.tick(now,&observed,busy);
+            let launch=queue.tick(now,&observed,load);
             if queue.done(){self.restore_queue=None;}
             if let Some(app)=launch {
                 if let Err(error)=crate::launch::launch_any(&app,&self.catalog){eprintln!("cairn-shell: restaurar {app}: {error}");}
@@ -4672,6 +4684,10 @@ impl Dispatch<WlKeyboard, ()> for App {
                 }
                 if matches!(key, 28 | 96) && app.quick.open == Some(Panel::Confirm) {
                     app.accept_power();
+                    return;
+                }
+                if key == 57 && app.quick.open == Some(Panel::Confirm) {
+                    app.toggle_reopen();
                     return;
                 }
                 if key == 1 && app.quick.open.is_some() {

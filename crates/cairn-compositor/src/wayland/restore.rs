@@ -3,7 +3,7 @@ use super::CairnState;
 use cairn_shell::session_restore::{self, Window as Saved};
 use smithay::{
     desktop::Window,
-    utils::{IsAlive, Logical, Point},
+    utils::{IsAlive, Logical, Point, Rectangle},
 };
 use std::{
     sync::mpsc,
@@ -14,8 +14,15 @@ enum Save {
     Windows(Vec<Saved>, Option<mpsc::SyncSender<bool>>),
     Remove,
 }
+/// Hasta cuándo se espera a las ventanas de la sesión anterior.
+const RESTORING: Duration = Duration::from_secs(180);
+/// Un cambio se escribe cuando lleva este tiempo quieto: menos disco, y al
+/// apagar no se guarda la sesión a medio cerrar.
+const SETTLED: Duration = Duration::from_secs(3);
+
 pub struct Restore {
-    pending: Vec<Saved>,
+    /// Ventanas por volver y su puesto: la 0 era la de delante.
+    pending: Vec<(usize, Saved)>,
     enabled: bool,
     /// Guardado final al salir: hasta un minuto después no se pisa. Si la salida
     /// se canceló, se vuelve a guardar con normalidad.
@@ -23,6 +30,8 @@ pub struct Restore {
     next: Instant,
     started: Instant,
     last: Vec<Saved>,
+    /// Estado aún sin escribir y desde cuándo está así.
+    changed: Option<(Vec<Saved>, Instant)>,
     writer: Option<mpsc::SyncSender<Save>>,
 }
 impl Default for Restore {
@@ -35,6 +44,7 @@ impl Default for Restore {
             next: now,
             started: now,
             last: Vec::new(),
+            changed: None,
             writer: None,
         }
     }
@@ -46,8 +56,9 @@ impl Restore {
             .1
             .is_some_and(|p| p.restore_session);
         if state.enabled {
-            state.pending =
+            state.last =
                 session_restore::path().map_or_else(Vec::new, |p| session_restore::load(&p));
+            state.pending = state.last.iter().cloned().enumerate().collect();
         }
         state
     }
@@ -97,12 +108,12 @@ impl CairnState {
             return true;
         }
         self.restore.enabled = true;
-        if !freeze
-            && !self.restore.pending.is_empty()
-            && self.restore.started.elapsed() < Duration::from_secs(30)
-        {
-            return true;
+        // Las que no volvieron a tiempo ya no se esperan: abrir esa app horas
+        // después no debe llevarla al sitio de la sesión anterior.
+        if self.restore.started.elapsed() > RESTORING {
+            self.restore.pending.clear();
         }
+        let stack: Vec<&Window> = self.space.elements().rev().collect();
         let mut windows = Vec::new();
         for (key, window, saved) in &self.workspace_windows {
             if !window.alive() {
@@ -126,7 +137,8 @@ impl CairnState {
             {
                 continue;
             }
-            let location = self.space.element_location(window).unwrap_or(*saved);
+            let mut location = self.space.element_location(window).unwrap_or(*saved);
+            let mut size = size;
             let space = self.workspaces.window_space(*key);
             let workspace = self
                 .workspaces
@@ -135,7 +147,14 @@ impl CairnState {
                 .position(|s| Some(s.id.as_str()) == space)
                 .unwrap_or(0);
             let maximized=top.with_pending_state(|s|s.states.contains(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized));
-            windows.push(Saved {
+            // De una maximizada interesa el tamaño al que volverá.
+            if maximized && let Some(before) = super::decoration::before_maximize(window) {
+                (location, size) = (before.loc, before.size);
+            }
+            let minimized = self.toplevels.minimized.iter().any(|(w, _)| w == window);
+            let depth = stack.iter().position(|w| *w == window).unwrap_or(usize::MAX);
+            let hidden = space != Some(self.workspaces.active.as_str());
+            windows.push(((hidden, minimized, depth), Saved {
                 app,
                 workspace,
                 x: location.x,
@@ -143,12 +162,15 @@ impl CairnState {
                 width: size.w,
                 height: size.h,
                 maximized,
-                minimized: self.toplevels.minimized.iter().any(|(w, _)| w == window),
-            });
-            if windows.len() == session_restore::MAX_WINDOWS {
-                break;
-            }
+                minimized,
+            }));
         }
+        // Se reabren en este orden: primero lo que se tenía delante; al final, lo
+        // minimizado y los otros escritorios. Las que faltan por volver no se pierden.
+        windows.sort_by_key(|(order, _)| *order);
+        let mut windows: Vec<Saved> = windows.into_iter().map(|(_, w)| w).collect();
+        windows.extend(self.restore.pending.iter().map(|(_, w)| w.clone()));
+        windows.truncate(session_restore::MAX_WINDOWS);
         if freeze {
             let (tx, rx) = mpsc::sync_channel(1);
             if self
@@ -161,29 +183,37 @@ impl CairnState {
             self.restore.frozen = Some(now);
             return rx.recv_timeout(Duration::from_secs(2)).unwrap_or(false);
         }
-        if windows != self.restore.last {
-            if let Some(writer) = self.restore.writer()
-                && writer
-                    .try_send(Save::Windows(windows.clone(), None))
-                    .is_ok()
-            {
-                self.restore.last = windows;
+        if windows == self.restore.last {
+            self.restore.changed = None;
+            return true;
+        }
+        match &self.restore.changed {
+            Some((waiting, since)) if *waiting == windows => {
+                if now.duration_since(*since) >= SETTLED
+                    && let Some(writer) = self.restore.writer()
+                    && writer.try_send(Save::Windows(windows.clone(), None)).is_ok()
+                {
+                    self.restore.last = windows;
+                    self.restore.changed = None;
+                }
             }
+            _ => self.restore.changed = Some((windows, now)),
         }
         true
     }
     pub fn restore_window_placement(&mut self, window: &Window) {
-        struct Placed;
+        /// Puesto que tenía: 0 era la de delante.
+        struct Placed(usize);
         if window.user_data().get::<Placed>().is_some() || self.restore.pending.is_empty() {
             return;
         }
         let Some(top) = window.toplevel() else { return };
         let app = super::tabs::app_id(window);
-        let Some(at) = self.restore.pending.iter().position(|w| w.app == app) else {
+        let Some(at) = self.restore.pending.iter().position(|(_, w)| w.app == app) else {
             return;
         };
-        let saved = self.restore.pending.remove(at);
-        window.user_data().insert_if_missing(|| Placed);
+        let (rank, saved) = self.restore.pending.remove(at);
+        window.user_data().insert_if_missing(|| Placed(rank));
         while self.workspaces.spaces.len() <= saved.workspace {
             self.create_workspace(None);
         }
@@ -208,6 +238,8 @@ impl CairnState {
         top.send_configure();
         if saved.maximized {
             self.maximize(top);
+            // Aún no ha pintado: su tamaño normal es el guardado.
+            super::decoration::set_before_maximize(window, Rectangle::new(location.into(), (width, height).into()));
         }
         if saved.minimized {
             self.minimize_window(window);
@@ -226,7 +258,30 @@ impl CairnState {
             self.workspaces.move_window(*key, &target);
             if target != self.workspaces.active {
                 self.space.unmap_elem(window);
+                // Se vuelve al escritorio en el que se estaba.
+                if rank == 0 {
+                    self.switch_workspace(&target);
+                }
             }
+        }
+        // Llega detrás de lo que tenía delante y de lo que la persona haya abierto
+        // mientras tanto, sin quitarle el teclado.
+        let above: Vec<Window> = self
+            .space
+            .elements()
+            .filter(|w| *w != window && w.user_data().get::<Placed>().is_none_or(|p| p.0 < rank))
+            .cloned()
+            .collect();
+        for other in &above {
+            self.space.raise_element(other, false);
+        }
+        if let Some(front) = above.last() {
+            self.focus_window(front, smithay::utils::SERIAL_COUNTER.next_serial());
+        } else if self.space.element_location(window).is_none()
+            && let Some(keyboard) = self.seat.get_keyboard()
+        {
+            // Quedó minimizada o en otro escritorio: no debe recibir teclas.
+            keyboard.set_focus(self, None, smithay::utils::SERIAL_COUNTER.next_serial());
         }
         self.wake();
     }

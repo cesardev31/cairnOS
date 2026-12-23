@@ -139,6 +139,24 @@ En la consola gráfica de un sistema instalado, `cairn-login` muestra `cairn-gre
 
 `make test-installation` arranca cada disco instalado por UEFI y espera `CAIRN_GREETER_READY` en la consola serie. Después escribe por QMP una contraseña errónea (`CAIRN_GREETER_LOGIN_FAILED`) y luego la buena (`CAIRN_GREETER_LOGIN user=cairnuser`), y comprueba desde la consola serie que el escritorio de la cuenta queda mapeado. Capturas: `docs/install/<modo>-greeter.png`, `-greeter-error.png` y `-desktop-after-greeter.png`.
 
+## Reabrir las ventanas al entrar
+
+Es opcional. Se elige con una casilla en la pregunta de cerrar sesión, reiniciar o apagar (clic o espacio) y es la misma opción de Ajustes → Seguridad (`restore_session`).
+
+- **Qué se guarda.** Por ventana: app, escritorio, sitio, tamaño, maximizada y minimizada. Nunca títulos, órdenes ni documentos. Hasta 32 ventanas en `~/.local/state/cairn/session.windows`; se escribe cuando el estado lleva 3 s quieto y al salir.
+- **Orden.** Primero la ventana de delante, luego las de detrás; al final lo minimizado y los otros escritorios. Se vuelve al escritorio en el que se estaba. Cada ventana se coloca detrás de las que tenía delante y de lo que se abra mientras tanto, sin quitar el teclado.
+- **CPU** (`session_restore::Queue`). Se mide cada 0,3 s:
+
+| CPU en uso | Qué hace |
+| --- | --- |
+| Menos del 50 % | Abre hasta dos apps a la vez |
+| 50–74 % | Abre una cada vez |
+| 75 % o más | Espera a que baje; pasados 5 s, abre una |
+
+Una app que no enseña ventana en 8 s deja paso a la siguiente. A los 3 minutos se dejan de esperar las que falten.
+
+**Límite:** vuelve la app en su sitio, no lo que tenía dentro. Pestañas y documentos dependen de cada app; el Terminal abre una sesión nueva. Las pruebas cubren la cola y el archivo; el recorrido completo con apps reales se comprueba en el equipo.
+
 ## Dock e isla dinámica
 
 ### Dock

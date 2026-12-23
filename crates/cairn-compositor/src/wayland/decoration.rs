@@ -53,6 +53,15 @@ struct WindowDecoration {
     full_restore: RefCell<Option<Rectangle<i32, Logical>>>,
 }
 
+/// Sitio al que vuelve una ventana maximizada.
+pub(super) fn before_maximize(window: &Window) -> Option<Rectangle<i32, Logical>> {
+    *data(window).restore.borrow()
+}
+
+pub(super) fn set_before_maximize(window: &Window, rect: Rectangle<i32, Logical>) {
+    data(window).restore.replace(Some(rect));
+}
+
 fn data(window: &Window) -> &WindowDecoration {
     window
         .user_data()

@@ -8,7 +8,11 @@ use std::{
 };
 
 pub const MAX_WINDOWS: usize = 32;
-const BUSY_LIMIT: Duration = Duration::from_secs(10);
+const BUSY_LIMIT: Duration = Duration::from_secs(5);
+/// Con menos uso que este se abren dos apps a la vez.
+const CALM: u8 = 50;
+/// Desde este uso no se abre otra hasta que baje.
+const BUSY: u8 = 75;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Window {
     pub app: String,
@@ -129,11 +133,13 @@ pub fn save(path: &Path, windows: &[Window]) -> std::io::Result<()> {
     result
 }
 
-/// Un proceso cada vez; espera su ventana o, como máximo, ocho segundos.
+/// Reabre las apps por orden sin saturar el equipo. Una cada vez, o dos si más
+/// de la mitad de la CPU está libre; con la CPU casi llena, espera.
 /// Las apps que recuperan varias ventanas por su cuenta no se lanzan otra vez.
 pub struct Queue {
     pending: VecDeque<(String, usize)>,
-    waiting: Option<(String, usize, Instant)>,
+    /// Lanzadas sin ventana todavía: app, ventanas que ya tenía y hasta cuándo esperar.
+    opening: Vec<(String, usize, Instant)>,
     next: Instant,
 }
 impl Queue {
@@ -150,50 +156,53 @@ impl Queue {
             .collect();
         Self {
             pending,
-            waiting: None,
+            opening: Vec::new(),
             next: now + Duration::from_secs(1),
         }
     }
     pub fn done(&self) -> bool {
-        self.pending.is_empty() && self.waiting.is_none()
+        self.pending.is_empty() && self.opening.is_empty()
     }
-    pub fn tick(&mut self, now: Instant, observed: &[String], busy: bool) -> Option<String> {
-        if let Some((app, before, end)) = &self.waiting {
-            if observed.iter().filter(|id| *id == app).count() <= *before && now < *end {
-                return None;
-            }
-            self.waiting = None;
-        }
-        // Con la CPU ocupada se espera, pero no más de diez segundos por app.
-        if now < self.next || (busy && now < self.next + BUSY_LIMIT) {
+    /// `load`: porcentaje de CPU en uso.
+    pub fn tick(&mut self, now: Instant, observed: &[String], load: u8) -> Option<String> {
+        let windows = |app: &str| observed.iter().filter(|id| *id == app).count();
+        self.opening.retain(|(app, before, end)| windows(app) <= *before && now < *end);
+        let slots = if load < CALM { 2 } else { 1 };
+        // Con la CPU ocupada se espera, pero nunca para siempre.
+        if self.opening.len() >= slots || now < self.next || (load >= BUSY && now < self.next + BUSY_LIMIT) {
             return None;
         }
-        while let Some((app, ordinal)) = self.pending.pop_front() {
-            let before = observed.iter().filter(|id| **id == app).count();
+        while let Some((app, ordinal)) = self.pending.front() {
+            // Otra ventana de una app que aún abre: puede que la traiga ella sola.
+            if self.opening.iter().any(|(id, ..)| id == app) {
+                return None;
+            }
+            let (before, ordinal) = (windows(app), *ordinal);
+            let (app, _) = self.pending.pop_front()?;
             if before >= ordinal {
                 continue;
             }
-            self.waiting = Some((app.clone(), before, now + Duration::from_secs(8)));
-            self.next = now + Duration::from_millis(750);
+            self.opening.push((app.clone(), before, now + Duration::from_secs(8)));
+            self.next = now + Duration::from_millis(400);
             return Some(app);
         }
         None
     }
 }
 
-/// Lee solo una línea de /proc/stat, como máximo una vez por segundo.
+/// Uso de la CPU. Lee solo una línea de /proc/stat, como mucho tres veces por segundo.
 #[derive(Default)]
 pub struct Load {
     last: Option<(u64, u64)>,
     next: Option<Instant>,
-    busy: bool,
+    percent: u8,
 }
 impl Load {
-    pub fn busy(&mut self, now: Instant) -> bool {
+    pub fn percent(&mut self, now: Instant) -> u8 {
         if self.next.is_some_and(|next| now < next) {
-            return self.busy;
+            return self.percent;
         }
-        self.next = Some(now + Duration::from_secs(1));
+        self.next = Some(now + Duration::from_millis(300));
         if let Ok(text) = std::fs::read_to_string("/proc/stat") {
             let values: Vec<u64> = text
                 .lines()
@@ -208,12 +217,12 @@ impl Load {
             let idle = values.get(3).copied().unwrap_or(0) + values.get(4).copied().unwrap_or(0);
             if let Some((previous, idle_previous)) = self.last {
                 let elapsed = total.saturating_sub(previous);
-                let sleeping = idle.saturating_sub(idle_previous);
-                self.busy = elapsed > 0 && sleeping * 100 < elapsed * 25;
+                let sleeping = idle.saturating_sub(idle_previous).min(elapsed);
+                self.percent = ((elapsed - sleeping) * 100).checked_div(elapsed).unwrap_or(0) as u8;
             }
             self.last = Some((total, idle));
         }
-        self.busy
+        self.percent
     }
 }
 
@@ -244,29 +253,41 @@ mod tests {
     #[test]
     fn arranque_secuencial_sin_duplicados_y_con_presion_de_cpu() {
         let now = Instant::now();
+        let at = |ms| now + Duration::from_millis(ms);
         let mut q = Queue::new(["browser", "browser", "foot"].map(String::from), now);
-        assert_eq!(q.tick(now, &[], false), None);
-        assert_eq!(q.tick(now + Duration::from_secs(1), &[], true), None);
-        assert_eq!(
-            q.tick(now + Duration::from_secs(2), &[], false),
-            Some("browser".into())
-        );
-        assert_eq!(q.tick(now + Duration::from_secs(3), &[], false), None);
+        assert_eq!(q.tick(now, &[], 10), None);
+        assert_eq!(q.tick(at(1000), &[], 90), None);
+        assert_eq!(q.tick(at(2000), &[], 60), Some("browser".into()));
+        // La segunda ventana del navegador espera a la primera, aun con la CPU libre.
+        assert_eq!(q.tick(at(3000), &[], 10), None);
         let observed = vec!["browser".into(), "browser".into()];
-        assert_eq!(
-            q.tick(now + Duration::from_secs(3), &observed, false),
-            Some("foot".into())
-        );
-        assert_eq!(q.tick(now + Duration::from_secs(4), &observed, false), None);
+        assert_eq!(q.tick(at(3000), &observed, 60), Some("foot".into()));
+        assert_eq!(q.tick(at(4000), &observed, 60), None);
+        assert!(!q.done());
         let observed = vec!["browser".into(), "browser".into(), "foot".into()];
-        assert_eq!(q.tick(now + Duration::from_secs(4), &observed, false), None);
+        assert_eq!(q.tick(at(4000), &observed, 60), None);
         assert!(q.done());
     }
     #[test]
     fn la_cpu_ocupada_retrasa_pero_no_detiene_la_cola() {
         let now = Instant::now();
         let mut q = Queue::new(["foot".to_string()], now);
-        assert_eq!(q.tick(now + Duration::from_secs(5), &[], true), None);
-        assert_eq!(q.tick(now + Duration::from_secs(12), &[], true), Some("foot".into()));
+        assert_eq!(q.tick(now + Duration::from_secs(5), &[], 100), None);
+        assert_eq!(q.tick(now + Duration::from_secs(7), &[], 100), Some("foot".into()));
+        // Una app que no llega a abrir ventana no bloquea el final.
+        assert_eq!(q.tick(now + Duration::from_secs(16), &[], 0), None);
+        assert!(q.done());
+    }
+    #[test]
+    fn con_la_cpu_libre_abre_dos_y_nunca_mas() {
+        let now = Instant::now();
+        let at = |ms| now + Duration::from_millis(ms);
+        let mut q = Queue::new(["a", "b", "c"].map(String::from), now);
+        assert_eq!(q.tick(at(1000), &[], 10), Some("a".into()));
+        assert_eq!(q.tick(at(1100), &[], 10), None);
+        assert_eq!(q.tick(at(1400), &[], 60), None, "con la mitad de la CPU en uso, de una en una");
+        assert_eq!(q.tick(at(1500), &[], 10), Some("b".into()));
+        assert_eq!(q.tick(at(3000), &[], 0), None);
+        assert_eq!(q.tick(at(3000), &["b".into()], 0), Some("c".into()));
     }
 }

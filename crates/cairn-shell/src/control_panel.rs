@@ -63,6 +63,8 @@ pub enum Hit {
     Power(Power),
     Cancel,
     Confirm(Power),
+    /// Casilla de la pregunta: volver a abrir las ventanas al entrar.
+    Reopen,
     /// Vuelve a copiar una entrada del historial.
     ClipCopy(u64),
     ClipPin(u64),
@@ -80,6 +82,8 @@ pub struct View<'a> {
     pub do_not_disturb: bool,
     /// Acción por la que pregunta [`Panel::Confirm`].
     pub confirm: Option<Power>,
+    /// Casilla marcada en esa pregunta.
+    pub reopen: bool,
     /// Adaptador Bluetooth y equipos, si el equipo lo tiene.
     pub bluetooth: Option<&'a crate::bluetooth::Report>,
     /// Historial del portapapeles y la hora (ms) para decir «hace 5 min».
@@ -100,6 +104,7 @@ enum Kind {
     Sensor { sensor: Sensor, title: String, detail: String },
     Button(String),
     Danger(String),
+    Check { label: String, on: bool },
     Title(String),
     /// Botón pequeño con icono; apagado si no hay nada que hacer.
     Small { icon: &'static str, label: String, enabled: bool },
@@ -333,6 +338,7 @@ fn confirm(stack: &mut Stack, view: &View) {
         title: tr(title).into(),
         detail: tr("Se cerrarán las aplicaciones. Guarda tu trabajo.").into(),
     }, Hit::Inside);
+    stack.row(34.0, Kind::Check { label: tr("Reabrir las ventanas al entrar").into(), on: view.reopen }, Hit::Reopen);
     stack.y += 6.0;
     stack.columns(42.0, 10.0, 0.0, vec![
         (Kind::Button(tr("Cancelar").into()), Hit::Cancel),
@@ -788,6 +794,21 @@ fn draw_body(c: &mut Canvas, layout: &Layout, anim: &Anim, p: f32, accent: Color
                 let w = text.measure(&detail, ds);
                 text.draw(c, cx - w * 0.5, b.y + 100.0, &detail, ds);
             }
+            Kind::Check { label, on } => {
+                // La casilla y su texto van centrados, como el resto de la pregunta.
+                let s = style(13.0, 550.0, ink(if *on || h > 0.0 { 0.95 } else { 0.75 }));
+                let label = fit(text, label, s, b.w - 40.0);
+                let x = b.x + (b.w - text.measure(&label, s) - 28.0) * 0.5;
+                let mark = Rect::new(x, cy - 9.0, 18.0, 18.0);
+                if *on {
+                    c.fill_rounded(mark, 6.0, light.with_alpha(t));
+                    crate::icon::draw(c, "Check", Rect::new(x + 3.0, cy - 6.0, 12.0, 12.0), 2.8, Color::hex(0x14163a).with_alpha(t));
+                } else {
+                    c.fill_rounded(mark, 6.0, ink(0.06 + 0.08 * h));
+                    c.stroke_rounded(mark, 6.0, 1.4, ink(0.45));
+                }
+                text.draw(c, x + 28.0, cy + 4.6, &label, s);
+            }
             Kind::Danger(label) => {
                 c.drop_shadow(b, 12.0, Shadow { offset_x: 0.0, offset_y: 6.0, blur: 16.0, spread: -6.0, color: red.with_alpha(0.5 * t) });
                 c.fill_rounded(b, 12.0, red.mix(white, 1.0 - h * 0.12).with_alpha(0.92 * t));
@@ -942,7 +963,7 @@ mod tests {
     const OUTPUT: (f32, f32) = (1280.0, 800.0);
 
     fn view(status: &Status) -> View<'_> {
-        View { status, dark: true, do_not_disturb: false, confirm: None, bluetooth: None, clipboard: None }
+        View { status, dark: true, do_not_disturb: false, confirm: None, reopen: false, bluetooth: None, clipboard: None }
     }
 
     fn at(panel: Panel, v: &View) -> Layout {
@@ -1035,6 +1056,8 @@ mod tests {
             let (cancel, accept) = (l.center(Hit::Cancel).unwrap(), l.center(Hit::Confirm(action)).unwrap());
             assert!(cancel.0 < accept.0 && cancel.1 == accept.1);
             assert_eq!(l.hit(10.0, 10.0), Hit::Outside);
+            let check = l.center(Hit::Reopen).unwrap();
+            assert!(check.1 < accept.1);
         }
     }
 
