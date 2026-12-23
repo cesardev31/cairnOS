@@ -1,0 +1,217 @@
+// Lo que cada sistema dice de sí mismo en su propia partición: nombre, logotipo,
+// espacio e idioma. Se lee en cada arranque y no se copia ni se escribe nada.
+import "bytes"
+import "ext4"
+import "firmware"
+import "svg"
+import "systems"
+import "words"
+
+const TEXT_LIMIT usize = 65536
+const LOGO_LIMIT usize = 524288
+const RELEASE_LIMIT usize = 8192
+
+// Memoria de trabajo de todo el módulo.
+pub fn scratch(size usize) usize {
+    return ext4.SCRATCH + TEXT_LIMIT + LOGO_LIMIT + svg.scratch(size) + 512
+}
+
+copy struct Room {
+    disk bytes.Bytes
+    text bytes.Bytes
+    logo bytes.Bytes
+    draw bytes.Bytes
+    path bytes.Bytes
+}
+
+fn room(memory bytes.Bytes) Room {
+    text := ext4.SCRATCH
+    image := text + TEXT_LIMIT
+    path := image + LOGO_LIMIT
+    draw := path + 512
+    return Room {
+        disk: memory.part(0, text),
+        text: memory.part(text, image),
+        logo: memory.part(image, path),
+        path: memory.part(path, draw),
+        draw: memory.part(draw, memory.size)
+    }
+}
+
+// El valor de `KEY=` en un archivo de texto, sin comillas.
+fn value(text bytes.Bytes, key &[]u8) bytes.Bytes {
+    var start: usize = 0
+    for start < text.size {
+        end := text.find(start, "\n".bytes())
+        if text.starts(start, key) {
+            var from = start + key.len()
+            var to = end
+            if to > from + 1 && (text.at(from) == 34 || text.at(from) == 39) {
+                from = from + 1
+                to = to - 1
+            }
+            return text.part(from, to)
+        }
+        start = end + 1
+    }
+    return text.part(0, 0)
+}
+
+fn release(disk ext4.Disk, r Room) bytes.Bytes {
+    size := disk.file("/etc/os-release".bytes(), r.text.part(0, RELEASE_LIMIT))
+    return r.text.part(0, size)
+}
+
+copy struct Found {
+    partition u32
+    score i32
+    usage ext4.Usage
+    readable bool
+}
+
+// La partición de un sistema: en el disco de su cargador, la que lleva su nombre;
+// si no, la que tiene un sistema; si no, la más grande.
+fn partition(list systems.Systems, index i64, r Room) Found {
+    var best = Found { partition: 0, score: 0, usage: ext4.Usage { total: 0, used: 0 }, readable: false }
+    for i in 0..firmware.partitions() {
+        if !firmware.same_disk(i, list.volume(index)) {
+            continue
+        }
+        var next = Found { partition: i, score: 0, usage: ext4.Usage { total: 0, used: 0 }, readable: false }
+        if list.is_windows(index) {
+            // De NTFS solo se sabe el tamaño.
+            head := r.disk.part(0, 512)
+            if firmware.read(i, 0, head.pointer(), head.size) && head.starts(3, "NTFS    ".bytes()) {
+                next.score = 1
+                next.usage.total = firmware.partition_bytes(i)
+            }
+        } else {
+            match ext4.open(i, r.disk) {
+                Some(disk) => {
+                    text := release(disk, r)
+                    next.score = 1
+                    if text.size > 0 {
+                        next.score = 2
+                    }
+                    if value(text, "ID=".bytes()).same(list.name(index)) {
+                        next.score = 3
+                    }
+                    next.usage = disk.usage
+                    next.readable = text.size > 0
+                }
+                None => {
+                    match ext4.btrfs(i, r.disk) {
+                        Some(usage) => {
+                            next.score = 1
+                            next.usage = usage
+                        }
+                        None => {}
+                    }
+                }
+            }
+        }
+        if next.score > best.score || next.score == best.score && next.usage.total > best.usage.total {
+            best = next
+        }
+    }
+    return best
+}
+
+// Prueba `folder` + `name` + `.svg`.
+fn logo_at(disk ext4.Disk, r Room, folder &[]u8, name bytes.Bytes, size usize, to bytes.Bytes) bool {
+    if name.size == 0 || name.size > 64 {
+        return false
+    }
+    var length = r.path.write(0, folder)
+    length = r.path.append(length, name)
+    length = r.path.write(length, ".svg".bytes())
+    found := disk.file_at(r.path.part(0, length), r.logo)
+    return found > 0 && svg.draw(r.logo.part(0, found), size, r.draw, to)
+}
+
+fn logo(disk ext4.Disk, r Room, text bytes.Bytes, size usize, to bytes.Bytes) bool {
+    folders := [4]string { "/usr/share/pixmaps/", "/usr/share/icons/", "/usr/share/icons/hicolor/scalable/apps/", "/usr/share/icons/hicolor/scalable/places/" }
+    for folder in &folders {
+        if logo_at(disk, r, folder.bytes(), value(text, "LOGO=".bytes()), size, to) || logo_at(disk, r, folder.bytes(), value(text, "ID=".bytes()), size, to) {
+            return true
+        }
+    }
+    return false
+}
+
+// Completa la lista. Los logotipos, de `size` puntos, quedan seguidos en `logos`.
+pub fn explore(list systems.Systems, size usize, memory bytes.Bytes, logos bytes.Bytes) {
+    r := room(memory)
+    for index in 0..list.count {
+        found := partition(list, index, r)
+        if found.score == 0 {
+            continue
+        }
+        list.set_usage(index, found.usage.total, found.usage.used)
+        if !found.readable || index == 0 {
+            continue
+        }
+        disk := match ext4.open(found.partition, r.disk) {
+            Some(opened) => opened
+            None => continue
+        }
+        text := release(disk, r)
+        if list.nameless(index) {
+            list.rename(index, value(text, "NAME=".bytes()))
+        }
+        place := usize(index) * size * size * 4
+        list.set_logo(index, logo(disk, r, text, size, logos.part(place, place + size * size * 4)))
+    }
+}
+
+// El idioma de quien usa CairnOS: el de su escritorio. Sin él, el del firmware.
+pub fn language(list systems.Systems, memory bytes.Bytes) usize {
+    r := room(memory)
+    found := partition(list, 0, r)
+    if found.readable {
+        match ext4.open(found.partition, r.disk) {
+            Some(disk) => {
+                accounts := r.logo.part(0, disk.file("/etc/passwd".bytes(), r.logo))
+                match chosen(disk, r, accounts) {
+                    Some(one) => return one
+                    None => {}
+                }
+            }
+            None => {}
+        }
+    }
+    text := r.text.part(0, 16)
+    match words.find(text.part(0, firmware.language(text.pointer(), text.size))) {
+        Some(one) => return one
+        None => return words.fallback()
+    }
+}
+
+// Mira el `desktop.conf` de cada persona, en el orden de /etc/passwd.
+fn chosen(disk ext4.Disk, r Room, accounts bytes.Bytes) Option<usize> {
+    var start: usize = 0
+    for start < accounts.size {
+        end := accounts.find(start, "\n".bytes())
+        account := accounts.part(start, end)
+        start = end + 1
+        // nombre:x:uid:gid:datos:carpeta:shell
+        var field: usize = 0
+        var from: usize = 0
+        for i in 0..account.size {
+            if account.at(i) != 58 {
+                continue
+            }
+            if field == 5 && account.starts(from, "/home/".bytes()) && i - from < 200 {
+                length := r.path.write(r.path.append(0, account.part(from, i)), "/.config/cairn/desktop.conf".bytes())
+                conf := r.text.part(0, disk.file_at(r.path.part(0, length), r.text))
+                match words.find(value(conf, "language=".bytes())) {
+                    Some(one) => return Some(one)
+                    None => {}
+                }
+            }
+            field = field + 1
+            from = i + 1
+        }
+    }
+    return None
+}

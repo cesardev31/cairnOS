@@ -33,7 +33,7 @@ typedef struct {
     void *before_load[5];
     Status (EFI *load)(uint8_t, Handle, void *, void *, uint64_t, Handle *);
     Status (EFI *start)(Handle, uint64_t *, Char16 **);
-    void *exit;
+    Status (EFI *exit)(Handle, Status, uint64_t, Char16 *);
     Status (EFI *unload)(Handle);
     void *before_stall[2];
     Status (EFI *stall)(uint64_t);
@@ -56,7 +56,12 @@ typedef struct {
     Handle output_handle;
     Output *output;
     Handle error_handle;
-    void *error, *runtime;
+    void *error;
+    struct {
+        uint8_t header[24];
+        void *before_variable[6];
+        Status (EFI *variable)(const Char16 *, const Guid *, uint32_t *, uint64_t *, void *);
+    } *runtime;
     Services *services;
 } System;
 _Static_assert(offsetof(System, services) == 96, "BootServices");
@@ -81,15 +86,32 @@ typedef struct File {
     Status (EFI *seek)(struct File *, uint64_t);
 } File;
 typedef struct Volume { uint64_t revision; Status (EFI *open)(struct Volume *, File **); } Volume;
+typedef struct {
+    uint32_t id;
+    uint8_t removable, present, partition, read_only, caching;
+    uint32_t block_size, align;
+    uint64_t last;
+} Media;
+/* Sin la función de escribir: el menú solo lee particiones. */
+typedef struct Blocks {
+    uint64_t revision;
+    Media *media;
+    void *reset;
+    Status (EFI *read)(struct Blocks *, uint32_t, uint64_t, uint64_t, void *);
+} Blocks;
 typedef struct { uint32_t revision; Handle parent; System *system; Handle device; } LoadedImage;
 typedef struct { uint8_t type, subtype, length[2]; } DevicePath;
 
 static const Guid GRAPHICS = {0x9042a9de, 0x23dc, 0x4a38, {0x96, 0xfb, 0x7a, 0xde, 0xd0, 0x80, 0x51, 0x6a}};
 static const Guid VOLUME = {0x964e5b22, 0x6459, 0x11d2, {0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b}};
+static const Guid BLOCKS = {0x964e5b21, 0x6459, 0x11d2, {0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b}};
+static const Guid GLOBAL = {0x8be4df61, 0x93ca, 0x11d2, {0xaa, 0x0d, 0x00, 0xe0, 0x98, 0x03, 0x2b, 0x8c}};
 static const Guid IMAGE = {0x5b1b31a1, 0x9562, 0x11d2, {0x8e, 0x3f, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b}};
 static const Guid PATH = {0x09576e91, 0x6d3f, 0x11d2, {0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b}};
 
-enum { MAX_VOLUMES = 32, MAX_PATH_UNITS = 200, LOADER_DATA = 2, BUFFER_TO_VIDEO = 2, READ = 1, READ_WRITE = 3, STATE_LENGTH = 6 };
+enum { MAX_VOLUMES = 32, MAX_PARTITIONS = 64, MAX_MEMORY = 32, BOUNCE = 65536, MAX_PATH_UNITS = 200, LOADER_DATA = 2, BUFFER_TO_VIDEO = 2, READ = 1, READ_WRITE = 3 };
+
+static const Status FAILED = 0x8000000000000000ull | 14;
 
 static System *firmware;
 static Services *services;
@@ -97,6 +119,11 @@ static Handle self;
 static Graphics *graphics;
 static Handle volumes[MAX_VOLUMES];
 static uint32_t volume_count;
+static struct { Handle handle; Blocks *blocks; } partitions[MAX_PARTITIONS];
+static uint32_t partition_count;
+static uint8_t *bounce;
+static void *reserved[MAX_MEMORY];
+static uint32_t reserved_count;
 static uint64_t ticks_per_ms, first_tick;
 
 void tarn_main(void);
@@ -130,7 +157,8 @@ void firmware_copy(uint32_t *to, const uint32_t *from, uint64_t pixels) { memcpy
 
 uint8_t *firmware_memory(uint64_t bytes) {
     void *memory = NULL;
-    return services->allocate(LOADER_DATA, bytes, &memory) ? NULL : memory;
+    if (reserved_count == MAX_MEMORY || services->allocate(LOADER_DATA, bytes, &memory)) return NULL;
+    return reserved[reserved_count++] = memory;
 }
 
 void firmware_show(uint32_t *pixels, uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
@@ -245,36 +273,98 @@ int32_t firmware_start(uint32_t volume, const uint8_t *path, uint64_t length) {
     return 3;
 }
 
+uint32_t firmware_language(uint8_t *to, uint32_t capacity) {
+    static const Char16 name[] = u"PlatformLang";
+    uint64_t size = capacity;
+    if (firmware->runtime->variable(name, &GLOBAL, NULL, &size, to) || !size || size > capacity) return 0;
+    return to[size - 1] ? size : size - 1;
+}
 
-/* Anota en el entorno de GRUB cómo va el menú: `cairn_menu` pasa a valer `state`,
- * de seis letras como lo que había (ver config/boot/cairn.cfg.in). Se reescribe en
- * su sitio, sin cambiar el tamaño del archivo. Es lo único que el menú escribe. */
-void firmware_state(const uint8_t *state) {
-    static const char path[] = "\\EFI\\BOOT\\grubenv", name[] = "\ncairn_menu=";
+uint32_t firmware_partitions(void) { return partition_count; }
+
+uint64_t firmware_partition_bytes(uint32_t partition) {
+    Media *media = partition < partition_count ? partitions[partition].blocks->media : NULL;
+    return media ? (media->last + 1) * media->block_size : 0;
+}
+
+/* Dos particiones son del mismo disco si sus rutas solo difieren en el último nodo. */
+bool firmware_same_disk(uint32_t partition, uint32_t volume) {
+    DevicePath *a, *b;
+    if (partition >= partition_count || volume >= volume_count || partitions[partition].handle == volumes[volume]) return false;
+    if (services->protocol(partitions[partition].handle, &PATH, (void **)&a) || services->protocol(volumes[volume], &PATH, (void **)&b)) return false;
+    while (a->type != 0x7f && b->type != 0x7f) {
+        uint32_t size = a->length[0] | a->length[1] << 8;
+        if (next_node(a)->type == 0x7f && next_node(b)->type == 0x7f) return a->type == 4 && b->type == 4;
+        if (size != (uint32_t)(b->length[0] | b->length[1] << 8)) return false;
+        for (uint32_t i = 0; i < size; i++) if (((uint8_t *)a)[i] != ((uint8_t *)b)[i]) return false;
+        a = next_node(a);
+        b = next_node(b);
+    }
+    return false;
+}
+
+/* Lee cualquier tramo de una partición; el disco solo da bloques enteros y alineados. */
+bool firmware_read(uint32_t partition, uint64_t offset, uint8_t *to, uint64_t length) {
+    uint64_t size = firmware_partition_bytes(partition);
+    if (!bounce || !size || length > size || offset > size - length) return false;
+    Blocks *blocks = partitions[partition].blocks;
+    uint64_t unit = blocks->media->block_size;
+    while (length) {
+        uint64_t skip = offset % unit, count = BOUNCE - skip < length ? BOUNCE - skip : length;
+        if (blocks->read(blocks, blocks->media->id, offset / unit, (skip + count + unit - 1) / unit * unit, bounce)) return false;
+        memcpy(to, bounce + skip, count);
+        to += count;
+        offset += count;
+        length -= count;
+    }
+    return true;
+}
+
+static void find_partitions(void) {
+    Handle *found;
+    uint64_t count;
+    Blocks *blocks;
+    uint8_t *memory = firmware_memory(BOUNCE + 4096);
+    if (!memory || services->handles(2, &BLOCKS, NULL, &count, &found)) return;
+    bounce = memory + (4096 - (uint64_t)memory % 4096);
+    for (uint64_t i = 0; i < count && partition_count < MAX_PARTITIONS; i++) {
+        if (services->protocol(found[i], &BLOCKS, (void **)&blocks)) continue;
+        Media *media = blocks->media;
+        if (!media->partition || !media->present || media->block_size < 512 || media->block_size > 4096 || media->align > 4096) continue;
+        partitions[partition_count].handle = found[i];
+        partitions[partition_count++].blocks = blocks;
+    }
+    services->release(found);
+}
+
+/* Anota en el entorno de GRUB que el menú ya se ve: `cairn_menu` pasa de `trying` a
+ * `usable` (ver config/boot/cairn.cfg.in). Tienen el mismo largo y se reescribe en su
+ * sitio, sin cambiar el tamaño del archivo. Es lo único que el menú escribe. */
+void firmware_working(void) {
+    static const char path[] = "\\EFI\\BOOT\\grubenv", old[] = "\ncairn_menu=trying\n", new[] = "\ncairn_menu=usable\n";
     uint8_t text[1024];
     uint64_t size = sizeof text, at = 0, match;
     File *file = open_file(0, (const uint8_t *)path, sizeof path - 1, READ_WRITE);
     if (!file) return;
     if (!file->read(file, &size, text) && size == sizeof text)
-        for (; at + sizeof name - 1 + STATE_LENGTH < size; at++) {
-            for (match = 0; match < sizeof name - 1 && text[at + match] == (uint8_t)name[match]; match++) {}
-            if (match < sizeof name - 1 || text[at + match + STATE_LENGTH] != '\n') continue;
-            memcpy(text + at + match, state, STATE_LENGTH);
+        for (; at + sizeof old - 1 <= size; at++) {
+            for (match = 0; match < sizeof old - 1 && text[at + match] == (uint8_t)old[match]; match++) {}
+            if (match < sizeof old - 1) continue;
+            memcpy(text + at, new, sizeof new - 1);
             if (!file->seek(file, 0)) file->write(file, &size, text);
             break;
         }
     file->close(file);
 }
 
-/* CairnOS arranca siempre, aunque el menú no pueda dibujarse o tenga un fallo. */
-static void start_cairn(const char *state) {
-    static const char loader[] = "\\EFI\\BOOT\\BOOTX64.EFI";
-    firmware_state((const uint8_t *)state);
-    firmware_start(0, (const uint8_t *)loader, sizeof loader - 1);
+static void release_memory(void) {
+    while (reserved_count) services->release(reserved[--reserved_count]);
 }
 
+/* Un fallo del programa: el control vuelve a GRUB, que arranca CairnOS sin menú. */
 _Noreturn void tarn_rt_fault(void) {
-    start_cairn("failed");
+    release_memory();
+    services->exit(self, FAILED, 0, NULL);
     for (;;) services->stall(1000000);
 }
 
@@ -326,12 +416,14 @@ EFI Status efi_main(Handle image, System *system) {
     services->stall(10000);
     ticks_per_ms = (ticks() - first_tick) / 10;
     find_volumes();
-    if (volume_count && ticks_per_ms && !services->locate(&GRAPHICS, NULL, (void **)&graphics)) {
+    if (!volume_count) return FAILED;
+    if (ticks_per_ms && !services->locate(&GRAPHICS, NULL, (void **)&graphics)) {
         if (system->output) system->output->cursor(system->output, 0);
+        find_partitions();
         first_tick = ticks();
         tarn_main();
+        release_memory();
     }
-    start_cairn("chosen");
-    /* Con un error GRUB sigue de largo y arranca CairnOS. */
-    return 0x8000000000000000ull | 14;
+    /* Toca CairnOS: GRUB sigue donde estaba, con la pantalla como la deja el menú. */
+    return 0;
 }

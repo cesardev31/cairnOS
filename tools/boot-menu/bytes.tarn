@@ -1,0 +1,133 @@
+// Memoria con límites. Lo que viene de otro disco se lee siempre por aquí: fuera de
+// la memoria se lee cero y no se escribe nada.
+import "ffi"
+
+pub copy struct Bytes {
+    data *mut u8
+    pub size usize
+}
+
+pub fn wrap(data *mut u8, size usize) Bytes {
+    return Bytes { data: data, size: size }
+}
+
+pub fn Bytes.at(self, index usize) u8 {
+    if index >= self.size {
+        return 0
+    }
+    unsafe { return ffi.read(ffi.to_const(ffi.offset_mut(self.data, index))) }
+}
+
+pub fn Bytes.put(self, index usize, value u8) {
+    if index < self.size {
+        unsafe { ffi.write(ffi.offset_mut(self.data, index), value) }
+    }
+}
+
+pub fn Bytes.pointer(self) *mut u8 {
+    return self.data
+}
+
+// El trozo [from, to), recortado a lo que hay.
+pub fn Bytes.part(self, from usize, to usize) Bytes {
+    var end = to
+    if end > self.size {
+        end = self.size
+    }
+    if from >= end {
+        return Bytes { data: self.data, size: 0 }
+    }
+    return Bytes { data: ffi.offset_mut(self.data, from), size: end - from }
+}
+
+pub fn Bytes.u16(self, index usize) u64 {
+    return u64(self.at(index)) + u64(self.at(index + 1)) * 256
+}
+
+pub fn Bytes.u32(self, index usize) u64 {
+    return self.u16(index) + self.u16(index + 2) * 65536
+}
+
+pub fn lower(value u8) u8 {
+    if value >= 65 && value <= 90 {
+        return value + 32
+    }
+    return value
+}
+
+pub fn Bytes.starts(self, from usize, text &[]u8) bool {
+    if from + text.len() > self.size {
+        return false
+    }
+    for i in 0..text.len() {
+        if self.at(from + i) != text[i] {
+            return false
+        }
+    }
+    return true
+}
+
+pub fn Bytes.equals(self, text &[]u8) bool {
+    return self.size == text.len() && self.starts(0, text)
+}
+
+// Sin distinguir mayúsculas.
+pub fn Bytes.same(self, other Bytes) bool {
+    if self.size != other.size {
+        return false
+    }
+    for i in 0..self.size {
+        if lower(self.at(i)) != lower(other.at(i)) {
+            return false
+        }
+    }
+    return true
+}
+
+// Dónde empieza `text` a partir de `from`; si no está, el tamaño.
+pub fn Bytes.find(self, from usize, text &[]u8) usize {
+    for i in from..self.size {
+        if self.at(i) == text[0] && self.starts(i, text) {
+            return i
+        }
+    }
+    return self.size
+}
+
+// Escribe `text` en `at` y devuelve dónde sigue.
+pub fn Bytes.write(self, at usize, text &[]u8) usize {
+    for i in 0..text.len() {
+        self.put(at + i, text[i])
+    }
+    return at + text.len()
+}
+
+pub fn Bytes.append(self, at usize, other Bytes) usize {
+    for i in 0..other.size {
+        self.put(at + i, other.at(i))
+    }
+    return at + other.size
+}
+
+// Números reales con los mismos límites.
+pub copy struct Reals {
+    data *mut f64
+    pub size usize
+}
+
+pub fn reals(data *mut u8, size usize) Reals {
+    return Reals { data: ffi.from_address(ffi.address(ffi.to_const(data))), size: size / 8 }
+}
+
+pub fn Reals.at(self, index usize) f64 {
+    if index >= self.size {
+        return 0.0
+    }
+    unsafe { return ffi.read(ffi.to_const(ffi.offset_mut(self.data, index))) }
+}
+
+pub fn Reals.put(self, index usize, value f64) {
+    if index < self.size {
+        unsafe { ffi.write(ffi.offset_mut(self.data, index), value) }
+    }
+}

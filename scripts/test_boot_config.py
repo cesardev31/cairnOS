@@ -16,14 +16,19 @@ insmod() { :; }
 search() { :; }
 load_env() { . ./env; }
 save_env() { shift 2; for name; do eval "echo guarda $name=\\$$name"; done; $SAVE; }
-chainloader() { echo "abre $1 desde $root"; }
-boot() { echo menú; $MENU; }
+chainloader() { echo "abre $1 desde $root"; loaded=menu; }
+linux() { echo "carga ${1##*/}"; $LINUX && loaded=linux; }
+initrd() { [ $loaded = linux ]; }
+boot() { [ $loaded = linux ] && exit 0; $MENU; }
 '''
 
 
-def boot(menu='usable', state='stable', installed=True, live='', save='true', result='exit 0'):
+def boot(menu='usable', state='stable', installed=True, live='', save='true', result='true', linux='true'):
     script = TEMPLATE.read_text().split("\nmenuentry ")[0]
+    for name, value in (('CURRENT', '2'), ('PREVIOUS', '1')):
+        script = script.replace(f'@{name}@', value)
     script = re.sub(r'\bset (\w+=)', r'\1', script).replace('($esp)', '$esp')
+    script = re.sub(r'function (\w+) \{', r'\1() {', script)
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         (root / 'EFI/BOOT').mkdir(parents=True)
@@ -33,37 +38,38 @@ def boot(menu='usable', state='stable', installed=True, live='', save='true', re
             (root / 'EFI/cairn/menu.efi').touch()
         (root / 'env').write_text(f"cairn_state={state}\ncairn_menu={menu}\ncairn_live={live}\n"
                                   "cairn_current=2\ncairn_previous=1\ncairn_good=2\n")
-        done = subprocess.run(['sh', '-c', COMMANDS + script + '\necho "entrada $default"'], cwd=root, text=True,
-                              capture_output=True, env={'PATH': '/usr/bin:/bin', 'esp': '.', 'SAVE': save, 'MENU': result})
+        done = subprocess.run(['sh', '-c', COMMANDS + script + '\necho "entradas $default"'], cwd=root, text=True,
+                              capture_output=True, env={'PATH': '/usr/bin:/bin', 'esp': '.', 'SAVE': save, 'MENU': result, 'LINUX': linux})
     assert not done.stderr, done.stderr
     return done.stdout.splitlines()
 
 
 class BootConfigTest(unittest.TestCase):
-    NORMAL = ['guarda cairn_state=stable', 'entrada cairn-current']
+    NORMAL = ['guarda cairn_state=stable', 'carga kernel-2']
+    MENU = ['guarda cairn_menu=trying', 'abre ./EFI/cairn/menu.efi desde .']
 
     def test_menu_opens_only_after_recording_the_attempt(self):
-        self.assertEqual(boot(), ['guarda cairn_menu=trying', 'abre ./EFI/cairn/menu.efi desde .', 'menú'])
-        self.assertEqual(boot(save='false'), ['guarda cairn_menu=trying', *['guarda cairn_state=stable'], 'entrada cairn-current'])
+        self.assertEqual(boot(), [*self.MENU, 'guarda cairn_menu=usable', *self.NORMAL])
+        self.assertEqual(boot(save='false'), ['guarda cairn_menu=trying', *self.NORMAL])
 
     def test_a_menu_that_hung_or_was_turned_off_is_skipped(self):
-        for value in ('trying', 'failed', 'off', ''):
+        for value in ('trying', 'failed', 'chosen', 'off', ''):
             self.assertEqual(boot(menu=value), self.NORMAL, value)
 
-    def test_choosing_cairn_goes_on_and_keeps_the_menu(self):
-        self.assertEqual(boot(menu='chosen'), ['guarda cairn_menu=usable', *self.NORMAL])
-
-    def test_a_menu_that_returns_does_not_stop_the_boot(self):
-        self.assertEqual(boot(result='false')[-2:], self.NORMAL)
+    def test_a_menu_that_fails_does_not_stop_the_boot(self):
+        self.assertEqual(boot(result='false'), [*self.MENU, 'guarda cairn_menu=failed', *self.NORMAL])
 
     def test_without_menu_or_in_live_media_nothing_changes(self):
         self.assertEqual(boot(installed=False), self.NORMAL)
-        self.assertEqual(boot(live='1'), ['entrada cairn-current'])
+        self.assertEqual(boot(live='1'), ['carga kernel-2'])
 
-    def test_the_menu_does_not_spend_kernel_attempts(self):
-        self.assertNotIn('guarda cairn_state=second', boot(state='current'))
-        self.assertEqual(boot(menu='chosen', state='current')[1:], ['guarda cairn_state=second', 'entrada cairn-current'])
-        self.assertEqual(boot(menu='chosen', state='second')[1:], ['guarda cairn_state=previous', 'entrada cairn-current'])
+    def test_the_state_decides_the_kernel(self):
+        self.assertEqual(boot(state='current')[-2:], ['guarda cairn_state=second', 'carga kernel-2'])
+        self.assertEqual(boot(state='previous')[-2:], ['guarda cairn_state=previous2', 'carga kernel-1'])
+        self.assertEqual(boot(state='rescue')[-1], 'entradas cairn-rescue')
+
+    def test_a_kernel_that_does_not_load_leaves_the_entries(self):
+        self.assertEqual(boot(linux='false')[-2:], ['carga kernel-2', 'entradas cairn-current'])
 
 
 if __name__ == '__main__':

@@ -1,18 +1,23 @@
 // Menú de arranque de CairnOS: elige entre los sistemas instalados en el equipo.
 //
-// Es un programa UEFI (lo compila scripts/build_boot_menu.py). Si solo hay un
-// sistema, no hay memoria o algo falla, arranca CairnOS sin preguntar.
+// Es un programa UEFI (lo compila scripts/build_boot_menu.py). Al terminar, GRUB
+// arranca CairnOS: así ocurre si se elige, si es el único sistema o si algo falla.
+// La última imagen se queda en la pantalla hasta que aparece el escritorio.
+import "bytes"
 import "ffi"
 import "firmware"
+import "origin"
 import "paint"
 import "scene"
 import "systems"
 import "text"
+import "words"
 
 const COUNTDOWN f64 = 5.0
 const INTRO f64 = 1.5
 const LEAVE f64 = 0.55
 const FRAME f64 = 0.0166
+const ICON f64 = 54.0  // lado del icono de una tarjeta
 const TEXT u32 = 0xeef0ff
 const MUTED u32 = 0xa9abd6
 
@@ -23,6 +28,10 @@ copy struct Screen {
     still paint.Canvas  // el fondo con el menú en reposo encima
     font text.Font
     unit f64
+    language usize
+    // Los logotipos ya dibujados, uno detrás de otro.
+    logos bytes.Bytes
+    logo_size usize
     // En una pantalla lenta solo se repinta el centro y el fondo queda quieto.
     alive bool
 }
@@ -42,14 +51,22 @@ fn canvas(w i64, h i64) Option<paint.Canvas> {
     return Some(paint.Canvas.new(ffi.from_address(ffi.address(ffi.to_const(memory))), w, h))
 }
 
-fn prepare() Option<Screen> {
+fn reserve(size usize) Option<bytes.Bytes> {
+    memory := firmware.memory(i64(size))
+    if ffi.is_null(ffi.to_const(memory)) {
+        return None
+    }
+    return Some(bytes.wrap(memory, size))
+}
+
+fn prepare(list systems.Systems) Option<Screen> {
     w := firmware.width()
     h := firmware.height()
     back := try canvas(w, h)
     scenery := try canvas(w, h)
     blurred := try canvas(w, h)
     still := try canvas(w, h)
-    unit := paint.min(f64(h) / 768.0, f64(w) / 1024.0)
+    unit := unit_for(w, h)
     scene.background(scenery)
     paint.blur(scenery, blurred, back, i64(11.0 * unit) + 1)
     // `back` sirvió de paso intermedio: empieza en negro, y de paso se mide la pantalla.
@@ -61,7 +78,35 @@ fn prepare() Option<Screen> {
     start := firmware.seconds()
     firmware.show(back.pixels, 0, 0, w, h)
     alive := firmware.seconds() - start < 0.012
-    return Some(Screen { back: back, scenery: scenery, blurred: blurred, still: still, font: text.Font.new(unit), unit: unit, alive: alive })
+    size := usize(ICON * unit + 0.5)
+    logos := try reserve(size * size * 4 * usize(systems.LIMIT))
+    memory := try reserve(origin.scratch(size))
+    origin.explore(list, size, memory, logos)
+    language := origin.language(list, memory)
+    other := words.say(words.Word.Other, language)
+    for index in 0..list.count {
+        if list.name_length(index) == 0 {
+            list.rename(index, bytes.wrap(ffi.from_address(ffi.address(ffi.slice(other.bytes()))), other.len()))
+        }
+    }
+    return Some(Screen { language: language, logos: logos, logo_size: size, back: back, scenery: scenery, blurred: blurred, still: still, font: text.Font.new(unit), unit: unit, alive: alive })
+}
+
+// El logotipo que trae el sistema, tal cual.
+fn emblem(s Screen, index i64, x f64, y f64, amount f64) {
+    left := i64(x + 0.5)
+    top := i64(y + 0.5)
+    size := i64(s.logo_size)
+    first := index * size * size * 4
+    for line in 0..size {
+        for column in 0..size {
+            at := usize(first + (line * size + column) * 4)
+            cover := s.logos.at(at + 3)
+            if cover > 0 {
+                s.back.blend(left + column, top + line, u32(s.logos.u16(at)) + u32(s.logos.at(at + 2)) * 65536, amount * f64(cover) / 255.0)
+            }
+        }
+    }
 }
 
 fn icon(s Screen, kind systems.Kind, initial &[]u8, x f64, y f64, size f64, amount f64) {
@@ -95,13 +140,59 @@ fn is_cairn(kind systems.Kind) bool {
     }
 }
 
-fn disk_label(bus u32) string {
+fn disk_label(bus u32, language usize) string {
     match bus {
-        23 => return "Disco NVMe"
-        18 => return "Disco SATA"
-        5 => return "Memoria USB"
-        _ => return "Disco interno"
+        23 => return words.say(words.Word.Nvme, language)
+        18 => return words.say(words.Word.Sata, language)
+        5 => return words.say(words.Word.Usb, language)
+        _ => return words.say(words.Word.Internal, language)
     }
+}
+
+fn digits(to bytes.Bytes, from usize, number u64) usize {
+    var unit: u64 = 1
+    for number / unit >= 10 {
+        unit = unit * 10
+    }
+    var at = from
+    for unit > 0 {
+        to.put(at, u8(48 + number / unit % 10))
+        at = at + 1
+        unit = unit / 10
+    }
+    return at
+}
+
+// Lo ocupado de lo que cabe, con su barra. De algunos solo se sabe el tamaño.
+fn usage(s Screen, list systems.Systems, index i64, x f64, y f64, w f64, amount f64) {
+    u := s.unit
+    total := list.total(index)
+    used := list.used(index)
+    if total == 0 {
+        return
+    }
+    var line = [64]u8 { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+    out := bytes.wrap(ffi.slice_mut(&mut line[0..64]), 64)
+    gigabytes := words.say(words.Word.Gigabytes, s.language)
+    var end: usize = 0
+    if used > 0 {
+        of := words.say(words.Word.Of, s.language)
+        tail := words.say(words.Word.Used, s.language)
+        end = out.write(digits(out, 0, used), of.bytes())
+        end = out.write(out.write(digits(out, end, total), gigabytes.bytes()), tail.bytes())
+        track := paint.Box.new(x, y + 9.0 * u, w, 4.0 * u, 2.0 * u)
+        part := paint.clamp(f64(used) / f64(total), 0.0, 1.0)
+        paint.fill(s.back, track, 0xffffff, 0xffffff, 0.14 * amount)
+        // Casi lleno avisa con el color cálido de la marca.
+        var tint: u32 = 0x9aa0ff
+        if part > 0.9 {
+            tint = scene.SUN
+        }
+        paint.fill(s.back, paint.Box.new(x, track.y, paint.max(w * part, 4.0 * u), track.h, track.radius), tint, tint, 0.9 * amount)
+    } else {
+        end = out.write(digits(out, 0, total), gigabytes.bytes())
+    }
+    s.font.draw(s.back, text.Style.Body, &line[0..end], x, y, MUTED, amount)
 }
 
 fn card(s Screen, list systems.Systems, index i64, x f64, y f64, w f64, h f64, focus f64, amount f64) {
@@ -114,16 +205,22 @@ fn card(s Screen, list systems.Systems, index i64, x f64, y f64, w f64, h f64, f
     paint.fill(s.back, paint.Box.new(b.x, b.y, w, h, b.radius), 0x9aa0ff, 0x2a2c70,(0.07 + 0.13 * focus) * amount)
     paint.border(s.back, b, 0xffffff, 1.0 * u, 0.30 * amount, 0.07 * amount)
     paint.border(s.back, b, 0xb8bcff, 1.8 * u, 0.95 * focus * amount, 0.55 * focus * amount)
-    size := 54.0 * u
+    size := ICON * u
     var name = [32]u8 { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
     length := list.name_length(index)
     for i in 0..length {
         name[i] = list.name_byte(index, i)
     }
-    icon(s, list.kind(index), &name[0..1], b.x + 20.0 * u, b.y + (h - size) / 2.0, size, amount)
+    if list.has_logo(index) {
+        emblem(s, index, b.x + 20.0 * u, b.y + (h - size) / 2.0 - 4.0 * u, amount)
+    } else {
+        icon(s, list.kind(index), &name[0..1], b.x + 20.0 * u, b.y + (h - size) / 2.0 - 4.0 * u, size, amount)
+    }
     label := b.x + 20.0 * u + size + 16.0 * u
-    s.font.draw(s.back, text.Style.Name, &name[0..length], label, b.y + h / 2.0 - 2.0 * u, TEXT, amount)
-    s.font.draw(s.back, text.Style.Body, disk_label(firmware.bus(list.volume(index))).bytes(), label, b.y + h / 2.0 + 20.0 * u, MUTED, amount)
+    s.font.draw(s.back, text.Style.Name, &name[0..length], label, b.y + 35.0 * u, TEXT, amount)
+    disk := disk_label(firmware.bus(list.volume(index)), s.language)
+    s.font.draw(s.back, text.Style.Body, disk.bytes(), label, b.y + 55.0 * u, MUTED, amount)
+    usage(s, list, index, label, b.y + 77.0 * u, b.x + w - 20.0 * u - label, amount)
 }
 
 fn keycap(s Screen, x f64, y f64, w f64, amount f64) {
@@ -144,9 +241,9 @@ fn legend(s Screen, y f64, amount f64) {
     u := s.unit
     c := s.back
     key := 28.0 * u
-    choose := "Elegir"
-    enter := "Enter"
-    start := "Arrancar"
+    choose := words.say(words.Word.Choose, s.language)
+    enter := words.say(words.Word.Enter, s.language)
+    start := words.say(words.Word.Start, s.language)
     choose_w := s.font.width(c, text.Style.Body, choose.bytes())
     enter_w := s.font.width(c, text.Style.Body, enter.bytes()) + 20.0 * u
     start_w := s.font.width(c, text.Style.Body, start.bytes())
@@ -171,8 +268,8 @@ fn arrive(time f64, at f64) f64 {
     return paint.smooth((time - at) / 0.45)
 }
 
-fn mark(s Screen, c paint.Canvas, time f64) {
-    scene.cairn(c, f64(c.width) / 2.0, f64(c.height) / 2.0 - 190.0 * s.unit, 172.0 * s.unit, time)
+fn mark(c paint.Canvas, unit f64, time f64) {
+    scene.cairn(c, f64(c.width) / 2.0, f64(c.height) / 2.0 - 190.0 * unit, 172.0 * unit, time)
 }
 
 // Dónde va cada tarjeta: la caja abarca todas.
@@ -187,9 +284,9 @@ fn row(s Screen, count i64) Row {
     w := f64(s.back.width)
     gap := 20.0 * u
     n := f64(count)
-    wide := paint.min(252.0 * u,(w - 80.0 * u - gap * (n - 1.0)) / n)
+    wide := paint.min(290.0 * u,(w - 80.0 * u - gap * (n - 1.0)) / n)
     total := wide * n + gap * (n - 1.0)
-    return Row { panel: paint.Box.new((w - total) / 2.0, f64(s.back.height) / 2.0 - 8.0 * u, total, 98.0 * u, 20.0 * u), wide: wide, step: wide + gap }
+    return Row { panel: paint.Box.new((w - total) / 2.0, f64(s.back.height) / 2.0 - 8.0 * u, total, 116.0 * u, 20.0 * u), wide: wide, step: wide + gap }
 }
 
 // Título, tarjetas y teclas. `leaving` va de 0 a 1 mientras se cierra el menú.
@@ -199,7 +296,8 @@ fn menu(s Screen, list systems.Systems, selected i64, focus &[4]f64, time f64, l
     middle := f64(c.height) / 2.0
     stay := 1.0 - paint.smooth(leaving * 1.8)
     appear := arrive(time, 0.95)
-    s.font.centered(c, text.Style.Title, "¿Qué arrancamos?".bytes(), f64(c.width) / 2.0, middle - 46.0 * u + (1.0 - appear) * 12.0 * u, TEXT, appear * stay)
+    question := words.say(words.Word.Question, s.language)
+    s.font.centered(c, text.Style.Title, question.bytes(), f64(c.width) / 2.0, middle - 46.0 * u + (1.0 - appear) * 12.0 * u, TEXT, appear * stay)
     place := row(s, list.count)
     for index in 0..list.count {
         shown := arrive(time, 1.05 + 0.10 * f64(index))
@@ -212,7 +310,7 @@ fn menu(s Screen, list systems.Systems, selected i64, focus &[4]f64, time f64, l
             card(s, list, index, place.panel.x + f64(index) * place.step, place.panel.y + (1.0 - shown) * 26.0 * u, place.wide, place.panel.h, focus[usize(index)], amount)
         }
     }
-    legend(s, middle + 122.0 * u, arrive(time, 1.35) * stay * 0.95)
+    legend(s, middle + 140.0 * u, arrive(time, 1.35) * stay * 0.95)
 }
 
 // Lo que queda de cuenta atrás, dentro de la tarjeta elegida.
@@ -253,7 +351,7 @@ fn draw(s Screen, list systems.Systems, state State, focus &[4]f64, time f64, se
         scene.stars(c, 0.0, 1.0)
     }
     if !settled {
-        mark(s, c, time)
+        mark(c, s.unit, time)
     }
     if !resting {
         menu(s, list, state.selected, focus, time, leaving)
@@ -261,8 +359,12 @@ fn draw(s Screen, list systems.Systems, state State, focus &[4]f64, time f64, se
     if state.waiting && state.chosen_at < 0.0 {
         countdown(s, list.count, state, focus[usize(state.selected)], time)
     }
-    // Entra desde negro y se va a negro.
-    light := paint.smooth(time / 0.5) * (1.0 - paint.smooth(leaving * 1.6 - 0.6))
+    // Entra desde negro. Hacia otro sistema se va a negro; hacia CairnOS el paisaje
+    // se queda, porque es lo que se ve mientras carga.
+    var light = paint.smooth(time / 0.5)
+    if state.selected != 0 {
+        light = light * (1.0 - paint.smooth(leaving * 1.6 - 0.6))
+    }
     if light < 1.0 {
         paint.dim(c, light)
     }
@@ -331,7 +433,7 @@ fn ask(s Screen, list systems.Systems, settled &mut bool) i64 {
         before = time
         // Cuando la marca queda quieta pasa a formar parte del fondo.
         if !*settled && time > scene.SETTLED {
-            mark(s, s.scenery, time)
+            mark(s.scenery, s.unit, time)
             *settled = true
         }
         if !*settled || state.chosen_at >= 0.0 || moving > 0.004 {
@@ -357,25 +459,43 @@ fn ask(s Screen, list systems.Systems, settled &mut bool) i64 {
     }
 }
 
+// Con un solo sistema no hay nada que preguntar: solo queda el paisaje mientras carga.
+fn picture() {
+    c := match canvas(firmware.width(), firmware.height()) {
+        Some(value) => value
+        None => return
+    }
+    scene.background(c)
+    scene.stars(c, 0.0, 1.0)
+    mark(c, unit_for(c.width, c.height), scene.SETTLED)
+    firmware.show(c.pixels, 0, 0, c.width, c.height)
+}
+
+fn unit_for(w i64, h i64) f64 {
+    return paint.min(f64(h) / 768.0, f64(w) / 1024.0)
+}
+
 fn main() {
     list := match systems.find() {
         Some(value) => value
         None => return
     }
     if list.count < 2 {
+        firmware.working()
+        picture()
         return
     }
-    screen := match prepare() {
+    screen := match prepare(list) {
         Some(value) => value
         None => return
     }
-    // Si un cargador falla se vuelve a preguntar; al salir de aquí arranca CairnOS.
+    // Si un cargador falla se vuelve a preguntar; al salir de aquí GRUB arranca CairnOS.
     var settled = false
     for {
         chosen := ask(screen, list, &mut settled)
-        list.start(chosen)
         if chosen == 0 {
             return
         }
+        list.start(chosen)
     }
 }

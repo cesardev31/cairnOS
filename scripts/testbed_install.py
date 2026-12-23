@@ -124,7 +124,6 @@ def boot_installed(target,password,root_uuid,mode):
  args=[qemu_binary('qemu-system-x86_64'),'-machine',f'q35,accel={accel}','-cpu',cpu,'-m','4096','-smp','4','-display','none','-serial','stdio','-monitor','none','-no-reboot','-drive',f'if=pflash,format=raw,readonly=on,file={code}','-drive',f'if=pflash,format=raw,file={vars_file}','-drive',f'file={target},format=raw,if=none,id=installed','-device','virtio-blk-pci,drive=installed,bootindex=1','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0','-vga','none','-device','virtio-vga,id=video0','-device','virtio-keyboard-pci','-device','virtio-tablet-pci','-qmp',f'unix:{qmp},server=on,wait=off']
  vm=VM(args,password)
  try:
-  vm.wait('Booting `CairnOS',40)
   # Pantalla de inicio gráfica: rechaza una contraseña errónea y abre el escritorio con la buena.
   vm.wait('CAIRN_GREETER_READY',120);vm.pump(2)
   with socket.socket(socket.AF_UNIX)as c:

@@ -1,0 +1,64 @@
+// Los textos del menú en los idiomas del escritorio (crates/cairn-shell/src/i18n.rs).
+import "bytes"
+
+pub copy enum Word {
+    Question
+    Choose
+    Enter
+    Start
+    Nvme
+    Sata
+    Usb
+    Internal
+    Other
+    // Entre lo usado y el total, y después del total.
+    Of
+    Used
+    Gigabytes
+}
+
+const ENGLISH usize = 1
+
+// Posición del idioma `id` (dos letras, o más como en `en-US`).
+pub fn find(id bytes.Bytes) Option<usize> {
+    names := [6]string { "es", "en", "pt", "fr", "de", "it" }
+    for i in 0..names.len() {
+        if id.size >= 2 && id.part(0, 2).equals(names[i].bytes()) && (id.size == 2 || id.at(2) == 45) {
+            return Some(i)
+        }
+    }
+    return None
+}
+
+// Sin preferencia ni pista del firmware.
+pub fn fallback() usize {
+    return ENGLISH
+}
+
+pub fn say(word Word, language usize) string {
+    match word {
+        Question => return pick(language, "¿Qué arrancamos?", "What shall we start?", "O que vamos iniciar?", "Que démarrer ?", "Was möchtest du starten?", "Cosa avviamo?")
+        Choose => return pick(language, "Elegir", "Choose", "Escolher", "Choisir", "Wählen", "Scegli")
+        Enter => return pick(language, "Enter", "Enter", "Enter", "Entrée", "Enter", "Invio")
+        Start => return pick(language, "Arrancar", "Start", "Iniciar", "Démarrer", "Starten", "Avvia")
+        Nvme => return pick(language, "Disco NVMe", "NVMe drive", "Disco NVMe", "Disque NVMe", "NVMe-Laufwerk", "Disco NVMe")
+        Sata => return pick(language, "Disco SATA", "SATA drive", "Disco SATA", "Disque SATA", "SATA-Laufwerk", "Disco SATA")
+        Usb => return pick(language, "Memoria USB", "USB drive", "Pendrive USB", "Clé USB", "USB-Stick", "Chiavetta USB")
+        Internal => return pick(language, "Disco interno", "Internal drive", "Disco interno", "Disque interne", "Internes Laufwerk", "Disco interno")
+        Other => return pick(language, "Otro sistema", "Other system", "Outro sistema", "Autre système", "Anderes System", "Altro sistema")
+        Of => return pick(language, " de ", " of ", " de ", " sur ", " von ", " di ")
+        Used => return pick(language, " usados", " used", " usados", " utilisés", " belegt", " usati")
+        Gigabytes => return pick(language, " GB", " GB", " GB", " Go", " GB", " GB")
+    }
+}
+
+fn pick(language usize, es string, en string, pt string, fr string, de string, it string) string {
+    match language {
+        0 => return es
+        2 => return pt
+        3 => return fr
+        4 => return de
+        5 => return it
+        _ => return en
+    }
+}

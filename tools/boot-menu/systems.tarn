@@ -1,12 +1,13 @@
 // Qué sistemas hay para arrancar. Se miran los discos cada vez: no hay lista que
 // mantener ni se escribe nada en el disco de otro sistema.
+import "bytes"
 import "ffi"
 import "firmware"
 
 pub const LIMIT i64 = 4
 const NAME_SIZE usize = 32
 const PATH_SIZE usize = 96
-const RECORD usize = 168
+const RECORD usize = 184
 
 pub copy enum Kind {
     Cairn
@@ -15,7 +16,8 @@ pub copy enum Kind {
     Linux
 }
 
-// Lista en memoria del firmware. Cada registro: volumen, clase, largos y textos.
+// Lista en memoria del firmware. Cada registro: volumen, clase, largos, textos,
+// gigas en total y usados, si hay logotipo y si falta el nombre.
 pub copy struct Systems {
     data *mut u8
     pub count i64
@@ -74,12 +76,66 @@ pub fn Systems.name_byte(self, index i64, at usize) u8 {
     return byte_at(self.entry(index).data, 8 + at)
 }
 
+pub fn Systems.name(self, index i64) bytes.Bytes {
+    return bytes.wrap(ffi.offset_mut(self.entry(index).data, 8), self.name_length(index))
+}
+
+pub fn Systems.is_windows(self, index i64) bool {
+    return byte_at(self.entry(index).data, 1) == 1
+}
+
+fn Systems.number(self, index i64, at usize) u64 {
+    return bytes.wrap(self.entry(index).data, RECORD).u32(at)
+}
+
+pub fn Systems.total(self, index i64) u64 {
+    return self.number(index, 168)
+}
+
+pub fn Systems.used(self, index i64) u64 {
+    return self.number(index, 172)
+}
+
+pub fn Systems.has_logo(self, index i64) bool {
+    return byte_at(self.entry(index).data, 176) == 1
+}
+
+// El cargador no dice de qué sistema es.
+pub fn Systems.nameless(self, index i64) bool {
+    return byte_at(self.entry(index).data, 177) == 1
+}
+
+pub fn Systems.set_logo(self, index i64, ready bool) {
+    if ready {
+        put(self.entry(index).data, 176, 1)
+    }
+}
+
+pub fn Systems.set_usage(self, index i64, total u64, used u64) {
+    // En gigas, redondeando.
+    var values = [2]u64 {(total + 500000000) / 1000000000,(used + 500000000) / 1000000000 }
+    for i in 0..8 {
+        slot := usize(i / 4)
+        put(self.entry(index).data, 168 + usize(i), u8(values[slot] % 256))
+        values[slot] = values[slot] / 256
+    }
+}
+
+pub fn Systems.rename(self, index i64, name bytes.Bytes) {
+    if name.size == 0 || name.size > NAME_SIZE {
+        return
+    }
+    data := self.entry(index).data
+    for i in 0..name.size {
+        put(data, 8 + i, name.at(i))
+    }
+    put(data, 2, u8(name.size))
+    put(data, 177, 0)
+}
+
 // Arranca el sistema. Solo vuelve si su cargador falló o terminó.
 pub fn Systems.start(self, index i64) {
     data := self.entry(index).data
-    if index == 0 {
-        firmware.chosen()
-    }
     firmware.start(u32(byte_at(data, 0)), ffi.to_const(ffi.offset_mut(data, 8 + NAME_SIZE)), usize(byte_at(data, 3)))
 }
 
@@ -93,17 +149,13 @@ fn Systems.add(self, volume u32, kind Kind, name &[]u8, path *mut u8, path_lengt
     put(data, 2, u8(name.len()))
     put(data, 3, u8(path_length))
     put_text(data, 8, name)
+    for i in 168..RECORD {
+        put(data, i, 0)
+    }
     for i in 0..path_length {
         put(data, 8 + NAME_SIZE + i, byte_at(path, i))
     }
     return Systems { data: self.data, count: self.count + 1 }
-}
-
-pub fn lower(value u8) u8 {
-    if value >= 65 && value <= 90 {
-        return value + 32
-    }
-    return value
 }
 
 // Compara sin distinguir mayúsculas, como hace FAT.
@@ -112,7 +164,7 @@ pub fn same(data *mut u8, length usize, text &[]u8) bool {
         return false
     }
     for i in 0..length {
-        if lower(byte_at(data, i)) != lower(text[i]) {
+        if bytes.lower(byte_at(data, i)) != bytes.lower(text[i]) {
             return false
         }
     }
@@ -135,6 +187,14 @@ fn loader(volume u32, path *mut u8, folder usize) usize {
     return 0
 }
 
+fn unnamed(list Systems, volume u32, name &[]u8, path *mut u8, path_length usize) Systems {
+    result := list.add(volume, Kind.Linux, name, path, path_length)
+    if result.count > list.count {
+        put(result.entry(list.count).data, 177, 1)
+    }
+    return result
+}
+
 fn describe(list Systems, volume u32, vendor *mut u8, length usize, path *mut u8, path_length usize) Systems {
     if same(vendor, length, "cachyos".bytes()) {
         return list.add(volume, Kind.Cachy, "CachyOS".bytes(), path, path_length)
@@ -143,7 +203,7 @@ fn describe(list Systems, volume u32, vendor *mut u8, length usize, path *mut u8
         return list.add(volume, Kind.Windows, "Windows".bytes(), path, path_length)
     }
     if same(vendor, length, "systemd".bytes()) || same(vendor, length, "limine".bytes()) || same(vendor, length, "grub".bytes()) {
-        return list.add(volume, Kind.Linux, "Linux".bytes(), path, path_length)
+        return unnamed(list, volume, "Linux".bytes(), path, path_length)
     }
     // Una distribución que no se conoce: el nombre de su carpeta, con mayúscula.
     result := list.add(volume, Kind.Linux, "".bytes(), path, path_length)
@@ -161,7 +221,7 @@ fn describe(list Systems, volume u32, vendor *mut u8, length usize, path *mut u8
     return result
 }
 
-// CairnOS siempre es el primero: su cargador está junto al menú, en el volumen 0.
+// CairnOS siempre es el primero, en el volumen 0. No se arranca desde aquí.
 pub fn find() Option<Systems> {
     memory := firmware.memory(i64(RECORD) * LIMIT + 512)
     if ffi.is_null(ffi.to_const(memory)) {
@@ -198,7 +258,7 @@ pub fn find() Option<Systems> {
             is_cairn := found(volume, path, cairn)
             generic := put_text(path, 0, "\\EFI\\BOOT\\BOOTX64.EFI".bytes())
             if !is_cairn && found(volume, path, generic) {
-                list = list.add(volume, Kind.Linux, "Otro sistema".bytes(), path, generic)
+                list = unnamed(list, volume, "".bytes(), path, generic)
             }
         }
     }

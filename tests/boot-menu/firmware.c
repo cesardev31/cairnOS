@@ -6,9 +6,12 @@
  * Uso: firmware MENU.efi ANCHO ALTO TECLAS DISCOS [CARPETA segundo…]
  *   TECLAS  segundo:código separados por comas (código = exploración<<16 | letra), o -
  *           delante, ! hace fallar el primer cargador y ? no dice de qué disco salió el menú
- *   DISCOS  bus:ruta|ruta… separados por comas; el primero es el del menú
+ *   DISCOS  bus:ruta|ruta… separados por comas; el primero es el del menú. Una ruta
+ *           @archivo es la imagen de otra partición de ese disco
  *   CARPETA donde guardar en PPM la pantalla de cada segundo pedido
+ * IDIOMA, en el entorno, es el idioma de la BIOS.
  * Escribe "arranca VOLUMEN RUTA" y los tiempos de los cuadros. */
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +26,14 @@ typedef uint64_t Status;
 typedef uint16_t Char16;
 enum { NOT_FOUND = 14, DISKS = 8, FILES = 16 };
 
-static struct Disk { int bus, count; char files[FILES][96]; uint8_t path[16]; } disks[DISKS];
+static struct Disk { int bus, count; char files[FILES][96]; uint8_t path[24]; } disks[DISKS];
+static struct Part {
+    struct { uint32_t id; uint8_t removable, present, partition, read_only, caching; uint32_t block_size, align; uint64_t last; } media;
+    struct { uint64_t revision; void *media, *reset, *read; } blocks;
+    uint8_t path[24];
+    FILE *image;
+} parts[DISKS];
+static int part_count, reads;
 static int disk_count, key_count, shot_count, frames;
 static struct { double at; uint32_t code; int used; } keys[32];
 static double shots[32], began, last_frame, slowest, total, calm;
@@ -81,6 +91,22 @@ static uint8_t environment[1024];
 typedef struct Node { uint64_t revision; void *open, *close, *remove, *read, *write, *position, *seek; uint64_t mode, at; struct Disk *disk; char path[96]; int next; } Node;
 
 static EFI Status close_node(Node *node) { free(node); return 0; }
+
+static EFI Status read_blocks(void *blocks, uint32_t id, uint64_t at, uint64_t size, uint8_t *to) {
+    struct Part *part = (struct Part *)((uint8_t *)blocks - offsetof(struct Part, blocks));
+    if (id != part->media.id || size % 512 || (uint64_t)to % 4096 || at + size / 512 > part->media.last + 1) { puts("lectura mal pedida"); exit(3); }
+    fseeko(part->image, at * 512, SEEK_SET);
+    reads++;
+    return fread(to, 1, size, part->image) == size ? 0 : 7;
+}
+static EFI Status variable(const Char16 *name, const uint32_t *guid, uint32_t *attributes, uint64_t *size, char *to) {
+    const char *language = getenv("IDIOMA");
+    (void)attributes;
+    if (name[0] != 'P' || guid[0] != 0x8be4df61 || !language || strlen(language) >= *size) return NOT_FOUND;
+    strcpy(to, language);
+    *size = strlen(language) + 1;
+    return 0;
+}
 
 #define GRUBENV "\\EFI\\BOOT\\grubenv"
 static EFI Status seek_node(Node *node, uint64_t at) { node->at = at; return 0; }
@@ -162,6 +188,11 @@ static EFI Status nothing(void) { return 0; }
 static struct { uint32_t revision; void *parent, *system, *device; } self_image;
 static EFI Status protocol(void *handle, const uint32_t *guid, void **found) {
     if (guid[0] == 0x5b1b31a1) { *found = &self_image; return 0; }
+    for (int i = 0; i < part_count; i++) if (handle == &parts[i]) {
+        if (guid[0] == 0x964e5b21) { *found = &parts[i].blocks; return 0; }
+        if (guid[0] == 0x09576e91) { *found = parts[i].path; return 0; }
+        return NOT_FOUND;
+    }
     long index = (struct Disk *)handle - disks;
     if (index < 0 || index >= disk_count) return NOT_FOUND;
     if (guid[0] == 0x964e5b22) { *found = &volumes[index]; return 0; }
@@ -169,7 +200,13 @@ static EFI Status protocol(void *handle, const uint32_t *guid, void **found) {
     return NOT_FOUND;
 }
 static EFI Status handles(uint32_t kind, const uint32_t *guid, void *key, uint64_t *count, void ***found) {
-    (void)kind; (void)guid; (void)key;
+    (void)kind; (void)key;
+    if (guid && guid[0] == 0x964e5b21) {
+        *found = malloc(sizeof(void *) * (part_count + 1));
+        for (int i = 0; i < part_count; i++) (*found)[i] = &parts[i];
+        *count = part_count;
+        return 0;
+    }
     *found = malloc(sizeof(void *) * disk_count);
     /* Del último al primero: el volumen del menú no tiene por qué salir antes. */
     for (int i = 0; i < disk_count; i++) (*found)[i] = &disks[disk_count - 1 - i];
@@ -189,7 +226,7 @@ static EFI Status load(uint8_t policy, void *parent, uint8_t *path, void *source
     static char started[128];
     (void)policy; (void)parent; (void)source; (void)size;
     int disk = path[4], at = 0;
-    const uint8_t *file = path + 6;
+    const uint8_t *file = path + 12;
     if (file[0] != 4 || file[1] != 4) { puts("ruta de dispositivo mal formada"); exit(3); }
     int length = file[2] | file[3] << 8;
     if (memcmp(file + length, (uint8_t[]){0x7f, 0xff, 4, 0}, 4)) { puts("ruta de dispositivo sin final"); exit(3); }
@@ -200,10 +237,12 @@ static EFI Status load(uint8_t policy, void *parent, uint8_t *path, void *source
     *image = started;
     return 0;
 }
-static EFI Status start(void) {
+static void summary(void) {
+    if (reads) printf("lecturas %d\n", reads);
     if (frames > 2) printf("cuadros %d, media %.1f ms, peor %.1f ms, en reposo %.1f ms\n", frames, total / (frames - 2) * 1e3, slowest * 1e3, calm_frames ? calm / calm_frames * 1e3 : 0);
-    exit(0);
 }
+static EFI Status start(void) { summary(); exit(0); }
+static EFI Status leave(void *image, uint64_t status) { (void)image; printf("falla con %#lx\n", status); exit(4); }
 
 static void *place(const char *name) {
     FILE *file = fopen(name, "rb");
@@ -262,8 +301,17 @@ int main(int count, char **args) {
         struct Disk *d = &disks[disk_count];
         d->bus = strtol(disk, &disk, 0);
         disk++;
-        for (char *file; (file = strsep(&disk, "|"));) if (*file) strcpy(d->files[d->count++], file);
-        memcpy(d->path, (uint8_t[]){3, d->bus, 6, 0, disk_count, 0, 0x7f, 0xff, 4, 0}, 10);
+        for (char *file; (file = strsep(&disk, "|"));) if (*file == '@') {
+            struct Part *p = &parts[part_count++];
+            if (!(p->image = fopen(file + 1, "rb"))) { perror(file + 1); return 2; }
+            fseeko(p->image, 0, SEEK_END);
+            p->media.id = 7; p->media.present = p->media.partition = 1; p->media.block_size = 512;
+            p->media.last = ftello(p->image) / 512 - 1;
+            p->blocks.media = &p->media;
+            p->blocks.read = read_blocks;
+            memcpy(p->path, (uint8_t[]){3, d->bus, 6, 0, disk_count, 0, 4, 1, 6, 0, part_count + 1, 0, 0x7f, 0xff, 4, 0}, 16);
+        } else if (*file) strcpy(d->files[d->count++], file);
+        memcpy(d->path, (uint8_t[]){3, d->bus, 6, 0, disk_count, 0, 4, 1, 6, 0, 0, 0, 0x7f, 0xff, 4, 0}, 16);
         volumes[disk_count].revision = 1;
         volumes[disk_count].open = open_volume;
         volumes[disk_count++].disk = d;
@@ -284,14 +332,20 @@ int main(int count, char **args) {
     services[3 + 16] = protocol;
     services[3 + 22] = load;
     services[3 + 23] = start;
+    services[3 + 24] = leave;
     services[3 + 28] = stall;
     services[3 + 36] = handles;
     services[3 + 37] = locate;
     system[6] = input;
     system[8] = output;
+    static void *runtime[16];
+    runtime[3 + 6] = variable;
+    system[11] = runtime;
     system[12] = services;
     self_image.device = unknown_origin ? NULL : &disks[0];
     EFI Status (*entry)(void *, void *) = place(args[1]);
-    printf("vuelve al firmware con %#lx\n", (unsigned long)entry(&self_image, system));
+    unsigned long status = entry(&self_image, system);
+    summary();
+    printf("vuelve con %#lx\n", status);
     return 0;
 }

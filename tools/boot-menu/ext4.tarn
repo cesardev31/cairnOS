@@ -1,0 +1,263 @@
+// Lee archivos de una partición ext4 (y el espacio usado de ext4 y Btrfs) sin
+// montarla ni escribir en ella. Lo que no entiende lo da por ausente.
+import "bytes"
+import "firmware"
+
+const BLOCK_LIMIT usize = 65536
+const FOLDER_LIMIT u64 = 4096  // bloques que se miran de una carpeta
+const ROOT_INODE u64 = 2
+
+pub copy struct Usage {
+    pub total u64
+    pub used u64
+}
+
+pub copy struct Disk {
+    partition u32
+    block u64
+    inodes_per_group u64
+    inode_size u64
+    descriptor_size u64
+    descriptors u64
+    wide bool
+    // Un bloque de carpeta, uno del árbol de tramos, un inodo y una ruta.
+    folder bytes.Bytes
+    tree bytes.Bytes
+    inode bytes.Bytes
+    route bytes.Bytes
+    pub usage Usage
+}
+
+// Memoria que necesita `open`.
+pub const SCRATCH usize = 131712
+
+fn read(partition u32, offset u64, to bytes.Bytes) bool {
+    return firmware.read(partition, offset, to.pointer(), to.size)
+}
+
+pub fn open(partition u32, memory bytes.Bytes) Option<Disk> {
+    super := memory.part(0, 1024)
+    if !read(partition, 1024, super) || super.u16(0x38) != 0xef53 || super.u32(0x18) > 6 {
+        return None
+    }
+    var block: u64 = 1024
+    for _ in 0..super.u32(0x18) {
+        block = block * 2
+    }
+    features := super.u32(0x60)
+    wide := features & 0x80 != 0
+    var descriptor: u64 = 32
+    if wide {
+        descriptor = super.u16(0xfe)
+    }
+    var inode_size = super.u16(0x58)
+    if super.u32(0x4c) == 0 {
+        inode_size = 128
+    }
+    if super.u32(0x28) == 0 || descriptor < 32 || inode_size < 128 {
+        return None
+    }
+    var blocks = super.u32(4)
+    var free = super.u32(0xc)
+    if wide {
+        blocks = blocks + super.u16(0x150) * 4294967296
+        free = free + super.u16(0x158) * 4294967296
+    }
+    // Lo mismo que cuenta `df`: sin las tablas del sistema de archivos.
+    overhead := super.u32(0x248)
+    if overhead < blocks {
+        blocks = blocks - overhead
+    }
+    if free > blocks {
+        free = blocks
+    }
+    return Some(Disk {
+            partition: partition,
+            block: block,
+            inodes_per_group: super.u32(0x28),
+            inode_size: inode_size,
+            descriptor_size: descriptor,
+            descriptors:(super.u32(0x14) + 1) * block,
+            wide: wide,
+            folder: memory.part(0, usize(block)),
+            tree: memory.part(BLOCK_LIMIT, BLOCK_LIMIT + usize(block)),
+            inode: memory.part(BLOCK_LIMIT * 2, BLOCK_LIMIT * 2 + 128),
+            route: memory.part(BLOCK_LIMIT * 2 + 128, SCRATCH),
+            usage: Usage { total: blocks * block, used:(blocks - free) * block }
+    })
+}
+
+// Btrfs solo se mide: sus archivos no se leen.
+pub fn btrfs(partition u32, memory bytes.Bytes) Option<Usage> {
+    super := memory.part(0, 1024)
+    if !read(partition, 65536, super) || !super.starts(0x40, "_BHRfS_M".bytes()) || super.u32(0x74) > 1048576 || super.u32(0x7c) > 1048576 {
+        return None
+    }
+    return Some(Usage { total: super.u32(0x70) + super.u32(0x74) * 4294967296, used: super.u32(0x78) + super.u32(0x7c) * 4294967296 })
+}
+
+fn Disk.load(self, number u64) bool {
+    if number == 0 {
+        return false
+    }
+    group := (number - 1) / self.inodes_per_group
+    entry := self.tree.part(0, 64)
+    if !read(self.partition, self.descriptors + group * self.descriptor_size, entry.part(0, 32)) {
+        return false
+    }
+    var table = entry.u32(8)
+    if self.wide && self.descriptor_size >= 64 {
+        if !read(self.partition, self.descriptors + group * self.descriptor_size, entry) {
+            return false
+        }
+        table = entry.u32(8) + entry.u16(0x28) * 4294967296
+    }
+    return read(self.partition, table * self.block + (number - 1) % self.inodes_per_group * self.inode_size, self.inode)
+}
+
+fn Disk.size(self) u64 {
+    return self.inode.u32(4)
+}
+
+fn Disk.kind(self) u64 {
+    return self.inode.u16(0) / 4096
+}
+
+// En qué bloque del disco está el bloque `logical` del archivo; 0 si no se sabe.
+fn Disk.place(self, logical u64) u64 {
+    if self.inode.u32(0x20) & 0x80000 == 0 {
+        return 0
+    }
+    var node = self.inode.part(0x28, 0x64)
+    for _ in 0..6 {
+        if node.u16(0) != 0xf30a {
+            return 0
+        }
+        var next: u64 = 0
+        for i in 0..usize(node.u16(2)) {
+            entry := 12 + i * 12
+            if entry + 12 > node.size || node.u32(entry) > logical {
+                break
+            }
+            if node.u16(6) > 0 {
+                next = node.u32(entry + 4) + node.u16(entry + 8) * 4294967296
+                continue
+            }
+            inside := logical - node.u32(entry)
+            if inside < node.u16(entry + 4) && node.u16(entry + 4) <= 32768 {
+                return node.u32(entry + 8) + node.u16(entry + 6) * 4294967296 + inside
+            }
+        }
+        if next == 0 || !read(self.partition, next * self.block, self.tree) {
+            return 0
+        }
+        node = self.tree
+    }
+    return 0
+}
+
+// El inodo de `name` en la carpeta ya cargada; 0 si no está.
+fn Disk.search(self, name bytes.Bytes) u64 {
+    if self.kind() != 4 {
+        return 0
+    }
+    var count = self.size() / self.block
+    if count > FOLDER_LIMIT {
+        count = FOLDER_LIMIT
+    }
+    for logical in 0..count {
+        place := self.place(logical)
+        if place == 0 || !read(self.partition, place * self.block, self.folder) {
+            continue
+        }
+        var at: usize = 0
+        for {
+            length := usize(self.folder.u16(at + 4))
+            if length < 8 || at + length > self.folder.size {
+                break
+            }
+            entry := self.folder.part(at + 8, at + 8 + usize(self.folder.at(at + 6)))
+            if self.folder.u32(at) != 0 && entry.size == name.size && same(entry, name) {
+                return self.folder.u32(at)
+            }
+            at = at + length
+        }
+    }
+    return 0
+}
+
+fn same(a bytes.Bytes, b bytes.Bytes) bool {
+    for i in 0..a.size {
+        if a.at(i) != b.at(i) {
+            return false
+        }
+    }
+    return true
+}
+
+// Deja cargado el inodo de `path`. Los enlaces solo se siguen al final de la ruta.
+fn Disk.find(self, path bytes.Bytes) bool {
+    if !self.load(ROOT_INODE) {
+        return false
+    }
+    var start: usize = 0
+    for i in 0..path.size + 1 {
+        if i < path.size && path.at(i) != 47 {
+            continue
+        }
+        if i > start && !self.load(self.search(path.part(start, i))) {
+            return false
+        }
+        start = i + 1
+    }
+    return true
+}
+
+// Copia el archivo en `to` y devuelve su tamaño; 0 si no está o no cabe.
+pub fn Disk.file(self, path &[]u8, to bytes.Bytes) usize {
+    return self.follow(self.route.write(0, path), to)
+}
+
+// Igual, con una ruta que ya está en memoria.
+pub fn Disk.file_at(self, path bytes.Bytes, to bytes.Bytes) usize {
+    return self.follow(self.route.append(0, path), to)
+}
+
+fn Disk.follow(self, size_of_path usize, to bytes.Bytes) usize {
+    route := self.route
+    var length = size_of_path
+    for _ in 0..5 {
+        if length > route.size || !self.find(route.part(0, length)) {
+            return 0
+        }
+        if self.kind() != 10 {
+            break
+        }
+        // Enlace: su destino cabe en el propio inodo.
+        size := usize(self.size())
+        if size >= 60 {
+            return 0
+        }
+        target := self.inode.part(0x28, 0x28 + size)
+        if target.at(0) == 47 {
+            length = 0
+        } else {
+            for length > 0 && route.at(length - 1) != 47 {
+                length = length - 1
+            }
+        }
+        length = route.append(length, target)
+    }
+    size := self.size()
+    if self.kind() != 8 || size == 0 || size > u64(to.size) || self.inode.u32(0x6c) != 0 {
+        return 0
+    }
+    for logical in 0..(size + self.block - 1) / self.block {
+        place := self.place(logical)
+        part := to.part(usize(logical * self.block), usize((logical + 1) * self.block))
+        if place == 0 || !read(self.partition, place * self.block, part) {
+            return 0
+        }
+    }
+    return usize(size)
+}

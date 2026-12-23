@@ -18,21 +18,23 @@ if [ -f ($esp)/EFI/BOOT/grubenv ]; then
   load_env -f ($esp)/EFI/BOOT/grubenv
 fi
 # El menú gráfico (menu.efi) elige entre los sistemas del equipo. Antes de abrirlo
-# se anota `trying`; él escribe `usable` cuando ya se ve y `chosen` si se eligió
-# CairnOS, y entonces vuelve aquí. Si se cuelga queda `trying`: el siguiente
-# arranque sigue de largo. Sin poder anotarlo no se abre. `chainloader` le dice al
-# menú que salió del disco de `root`, no del disco de su ruta.
+# se anota `trying` y él lo cambia a `usable` cuando ya se ve. Si se cuelga queda
+# `trying`: el siguiente arranque sigue de largo. Sin poder anotarlo no se abre.
+# Si se elige CairnOS termina y se continúa aquí. `chainloader` le dice al menú que
+# salió del disco de `root`, no del disco de su ruta.
 if [ -z "$cairn_live" ]; then
-  if [ "$cairn_menu" = "chosen" ]; then
-    set cairn_menu=usable
-    save_env -f ($esp)/EFI/BOOT/grubenv cairn_menu
-  elif [ "$cairn_menu" = "usable" ]; then
+  if [ "$cairn_menu" = "usable" ]; then
     if [ -f ($esp)/EFI/cairn/menu.efi ]; then
       set root=$esp
       set cairn_menu=trying
       if save_env -f ($esp)/EFI/BOOT/grubenv cairn_menu; then
         if chainloader ($esp)/EFI/cairn/menu.efi; then
-          boot
+          if boot; then
+            set cairn_menu=usable
+          else
+            set cairn_menu=failed
+          fi
+          save_env -f ($esp)/EFI/BOOT/grubenv cairn_menu
         fi
       fi
     fi
@@ -81,14 +83,34 @@ if [ -z "$cairn_live" ]; then
   save_env -f ($esp)/EFI/BOOT/grubenv cairn_state
 fi
 
-menuentry 'CairnOS' --id cairn-current {
-  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 ${cairn_kernel_console} rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@CURRENT@ @EXTRA_ARGS@
+function load_current {
+  linux ($esp)/cairn/kernel-@CURRENT@ console=tty0 ${cairn_kernel_console} rdinit=/init quiet loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@CURRENT@ @EXTRA_ARGS@
   initrd ($esp)/cairn/initramfs-@CURRENT@
+}
+function load_previous {
+  linux ($esp)/cairn/kernel-@PREVIOUS@ console=tty0 ${cairn_kernel_console} rdinit=/init quiet loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@PREVIOUS@ @EXTRA_ARGS@
+  initrd ($esp)/cairn/initramfs-@PREVIOUS@
+}
+
+# Se arranca aquí mismo: pasar por `menuentry` borraría la pantalla y escribiría
+# «Booting». Lo que haya en ella se ve hasta que aparece el escritorio. Las entradas
+# de abajo quedan para cuando esto falla.
+if [ "$default" = "cairn-current" ]; then
+  if load_current; then
+    boot
+  fi
+elif [ "$default" = "cairn-previous" ]; then
+  if load_previous; then
+    boot
+  fi
+fi
+
+menuentry 'CairnOS' --id cairn-current {
+  load_current
 }
 
 menuentry 'CairnOS (versión anterior)' --id cairn-previous {
-  linux ($esp)/cairn/kernel-@PREVIOUS@ console=tty0 ${cairn_kernel_console} rdinit=/init loglevel=4 panic=-1 @ROOT_ARG@ cairn.espuuid=@ESP_UUID@ cairn.entry=@PREVIOUS@ @EXTRA_ARGS@
-  initrd ($esp)/cairn/initramfs-@PREVIOUS@
+  load_previous
 }
 
 menuentry 'CairnOS (consola de recuperación)' --id cairn-rescue {

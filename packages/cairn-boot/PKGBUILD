@@ -3,7 +3,7 @@
 # llamar a makepkg.
 pkgname=cairn-boot
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc='Sincroniza kernel, initramfs y cargador con la ESP y registra arranques correctos'
 arch=(x86_64)
 license=(GPL-3.0-or-later)

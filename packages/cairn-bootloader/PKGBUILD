@@ -2,7 +2,7 @@
 # package_repo.py copia BOOTX64.EFI, loader-release y menu.efi antes de llamar a makepkg.
 pkgname=cairn-bootloader
 pkgver=2.14
-pkgrel=3
+pkgrel=4
 pkgdesc='Cargador UEFI de GRUB y menú de arranque de CairnOS'
 arch=(x86_64)
 license=(GPL-3.0-or-later)

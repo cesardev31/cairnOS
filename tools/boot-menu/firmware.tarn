@@ -1,5 +1,4 @@
 // Lo que el menú pide al firmware UEFI. El puente está en firmware.c.
-import "ffi"
 
 extern "C" fn firmware_width() u32
 extern "C" fn firmware_height() u32
@@ -14,7 +13,12 @@ extern "C" fn firmware_volumes() u32
 extern "C" fn firmware_exists(volume u32, path *u8, length u64) bool
 extern "C" fn firmware_directory(volume u32, path *u8, length u64, index u32, name *mut u8, capacity u32) u32
 extern "C" fn firmware_bus(volume u32) u32
-extern "C" fn firmware_state(state *u8)
+extern "C" fn firmware_working()
+extern "C" fn firmware_partitions() u32
+extern "C" fn firmware_same_disk(partition u32, volume u32) bool
+extern "C" fn firmware_partition_bytes(partition u32) u64
+extern "C" fn firmware_read(partition u32, offset u64, to *mut u8, length u64) bool
+extern "C" fn firmware_language(to *mut u8, capacity u32) u32
 extern "C" fn firmware_start(volume u32, path *u8, length u64) i32
 
 pub copy enum Key {
@@ -101,12 +105,30 @@ pub fn bus(volume u32) u32 {
 
 // El menú ya se ve: si el equipo se apaga ahora, la próxima vez vuelve a salir.
 pub fn working() {
-    unsafe { firmware_state(ffi.slice("usable".bytes())) }
+    unsafe { firmware_working() }
 }
 
-// Toca CairnOS: GRUB no debe abrir otra vez el menú.
-pub fn chosen() {
-    unsafe { firmware_state(ffi.slice("chosen".bytes())) }
+// Particiones de todos los discos, para leer las de sistemas que el firmware no entiende.
+pub fn partitions() u32 {
+    unsafe { return firmware_partitions() }
+}
+
+pub fn same_disk(partition u32, volume u32) bool {
+    unsafe { return firmware_same_disk(partition, volume) }
+}
+
+pub fn partition_bytes(partition u32) u64 {
+    unsafe { return firmware_partition_bytes(partition) }
+}
+
+// El idioma elegido en la BIOS, como `en-US`. Devuelve su largo.
+pub fn language(to *mut u8, capacity usize) usize {
+    unsafe { return usize(firmware_language(to, u32(capacity))) }
+}
+
+// No hay función para escribir en una partición.
+pub fn read(partition u32, offset u64, to *mut u8, length usize) bool {
+    unsafe { return firmware_read(partition, offset, to, u64(length)) }
 }
 
 pub fn start(volume u32, path *u8, length usize) {

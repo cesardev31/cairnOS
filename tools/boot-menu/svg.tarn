@@ -1,0 +1,1117 @@
+// Dibuja un logotipo SVG: figuras rellenas con color o degradado. Si el archivo pide
+// algo más (trazos, imágenes, texto, hojas de estilo) no dibuja nada a medias.
+import "bytes"
+
+const DEPTH usize = 24
+const LINES f64 = 5.0  // pasadas por punto en vertical
+const TAGS i64 = 4000
+
+pub copy struct Matrix {
+    a f64
+    b f64
+    c f64
+    d f64
+    e f64
+    f f64
+}
+
+fn identity() Matrix {
+    return Matrix { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 }
+}
+
+// Aplica primero `n` y después `self`.
+fn Matrix.then(self, n Matrix) Matrix {
+    return Matrix {
+        a: self.a * n.a + self.c * n.b,
+        b: self.b * n.a + self.d * n.b,
+        c: self.a * n.c + self.c * n.d,
+        d: self.b * n.c + self.d * n.d,
+        e: self.a * n.e + self.c * n.f + self.e,
+        f: self.b * n.e + self.d * n.f + self.f
+    }
+}
+
+fn Matrix.inverse(self) Matrix {
+    var det = self.a * self.d - self.b * self.c
+    if det.abs() < 1.0e-12 {
+        det = 1.0e-12
+    }
+    return Matrix {
+        a: self.d / det,
+        b: 0.0 - self.b / det,
+        c: 0.0 - self.c / det,
+        d: self.a / det,
+        e:(self.c * self.f - self.d * self.e) / det,
+        f:(self.b * self.e - self.a * self.f) / det
+    }
+}
+
+copy struct Tag {
+    name bytes.Bytes
+    attributes bytes.Bytes
+    // Dónde sigue el documento.
+    next usize
+    closing bool
+    empty bool
+}
+
+// Lector de números, transformaciones y trazados.
+copy struct Cursor {
+    text bytes.Bytes
+    at usize
+    ok bool
+}
+
+fn cursor(text bytes.Bytes) Cursor {
+    return Cursor { text: text, at: 0, ok: true }
+}
+
+fn is_space(value u8) bool {
+    return value == 32 || value == 9 || value == 10 || value == 13
+}
+
+fn is_digit(value u8) bool {
+    return value >= 48 && value <= 57
+}
+
+fn is_letter(value u8) bool {
+    low := bytes.lower(value)
+    return low >= 97 && low <= 122
+}
+
+fn skip(c &mut Cursor) {
+    for c.at < c.text.size && (is_space(c.text.at(c.at)) || c.text.at(c.at) == 44) {
+        c.at = c.at + 1
+    }
+}
+
+fn number(c &mut Cursor) f64 {
+    skip(c)
+    var sign = 1.0
+    if c.text.at(c.at) == 45 {
+        sign = -1.0
+        c.at = c.at + 1
+    } else if c.text.at(c.at) == 43 {
+        c.at = c.at + 1
+    }
+    var value = 0.0
+    var digits = 0
+    for is_digit(c.text.at(c.at)) {
+        value = value * 10.0 + f64(c.text.at(c.at) - 48)
+        c.at = c.at + 1
+        digits = digits + 1
+    }
+    if c.text.at(c.at) == 46 {
+        c.at = c.at + 1
+        var place = 0.1
+        for is_digit(c.text.at(c.at)) {
+            value = value + f64(c.text.at(c.at) - 48) * place
+            place = place * 0.1
+            c.at = c.at + 1
+            digits = digits + 1
+        }
+    }
+    if digits == 0 {
+        c.ok = false
+        return 0.0
+    }
+    // Exponente; `em` y `ex` son unidades.
+    following := c.text.at(c.at + 1)
+    if bytes.lower(c.text.at(c.at)) == 101 && (is_digit(following) || (following == 45 || following == 43) && is_digit(c.text.at(c.at + 2))) {
+        c.at = c.at + 1
+        negative := following == 45
+        if !is_digit(following) {
+            c.at = c.at + 1
+        }
+        var power = 0
+        for is_digit(c.text.at(c.at)) {
+            if power < 100 {
+                power = power * 10 + i32(c.text.at(c.at) - 48)
+            }
+            c.at = c.at + 1
+        }
+        for _ in 0..power {
+            if negative {
+                value = value / 10.0
+            } else {
+                value = value * 10.0
+            }
+        }
+    }
+    return sign * value
+}
+
+fn first_number(text bytes.Bytes, fallback f64) f64 {
+    var c = cursor(text)
+    value := number(&mut c)
+    if !c.ok {
+        return fallback
+    }
+    skip(&mut c)
+    if c.text.at(c.at) == 37 {
+        return value / 100.0
+    }
+    return value
+}
+
+// La siguiente etiqueta a partir de `from`. Sin nombre: no quedan más.
+fn next_tag(text bytes.Bytes, from usize) Tag {
+    var at = from
+    for {
+        at = text.find(at, "<".bytes()) + 1
+        if at >= text.size {
+            return Tag { name: text.part(0, 0), attributes: text.part(0, 0), next: text.size, closing: false, empty: true }
+        }
+        if text.starts(at, "!--".bytes()) {
+            at = text.find(at, "-->".bytes())
+            continue
+        }
+        if text.at(at) != 33 && text.at(at) != 63 {
+            break
+        }
+    }
+    closing := text.at(at) == 47
+    if closing {
+        at = at + 1
+    }
+    var start = at
+    for at < text.size && !is_space(text.at(at)) && text.at(at) != 62 && text.at(at) != 47 {
+        at = at + 1
+        if text.at(at - 1) == 58 {
+            start = at
+        }
+    }
+    name := text.part(start, at)
+    begin := at
+    var quote: u8 = 0
+    for at < text.size && (quote != 0 || text.at(at) != 62) {
+        value := text.at(at)
+        if quote == 0 && (value == 34 || value == 39) {
+            quote = value
+        } else if value == quote {
+            quote = 0
+        }
+        at = at + 1
+    }
+    return Tag { name: name, attributes: text.part(begin, at), next: at + 1, closing: closing, empty: at > 0 && text.at(at - 1) == 47 }
+}
+
+// El valor de un atributo, sin las comillas; vacío si no está.
+fn attribute(tag Tag, name &[]u8) bytes.Bytes {
+    text := tag.attributes
+    var at: usize = 0
+    for at < text.size {
+        for at < text.size && is_space(text.at(at)) {
+            at = at + 1
+        }
+        start := at
+        for at < text.size && text.at(at) != 61 {
+            at = at + 1
+        }
+        var end = at
+        for end > start && is_space(text.at(end - 1)) {
+            end = end - 1
+        }
+        for at < text.size && text.at(at) != 34 && text.at(at) != 39 {
+            at = at + 1
+        }
+        quote := text.at(at)
+        at = at + 1
+        value := at
+        for at < text.size && text.at(at) != quote {
+            at = at + 1
+        }
+        if text.part(start, end).equals(name) {
+            return text.part(value, at)
+        }
+        at = at + 1
+    }
+    return text.part(0, 0)
+}
+
+fn trim(text bytes.Bytes) bytes.Bytes {
+    var start: usize = 0
+    var end = text.size
+    for start < end && is_space(text.at(start)) {
+        start = start + 1
+    }
+    for end > start && is_space(text.at(end - 1)) {
+        end = end - 1
+    }
+    return text.part(start, end)
+}
+
+// Una propiedad de `style`, que manda sobre el atributo del mismo nombre.
+fn property(tag Tag, name &[]u8) bytes.Bytes {
+    style := attribute(tag, "style".bytes())
+    var start: usize = 0
+    for start < style.size {
+        end := style.find(start, ";".bytes())
+        item := style.part(start, end)
+        colon := item.find(0, ":".bytes())
+        if trim(item.part(0, colon)).equals(name) {
+            return trim(item.part(colon + 1, item.size))
+        }
+        start = end + 1
+    }
+    return trim(attribute(tag, name))
+}
+
+copy struct Color {
+    r f64
+    g f64
+    b f64
+    a f64
+}
+
+fn hex(value u8) f64 {
+    if is_digit(value) {
+        return f64(value - 48)
+    }
+    low := bytes.lower(value)
+    if low >= 97 && low <= 102 {
+        return f64(low - 87)
+    }
+    return 0.0
+}
+
+fn color(text bytes.Bytes) Option<Color> {
+    if text.at(0) == 35 && text.size == 4 {
+        return Some(Color { r: hex(text.at(1)) / 15.0, g: hex(text.at(2)) / 15.0, b: hex(text.at(3)) / 15.0, a: 1.0 })
+    }
+    if text.at(0) == 35 && text.size == 7 {
+        return Some(Color { r:(hex(text.at(1)) * 16.0 + hex(text.at(2))) / 255.0, g:(hex(text.at(3)) * 16.0 + hex(text.at(4))) / 255.0, b:(hex(text.at(5)) * 16.0 + hex(text.at(6))) / 255.0, a: 1.0 })
+    }
+    if text.starts(0, "rgb(".bytes()) && text.find(0, "%".bytes()) == text.size {
+        var c = cursor(text.part(4, text.size))
+        r := number(&mut c)
+        g := number(&mut c)
+        b := number(&mut c)
+        if c.ok {
+            return Some(Color { r: r / 255.0, g: g / 255.0, b: b / 255.0, a: 1.0 })
+        }
+    }
+    if text.equals("black".bytes()) {
+        return Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 })
+    }
+    if text.equals("white".bytes()) {
+        return Some(Color { r: 1.0, g: 1.0, b: 1.0, a: 1.0 })
+    }
+    if text.equals("red".bytes()) {
+        return Some(Color { r: 1.0, g: 0.0, b: 0.0, a: 1.0 })
+    }
+    return None
+}
+
+fn transform(text bytes.Bytes) Option<Matrix> {
+    var c = cursor(text)
+    var result = identity()
+    for _ in 0..16 {
+        skip(&mut c)
+        if c.at >= text.size {
+            return Some(result)
+        }
+        start := c.at
+        c.at = text.find(c.at, "(".bytes()) + 1
+        name := trim(text.part(start, c.at - 1))
+        var v = [6]f64 { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 }
+        var count: usize = 0
+        for {
+            skip(&mut c)
+            if c.at >= text.size || text.at(c.at) == 41 || count == 6 {
+                break
+            }
+            v[count] = number(&mut c)
+            if !c.ok {
+                return None
+            }
+            count = count + 1
+        }
+        c.at = c.at + 1
+        if name.equals("matrix".bytes()) && count == 6 {
+            result = result.then(Matrix { a: v[0], b: v[1], c: v[2], d: v[3], e: v[4], f: v[5] })
+        } else if name.equals("translate".bytes()) {
+            result = result.then(Matrix { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: v[0], f: v[1] })
+        } else if name.equals("scale".bytes()) {
+            if count == 1 {
+                v[1] = v[0]
+            }
+            result = result.then(Matrix { a: v[0], b: 0.0, c: 0.0, d: v[1], e: 0.0, f: 0.0 })
+        } else if name.equals("rotate".bytes()) {
+            turn := turned(v[0])
+            result = result.then(Matrix { a: turn.x, b: turn.y, c: 0.0 - turn.y, d: turn.x, e: v[1] - turn.x * v[1] + turn.y * v[2], f: v[2] - turn.y * v[1] - turn.x * v[2] })
+        } else {
+            return None
+        }
+    }
+    return None
+}
+
+copy struct Point {
+    x f64
+    y f64
+}
+
+// Un grado y un paso de cinco grados, para girar sin senos ni cosenos.
+const DEGREE_COS f64 = 0.9998476951563913
+const DEGREE_SIN f64 = 0.01745240643728351
+const STEP_COS f64 = 0.9961946980917455
+const STEP_SIN f64 = 0.08715574274765817
+
+// Coseno y seno de unos grados: grado a grado, y el resto por su tangente.
+fn turned(degrees f64) Point {
+    var rest = degrees.abs()
+    if rest > 3600.0 {
+        rest = 0.0
+    }
+    var p = Point { x: 1.0, y: 0.0 }
+    for rest >= 1.0 {
+        p = Point { x: p.x * DEGREE_COS - p.y * DEGREE_SIN, y: p.x * DEGREE_SIN + p.y * DEGREE_COS }
+        rest = rest - 1.0
+    }
+    small := rest * 0.017453292519943295
+    p = Point { x: p.x * (1.0 - small * small / 2.0) - p.y * small, y: p.y * (1.0 - small * small / 2.0) + p.x * small }
+    if degrees < 0.0 {
+        p.y = 0.0 - p.y
+    }
+    return p
+}
+
+// Lados de la figura en puntos de la imagen: x0, y0, x1, y1.
+struct Shape {
+    edges bytes.Reals
+    count usize
+    matrix Matrix
+    start Point
+    pen Point
+    full bool
+}
+
+fn line(s &mut Shape, x f64, y f64) {
+    m := s.matrix
+    if s.count * 4 + 4 > s.edges.size {
+        s.full = true
+        return
+    }
+    at := s.count * 4
+    s.edges.put(at, m.a * s.pen.x + m.c * s.pen.y + m.e)
+    s.edges.put(at + 1, m.b * s.pen.x + m.d * s.pen.y + m.f)
+    s.edges.put(at + 2, m.a * x + m.c * y + m.e)
+    s.edges.put(at + 3, m.b * x + m.d * y + m.f)
+    s.count = s.count + 1
+    s.pen = Point { x: x, y: y }
+}
+
+fn close(s &mut Shape) {
+    start := s.start
+    line(s, start.x, start.y)
+}
+
+fn move_to(s &mut Shape, x f64, y f64) {
+    close(s)
+    s.start = Point { x: x, y: y }
+    s.pen = s.start
+}
+
+fn cubic(s &mut Shape, ax f64, ay f64, bx f64, by f64, x f64, y f64) {
+    from := s.pen
+    for i in 1..17 {
+        t := f64(i) / 16.0
+        u := 1.0 - t
+        p := u * u * u
+        q := 3.0 * u * u * t
+        r := 3.0 * u * t * t
+        w := t * t * t
+        line(s, p * from.x + q * ax + r * bx + w * x, p * from.y + q * ay + r * by + w * y)
+    }
+}
+
+fn quadratic(s &mut Shape, ax f64, ay f64, x f64, y f64) {
+    from := s.pen
+    cubic(s, from.x + (ax - from.x) * 2.0 / 3.0, from.y + (ay - from.y) * 2.0 / 3.0, x + (ax - x) * 2.0 / 3.0, y + (ay - y) * 2.0 / 3.0, x, y)
+}
+
+// Arco elíptico: se lleva a un círculo de radio 1 y se recorre girando.
+fn arc(s &mut Shape, wide f64, high f64, angle f64, large bool, sweep bool, x f64, y f64) {
+    rx := wide.abs()
+    ry := high.abs()
+    from := s.pen
+    if rx < 1.0e-9 || ry < 1.0e-9 || from.x == x && from.y == y {
+        line(s, x, y)
+        return
+    }
+    turn := turned(angle)
+    ax := (turn.x * from.x + turn.y * from.y) / rx
+    ay := (turn.x * from.y - turn.y * from.x) / ry
+    bx := (turn.x * x + turn.y * y) / rx
+    by := (turn.x * y - turn.y * x) / ry
+    dx := (bx - ax) / 2.0
+    dy := (by - ay) / 2.0
+    half := dx * dx + dy * dy
+    // Si los radios no llegan, crecen lo justo.
+    var grow = 1.0
+    var away = 0.0
+    if half > 1.0 {
+        grow = half.sqrt()
+    } else {
+        away = ((1.0 - half) / half).sqrt()
+    }
+    if large == sweep {
+        away = 0.0 - away
+    }
+    cx := (ax + bx) / 2.0 - away * dy
+    cy := (ay + by) / 2.0 + away * dx
+    var px = (ax - cx) / grow
+    var py = (ay - cy) / grow
+    ex := (bx - cx) / grow
+    ey := (by - cy) / grow
+    var spin = STEP_SIN
+    if !sweep {
+        spin = 0.0 - STEP_SIN
+    }
+    for i in 0..72 {
+        ahead := (px * ey - py * ex) * spin
+        if ahead >= 0.0 && px * ex + py * ey > STEP_COS && (i > 0 || !large) {
+            break
+        }
+        nx := px * STEP_COS - py * spin
+        py = px * spin + py * STEP_COS
+        px = nx
+        ux := (px * grow + cx) * rx
+        uy := (py * grow + cy) * ry
+        line(s, turn.x * ux - turn.y * uy, turn.y * ux + turn.x * uy)
+    }
+    line(s, x, y)
+}
+
+fn ellipse(s &mut Shape, x f64, y f64, rx f64, ry f64) {
+    move_to(s, x + rx, y)
+    arc(s, rx, ry, 0.0, false, true, x - rx, y)
+    arc(s, rx, ry, 0.0, false, true, x + rx, y)
+}
+
+fn flag(c &mut Cursor) bool {
+    skip(c)
+    value := c.text.at(c.at)
+    if value != 48 && value != 49 {
+        c.ok = false
+    }
+    c.at = c.at + 1
+    return value == 49
+}
+
+fn path(s &mut Shape, text bytes.Bytes) bool {
+    var c = cursor(text)
+    var command: u8 = 0
+    // El último punto de control, para las curvas que siguen a otra.
+    var control = Point { x: 0.0, y: 0.0 }
+    var before: u8 = 0
+    for {
+        skip(&mut c)
+        if c.at >= text.size {
+            break
+        }
+        if is_letter(text.at(c.at)) {
+            command = text.at(c.at)
+            c.at = c.at + 1
+        } else if command == 0 || bytes.lower(command) == 122 {
+            return false
+        }
+        kind := bytes.lower(command)
+        var ox = 0.0
+        var oy = 0.0
+        if kind == command {
+            ox = s.pen.x
+            oy = s.pen.y
+        }
+        if kind == 109 {
+            x := number(&mut c) + ox
+            y := number(&mut c) + oy
+            move_to(s, x, y)
+            // Lo que siga sin letra son líneas.
+            command = command - 1
+        } else if kind == 122 {
+            close(s)
+        } else if kind == 108 {
+            x := number(&mut c) + ox
+            y := number(&mut c) + oy
+            line(s, x, y)
+        } else if kind == 104 {
+            y := s.pen.y
+            line(s, number(&mut c) + ox, y)
+        } else if kind == 118 {
+            x := s.pen.x
+            line(s, x, number(&mut c) + oy)
+        } else if kind == 99 || kind == 115 {
+            var ax = 2.0 * s.pen.x - control.x
+            var ay = 2.0 * s.pen.y - control.y
+            if kind == 99 {
+                ax = number(&mut c) + ox
+                ay = number(&mut c) + oy
+            } else if before != 99 && before != 115 {
+                ax = s.pen.x
+                ay = s.pen.y
+            }
+            bx := number(&mut c) + ox
+            by := number(&mut c) + oy
+            x := number(&mut c) + ox
+            y := number(&mut c) + oy
+            cubic(s, ax, ay, bx, by, x, y)
+            control = Point { x: bx, y: by }
+        } else if kind == 113 || kind == 116 {
+            var ax = 2.0 * s.pen.x - control.x
+            var ay = 2.0 * s.pen.y - control.y
+            if kind == 113 {
+                ax = number(&mut c) + ox
+                ay = number(&mut c) + oy
+            } else if before != 113 && before != 116 {
+                ax = s.pen.x
+                ay = s.pen.y
+            }
+            x := number(&mut c) + ox
+            y := number(&mut c) + oy
+            quadratic(s, ax, ay, x, y)
+            control = Point { x: ax, y: ay }
+        } else if kind == 97 {
+            rx := number(&mut c)
+            ry := number(&mut c)
+            angle := number(&mut c)
+            large := flag(&mut c)
+            sweep := flag(&mut c)
+            x := number(&mut c) + ox
+            y := number(&mut c) + oy
+            arc(s, rx, ry, angle, large, sweep, x, y)
+        } else {
+            return false
+        }
+        if !c.ok || s.full {
+            return false
+        }
+        before = kind
+    }
+    close(s)
+    return true
+}
+
+fn polygon(s &mut Shape, text bytes.Bytes) bool {
+    var c = cursor(text)
+    var first = true
+    for {
+        skip(&mut c)
+        if c.at >= text.size {
+            close(s)
+            return !s.full
+        }
+        x := number(&mut c)
+        y := number(&mut c)
+        if !c.ok {
+            return false
+        }
+        if first {
+            move_to(s, x, y)
+        } else {
+            line(s, x, y)
+        }
+        first = false
+    }
+}
+
+copy struct Paint {
+    // 0 nada, 1 color, 2 degradado recto, 3 redondo.
+    kind i32
+    flat Color
+    count usize
+    // De los puntos de la imagen a los del degradado.
+    matrix Matrix
+    ax f64
+    ay f64
+    bx f64
+    by f64
+}
+
+fn by_id(text bytes.Bytes, id bytes.Bytes) Tag {
+    var at: usize = 0
+    for {
+        tag := next_tag(text, at)
+        if tag.name.size == 0 || !tag.closing && id.size > 0 && attribute(tag, "id".bytes()).same(id) {
+            return tag
+        }
+        at = tag.next
+    }
+}
+
+fn reference(tag Tag) bytes.Bytes {
+    var link = attribute(tag, "xlink:href".bytes())
+    if link.size == 0 {
+        link = attribute(tag, "href".bytes())
+    }
+    return link.part(1, link.size)
+}
+
+// Un atributo del degradado o, si falta, el del que hereda.
+fn inherited(text bytes.Bytes, tag Tag, name &[]u8) bytes.Bytes {
+    var from = tag
+    for _ in 0..4 {
+        value := attribute(from, name)
+        if value.size > 0 || reference(from).size == 0 {
+            return value
+        }
+        from = by_id(text, reference(from))
+    }
+    return text.part(0, 0)
+}
+
+// Prepara el relleno `url(#id)`; deja los colores en `stops` (posición y color).
+fn gradient(text bytes.Bytes, id bytes.Bytes, s &Shape, stops bytes.Reals) Option<Paint> {
+    tag := by_id(text, id)
+    linear := tag.name.equals("linearGradient".bytes())
+    if !linear && !tag.name.equals("radialGradient".bytes()) {
+        return None
+    }
+    var base = s.matrix
+    if !inherited(text, tag, "gradientUnits".bytes()).equals("userSpaceOnUse".bytes()) {
+        // Medidas relativas a la caja de la figura, que ya está en puntos.
+        var left = 1.0e9
+        var top = 1.0e9
+        var right = -1.0e9
+        var bottom = -1.0e9
+        for i in 0..s.count * 2 {
+            left = least(left, s.edges.at(i * 2))
+            right = most(right, s.edges.at(i * 2))
+            top = least(top, s.edges.at(i * 2 + 1))
+            bottom = most(bottom, s.edges.at(i * 2 + 1))
+        }
+        base = Matrix { a: right - left, b: 0.0, c: 0.0, d: bottom - top, e: left, f: top }
+    }
+    own := try transform(inherited(text, tag, "gradientTransform".bytes()))
+    var paint = Paint { kind: 2, flat: Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }, count: 0, matrix: base.then(own).inverse(), ax: 0.0, ay: 0.0, bx: 1.0, by: 0.0 }
+    if linear {
+        paint.ax = first_number(inherited(text, tag, "x1".bytes()), 0.0)
+        paint.ay = first_number(inherited(text, tag, "y1".bytes()), 0.0)
+        paint.bx = first_number(inherited(text, tag, "x2".bytes()), 1.0)
+        paint.by = first_number(inherited(text, tag, "y2".bytes()), 0.0)
+    } else {
+        paint.kind = 3
+        paint.ax = first_number(inherited(text, tag, "cx".bytes()), 0.5)
+        paint.ay = first_number(inherited(text, tag, "cy".bytes()), 0.5)
+        paint.bx = first_number(inherited(text, tag, "r".bytes()), 0.5)
+    }
+    // Los colores son del primero de la cadena que los tenga.
+    var from = tag
+    for _ in 0..5 {
+        var at = from.next
+        for !from.empty {
+            stop := next_tag(text, at)
+            if !stop.name.equals("stop".bytes()) || stop.closing && stop.name.size == 0 {
+                break
+            }
+            at = stop.next
+            if stop.closing {
+                continue
+            }
+            var tint = Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }
+            name := property(stop, "stop-color".bytes())
+            if name.size > 0 {
+                tint = try color(name)
+            }
+            slot := paint.count * 5
+            stops.put(slot, first_number(attribute(stop, "offset".bytes()), 0.0))
+            stops.put(slot + 1, tint.r)
+            stops.put(slot + 2, tint.g)
+            stops.put(slot + 3, tint.b)
+            stops.put(slot + 4, first_number(property(stop, "stop-opacity".bytes()), 1.0))
+            if slot + 10 <= stops.size {
+                paint.count = paint.count + 1
+            }
+        }
+        if paint.count > 0 || reference(from).size == 0 {
+            break
+        }
+        from = by_id(text, reference(from))
+    }
+    if paint.count == 0 {
+        paint.kind = 0
+    }
+    return Some(paint)
+}
+
+fn least(a f64, b f64) f64 {
+    if a < b {
+        return a
+    }
+    return b
+}
+
+fn most(a f64, b f64) f64 {
+    if a > b {
+        return a
+    }
+    return b
+}
+
+fn shade(p Paint, stops bytes.Reals, x f64, y f64) Color {
+    if p.kind == 1 {
+        return p.flat
+    }
+    gx := p.matrix.a * x + p.matrix.c * y + p.matrix.e
+    gy := p.matrix.b * x + p.matrix.d * y + p.matrix.f
+    var t = 0.0
+    dx := gx - p.ax
+    dy := gy - p.ay
+    if p.kind == 2 {
+        wide := p.bx - p.ax
+        high := p.by - p.ay
+        t = (dx * wide + dy * high) / most(wide * wide + high * high, 1.0e-12)
+    } else {
+        t = (dx * dx + dy * dy).sqrt() / most(p.bx, 1.0e-9)
+    }
+    var slot: usize = 0
+    for i in 1..p.count {
+        if t >= stops.at(i * 5) {
+            slot = i
+        }
+    }
+    a := slot * 5
+    var next = a
+    var part = 0.0
+    if slot + 1 < p.count && t > stops.at(a) {
+        next = a + 5
+        part = (t - stops.at(a)) / most(stops.at(next) - stops.at(a), 1.0e-9)
+    }
+    keep := 1.0 - part
+    return Color { r: stops.at(a + 1) * keep + stops.at(next + 1) * part, g: stops.at(a + 2) * keep + stops.at(next + 2) * part, b: stops.at(a + 3) * keep + stops.at(next + 3) * part, a: stops.at(a + 4) * keep + stops.at(next + 4) * part }
+}
+
+// Memoria de trabajo de `draw` para un logotipo de `size` puntos.
+pub fn scratch(size usize) usize {
+    return size * size * 32 + EDGES + CROSSINGS + STOPS + STACK + size * 8
+}
+
+const EDGES usize = 655360
+const CROSSINGS usize = 32768
+const STOPS usize = 1280
+const STACK usize = 1920  // DEPTH * 10 números
+
+copy struct Sheet {
+    size usize
+    pixels bytes.Reals  // r, g, b y opacidad, ya multiplicados
+    edges bytes.Reals
+    crossings bytes.Reals
+    stops bytes.Reals
+    row bytes.Reals
+}
+
+// Rellena la figura: en cada pasada, los tramos entre cruces con sus lados.
+fn fill(sheet Sheet, s &Shape, p Paint, even bool, opacity f64) {
+    limit := f64(sheet.size)
+    for y in 0..sheet.size {
+        for x in 0..sheet.size {
+            sheet.row.put(x, 0.0)
+        }
+        var painted = false
+        for pass in 0..i64(LINES) {
+            middle := f64(y) + (f64(pass) + 0.5) / LINES
+            var count: usize = 0
+            for i in 0..s.count {
+                ay := s.edges.at(i * 4 + 1)
+                by := s.edges.at(i * 4 + 3)
+                if (ay <= middle) == (by <= middle) || (count + 1) * 2 > sheet.crossings.size {
+                    continue
+                }
+                ax := s.edges.at(i * 4)
+                x := ax + (s.edges.at(i * 4 + 2) - ax) * (middle - ay) / (by - ay)
+                var way = 1.0
+                if by < ay {
+                    way = -1.0
+                }
+                // Se insertan en orden.
+                var at = count
+                for at > 0 && sheet.crossings.at(at * 2 - 2) > x {
+                    sheet.crossings.put(at * 2, sheet.crossings.at(at * 2 - 2))
+                    sheet.crossings.put(at * 2 + 1, sheet.crossings.at(at * 2 - 1))
+                    at = at - 1
+                }
+                sheet.crossings.put(at * 2, x)
+                sheet.crossings.put(at * 2 + 1, way)
+                count = count + 1
+            }
+            var winding = 0.0
+            for i in 1..count {
+                winding = winding + sheet.crossings.at(i * 2 - 1)
+                if winding == 0.0 && !even || even && i % 2 == 0 {
+                    continue
+                }
+                from := least(most(sheet.crossings.at(i * 2 - 2), 0.0), limit)
+                to := least(most(sheet.crossings.at(i * 2), 0.0), limit)
+                if to <= from {
+                    continue
+                }
+                painted = true
+                for x in usize(from)..usize(least(to + 1.0, limit)) {
+                    inside := least(to, f64(x) + 1.0) - most(from, f64(x))
+                    if inside > 0.0 {
+                        sheet.row.put(x, sheet.row.at(x) + inside / LINES)
+                    }
+                }
+            }
+        }
+        if !painted {
+            continue
+        }
+        for x in 0..sheet.size {
+            cover := least(sheet.row.at(x), 1.0) * opacity
+            if cover <= 0.0 {
+                continue
+            }
+            c := shade(p, sheet.stops, f64(x) + 0.5, f64(y) + 0.5)
+            much := c.a * cover
+            at := (y * sheet.size + x) * 4
+            sheet.pixels.put(at, sheet.pixels.at(at) * (1.0 - much) + c.r * much)
+            sheet.pixels.put(at + 1, sheet.pixels.at(at + 1) * (1.0 - much) + c.g * much)
+            sheet.pixels.put(at + 2, sheet.pixels.at(at + 2) * (1.0 - much) + c.b * much)
+            sheet.pixels.put(at + 3, sheet.pixels.at(at + 3) * (1.0 - much) + much)
+        }
+    }
+}
+
+copy struct Style {
+    matrix Matrix
+    fill bytes.Bytes
+    opacity f64
+    fill_opacity f64
+    even bool
+}
+
+fn styled(tag Tag, parent Style) Option<Style> {
+    var style = parent
+    style.matrix = parent.matrix.then(try transform(attribute(tag, "transform".bytes())))
+    fill_text := property(tag, "fill".bytes())
+    if fill_text.size > 0 && !fill_text.equals("inherit".bytes()) {
+        style.fill = fill_text
+    }
+    style.opacity = parent.opacity * first_number(property(tag, "opacity".bytes()), 1.0)
+    style.fill_opacity = first_number(property(tag, "fill-opacity".bytes()), parent.fill_opacity)
+    rule := property(tag, "fill-rule".bytes())
+    if rule.size > 0 {
+        style.even = rule.equals("evenodd".bytes())
+    }
+    line_text := property(tag, "stroke".bytes())
+    plain := line_text.size == 0 || line_text.equals("none".bytes())
+    if !plain || attribute(tag, "class".bytes()).size > 0 || used(property(tag, "clip-path".bytes())) || used(property(tag, "mask".bytes())) {
+        return None
+    }
+    return Some(style)
+}
+
+fn used(text bytes.Bytes) bool {
+    return text.size > 0 && !text.equals("none".bytes())
+}
+
+// Lo que no se ve por sí mismo.
+fn hidden(name bytes.Bytes) bool {
+    names := [9]string { "defs", "metadata", "title", "desc", "namedview", "clipPath", "mask", "symbol", "linearGradient" }
+    for item in &names {
+        if name.equals(item.bytes()) {
+            return true
+        }
+    }
+    return name.equals("radialGradient".bytes())
+}
+
+fn figure(sheet Sheet, text bytes.Bytes, tag Tag, style Style) bool {
+    var s = Shape { edges: sheet.edges, count: 0, matrix: style.matrix, start: Point { x: 0.0, y: 0.0 }, pen: Point { x: 0.0, y: 0.0 }, full: false }
+    if tag.name.equals("path".bytes()) {
+        if !path(&mut s, attribute(tag, "d".bytes())) {
+            return false
+        }
+    } else if tag.name.equals("polygon".bytes()) || tag.name.equals("polyline".bytes()) {
+        if !polygon(&mut s, attribute(tag, "points".bytes())) {
+            return false
+        }
+    } else if tag.name.equals("rect".bytes()) {
+        x := first_number(attribute(tag, "x".bytes()), 0.0)
+        y := first_number(attribute(tag, "y".bytes()), 0.0)
+        w := first_number(attribute(tag, "width".bytes()), 0.0)
+        h := first_number(attribute(tag, "height".bytes()), 0.0)
+        var rx = first_number(attribute(tag, "rx".bytes()), 0.0)
+        ry := least(first_number(attribute(tag, "ry".bytes()), rx), h / 2.0)
+        rx = least(first_number(attribute(tag, "rx".bytes()), ry), w / 2.0)
+        move_to(&mut s, x + rx, y)
+        line(&mut s, x + w - rx, y)
+        arc(&mut s, rx, ry, 0.0, false, true, x + w, y + ry)
+        line(&mut s, x + w, y + h - ry)
+        arc(&mut s, rx, ry, 0.0, false, true, x + w - rx, y + h)
+        line(&mut s, x + rx, y + h)
+        arc(&mut s, rx, ry, 0.0, false, true, x, y + h - ry)
+        line(&mut s, x, y + ry)
+        arc(&mut s, rx, ry, 0.0, false, true, x + rx, y)
+        close(&mut s)
+    } else {
+        x := first_number(attribute(tag, "cx".bytes()), 0.0)
+        y := first_number(attribute(tag, "cy".bytes()), 0.0)
+        r := first_number(attribute(tag, "r".bytes()), 0.0)
+        ellipse(&mut s, x, y, first_number(attribute(tag, "rx".bytes()), r), first_number(attribute(tag, "ry".bytes()), r))
+        close(&mut s)
+    }
+    if style.fill.equals("none".bytes()) || s.count == 0 {
+        return true
+    }
+    var p = Paint { kind: 1, flat: Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }, count: 0, matrix: identity(), ax: 0.0, ay: 0.0, bx: 0.0, by: 0.0 }
+    if style.fill.starts(0, "url(".bytes()) {
+        id := style.fill.part(style.fill.find(0, "#".bytes()) + 1, style.fill.find(0, ")".bytes()))
+        match gradient(text, id, &s, sheet.stops) {
+            Some(value) => p = value
+            None => return false
+        }
+    } else if style.fill.size > 0 {
+        match color(style.fill) {
+            Some(value) => p.flat = value
+            None => return false
+        }
+    }
+    if p.kind > 0 {
+        fill(sheet, &s, p, style.even, style.opacity * style.fill_opacity)
+    }
+    return true
+}
+
+fn is_figure(name bytes.Bytes) bool {
+    return name.equals("path".bytes()) || name.equals("rect".bytes()) || name.equals("circle".bytes()) || name.equals("ellipse".bytes()) || name.equals("polygon".bytes()) || name.equals("polyline".bytes())
+}
+
+// Dibuja `text` en un cuadrado de `size` puntos: 4 bytes por punto en `to` (azul,
+// verde, rojo y opacidad). `memory` es de `scratch(size)`, alineada a 8.
+pub fn draw(text bytes.Bytes, size usize, memory bytes.Bytes, to bytes.Bytes) bool {
+    if memory.size < scratch(size) || to.size < size * size * 4 {
+        return false
+    }
+    area := size * size * 32
+    sheet := Sheet {
+        size: size,
+        pixels: numbers(memory, 0, area),
+        edges: numbers(memory, area, EDGES),
+        crossings: numbers(memory, area + EDGES, CROSSINGS),
+        stops: numbers(memory, area + EDGES + CROSSINGS, STOPS),
+        row: numbers(memory, area + EDGES + CROSSINGS + STOPS + STACK, size * 8)
+    }
+    for i in 0..size * size * 4 {
+        sheet.pixels.put(i, 0.0)
+    }
+    var root = next_tag(text, 0)
+    if !root.name.equals("svg".bytes()) || root.closing {
+        return false
+    }
+    var box = [4]f64 { 0.0, 0.0, first_number(attribute(root, "width".bytes()), 0.0), first_number(attribute(root, "height".bytes()), 0.0) }
+    view := attribute(root, "viewBox".bytes())
+    if view.size > 0 {
+        var c = cursor(view)
+        for i in 0..4 {
+            box[usize(i)] = number(&mut c)
+        }
+    }
+    if box[2] <= 0.0 || box[3] <= 0.0 {
+        return false
+    }
+    scale := f64(size) / most(box[2], box[3])
+    base := Style {
+        matrix: Matrix { a: scale, b: 0.0, c: 0.0, d: scale, e:(f64(size) - box[2] * scale) / 2.0 - box[0] * scale, f:(f64(size) - box[3] * scale) / 2.0 - box[1] * scale },
+        fill: text.part(0, 0),
+        opacity: 1.0,
+        fill_opacity: 1.0,
+        even: false
+    }
+    first := match styled(root, base) {
+        Some(value) => value
+        None => return false
+    }
+    if !children(sheet, text, root.next, first, 0) {
+        return false
+    }
+    var visible = false
+    for i in 0..size * size {
+        a := sheet.pixels.at(i * 4 + 3)
+        visible = visible || a > 0.5
+        for part in 0..3 {
+            to.put(i * 4 + 2 - part, level(sheet.pixels.at(i * 4 + part) / most(a, 0.0001)))
+        }
+        to.put(i * 4 + 3, level(a))
+    }
+    return visible
+}
+
+fn level(value f64) u8 {
+    return u8(least(most(value, 0.0), 1.0) * 255.0 + 0.5)
+}
+
+fn numbers(memory bytes.Bytes, from usize, size usize) bytes.Reals {
+    piece := memory.part(from, from + size)
+    return bytes.reals(piece.pointer(), piece.size)
+}
+
+// Lo que hay dentro de un grupo, hasta su etiqueta de cierre.
+fn children(sheet Sheet, text bytes.Bytes, from usize, style Style, depth usize) bool {
+    if depth > DEPTH {
+        return false
+    }
+    var at = from
+    var open = 0
+    for _ in 0..TAGS {
+        tag := next_tag(text, at)
+        at = tag.next
+        if tag.name.size == 0 {
+            return true
+        }
+        if tag.closing {
+            // El cierre de este grupo o el de un grupo de dentro ya dibujado.
+            if open == 0 {
+                return true
+            }
+            open = open - 1
+            continue
+        }
+        if hidden(tag.name) {
+            at = after(text, tag)
+            continue
+        }
+        own := match styled(tag, style) {
+            Some(value) => value
+            None => return false
+        }
+        if is_figure(tag.name) {
+            if !figure(sheet, text, tag, own) {
+                return false
+            }
+            at = after(text, tag)
+        } else if tag.name.equals("g".bytes()) {
+            if !tag.empty && !children(sheet, text, tag.next, own, depth + 1) {
+                return false
+            }
+            at = after(text, tag)
+        } else {
+            return false
+        }
+    }
+    return false
+}
+
+// Dónde sigue el documento después de una etiqueta y todo lo que contiene.
+fn after(text bytes.Bytes, tag Tag) usize {
+    var at = tag.next
+    var inside = 1
+    if tag.empty {
+        inside = 0
+    }
+    for inside > 0 {
+        inner := next_tag(text, at)
+        at = inner.next
+        if inner.name.size == 0 {
+            return text.size
+        }
+        if inner.closing {
+            inside = inside - 1
+        } else if !inner.empty {
+            inside = inside + 1
+        }
+    }
+    return at
+}
