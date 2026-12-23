@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "files": {
+    "README.md": {
+      "local_links_validated": 17,
+      "sections": 7,
+      "code_blocks": 2
+    },
+    "README.es.md": {
+      "local_links_validated": 17,
+      "sections": 7,
+      "code_blocks": 2
+    }
+  },
+  "claims_checked_against": [
+    "docs/toolchain/README.md",
+    "docs/boot/menu.md",
+    "docs/usb/publication/validation.json",
+    "docs/programs/README.md"
+  ],
+  "scope": "local links, bilingual structure and documentation consistency; no runtime changes"
+}
