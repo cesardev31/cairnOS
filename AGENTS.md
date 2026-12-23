@@ -20,6 +20,11 @@ CairnOS es una distribución Linux propia que se construye desde fuentes upstrea
 - Lo relativo a QEMU vive únicamente en el banco de pruebas: el script que lanza la máquina virtual y su configuración. Nómbralo como banco de pruebas o máquina de prueba (`testbed`, `vm`), no como parte del sistema.
 - La aceleración depende del anfitrión: KVM en Linux, HVF en macOS. **Nunca** emulación TCG.
 
+## Lenguajes e idiomas
+
+- Los lenguajes de CairnOS son **Rust** (componentes del sistema) y **Tarn** (herramientas propias y menú de arranque). Lo nuevo se escribe en uno de los dos.
+- Todo texto que ve la persona, del arranque a la terminal, está en los idiomas de `crates/cairn-shell/src/i18n.rs`. El español es la clave; las traducciones van en `crates/cairn-shell/data/messages.tsv` y, para el arranque, en `tools/boot-menu/words.tarn`. Los registros técnicos no se traducen.
+
 ## Construcción
 
 - Todo se compila desde fuentes verificadas (firma o hash) y con manifiesto y licencias. Nunca se copian binarios del anfitrión.
