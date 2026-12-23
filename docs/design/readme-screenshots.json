@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "readmes": [
+    "README.md",
+    "README.es.md"
+  ],
+  "local_links": "checked",
+  "screenshots": [
+    {
+      "file": "docs/updates/shared-x11-desktop.png",
+      "sha256": "4b00f7ed4b062bb783851ddbba6b917f9096061fc3f452959a0359579cefe690",
+      "visually_inspected": true,
+      "source": "existing development evidence; unedited"
+    },
+    {
+      "file": "docs/desktop/tabs/terminal-3-tabs.png",
+      "sha256": "63cd945cafc729f2c9172303e77a51f926c1acc1b89948d57a531d220856d32a",
+      "visually_inspected": true,
+      "source": "existing development evidence; unedited"
+    },
+    {
+      "file": "docs/apps/notes/notes.png",
+      "sha256": "a34e096431782561d2a365d9447f70f6774c726041b8ffc2cbda4922512def2a",
+      "visually_inspected": true,
+      "source": "existing development evidence; unedited"
+    },
+    {
+      "file": "docs/desktop/monitor/rendimiento.png",
+      "sha256": "7dd006cebc20c67b2c3c57d965d496833423630f610f8fc9cb1c20336ec2a6e0",
+      "visually_inspected": true,
+      "source": "existing development evidence; unedited"
+    }
+  ]
+}

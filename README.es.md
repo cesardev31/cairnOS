@@ -7,15 +7,17 @@ Una distribución Linux independiente, construida desde fuentes upstream verific
 
 <p align="center"><a href="https://cairnos.cesadev.workers.dev/">Web</a> · <a href="https://github.com/cesardev31/cairnOS/releases/tag/usb-live">Descargar ISO live</a> · <a href="docs/ARCHITECTURE.md">Explorar la arquitectura</a></p>
 
-![Escritorio](website/assets/desktop.png)
+![Escritorio](docs/updates/shared-x11-desktop.png)
 
 ## Un escritorio con carácter propio
 
 El dock, la isla dinámica, las notificaciones, los ajustes y la tienda forman parte del mismo escritorio. El destino de CairnOS es tu PC: arranque UEFI, almacenamiento físico y aceleración por hardware.
 
-<table><tr><td><img src="website/assets/terminal.png" alt="Terminal" width="520"></td><td><img src="website/assets/store.png" alt="Tienda" width="520"></td></tr></table>
+![Terminal con tres pestañas](docs/desktop/tabs/terminal-3-tabs.png)
 
-*Capturas del desarrollo; la interfaz sigue evolucionando.*
+<table><tr><td><img src="docs/apps/notes/notes.png" alt="Notas con carpetas y listas" width="520"></td><td><img src="docs/desktop/monitor/rendimiento.png" alt="Monitor del sistema" width="520"></td></tr></table>
+
+*Capturas recientes del desarrollo: escritorio, pestañas de la Terminal, Notas y Monitor del sistema. La interfaz sigue evolucionando.*
 
 ## Por dentro
 
