@@ -5,6 +5,7 @@
 //! al proceso privilegiado `cairn-login`. Las animaciones dependen solo del
 //! tiempo transcurrido, así que la misma escena se puede componer en una
 //! captura de referencia.
+use crate::i18n::{tr, trf};
 use crate::desktop_render::{self, TextPainter, TextStyle};
 use crate::paint::{Canvas, Color, Rect, Shadow};
 
@@ -319,7 +320,7 @@ impl Greeter {
         // Cuenta seleccionada.
         let Some(user) = self.users.get(self.selected).cloned() else {
             let note = TextStyle { size_px: 18.0 * scale, weight: 460.0, display: false, color: Color::WHITE.with_alpha(0.8 * alpha) };
-            let message = "No hay cuentas para iniciar sesión";
+            let message = tr("No hay cuentas para iniciar sesión");
             let mw = text.measure(message, note);
             text.draw(canvas, w * 0.5 - mw * 0.5, l.avatar.1, message, note);
             return;
@@ -379,7 +380,7 @@ impl Greeter {
         let mid = f.y + f.h * 0.5;
         let dots = self.dots.len();
         if dots == 0 && !matches!(self.phase, Phase::Checking { .. }) {
-            let hint = if failed { "Contraseña incorrecta" } else { "Contraseña" };
+            let hint = if failed { tr("Contraseña incorrecta") } else { tr("Contraseña") };
             let style = TextStyle { size_px: 16.0 * scale, weight: 440.0, display: false,
                 color: if failed { Color::hex(0xffb4b4).with_alpha(0.95 * field_in) } else { Color::WHITE.with_alpha(0.5 * field_in) } };
             text.draw(canvas, f.x + pad, mid + 5.5 * scale, hint, style);
@@ -415,7 +416,7 @@ impl Greeter {
 
         // Aviso de mayúsculas.
         let notice = self.notice.as_deref().or((self.caps_lock && !matches!(self.phase, Phase::Success { .. })).then_some("Bloq Mayús activado"));
-        if let Some(message) = notice {
+        if let Some(message) = notice.map(tr) {
             let style = TextStyle { size_px: 14.0 * scale, weight: 500.0, display: false, color: Color::hex(0xffd59a).with_alpha(0.9 * field_in) };
             let mw = text.measure(message, style);
             text.draw(canvas, w * 0.5 - mw * 0.5, f.y + f.h + 26.0 * scale, message, style);
@@ -437,7 +438,7 @@ impl Greeter {
         let foot = TextStyle { size_px: 14.0 * scale, weight: 480.0, display: false, color: Color::WHITE.with_alpha(0.62 * alpha) };
         let mark = Rect::new(28.0 * scale, h - 58.0 * scale, 28.0 * scale, 28.0 * scale);
         crate::topbar::draw_cairn_mark(canvas, mark, alpha);
-        let label = if self.locked { format!("{}  ·  Sesión bloqueada", self.host) } else { format!("{}  ·  Teclado {}", self.host, self.keyboard) };
+        let label = if self.locked { trf("{}  ·  Sesión bloqueada", &[&self.host]) } else { trf("{}  ·  Teclado {}", &[&self.host, &self.keyboard]) };
         text.draw(canvas, mark.x + mark.w + 12.0 * scale, h - 39.0 * scale, &label, foot);
         if self.locked { return; }
         let (px, py, pr) = l.power;
@@ -451,7 +452,7 @@ impl Greeter {
             canvas.fill_rect_vgradient(Rect::new(0.0, 0.0, w, h), &[(0.0, veil), (1.0, veil)]);
             if let Phase::Success { .. } = self.phase {
                 let style = TextStyle { size_px: 26.0 * scale, weight: 400.0, display: true, color: Color::WHITE.with_alpha(0.9 * (exit * 2.0).min(1.0) * (1.0 - ((exit - 0.7) / 0.3).clamp(0.0, 1.0))) };
-                let message = format!("Hola, {}", user.display);
+                let message = trf("Hola, {}", &[&user.display]);
                 let mw = text.measure(&message, style);
                 text.draw(canvas, w * 0.5 - mw * 0.5, h * 0.5, &message, style);
             }

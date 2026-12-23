@@ -212,6 +212,9 @@ fn load_portraits(ui: &mut Greeter, mut link: &UnixStream) -> std::io::Result<()
 }
 
 pub fn run() -> Result<(), String> {
+    if let Ok(lang) = std::env::var("CAIRN_GREETER_LANG") {
+        crate::i18n::set(&lang);
+    }
     let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
     let shells = std::fs::read_to_string("/etc/shells").unwrap_or_default();
     let host = std::fs::read_to_string("/etc/hostname").map(|h| h.trim().to_owned()).unwrap_or_else(|_| "cairn".into());

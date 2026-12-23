@@ -1089,6 +1089,7 @@ mod tests {
 
     #[test]
     fn the_battery_panel_shows_level_state_modes_and_settings() {
+        let _l = crate::i18n::test_lock();
         let [laptop, desktop] = samples();
         let l = at(Panel::Battery, &view(&laptop));
         assert!(l.items.iter().any(|i| matches!(&i.kind, Kind::Battery { percent: 82, detail, .. } if detail.contains("4 h"))));

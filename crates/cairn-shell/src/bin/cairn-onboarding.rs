@@ -1,6 +1,6 @@
 //! Asistente de instalación de CairnOS.
 //!
-//! `cairn-onboarding --render-ppm RUTA [--step N] [--elegidas] [--buscar TEXTO] [--iconos] [--state instalando|instalado] [--size AxB]`
+//! `cairn-onboarding --render-ppm RUTA [--step N] [--elegidas] [--buscar TEXTO] [--iconos] [--idioma ID] [--state instalando|instalado] [--size AxB]`
 //! compone un paso en CPU para capturas de referencia, con discos de ejemplo.
 fn main() {
     cairn_shell::clock::follow_system_zone();
@@ -60,6 +60,7 @@ fn main() {
             if let Some(l) = value("--idioma") {
                 if let Some(i) = cairn_shell::i18n::index(&l) {
                     ui.activate(cairn_shell::onboarding::Action::Language(i));
+                    cairn_shell::i18n::set(&l);
                 }
             }
             // Redes de ejemplo; con `--wifi elegida` se pide la contraseña de una.
@@ -81,7 +82,7 @@ fn main() {
                 Some("instalando") => {
                     ui.installing = true;
                     ui.progress = 46;
-                    ui.message = "Copiando el sistema al disco".into();
+                    ui.message = "Copiando CairnOS".into();
                 }
                 Some("instalado") => ui.done = true,
                 _ => {}

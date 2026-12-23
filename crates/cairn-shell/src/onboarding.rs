@@ -6,6 +6,7 @@ use crate::{
     topbar::draw_cairn_mark,
 };
 use cairn_installer::{Account, Disk, GIB, Plan, Reply, Request};
+use crate::i18n::{tr, trf};
 use crate::store::{BROWSERS, CATEGORIES, Choice};
 use cairn_theme::colors::Accent;
 const STEPS: [&str; 8] = [
@@ -197,7 +198,7 @@ impl Onboarding {
             .filter(|&i| {
                 let c = &self.catalog[i];
                 (category == "all" || c.category == category)
-                    && query.split_whitespace().all(|w| crate::apps::normalize(&format!("{} {}", c.title, c.summary)).contains(w))
+                    && query.split_whitespace().all(|w| crate::apps::normalize(&format!("{} {} {}", c.title, c.summary, tr(c.summary))).contains(w))
             })
             .collect();
         out.sort_by_key(|&i| !self.catalog[i].featured);
@@ -220,12 +221,12 @@ impl Onboarding {
                 self.error.clear()
             }
             Some(Reply::Error { message }) => self.error = message,
-            _ => self.error = result.err().unwrap_or("No se encontraron discos".into()),
+            _ => self.error = result.err().unwrap_or(tr("No se encontraron discos").into()),
         }
     }
     fn get_plan(&mut self) -> bool {
         let Some(d) = self.selected.and_then(|i| self.disks.get(i)) else {
-            self.error = "Selecciona un disco disponible".into();
+            self.error = tr("Selecciona un disco disponible").into();
             return false;
         };
         let mut reply = None;
@@ -247,7 +248,7 @@ impl Onboarding {
                 false
             }
             _ => {
-                self.error = result.err().unwrap_or("No se pudo revisar el disco".into());
+                self.error = result.err().unwrap_or(tr("No se pudo revisar el disco").into());
                 false
             }
         }
@@ -269,7 +270,7 @@ impl Onboarding {
                     self.account.display_name = self.fields[0].clone();
                     self.account.username = self.fields[1].clone();
                     if self.fields[2] != self.fields[3] {
-                        self.error = "Las contraseñas no coinciden".into();
+                        self.error = tr("Las contraseñas no coinciden").into();
                         return None;
                     }
                     if let Err(e) = self.account.validate(&self.fields[2]) {
@@ -281,7 +282,7 @@ impl Onboarding {
                     self.refresh();
                 }
                 if self.step == 6 && self.browser.is_none() {
-                    self.error = "Elige un navegador para continuar".into();
+                    self.error = tr("Elige un navegador para continuar").into();
                     return None;
                 }
                 if self.step < REVIEW {
@@ -301,7 +302,7 @@ impl Onboarding {
                         self.account.display_name = self.fields[0].clone();
                         self.account.username = self.fields[1].clone();
                         if self.fields[2] != self.fields[3] {
-                            self.error = "Las contraseñas no coinciden".into();
+                            self.error = tr("Las contraseñas no coinciden").into();
                             return None;
                         }
                         if let Err(e) = self.account.validate(&self.fields[2]) {
@@ -339,6 +340,7 @@ impl Onboarding {
                     if !self.account.region.starts_with(&format!("{}_", l.id)) {
                         self.account.region = l.locale.into();
                     }
+                    self.account.keyboard = keyboard_for(l.id).into();
                 }
             }
             Action::Region(r) => self.account.region = r.into(),
@@ -415,7 +417,7 @@ impl Onboarding {
             Action::Confirm => self.accepted = !self.accepted,
             Action::Install => {
                 if !self.accepted {
-                    self.error = "Confirma que se borrará el disco seleccionado".into();
+                    self.error = tr("Confirma que se borrará el disco seleccionado").into();
                     return None;
                 }
                 let reviewed = self.plan.clone();
@@ -424,7 +426,7 @@ impl Onboarding {
                 }
                 if reviewed != self.plan {
                     self.accepted = false;
-                    self.error = "El diseño cambió. Revisa el resumen y vuelve a confirmar".into();
+                    self.error = tr("El diseño cambió. Revisa el resumen y vuelve a confirmar").into();
                     return None;
                 }
                 self.account.display_name = self.fields[0].clone();
@@ -434,7 +436,7 @@ impl Onboarding {
                     return None;
                 }
                 if self.fields[2] != self.fields[3] {
-                    self.error = "Las contraseñas no coinciden".into();
+                    self.error = tr("Las contraseñas no coinciden").into();
                     return None;
                 }
                 self.fill_account_apps();
@@ -444,7 +446,7 @@ impl Onboarding {
                 }
                 let plan = self.plan.clone().unwrap();
                 self.installing = true;
-                self.message = "Preparando la instalación".into();
+                self.message = tr("Preparando la instalación").into();
                 return Some(Request::Install {
                     confirmation: plan.token.clone(),
                     plan,
@@ -458,11 +460,34 @@ impl Onboarding {
                 let marker = std::env::var_os("XDG_RUNTIME_DIR").map(|d| std::path::PathBuf::from(d).join("cairn-try"));
                 match marker.map(|m| std::fs::write(m, b"")) {
                     Some(Ok(())) => self.close = true,
-                    _ => self.error = "No se pudo abrir el escritorio".into(),
+                    _ => self.error = tr("No se pudo abrir el escritorio").into(),
                 }
             }
         }
         None
+    }
+    /// Idioma del asistente antes de elegir uno: el inglés es el que más gente entiende.
+    pub fn start_in(&mut self, id: &str) {
+        if let Some(l) = crate::i18n::index(id).map(|i| &crate::i18n::LANGUAGES[i]) {
+            self.account.language = l.id.into();
+            self.account.region = l.locale.into();
+            self.account.keyboard = keyboard_for(l.id).into();
+            self.adopt();
+        }
+    }
+    /// Aplica ya el idioma y el teclado elegidos: el compositor lee estas
+    /// preferencias, así que la contraseña se escribe con el teclado que se usará
+    /// después, y el escritorio de prueba se abre en el mismo idioma.
+    pub fn adopt(&self) {
+        crate::i18n::set(&self.account.language);
+        let mut d = crate::preferences::load().unwrap_or_default();
+        d.language = self.account.language.clone();
+        d.region = self.account.region.clone();
+        d.keyboard = self.account.keyboard.clone();
+        if let Err(e) = crate::preferences::save(&d) {
+            eprintln!("cairn-onboarding: no se guardó el idioma: {e}");
+        }
+        crate::i18n::set(&self.account.language);
     }
     pub fn receive(&mut self, r: Reply) {
         match r {
@@ -534,17 +559,17 @@ impl Onboarding {
     fn account_missing(&self) -> Vec<&'static str> {
         let mut v = Vec::new();
         if self.fields[0].trim().is_empty() {
-            v.push("tu nombre")
+            v.push(tr("tu nombre"))
         }
         let mut a = self.account.clone();
         a.username = self.fields[1].clone();
         if a.validate("una contraseña válida larga").is_err() {
-            v.push("un usuario válido")
+            v.push(tr("un usuario válido"))
         }
         if self.fields[2].chars().count() < 12 {
-            v.push("una contraseña de 12 caracteres")
+            v.push(tr("una contraseña de 12 caracteres"))
         } else if self.fields[2] != self.fields[3] {
-            v.push("repetir la misma contraseña")
+            v.push(tr("repetir la misma contraseña"))
         }
         v
     }
@@ -556,41 +581,41 @@ impl Onboarding {
     }
     fn summary(&self) -> (&'static str, Vec<(String, String)>) {
         let kb = keyboard_label(&self.account.keyboard).to_string();
-        let pending = |s: &str| if s.trim().is_empty() { "Pendiente".to_string() } else { s.to_string() };
+        let pending = |s: &str| if s.trim().is_empty() { tr("Pendiente").to_string() } else { s.to_string() };
         match self.step {
-            1 => ("Idioma y región", vec![
-                ("Idioma".into(), language_label(&self.account.language).into()),
-                ("Región".into(), crate::formats::name(&self.account.region)),
-                ("Teclado".into(), kb),
+            1 => (tr("Idioma y región"), vec![
+                (tr("Idioma").into(), language_label(&self.account.language).into()),
+                (tr("Región").into(), crate::formats::name(&self.account.region)),
+                (tr("Teclado").into(), kb),
             ]),
-            2 => ("Apariencia", vec![
-                ("Modo".into(), mode_label(&self.account.mode).into()),
-                ("Acento".into(), accent_label(self.accent()).into()),
-                ("Movimiento".into(), if self.account.reduced_motion { "Reducido" } else { "Completo" }.into()),
+            2 => (tr("Apariencia"), vec![
+                (tr("Modo").into(), mode_label(&self.account.mode).into()),
+                (tr("Acento").into(), accent_label(self.accent()).into()),
+                (tr("Movimiento").into(), if self.account.reduced_motion { tr("Reducido") } else { tr("Completo") }.into()),
             ]),
-            3 => ("Disco de destino", vec![
-                ("Disco".into(), self.selected.and_then(|i| self.disks.get(i)).map(|d| d.name.clone()).unwrap_or("Sin elegir".into())),
-                ("Tamaño".into(), self.selected.and_then(|i| self.disks.get(i)).map(|d| format!("{:.1} GiB", d.bytes as f64 / GIB as f64)).unwrap_or("—".into())),
-                ("Modo".into(), if self.advanced { "Avanzado" } else { "Sencillo" }.into()),
+            3 => (tr("Disco de destino"), vec![
+                (tr("Disco").into(), self.selected.and_then(|i| self.disks.get(i)).map(|d| d.name.clone()).unwrap_or(tr("Sin elegir").into())),
+                (tr("Tamaño").into(), self.selected.and_then(|i| self.disks.get(i)).map(|d| format!("{:.1} GiB", d.bytes as f64 / GIB as f64)).unwrap_or("—".into())),
+                (tr("Modo").into(), if self.advanced { tr("Avanzado") } else { tr("Sencillo") }.into()),
             ]),
-            4 => ("Tu cuenta", vec![
-                ("Nombre".into(), pending(&self.fields[0])),
-                ("Usuario".into(), pending(&self.fields[1])),
-                ("Contraseña".into(), if self.fields[2].chars().count() >= 12 && self.fields[2] == self.fields[3] { "Lista" } else { "Pendiente" }.into()),
+            4 => (tr("Tu cuenta"), vec![
+                (tr("Nombre").into(), pending(&self.fields[0])),
+                (tr("Usuario").into(), pending(&self.fields[1])),
+                (tr("Contraseña").into(), if self.fields[2].chars().count() >= 12 && self.fields[2] == self.fields[3] { tr("Lista") } else { tr("Pendiente") }.into()),
             ]),
-            5 => ("Red", vec![
-                ("Conexión".into(), if network().iter().any(|n| n.up) { "Conectado" } else { "Sin conexión" }.into()),
+            5 => (tr("Red"), vec![
+                (tr("Conexión").into(), if network().iter().any(|n| n.up) { tr("Conectado") } else { tr("Sin conexión") }.into()),
                 ("Wi-Fi".into(), if self.wifi.report.link == cairn_wifi::Link::Connected { cairn_wifi::name(&self.wifi.report.ssid) } else { "—".into() }),
             ]),
-            6 => ("Aplicaciones", vec![
-                ("Navegador".into(), self.browser.and_then(|i| self.browsers.get(i)).map_or("Sin elegir".into(), |b| b.title.to_string())),
-                ("Más apps".into(), self.picked.iter().filter(|x| **x).count().to_string()),
-                ("Descarga".into(), "Al instalar".into()),
+            6 => (tr("Aplicaciones"), vec![
+                (tr("Navegador").into(), self.browser.and_then(|i| self.browsers.get(i)).map_or(tr("Sin elegir").into(), |b| b.title.to_string())),
+                (tr("Más apps").into(), self.picked.iter().filter(|x| **x).count().to_string()),
+                (tr("Descarga").into(), tr("Al instalar").into()),
             ]),
-            _ => ("Instalación", vec![
-                ("Sistema".into(), "CairnOS".into()),
-                ("Arranque".into(), "UEFI".into()),
-                ("Internet".into(), "Para tus apps".into()),
+            _ => (tr("Instalación"), vec![
+                (tr("Sistema").into(), "CairnOS".into()),
+                (tr("Arranque").into(), "UEFI".into()),
+                ("Internet".into(), tr("Para tus apps").into()),
             ]),
         }
     }
@@ -625,7 +650,7 @@ impl Onboarding {
         p.text(end + 6., y + 69., "os", 10., 600., MUTED);
         let total = STEPS.len();
         let current = if self.done { total - 1 } else { self.step };
-        p.spaced(x + 20., y + 111., &format!("PASO {} DE {}", current + 1, total), 10.5, 700., MUTED, 1.6);
+        p.spaced(x + 20., y + 111., &trf("PASO {} DE {}", &[&(current + 1), &total]), 10.5, 700., MUTED, 1.6);
         for (i, label) in STEPS.iter().enumerate() {
             let row = Rect::new(x + 20., y + 124. + i as f32 * 40., SIDE - 40., 38.);
             let enabled = i <= self.reached && !self.installing && !self.done;
@@ -648,7 +673,7 @@ impl Onboarding {
             } else {
                 p.text_c(cx, cy + 4., &(i + 1).to_string(), 10.5, 700., if i == current { WHITE } else { MUTED });
             }
-            p.text(row.x + 46., row.y + 24., label, 13.5, if i == current { 600. } else { 400. }, if i == current || done { TEXT } else { MUTED });
+            p.text(row.x + 46., row.y + 24., tr(label), 13.5, if i == current { 600. } else { 400. }, if i == current || done { TEXT } else { MUTED });
         }
         let (title, rows) = self.summary();
         let sh = 44. + rows.len() as f32 * 26.;
@@ -674,9 +699,10 @@ impl Onboarding {
             let headed = !matches!(self.step, 0 | REVIEW);
             let mut top = y + 160.;
             if headed {
-                let (eyebrow, heading, mut sub) = HEADERS[self.step];
+                let (eyebrow, heading, sub) = HEADERS[self.step];
+                let (eyebrow, heading, mut sub) = (tr(eyebrow), tr(heading), tr(sub));
                 if self.step == 6 && !network().iter().any(|n| n.up) {
-                    sub = "Sin internet ahora: se descargarán de Flathub la primera vez que entres con conexión. Vuelve a Conexión para elegir una red.";
+                    sub = tr("Sin internet ahora: se descargarán de Flathub la primera vez que entres con conexión. Vuelve a Conexión para elegir una red.");
                 }
                 p.text(mx, y + 46., eyebrow, 13., 600., LAVENDER);
                 p.text(mx, y + 84., heading, 32., 700., TEXT);
@@ -695,12 +721,12 @@ impl Onboarding {
             }
             let back = Rect::new(mx, foot + 14., 104., 44.);
             let id = self.push(back, Action::Back, self.step > 0, false);
-            p.secondary(back, "Atrás", Some("ArrowLeft"), self.step > 0, self.hot(id));
+            p.secondary(back, tr("Atrás"), Some("ArrowLeft"), self.step > 0, self.hot(id));
             if !matches!(self.step, 0 | REVIEW) {
                 let next = next_rect(card);
                 let ok = (self.step != 3 || self.selected.is_some()) && (self.step != 6 || self.browser.is_some());
                 let id = self.push(next, Action::Next, ok, false);
-                p.primary(next, "Continuar", Some("ArrowRight"), ok, self.hot(id));
+                p.primary(next, tr("Continuar"), Some("ArrowRight"), ok, self.hot(id));
             }
         }
         if !self.error.is_empty() {
@@ -708,7 +734,7 @@ impl Onboarding {
             p.c.fill_rounded(r, 11., Color::hex(0xf4a68a).with_alpha(0.12));
             p.c.stroke_rounded(r, 11., 1., Color::hex(0xf4a68a).with_alpha(0.35));
             icon::draw(p.c, "Info", Rect::new(r.x + 13., r.y + 11., 18., 18.), 2., CORAL);
-            let fitted = ellipsis(p.t, &self.error, r.w - 60., 13., 500.);
+            let fitted = ellipsis(p.t, tr(&self.error), r.w - 60., 13., 500.);
             p.text(r.x + 42., r.y + 25., &fitted, 13., 500., CORAL);
         }
         c
@@ -720,10 +746,10 @@ impl Onboarding {
         p.c.fill_rounded(tile, 28., WHITE.with_alpha(0.07));
         p.c.stroke_rounded(tile, 28., 1., WHITE.with_alpha(0.14));
         draw_cairn_mark(p.c, Rect::new(cx - 34., mid - 234., 68., 68.), 1.);
-        p.text_c(cx, mid - 76., "Bienvenido a Cairn", 44., 700., TEXT);
-        p.text_c(cx, mid - 36., "Tu sistema. Tus reglas.", 20., 600., LAVENDER);
-        p.wrap(cx, mid + 6., 520., "CairnOS es un sistema operativo propio construido desde fuentes verificadas sobre Linux, con un escritorio hecho desde cero. En unos minutos tendrás un equipo a tu medida.", 15., MUTED, 22., true);
-        let chips = [("Box", "Desde fuentes"), ("ShieldCheck", "Firmado y verificado"), ("Palette", "A tu manera")];
+        p.text_c(cx, mid - 76., tr("Bienvenido a Cairn"), 44., 700., TEXT);
+        p.text_c(cx, mid - 36., tr("Tu sistema. Tus reglas."), 20., 600., LAVENDER);
+        p.wrap(cx, mid + 6., 520., tr("CairnOS es un sistema operativo propio construido desde fuentes verificadas sobre Linux, con un escritorio hecho desde cero. En unos minutos tendrás un equipo a tu medida."), 15., MUTED, 22., true);
+        let chips = [("Box", tr("Desde fuentes")), ("ShieldCheck", tr("Firmado y verificado")), ("Palette", tr("A tu manera"))];
         let widths: Vec<f32> = chips.iter().map(|(_, l)| p.t.measure(l, style(13., 600., TEXT)) + 46.).collect();
         let mut chip_x = cx - (widths.iter().sum::<f32>() + 10. * 2.) / 2.;
         for ((ic, l), cw) in chips.iter().zip(widths) {
@@ -734,33 +760,46 @@ impl Onboarding {
             p.text(r.x + 33., r.y + 21., l, 13., 600., TEXT);
             chip_x += cw + 10.;
         }
-        let r = Rect::new(cx - 180., mid + 152., 170., 50.);
+        let bw = (p.t.measure(tr("Probar sin instalar"), style(14., 600., TEXT)) + 40.).max(170.);
+        let r = Rect::new(cx - 10. - bw, mid + 152., bw, 50.);
         let id = self.push(r, Action::Next, true, false);
-        p.primary(r, "Instalar", Some("ArrowRight"), true, self.hot(id));
+        p.primary(r, tr("Instalar"), Some("ArrowRight"), true, self.hot(id));
         // Desde el USB se puede usar CairnOS tal cual, sin tocar los discos.
-        let r = Rect::new(cx + 10., mid + 152., 170., 50.);
+        let r = Rect::new(cx + 10., mid + 152., bw, 50.);
         let id = self.push(r, Action::Try, true, false);
-        p.secondary(r, "Probar sin instalar", None, true, self.hot(id));
+        p.secondary(r, tr("Probar sin instalar"), None, true, self.hot(id));
+        // El idioma, a la vista desde el principio: cada uno con su propio nombre.
+        let widths = crate::i18n::LANGUAGES.each_ref().map(|l| p.t.measure(l.name, style(12.5, 600., TEXT)) + 24.);
+        let mut at = cx - (widths.iter().sum::<f32>() + 6. * (widths.len() - 1) as f32) / 2.;
+        for (i, w) in widths.into_iter().enumerate() {
+            let l = &crate::i18n::LANGUAGES[i];
+            let r = Rect::new(at, mid + 226., w, 30.);
+            let id = self.push(r, Action::Language(i), true, false);
+            let chosen = self.account.language == l.id;
+            p.c.fill_rounded(r, 15., if chosen { p.accent.with_alpha(0.4) } else { WHITE.with_alpha(if self.hot(id) { 0.1 } else { 0.05 }) });
+            p.text_c(at + w / 2., r.y + 20., l.name, 12.5, 600., if chosen { WHITE } else { MUTED });
+            at += w + 6.;
+        }
     }
     fn paint_region(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32) {
         let col = (mw - 20.) / 2.;
-        p.text(mx, top + 4., "Idioma del sistema", 12.5, 600., MUTED);
+        p.text(mx, top + 4., tr("Idioma del sistema"), 12.5, 600., MUTED);
         let lang = Rect::new(mx, top + 16., col, 46.);
         let id = self.push(lang, Action::Menu(Menu::Language), true, false);
         p.select(lang, "Languages", language_label(&self.account.language), true, self.hot(id) || self.menu == Some(Menu::Language));
-        p.text(mx + col + 20., top + 4., "Región", 12.5, 600., MUTED);
+        p.text(mx + col + 20., top + 4., tr("Región"), 12.5, 600., MUTED);
         let region = Rect::new(mx + col + 20., top + 16., col, 46.);
         let id = self.push(region, Action::Menu(Menu::Region), true, false);
         let name = ellipsis(p.t, &crate::formats::name(&self.account.region), col - 80., 15., 500.);
         p.select(region, "MapPin", &name, true, self.hot(id) || self.menu == Some(Menu::Region));
-        p.text(mx, top + 92., "Distribución de teclado", 12.5, 600., MUTED);
+        p.text(mx, top + 92., tr("Distribución de teclado"), 12.5, 600., MUTED);
         let r = Rect::new(mx, top + 104., col, 46.);
         let id = self.push(r, Action::Menu(Menu::Keyboard), true, false);
         let kb = keyboard_label(&self.account.keyboard);
         p.select(r, "Keyboard", kb, true, self.hot(id) || self.menu == Some(Menu::Keyboard));
-        p.text(mx + col + 20., top + 92., "Formato horario", 12.5, 600., MUTED);
+        p.text(mx + col + 20., top + 92., tr("Formato horario"), 12.5, 600., MUTED);
         let seg = Rect::new(mx + col + 20., top + 104., 240., 46.);
-        p.segmented(seg, &["24 horas", "12 horas"], (!self.account.clock_24h) as usize);
+        p.segmented(seg, &[tr("24 horas"), tr("12 horas")], (!self.account.clock_24h) as usize);
         let half = (seg.w - 8.) / 2.;
         self.push(Rect::new(seg.x + 4., seg.y + 4., half, seg.h - 8.), Action::Clock(true), true, false);
         self.push(Rect::new(seg.x + 4. + half, seg.y + 4., half, seg.h - 8.), Action::Clock(false), true, false);
@@ -770,7 +809,7 @@ impl Onboarding {
         let ic = Rect::new(card.x + 17., card.y + 24., 44., 44.);
         p.c.fill_rounded(ic, 12., p.accent.with_alpha(0.28));
         icon::draw(p.c, "Clock", Rect::new(ic.x + 11., ic.y + 11., 22., 22.), 2., TEXT);
-        p.text(card.x + 77., card.y + 28., "Así verás la fecha, la hora y los números", 12., 500., MUTED);
+        p.text(card.x + 77., card.y + 28., tr("Así verás la fecha, la hora y los números"), 12., 500., MUTED);
         let now = crate::clock::local_time();
         let time = crate::clock::strings(now, self.account.clock_24h).0;
         let sample = crate::formats::sample(&self.account.region, (now.year, now.month, now.day));
@@ -780,7 +819,7 @@ impl Onboarding {
         };
         p.text(card.x + 77., card.y + 56., &when, 18., 700., TEXT);
         p.text(card.x + 77., card.y + 77., &numbers, 12.5, 400., MUTED);
-        p.wrap(mx, top + 298., mw, "Se aplican al escritorio instalado y puedes cambiarlos luego en Ajustes. Elige el teclado que coincide con las teclas de tu equipo; se usará en la consola, la pantalla de inicio y el escritorio.", 12.5, MUTED, 19., false);
+        p.wrap(mx, top + 298., mw, tr("Se aplican al escritorio instalado y puedes cambiarlos luego en Ajustes. Elige el teclado que coincide con las teclas de tu equipo; se usará en la consola, la pantalla de inicio y el escritorio."), 12.5, MUTED, 19., false);
         // Menús desplegables, encima de lo demás.
         let (anchor, options): (Rect, Vec<(Action, String, bool)>) = match self.menu {
             Some(Menu::Language) => (lang, crate::i18n::LANGUAGES.iter().enumerate().map(|(i, l)| (Action::Language(i), l.name.to_string(), self.account.language == l.id)).collect()),
@@ -788,7 +827,7 @@ impl Onboarding {
                 let prefix = format!("{}_", self.account.language);
                 (region, crate::formats::REGIONS.iter().filter(|r| r.starts_with(&prefix)).map(|r| (Action::Region(*r), crate::formats::name(r), self.account.region == *r)).collect())
             }
-            Some(Menu::Keyboard) => (r, [("latam", "Latinoamericano"), ("es", "Español"), ("us", "Inglés de EE. UU.")].into_iter().map(|(k, l)| (Action::Keyboard(k), l.to_string(), self.account.keyboard == k)).collect()),
+            Some(Menu::Keyboard) => (r, cairn_installer::KEYBOARDS.into_iter().map(|k| (Action::Keyboard(k), keyboard_label(k).to_string(), self.account.keyboard == k)).collect()),
             None => return,
         };
         // Las listas largas van en dos columnas.
@@ -818,16 +857,16 @@ impl Onboarding {
     }
     fn paint_appearance(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32) {
         let col = (mw - 30.) * 0.52;
-        p.text(mx, top + 4., "Modo", 13., 600., TEXT);
+        p.text(mx, top + 4., tr("Modo"), 13., 600., TEXT);
         let seg = Rect::new(mx, top + 16., col.min(360.), 44.);
         let modes = ["light", "dark", "auto"];
         let current = modes.iter().position(|m| *m == self.account.mode).unwrap_or(1);
-        p.segmented(seg, &["Claro", "Oscuro", "Automático"], current);
+        p.segmented(seg, &[tr("Claro"), tr("Oscuro"), tr("Automático")], current);
         let third = (seg.w - 8.) / 3.;
         for (i, m) in modes.into_iter().enumerate() {
             self.push(Rect::new(seg.x + 4. + i as f32 * third, seg.y + 4., third, seg.h - 8.), Action::Mode(m), true, false);
         }
-        p.text(mx, top + 90., "Color de acento", 13., 600., TEXT);
+        p.text(mx, top + 90., tr("Color de acento"), 13., 600., TEXT);
         p.text_r(mx + col, top + 90., accent_label(self.accent()), 12.5, 400., MUTED);
         for (i, a) in Accent::ALL.into_iter().enumerate() {
             let cx = mx + 18. + i as f32 * 46.;
@@ -846,8 +885,8 @@ impl Onboarding {
             }
         }
         // Fondos: miniaturas pintadas igual que el escritorio.
-        p.text(mx, top + 172., "Fondo", 13., 600., TEXT);
-        p.text_r(mx + col, top + 172., crate::preferences::label(&crate::preferences::WALLPAPERS, &self.account.wallpaper), 12.5, 400., MUTED);
+        p.text(mx, top + 172., tr("Fondo"), 13., 600., TEXT);
+        p.text_r(mx + col, top + 172., tr(crate::preferences::label(&crate::preferences::WALLPAPERS, &self.account.wallpaper)), 12.5, 400., MUTED);
         let n = crate::preferences::WALLPAPERS.len() as f32;
         let tw = (col - (n - 1.) * 10.) / n;
         let th = (tw * 0.6).round();
@@ -875,22 +914,22 @@ impl Onboarding {
             }
         }
         let dy = top + 186. + th + 34.;
-        p.text(mx, dy, "Panel y dock", 13., 600., TEXT);
+        p.text(mx, dy, tr("Panel y dock"), 13., 600., TEXT);
         let seg = Rect::new(mx, dy + 12., col.min(360.), 44.);
         let docks = crate::preferences::DOCKS;
         let current = docks.iter().position(|d| d.0 == self.account.dock).unwrap_or(0);
-        p.segmented(seg, &["Flotante", "Barra", "Lateral"], current);
+        p.segmented(seg, &[tr("Flotante"), tr("Barra"), tr("Lateral")], current);
         let third = (seg.w - 8.) / 3.;
         for i in 0..docks.len() {
             self.push(Rect::new(seg.x + 4. + i as f32 * third, seg.y + 4., third, seg.h - 8.), Action::Dock(i), true, false);
         }
         let row = Rect::new(mx, dy + 74., col, 64.);
         let id = self.push(row, Action::Motion, true, false);
-        p.toggle_row(row, "Sparkles", "Reducir movimiento", "Animaciones más suaves y breves.", self.account.reduced_motion, self.hot(id));
+        p.toggle_row(row, "Sparkles", tr("Reducir movimiento"), tr("Animaciones más suaves y breves."), self.account.reduced_motion, self.hot(id));
         // Vista previa del escritorio con el modo y el acento elegidos.
         let px = mx + col + 30.;
         let pw = mw - col - 30.;
-        p.text(px, top + 4., "Vista previa", 13., 600., TEXT);
+        p.text(px, top + 4., tr("Vista previa"), 13., 600., TEXT);
         let pr = Rect::new(px, top + 16., pw, pw * 0.62);
         if self.preview.as_ref().is_none_or(|b| b.width != pr.w as usize || b.height != pr.h as usize) {
             let mut b = Canvas::new(pr.w as usize, pr.h as usize);
@@ -930,18 +969,19 @@ impl Onboarding {
             let r = if vertical { Rect::new(dock.x + 3.5, dock.y + at, 9., 9.) } else { Rect::new(dock.x + if self.account.dock == "barra" { dock.w / 2. - 47. } else { 0. } + at, dock.y + 4., 9., 9.) };
             p.c.fill_rounded(r, 3., Color::from(a.rgb()));
         }
-        let caption = format!("{} · {}{}", mode_label(&self.account.mode), accent_label(self.accent()), if self.account.reduced_motion { " · Movimiento reducido" } else { "" });
+        let caption = [mode_label(&self.account.mode), accent_label(self.accent()), if self.account.reduced_motion { tr("Movimiento reducido") } else { "" }].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
         p.text(px, pr.y + pr.h + 24., &caption, 12.5, 400., MUTED);
     }
     fn paint_disk(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32) {
-        let r = Rect::new(mx + mw - 124., top - 102., 124., 38.);
+        let w = p.t.measure(tr("Volver a buscar"), style(14., 600., TEXT)) + 53.;
+        let r = Rect::new(mx + mw - w, top - 102., w, 38.);
         let id = self.push(r, Action::Refresh, true, false);
-        p.secondary(r, "Actualizar", Some("RefreshCw"), true, self.hot(id));
+        p.secondary(r, tr("Volver a buscar"), Some("RefreshCw"), true, self.hot(id));
         if self.disks.is_empty() {
             let e = Rect::new(mx, top, mw, 120.);
             p.panel(e, 16.);
             icon::draw(p.c, "HardDrive", Rect::new(e.x + mw / 2. - 16., e.y + 22., 32., 32.), 1.8, MUTED);
-            p.text_c(e.x + mw / 2., e.y + 88., "No se encontraron discos. Conecta uno y pulsa Actualizar.", 14., 500., TEXT);
+            p.text_c(e.x + mw / 2., e.y + 88., tr("No se encontraron discos. Conecta uno y pulsa Volver a buscar."), 14., 500., TEXT);
         }
         for row in 0..2 {
             let i = self.disk_page * 2 + row;
@@ -956,12 +996,12 @@ impl Onboarding {
             icon::draw(p.c, "HardDrive", Rect::new(ic.x + 10., ic.y + 10., 20., 20.), 2., if d.blocked.is_some() { MUTED } else { TEXT });
             let fitted = ellipsis(p.t, &d.name, r.w - 260., 15., 600.);
             p.text(r.x + 68., r.y + 29., &fitted, 15., 600., if d.blocked.is_some() { MUTED } else { TEXT });
-            p.text(r.x + 68., r.y + 49., &format!("{:.1} GiB{}", d.bytes as f64 / GIB as f64, if d.blocked.is_some() { " · Es el medio que estás usando" } else { "" }), 12.5, 400., MUTED);
+            p.text(r.x + 68., r.y + 49., &if d.blocked.is_some() { format!("{:.1} GiB · {}", d.bytes as f64 / GIB as f64, tr("Es el medio que estás usando")) } else { format!("{:.1} GiB", d.bytes as f64 / GIB as f64) }, 12.5, 400., MUTED);
             if sel {
                 p.c.fill_circle(r.x + r.w - 30., r.y + 33., 12., p.accent);
                 icon::draw(p.c, "Check", Rect::new(r.x + r.w - 37., r.y + 26., 14., 14.), 3., WHITE);
             } else if d.blocked.is_some() {
-                p.badge(r.x + r.w - 16., r.y + 33., "En uso", "Lock");
+                p.badge(r.x + r.w - 16., r.y + 33., tr("En uso"), "Lock");
             } else {
                 p.c.fill_circle(r.x + r.w - 30., r.y + 33., 12., WHITE.with_alpha(0.25));
                 p.c.fill_circle(r.x + r.w - 30., r.y + 33., 10.5, Color::hex(0x24275c));
@@ -971,18 +1011,18 @@ impl Onboarding {
         if self.disks.len() > 2 {
             let a = Rect::new(mx, yy, 110., 34.);
             let id = self.push(a, Action::DiskPage(-1), self.disk_page > 0, false);
-            p.secondary(a, "Anterior", Some("ChevronLeft"), self.disk_page > 0, self.hot(id));
+            p.secondary(a, tr("Anterior"), Some("ChevronLeft"), self.disk_page > 0, self.hot(id));
             let more = (self.disk_page + 1) * 2 < self.disks.len();
             let b = Rect::new(mx + 120., yy, 130., 34.);
             let id = self.push(b, Action::DiskPage(1), more, false);
-            p.secondary(b, "Más discos", Some("ChevronRight"), more, self.hot(id));
+            p.secondary(b, tr("Más discos"), Some("ChevronRight"), more, self.hot(id));
             yy += 48.;
         } else {
             yy += 4.;
         }
-        p.text(mx, yy + 14., "Particiones", 13., 600., TEXT);
+        p.text(mx, yy + 14., tr("Particiones"), 13., 600., TEXT);
         let seg = Rect::new(mx, yy + 26., 260., 44.);
-        p.segmented(seg, &["Sencillo", "Avanzado"], self.advanced as usize);
+        p.segmented(seg, &[tr("Sencillo"), tr("Avanzado")], self.advanced as usize);
         let half = (seg.w - 8.) / 2.;
         self.push(Rect::new(seg.x + 4., seg.y + 4., half, seg.h - 8.), Action::Advanced(false), true, false);
         self.push(Rect::new(seg.x + 4. + half, seg.y + 4., half, seg.h - 8.), Action::Advanced(true), true, false);
@@ -994,20 +1034,20 @@ impl Onboarding {
             let m = Rect::new(mx + 186., ny, 40., 40.);
             let id = self.push(m, Action::Root(-1), true, false);
             p.secondary(m, "", Some("Minus"), true, self.hot(id));
-            let label = if self.root == 0 { "Sistema: todo el resto".to_string() } else { format!("Sistema: {} GiB", self.root) };
+            let label = if self.root == 0 { tr("Sistema: todo el resto").to_string() } else { trf("Sistema: {} GiB", &[&self.root]) };
             let lw = p.t.measure(&label, style(13.5, 600., TEXT));
             p.text(mx + 240., ny + 26., &label, 13.5, 600., TEXT);
             let pl = Rect::new(mx + 254. + lw, ny, 40., 40.);
             let id = self.push(pl, Action::Root(1), true, false);
             p.secondary(pl, "", Some("Plus"), true, self.hot(id));
-            p.wrap(mx, ny + 66., mw, "GPT nuevo · EFI FAT32 · / ext4 · sin swap. Un sistema de 0 GiB usa todo el espacio restante. No se conservan las particiones anteriores.", 12.5, MUTED, 19., false);
+            p.wrap(mx, ny + 66., mw, tr("GPT nuevo · EFI FAT32 · / ext4 · sin swap. Un sistema de 0 GiB usa todo el espacio restante. No se conservan las particiones anteriores."), 12.5, MUTED, 19., false);
         } else {
-            p.wrap(mx, ny + 8., mw, "Se usa el disco completo: 512 MiB para el arranque EFI y el resto para CairnOS (ext4). Se borrarán todas sus particiones. Mínimo 8 GiB.", 12.5, MUTED, 19., false);
+            p.wrap(mx, ny + 8., mw, tr("Se usa el disco completo: 512 MiB para el arranque EFI y el resto para CairnOS (ext4). Se borrarán todas sus particiones. Mínimo 8 GiB."), 12.5, MUTED, 19., false);
         }
     }
     fn paint_account(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32) {
         let fw = mw - 250.;
-        let labels = [("Nombre", "User", "Cómo quieres que te llamemos"), ("Nombre de usuario", "KeyRound", "usuario"), ("Contraseña", "Lock", "Mínimo 12 caracteres"), ("Repetir contraseña", "Lock", "Escríbela de nuevo")];
+        let labels = [(tr("Nombre"), "User", tr("Cómo quieres que te llamemos")), (tr("Nombre de usuario"), "KeyRound", tr("usuario")), (tr("Contraseña"), "Lock", tr("Mínimo 12 caracteres")), (tr("Repetir contraseña"), "Lock", tr("Escríbela de nuevo"))];
         for (i, (label, ic, hint)) in labels.into_iter().enumerate() {
             let fy = top + i as f32 * 80. + if i >= 2 { 22. } else { 0. };
             p.text(mx, fy, label, 12.5, 600., MUTED);
@@ -1016,11 +1056,11 @@ impl Onboarding {
             let value = if i >= 2 { "•".repeat(self.fields[i].chars().count()) } else { self.fields[i].clone() };
             p.input(r, ic, &value, hint, self.focus == Some(id), self.hot(id));
             if i == 1 {
-                p.text(mx, fy + 75., "Con él iniciarás sesión. Minúsculas, números, - o _.", 12., 400., MUTED);
+                p.text(mx, fy + 75., tr("Con él iniciarás sesión. Minúsculas, números, - o _."), 12., 400., MUTED);
             }
         }
         let missing = self.account_missing();
-        let msg = if missing.is_empty() { "Todo listo. Root quedará bloqueado; tu cuenta es la única para entrar.".to_string() } else { format!("Para continuar falta: {}.", missing.join(", ")) };
+        let msg = if missing.is_empty() { tr("Todo listo. Root quedará bloqueado; tu cuenta es la única para entrar.").to_string() } else { trf("Para continuar falta: {}.", &[&missing.join(", ")]) };
         p.wrap(mx, top + 362., fw, &msg, 12.5, if missing.is_empty() { Color::hex(0x9fe3bf) } else { MUTED }, 19., false);
         // Tarjeta de perfil.
         let card = Rect::new(mx + fw + 26., top - 10., 224., 250.);
@@ -1032,12 +1072,12 @@ impl Onboarding {
         let name = self.fields[0].trim();
         let initial = name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or("?".into());
         p.text_c(cx, cy + 12., &initial, 32., 700., WHITE);
-        let fitted = ellipsis(p.t, if name.is_empty() { "Tu nombre" } else { name }, card.w - 30., 18., 700.);
+        let fitted = ellipsis(p.t, if name.is_empty() { tr("Tu nombre") } else { name }, card.w - 30., 18., 700.);
         p.text_c(cx, cy + 82., &fitted, 18., 700., TEXT);
-        let user = if self.fields[1].is_empty() { "usuario" } else { &self.fields[1] };
+        let user = if self.fields[1].is_empty() { tr("usuario") } else { &self.fields[1] };
         let fitted = ellipsis(p.t, &format!("@{user}"), card.w - 30., 13., 400.);
         p.text_c(cx, cy + 104., &fitted, 13., 400., MUTED);
-        p.badge_c(cx, cy + 138., "Cuenta personal", "ShieldCheck");
+        p.badge_c(cx, cy + 138., tr("Cuenta personal"), "ShieldCheck");
     }
     fn paint_network(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32, foot: f32) {
         use cairn_wifi::{Link, Security};
@@ -1046,20 +1086,20 @@ impl Onboarding {
         let r = Rect::new(mx, top, mw, 70.);
         p.panel(r, 14.);
         p.icon_tile(Rect::new(r.x + 16., r.y + 14., 42., 42.), if any { "Globe" } else { "WifiOff" }, any);
-        p.text(r.x + 72., r.y + 31., if any { "Conectado a internet" } else { "Sin conexión a internet" }, 15., 600., TEXT);
+        p.text(r.x + 72., r.y + 31., if any { tr("Conectado a internet") } else { tr("Sin conexión a internet") }, 15., 600., TEXT);
         let wired: Vec<&Net> = nets.iter().filter(|n| !n.wireless).collect();
         let detail = match (any, wired.iter().find(|n| n.up)) {
-            (_, Some(n)) => format!("Por cable ({}). Tus apps se descargarán al instalar.", n.name),
-            (true, None) => "Tus apps se descargarán al instalar.".to_string(),
-            (false, None) if wired.is_empty() => "Elige una red Wi-Fi para descargar tu navegador y tus apps.".to_string(),
-            (false, None) => "Conecta el cable o elige una red Wi-Fi.".to_string(),
+            (_, Some(n)) => trf("Por cable ({}). Tus apps se descargarán al instalar.", &[&n.name]),
+            (true, None) => tr("Tus apps se descargarán al instalar.").to_string(),
+            (false, None) if wired.is_empty() => tr("Elige una red Wi-Fi para descargar tu navegador y tus apps.").to_string(),
+            (false, None) => tr("Conecta el cable o elige una red Wi-Fi.").to_string(),
         };
         let detail = ellipsis(p.t, &detail, r.w - 90., 12.5, 400.);
         p.text(r.x + 72., r.y + 51., &detail, 12.5, 400., MUTED);
         let mut yy = top + 88.;
         let w = &self.wifi;
         if !w.known || !w.report.adapter {
-            let msg = if w.known { "Este equipo no tiene adaptador Wi-Fi. Las conexiones por cable se configuran solas." } else { "Buscando el adaptador Wi-Fi…" };
+            let msg = if w.known { tr("Este equipo no tiene adaptador Wi-Fi. Las conexiones por cable se configuran solas.") } else { tr("Buscando el adaptador Wi-Fi…") };
             p.wrap(mx, yy + 18., mw, msg, 12.5, MUTED, 19., false);
             return;
         }
@@ -1114,14 +1154,14 @@ impl Onboarding {
                 let field = Rect::new(mx + 14., yy + 56., mw - 14. - 14. - 52. - 140. - 16., 42.);
                 let fid = self.push(field, Action::Field(5), true, true);
                 let shown = if self.wifi.reveal { self.fields[5].clone() } else { "•".repeat(self.fields[5].chars().count()) };
-                p.input(field, "KeyRound", &shown, "Contraseña de la red", self.focus == Some(fid), self.hot(fid));
+                p.input(field, "KeyRound", &shown, tr("Contraseña de la red"), self.focus == Some(fid), self.hot(fid));
                 let eye = Rect::new(field.x + field.w + 8., field.y, 44., 42.);
                 let eid = self.push(eye, Action::WifiReveal, true, false);
                 p.secondary(eye, "", Some(if self.wifi.reveal { "EyeOff" } else { "Eye" }), true, self.hot(eid));
                 let join = Rect::new(mx + mw - 14. - 140., field.y, 140., 42.);
                 let ok = self.fields[5].len() >= 8;
                 let jid = self.push(join, Action::WifiJoin, ok, false);
-                p.primary(join, "Conectar", None, ok, self.hot(jid));
+                p.primary(join, tr("Conectar"), None, ok, self.hot(jid));
             }
             yy += h + 8.;
             used += h + 8.;
@@ -1133,8 +1173,8 @@ impl Onboarding {
     }
     fn paint_apps(&mut self, p: &mut Painter, mx: f32, mw: f32, top: f32, foot: f32) {
         // Navegador: obligatorio, CairnOS no trae ninguno.
-        p.text(mx, top + 4., "Navegador", 13., 600., TEXT);
-        let (note, color) = if self.browser.is_some() { ("Será tu navegador predeterminado", MUTED) } else { ("Obligatorio: elige uno para continuar", CORAL) };
+        p.text(mx, top + 4., tr("Navegador"), 13., 600., TEXT);
+        let (note, color) = if self.browser.is_some() { (tr("Será tu navegador predeterminado"), MUTED) } else { (tr("Obligatorio: elige uno para continuar"), CORAL) };
         p.text_r(mx + mw, top + 4., note, 12.5, 500., color);
         let n = self.browsers.len().max(1) as f32;
         let tw = (mw - (n - 1.) * 10.) / n;
@@ -1155,22 +1195,22 @@ impl Onboarding {
         }
         // Más aplicaciones del catálogo de la Tienda.
         let y = top + 126.;
-        p.text(mx, y + 4., "Más aplicaciones", 13., 600., TEXT);
+        p.text(mx, y + 4., tr("Más aplicaciones"), 13., 600., TEXT);
         let visible = self.visible_apps();
         let added = self.picked.iter().filter(|x| **x).count();
         let search = Rect::new(mx, y + 16., 280., 42.);
         let id = self.push(search, Action::Field(4), true, true);
         let value = self.fields[4].clone();
-        p.input(search, "Search", &value, "Buscar en la tienda", self.focus == Some(id), self.hot(id));
+        p.input(search, "Search", &value, tr("Buscar en la tienda"), self.focus == Some(id), self.hot(id));
         let cats: Vec<usize> = (0..CATEGORIES.len()).filter(|&i| i == 0 || self.catalog.iter().any(|c| c.category == CATEGORIES[i].0)).collect();
         // En pantallas estrechas los chips se encogen para que quepan todos.
         let (size, pad) = [(12.5, 26.), (11.5, 16.), (10.5, 10.)]
             .into_iter()
-            .find(|(size, pad)| cats.iter().map(|&i| p.t.measure(CATEGORIES[i].1, style(*size, 600., TEXT)) + pad + 6.).sum::<f32>() <= mw + 6.)
+            .find(|(size, pad)| cats.iter().map(|&i| p.t.measure(tr(CATEGORIES[i].1), style(*size, 600., TEXT)) + pad + 6.).sum::<f32>() <= mw + 6.)
             .unwrap_or((10.5, 10.));
         let mut cx = mx;
         for ci in cats {
-            let label = CATEGORIES[ci].1;
+            let label = tr(CATEGORIES[ci].1);
             let w = p.t.measure(label, style(size, 600., TEXT)) + pad;
             if cx + w > mx + mw {
                 break;
@@ -1196,10 +1236,10 @@ impl Onboarding {
         let more = self.app_page + 1 < self.app_pages;
         let id = self.push(next, Action::AppPage(1), more, false);
         p.secondary(next, "", Some("ChevronRight"), more, self.hot(id));
-        let count = format!("{} añadidas · página {} de {}", added, self.app_page + 1, self.app_pages);
+        let count = trf("{} añadidas · página {} de {}", &[&added, &(self.app_page + 1), &self.app_pages]);
         p.text_r(prev.x - 12., y + 42., &count, 12.5, 500., MUTED);
         if visible.is_empty() {
-            p.text(mx, list + 24., "No hay aplicaciones que coincidan. Prueba con otra búsqueda o categoría.", 13., 400., MUTED);
+            p.text(mx, list + 24., tr("No hay aplicaciones que coincidan. Prueba con otra búsqueda o categoría."), 13., 400., MUTED);
         }
         let cw = (mw - 12.) / 2.;
         for (k, &i) in visible.iter().skip(self.app_page * per).take(per).enumerate() {
@@ -1210,14 +1250,14 @@ impl Onboarding {
             p.c.fill_rounded(r, 13., if on { p.accent.with_alpha(0.18) } else if self.hot(id) { WHITE.with_alpha(0.09) } else { WHITE.with_alpha(0.055) });
             p.c.stroke_rounded(r, 13., if on { 1.5 } else { 1. }, if on { p.accent.lerp(WHITE, 0.35) } else { WHITE.with_alpha(0.11) });
             app_tile(p.c, Rect::new(r.x + 10., r.y + 10., TILE, TILE), c.hue, c.glyph, self.icons.get(c.flathub));
-            let pill_w = 96.;
+            let pill_w = [tr("Añadir"), tr("Añadida")].iter().map(|l| p.t.measure(l, style(12.5, 600., TEXT)) + 45.).fold(96., f32::max);
             let title = ellipsis(p.t, c.title, cw - 76. - pill_w, 13.5, 600.);
             p.text(r.x + 58., r.y + 24., &title, 13.5, 600., TEXT);
-            let summary = ellipsis(p.t, c.summary, cw - 76. - pill_w, 12., 400.);
+            let summary = ellipsis(p.t, tr(c.summary), cw - 76. - pill_w, 12., 400.);
             p.text(r.x + 58., r.y + 42., &summary, 12., 400., MUTED);
             let pill = Rect::new(r.x + r.w - pill_w - 10., r.y + 14., pill_w, 28.);
             p.c.fill_rounded(pill, 14., if on { p.accent } else { WHITE.with_alpha(0.08) });
-            p.label(pill, if on { "Añadida" } else { "Añadir" }, Some(if on { "Check" } else { "Plus" }), 12.5, if on { WHITE } else { TEXT }, false);
+            p.label(pill, if on { tr("Añadida") } else { tr("Añadir") }, Some(if on { "Check" } else { "Plus" }), 12.5, if on { WHITE } else { TEXT }, false);
         }
     }
     fn paint_review(&mut self, p: &mut Painter, mx: f32, mw: f32, y: f32, foot: f32) {
@@ -1226,19 +1266,19 @@ impl Onboarding {
         p.c.fill_circle(cx, top + 40., 46., p.accent.with_alpha(0.25));
         p.c.fill_circle(cx, top + 40., 36., p.accent);
         icon::draw(p.c, "HardDrive", Rect::new(cx - 16., top + 24., 32., 32.), 2.2, WHITE);
-        p.text_c(cx, top + 124., "Todo listo para instalar", 34., 700., TEXT);
-        p.text_c(cx, top + 152., "Revisa el resumen antes de borrar el disco.", 15., 400., MUTED);
+        p.text_c(cx, top + 124., tr("Todo listo para instalar"), 34., 700., TEXT);
+        p.text_c(cx, top + 152., tr("Revisa el resumen antes de borrar el disco."), 15., 400., MUTED);
         let disk = self.plan.as_ref().map(|pl| format!("{} · {:.1} GiB", pl.path, pl.disk_bytes as f64 / GIB as f64)).unwrap_or("—".into());
         let efi = self.plan.as_ref().map(|pl| format!("{} MiB · FAT32", pl.esp_mib)).unwrap_or("—".into());
         let root = self.plan.as_ref().map(|pl| format!("{:.1} GiB · ext4", pl.root_sectors as f64 * 512. / GIB as f64)).unwrap_or("—".into());
         let cells = [
-            ("Idioma", language_label(&self.account.language).to_string()), ("Región", crate::formats::name(&self.account.region)),
-            ("Teclado", keyboard_label(&self.account.keyboard).to_string()), ("Usuario", self.fields[1].clone()),
-            ("Apariencia", format!("{} · {}", mode_label(&self.account.mode), accent_label(self.accent()))), ("Fondo", crate::preferences::label(&crate::preferences::WALLPAPERS, &self.account.wallpaper).to_string()),
-            ("Disco", disk), ("Arranque", efi),
-            ("Sistema", root), ("Hora", if self.account.clock_24h { "24 horas" } else { "12 horas" }.to_string()),
-            ("Navegador", self.browser.and_then(|i| self.browsers.get(i)).map_or("Sin elegir".into(), |b| b.title.to_string())),
-            ("Más apps", match self.picked.iter().filter(|x| **x).count() { 0 => "Ninguna".to_string(), n => format!("{n} al instalar") }),
+            (tr("Idioma"), language_label(&self.account.language).to_string()), (tr("Región"), crate::formats::name(&self.account.region)),
+            (tr("Teclado"), keyboard_label(&self.account.keyboard).to_string()), (tr("Usuario"), self.fields[1].clone()),
+            (tr("Apariencia"), format!("{} · {}", mode_label(&self.account.mode), accent_label(self.accent()))), (tr("Fondo"), tr(crate::preferences::label(&crate::preferences::WALLPAPERS, &self.account.wallpaper)).to_string()),
+            (tr("Disco"), disk), (tr("Arranque"), efi),
+            (tr("Sistema"), root), (tr("Hora"), if self.account.clock_24h { tr("24 horas") } else { tr("12 horas") }.to_string()),
+            (tr("Navegador"), self.browser.and_then(|i| self.browsers.get(i)).map_or(tr("Sin elegir").into(), |b| b.title.to_string())),
+            (tr("Más apps"), match self.picked.iter().filter(|x| **x).count() { 0 => tr("Ninguna").to_string(), n => trf("{} al instalar", &[&n]) }),
         ];
         let tw = mw.min(680.);
         let t = Rect::new(cx - tw / 2., top + 176., tw, cells.len().div_ceil(2) as f32 * 38. + 12.);
@@ -1266,11 +1306,11 @@ impl Onboarding {
         } else {
             p.c.stroke_rounded(bx, 6., 1.5, CORAL.with_alpha(0.8));
         }
-        p.text(warn.x + 52., warn.y + 23., "Entiendo que se borrarán todos los datos del disco elegido", 13.5, 600., TEXT);
-        p.text(warn.x + 52., warn.y + 41., "Esta acción no se puede deshacer.", 12., 400., CORAL);
+        p.text(warn.x + 52., warn.y + 23., tr("Entiendo que se borrarán todos los datos del disco elegido"), 13.5, 600., TEXT);
+        p.text(warn.x + 52., warn.y + 41., tr("Esta acción no se puede deshacer."), 12., 400., CORAL);
         let b = Rect::new(cx - 105., (warn.y + warn.h + foot) / 2. - 25., 210., 50.);
         let id = self.push(b, Action::Install, self.accepted, false);
-        p.primary(b, "Instalar CairnOS", Some("ArrowRight"), self.accepted, self.hot(id));
+        p.primary(b, tr("Instalar CairnOS"), Some("ArrowRight"), self.accepted, self.hot(id));
     }
     fn paint_installing(&mut self, p: &mut Painter, mx: f32, mw: f32, y: f32, foot: f32) {
         let cx = mx + mw / 2.;
@@ -1278,8 +1318,8 @@ impl Onboarding {
         p.c.fill_circle(cx, mid - 120., 46., p.accent.with_alpha(0.22));
         p.c.fill_circle(cx, mid - 120., 36., p.accent);
         icon::draw(p.c, "Download", Rect::new(cx - 16., mid - 136., 32., 32.), 2.2, WHITE);
-        p.text_c(cx, mid - 30., "Instalando CairnOS", 34., 700., TEXT);
-        let fitted = ellipsis(p.t, &self.message, mw - 40., 15., 400.);
+        p.text_c(cx, mid - 30., tr("Instalando CairnOS"), 34., 700., TEXT);
+        let fitted = ellipsis(p.t, tr(&self.message), mw - 40., 15., 400.);
         p.text_c(cx, mid + 2., &fitted, 15., 400., MUTED);
         let bw = mw.min(560.);
         let bar = Rect::new(cx - bw / 2., mid + 34., bw, 10.);
@@ -1289,7 +1329,7 @@ impl Onboarding {
         p.c.fill_rounded_with(fill, 5., |_| a);
         p.c.radial_glow(fill.x + fill.w, bar.y + 5., 26., a.lerp(WHITE, 0.4).with_alpha(0.5), &[(0.0, 1.0), (1.0, 0.0)]);
         p.text_c(cx, mid + 82., &format!("{} %", self.progress), 22., 700., TEXT);
-        p.text_c(cx, mid + 112., "Mantén el equipo encendido hasta que termine.", 13., 400., MUTED);
+        p.text_c(cx, mid + 112., tr("Mantén el equipo encendido hasta que termine."), 13., 400., MUTED);
     }
     fn paint_done(&mut self, p: &mut Painter, mx: f32, mw: f32, y: f32, foot: f32) {
         let cx = mx + mw / 2.;
@@ -1297,11 +1337,11 @@ impl Onboarding {
         p.c.fill_circle(cx, mid - 110., 50., p.accent.with_alpha(0.25));
         p.c.fill_circle(cx, mid - 110., 40., p.accent);
         icon::draw(p.c, "Check", Rect::new(cx - 18., mid - 128., 36., 36.), 3., WHITE);
-        p.text_c(cx, mid - 20., "Todo está listo", 40., 700., TEXT);
-        p.wrap(cx, mid + 18., 480., "CairnOS quedó instalado con tu cuenta y tus preferencias. Al pulsar Reiniciar el equipo arranca de nuevo: retira el medio de instalación para que arranque desde el disco elegido.", 15., MUTED, 22., true);
+        p.text_c(cx, mid - 20., tr("Todo está listo"), 40., 700., TEXT);
+        p.wrap(cx, mid + 18., 480., tr("CairnOS quedó instalado con tu cuenta y tus preferencias. El equipo arrancará de nuevo: retira el medio de instalación para que arranque desde el disco elegido."), 15., MUTED, 22., true);
         let b = Rect::new(cx - 90., mid + 100., 180., 50.);
         let id = self.push(b, Action::Finish, true, false);
-        p.primary(b, "Reiniciar", Some("ArrowRight"), true, self.hot(id));
+        p.primary(b, tr("Reiniciar el equipo"), Some("ArrowRight"), true, self.hot(id));
     }
 }
 
@@ -1382,11 +1422,25 @@ fn network() -> Vec<Net> {
     v.sort_by(|a, b| a.name.cmp(&b.name));
     v
 }
+/// Teclado habitual de quien habla `language`.
+fn keyboard_for(language: &str) -> &str {
+    match language {
+        "es" => "latam",
+        "en" => "us",
+        "pt" => "br",
+        id => id,
+    }
+}
 fn keyboard_label(k: &str) -> &'static str {
     match k {
-        "es" => "Español",
-        "us" => "Inglés de EE. UU.",
-        _ => "Latinoamericano",
+        "es" => tr("Español (España)"),
+        "us" => tr("Inglés de EE. UU."),
+        "us-intl" => tr("Inglés internacional"),
+        "br" => tr("Portugués de Brasil"),
+        "fr" => tr("Francés"),
+        "de" => tr("Alemán"),
+        "it" => tr("Italiano"),
+        _ => tr("Latinoamericano"),
     }
 }
 fn language_label(id: &str) -> &'static str {
@@ -1394,19 +1448,19 @@ fn language_label(id: &str) -> &'static str {
 }
 fn mode_label(id: &str) -> &'static str {
     match id {
-        "light" => "Claro",
-        "auto" => "Automático",
-        _ => "Oscuro",
+        "light" => tr("Claro"),
+        "auto" => tr("Automático"),
+        _ => tr("Oscuro"),
     }
 }
 fn accent_label(a: Accent) -> &'static str {
     match a {
-        Accent::Indigo => "Índigo",
-        Accent::Violeta => "Violeta",
+        Accent::Indigo => tr("Índigo"),
+        Accent::Violeta => tr("Violeta"),
         Accent::Azul => "Azul",
-        Accent::Turquesa => "Turquesa",
+        Accent::Turquesa => tr("Turquesa"),
         Accent::Rosa => "Rosa",
-        Accent::Cobre => "Cobre",
+        Accent::Cobre => tr("Cobre"),
     }
 }
 fn style(size: f32, weight: f32, color: Color) -> TextStyle {
@@ -1498,9 +1552,16 @@ impl Painter<'_> {
         self.label(r, label, ic, 14., fg, false);
     }
     fn label(&mut self, r: Rect, label: &str, ic: Option<&str>, size: f32, fg: Color, trailing: bool) {
-        let tw = if label.is_empty() { 0. } else { self.t.measure(label, style(size, 600., fg)) };
         let iw = if ic.is_some() { 16. } else { 0. };
         let gap = if ic.is_some() && !label.is_empty() { 9. } else { 0. };
+        let mut size = size;
+        let mut tw = if label.is_empty() { 0. } else { self.t.measure(label, style(size, 600., fg)) };
+        // Hay idiomas más largos: el texto se reduce un poco antes de salirse del botón.
+        let room = r.w - iw - gap - 16.;
+        if tw > room {
+            size = (size * room / tw).max(10.);
+            tw = self.t.measure(label, style(size, 600., fg));
+        }
         let mut x = r.x + (r.w - tw - iw - gap) / 2.;
         let iy = r.y + (r.h - 16.) / 2.;
         if let (Some(name), false) = (ic, trailing) {
@@ -1556,8 +1617,8 @@ impl Painter<'_> {
             }
             let fg = if i == selected { TEXT } else { MUTED };
             let icon_name = match *it {
-                "Claro" => Some("Sun"),
-                "Oscuro" => Some("Moon"),
+                t if t == tr("Claro") => Some("Sun"),
+                t if t == tr("Oscuro") => Some("Moon"),
                 _ => None,
             };
             self.label(s, it, icon_name, 13.5, fg, false);
@@ -1593,6 +1654,28 @@ impl Painter<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Tablas, resúmenes de las apps y avisos del instalador: se traducen al pintarlos.
+    #[test]
+    fn everything_the_assistant_says_is_translated() {
+        let keys = crate::i18n::keys();
+        let ui = Onboarding::default();
+        let mut said: Vec<String> = STEPS.iter().map(|s| s.to_string()).collect();
+        said.extend(HEADERS.iter().flat_map(|h| [h.0, h.1, h.2]).filter(|t| !t.is_empty()).map(String::from));
+        said.extend(CATEGORIES.iter().map(|c| c.1.to_string()));
+        said.extend(ui.browsers.iter().chain(&ui.catalog).map(|c| c.summary.to_string()));
+        let service = concat!(include_str!("../../cairn-installer/src/service.rs"), include_str!("../../cairn-installer/src/lib.rs"));
+        for call in ["progress(", "Err(", "ok_or("] {
+            for (at, _) in service.match_indices(call) {
+                let rest: String = service[at + call.len()..].chars().take(40).collect();
+                let Some(quote) = rest.find('"').filter(|q| !rest[..*q].contains([';', '{', '!', '|', ')'])) else { continue };
+                let text = service[at + call.len()..][quote + 1..].split('"').next().unwrap();
+                said.push(text.to_string());
+            }
+        }
+        let missing: Vec<_> = said.iter().filter(|t| !keys.contains(t.as_str())).collect();
+        assert!(missing.is_empty(), "{missing:#?}");
+    }
+
     #[test]
     fn incomplete_account_cannot_advance() {
         let mut ui = Onboarding::default();

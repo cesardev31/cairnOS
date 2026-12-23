@@ -1,6 +1,6 @@
 //! Pantalla de inicio de sesión de CairnOS.
 //!
-//! `cairn-greeter --render-ppm RUTA [--at SEGUNDOS] [--state reposo|escribiendo|error|verificando]`
+//! `cairn-greeter --render-ppm RUTA [--at SEGUNDOS] [--state reposo|escribiendo|error|verificando] [--idioma ID]`
 //! compone la escena en CPU (1280x800) para capturas de referencia.
 fn main() {
     cairn_shell::clock::follow_system_zone();
@@ -10,6 +10,9 @@ fn main() {
         #[cfg(all(target_os = "linux", feature = "fonts"))]
         {
             use cairn_shell::greeter::{Greeter, User};
+            if let Some(l) = value("--idioma") {
+                cairn_shell::i18n::set(&l);
+            }
             let users = vec![
                 User { name: "cairnuser".into(), display: "Cesar".into() },
                 User { name: "invitado".into(), display: "Invitado".into() },

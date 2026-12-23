@@ -50,6 +50,7 @@ impl App {
     fn action(&mut self, a: Action) {
         let previous = self.ui.step;
         let confirmation = matches!(&a, Action::Confirm);
+        let speaks = matches!(&a, Action::Language(_) | Action::Keyboard(_) | Action::Region(_));
         if let Some(request) = self.ui.activate(a) {
             let tx = self.tx.clone();
             let titles = self.ui.app_titles();
@@ -66,7 +67,7 @@ impl App {
                             return;
                         }
                         last = (k, percent);
-                        let message = format!("Descargando {title} de Flathub ({} de {n})", k + 1);
+                        let message = crate::i18n::trf("Descargando {} de Flathub ({} de {})", &[&title, &(k + 1), &n]);
                         let _ = progress.send(cairn_installer::Reply::Progress { percent, message });
                     });
                     for (id, why) in &done.results {
@@ -80,6 +81,9 @@ impl App {
                     let _ = tx.send(cairn_installer::Reply::Error { message });
                 }
             });
+        }
+        if speaks {
+            self.ui.adopt();
         }
         if previous != self.ui.step {
             println!("CAIRN_ONBOARDING_STEP={}", self.ui.step)
@@ -219,6 +223,7 @@ pub fn run() -> Result<bool, String> {
     top.set_app_id("org.cairnos.Onboarding".into());
     top.set_min_size(900, 600);
     top.set_fullscreen(None);
+    app.ui.start_in("en");
     app.surface = Some(surface.clone());
     surface.commit();
     app.ui.refresh();

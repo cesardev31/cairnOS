@@ -235,6 +235,7 @@ fn greet(greeter: &cairn_login::Account) -> Greeting {
         "TERM=linux".to_owned(),
         "CAIRN_GREETER_FD=3".to_owned(),
         "CAIRN_GREETER_PORTRAITS=1".to_owned(),
+        format!("CAIRN_GREETER_LANG={}", portrait::language().unwrap_or_default()),
     ]
     .into_iter()
     .map(|e| CString::new(e).unwrap())

@@ -102,6 +102,8 @@ fn default_region() -> String { "es_CO".into() }
 fn default_true() -> bool { true }
 fn default_wallpaper() -> String { "lago".into() }
 fn default_dock() -> String { "flotante".into() }
+/// Teclados que ofrece el asistente; los acepta también la pantalla de inicio.
+pub const KEYBOARDS: [&str; 8] = ["latam", "es", "us", "us-intl", "br", "fr", "de", "it"];
 /// Idiomas del escritorio y valores que entiende `desktop.conf`.
 pub const LANGUAGES: [&str; 6] = ["es", "en", "pt", "fr", "de", "it"];
 pub const MODES: [&str; 3] = ["light", "dark", "auto"];
@@ -164,7 +166,7 @@ impl Account {
         }
         if !["indigo", "violeta", "azul", "turquesa", "rosa", "cobre"]
             .contains(&self.accent.as_str())
-            || !["latam", "us", "es"].contains(&self.keyboard.as_str())
+            || !KEYBOARDS.contains(&self.keyboard.as_str())
             || !MODES.contains(&self.mode.as_str())
             || !LANGUAGES.contains(&self.language.as_str())
             || !WALLPAPERS.contains(&self.wallpaper.as_str())

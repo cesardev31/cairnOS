@@ -152,12 +152,14 @@ fn ask(order: &str) -> Result<u8, String> {
 /// autenticación en el descriptor 3; termina cuando `cairn-greeter` cierra.
 fn greeter() -> Result<u8, String> {
     let runtime = runtime_dir();
+    let chosen = std::env::var("CAIRN_GREETER_LANG").unwrap_or_default();
+    let lang = format!("{}.UTF-8", Prefs::parse(&format!("language={chosen}")).locale());
     // SAFETY: aún no hay otros hilos.
     unsafe {
         std::env::set_var("XDG_RUNTIME_DIR", &runtime);
         std::env::set_var("XDG_SESSION_TYPE", "wayland");
         std::env::set_var("LIBSEAT_BACKEND", "seatd");
-        std::env::set_var("LANG", "es_CO.UTF-8");
+        std::env::set_var("LANG", lang);
         std::env::set_var("XCURSOR_THEME", "Cairn");
         std::env::set_var("XCURSOR_SIZE", "24");
         libc::umask(0o077);

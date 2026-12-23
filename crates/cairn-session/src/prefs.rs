@@ -3,7 +3,7 @@
 
 pub const LANGUAGES: &[&str] = &["es", "en", "pt", "fr", "de", "it"];
 /// Teclados que la pantalla de inicio acepta de `/etc/cairn/keyboard`.
-pub const GREETER_KEYBOARDS: &[&str] = &["latam", "es", "us", "us-intl", "br"];
+pub const GREETER_KEYBOARDS: &[&str] = &["latam", "es", "us", "us-intl", "br", "fr", "de", "it"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prefs {
