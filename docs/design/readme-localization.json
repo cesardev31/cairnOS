@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "shell_source_commit": "f25f25f",
+  "shell_generation": "isolated committed-source worktree; real Rust UI renderers with example data",
+  "boot_generation": "native UEFI firmware harness, IDIOMA=en, no installed language fixtures",
+  "boot_efi_sha256": "82ab5c2402c75331c66c144dd4bf5dc07f4982210f74a31b9ee60c06fcc90183",
+  "spanish_readme": "existing Spanish captures retained",
+  "images": [
+    {
+      "file": "docs/design/screenshots/en/boot-menu.png",
+      "sha256": "2486a59214cfcd94f05eaa327e318215ba8f94a238838385ab179abe95da8efa",
+      "english_text_visually_checked": true
+    },
+    {
+      "file": "docs/design/screenshots/en/desktop.png",
+      "sha256": "a72e2424156b6ebac54d7b066635b944811523ce6729af8b7cd85f5fc38fa98c",
+      "english_text_visually_checked": true
+    },
+    {
+      "file": "docs/design/screenshots/en/monitor.png",
+      "sha256": "75adba53cb169433e3687c409161b916144795d00a6f5153fa1f356aa847eadc",
+      "english_text_visually_checked": true
+    },
+    {
+      "file": "docs/design/screenshots/en/notes.png",
+      "sha256": "4463b3fdcca96f738e0e9949fa0be5200de635c972d0285ee6d8d695754e0234",
+      "english_text_visually_checked": true
+    },
+    {
+      "file": "docs/design/screenshots/en/terminal.png",
+      "sha256": "0518d3221324070c9e295746d26cd0b3f4ad1d7f6450a1d5131850ecb619aa48",
+      "english_text_visually_checked": true
+    }
+  ],
+  "limits": [
+    "No current session preferences changed",
+    "No private notes or process list used",
+    "Not a live desktop or hardware boot capture"
+  ]
+}

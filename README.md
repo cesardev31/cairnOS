@@ -7,23 +7,25 @@ An independent Linux distribution, built from verified upstream sources, with it
 
 <p align="center"><a href="https://cairnos.cesadev.workers.dev/">Website</a> · <a href="https://github.com/cesardev31/cairnOS/releases/tag/usb-live">Download live ISO</a> · <a href="docs/ARCHITECTURE.md">Explore the architecture</a></p>
 
-![Desktop](docs/updates/shared-x11-desktop.png)
+![Desktop](docs/design/screenshots/en/desktop.png)
 
 ## A desktop with its own character
 
 The dock, dynamic island, notifications, settings and app store belong to the same desktop. CairnOS targets your actual PC: UEFI boot, physical storage and hardware acceleration.
 
-![Terminal with three tabs](docs/desktop/tabs/terminal-3-tabs.png)
+![Terminal with three tabs](docs/design/screenshots/en/terminal.png)
 
-<table><tr><td><img src="docs/apps/notes/notes.png" alt="Notes with folders and checklists" width="520"></td><td><img src="docs/desktop/monitor/rendimiento.png" alt="System Monitor" width="520"></td></tr></table>
+<table><tr><td><img src="docs/design/screenshots/en/notes.png" alt="Notes with folders and checklists" width="520"></td><td><img src="docs/design/screenshots/en/monitor.png" alt="System Monitor" width="520"></td></tr></table>
 
-*Recent development captures: the desktop, terminal tabs, Notes and System Monitor. The interface continues to evolve.*
+*English UI renders generated from CairnOS components with example data. These illustrate the interface, not a hardware benchmark.*
 
 ## The experience starts before the desktop
 
 A custom UEFI menu, written in **Tarn**, brings CairnOS and other installed operating systems into the same visual experience. It scans EFI directories across the machine's disks at boot, without maintaining a manual list or writing to other systems' disks.
 
-![CairnOS multiboot menu showing CairnOS and CachyOS](docs/boot/menu.png)
+![CairnOS multiboot menu showing CairnOS and CachyOS](docs/design/screenshots/en/boot-menu.png)
+
+*English menu rendered by the UEFI firmware test harness; not a physical boot capture.*
 
 Select a system with the keyboard; CairnOS starts automatically after five seconds unless a key is pressed. CairnOS uses its GRUB recovery path, while other systems start through their own loaders. A small C bridge handles the UEFI calling convention.
 
