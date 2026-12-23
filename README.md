@@ -19,6 +19,16 @@ The dock, dynamic island, notifications, settings and app store belong to the sa
 
 *Recent development captures: the desktop, terminal tabs, Notes and System Monitor. The interface continues to evolve.*
 
+## The experience starts before the desktop
+
+A custom UEFI menu, written in **Tarn**, brings CairnOS and other installed operating systems into the same visual experience. It scans EFI directories across the machine's disks at boot, without maintaining a manual list or writing to other systems' disks.
+
+![CairnOS multiboot menu showing CairnOS and CachyOS](docs/boot/menu.png)
+
+Select a system with the keyboard; CairnOS starts automatically after five seconds unless a key is pressed. CairnOS uses its GRUB recovery path, while other systems start through their own loaders. A small C bridge handles the UEFI calling convention.
+
+[Boot menu design, recovery and validation →](docs/boot/menu.md)
+
 ## Under the surface
 
 | | |

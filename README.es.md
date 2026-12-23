@@ -19,6 +19,16 @@ El dock, la isla dinámica, las notificaciones, los ajustes y la tienda forman p
 
 *Capturas recientes del desarrollo: escritorio, pestañas de la Terminal, Notas y Monitor del sistema. La interfaz sigue evolucionando.*
 
+## La experiencia empieza antes del escritorio
+
+Un menú UEFI propio, escrito en **Tarn**, reúne CairnOS y los demás sistemas instalados con la misma identidad visual del escritorio. Busca los cargadores en las carpetas EFI de los discos al arrancar, sin mantener una lista manual ni escribir en los discos de otros sistemas.
+
+![Menú de arranque múltiple de CairnOS mostrando CairnOS y CachyOS](docs/boot/menu.png)
+
+Elige el sistema con el teclado; CairnOS arranca automáticamente a los cinco segundos si no pulsas una tecla. CairnOS conserva su recuperación mediante GRUB y los demás sistemas usan sus propios cargadores. Un pequeño puente en C conecta con la convención de llamada UEFI.
+
+[Diseño, recuperación y validación del menú →](docs/boot/menu.md)
+
 ## Por dentro
 
 | | |

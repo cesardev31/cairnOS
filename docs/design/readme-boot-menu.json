@@ -1,0 +1,11 @@
+{
+  "documentation_checked": "docs/boot/menu.md",
+  "screenshot": "docs/boot/menu.png",
+  "screenshot_sha256": "0be3de0888d1232f95b5813f1dd6b314481c8b8a85d9ddab05c6223c62c97dc3",
+  "screenshot_visually_inspected": true,
+  "readmes": [
+    "README.md",
+    "README.es.md"
+  ],
+  "scope": "presentation only; does not validate current uncommitted boot-menu changes or ISO boot"
+}
