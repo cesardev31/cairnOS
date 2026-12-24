@@ -23,6 +23,7 @@ CairnOS es una distribución Linux propia que se construye desde fuentes upstrea
 ## Lenguajes e idiomas
 
 - Los lenguajes de CairnOS son **Rust** (componentes del sistema) y **Tarn** (herramientas propias y menú de arranque). Lo nuevo se escribe en uno de los dos.
+- **No se escriben más scripts en Python.** Las herramientas y pruebas nuevas van en Rust o en Tarn, lo que encaje mejor. Los que ya existen se quedan mientras sirvan; si uno necesita un cambio grande, se pasa a Rust o Tarn en vez de ampliarlo.
 - Todo texto que ve la persona, del arranque a la terminal, está en los idiomas de `crates/cairn-shell/src/i18n.rs`. El español es la clave; las traducciones van en `crates/cairn-shell/data/messages.tsv` y, para el arranque, en `tools/boot-menu/words.tarn`. Los registros técnicos no se traducen.
 
 ## Construcción
