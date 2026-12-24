@@ -23,11 +23,22 @@ pub const LANGUAGES: [Language; 6] = [
     Language { id: "it", name: "Italiano", locale: "it_IT" },
 ];
 
+#[cfg(not(test))]
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
+// Las pruebas corren a la vez: el idioma que pone una no debe verlo otra.
+#[cfg(test)]
+thread_local!(static CURRENT: AtomicUsize = const { AtomicUsize::new(0) });
+
+fn with_current<T>(f: impl FnOnce(&AtomicUsize) -> T) -> T {
+    #[cfg(not(test))]
+    return f(&CURRENT);
+    #[cfg(test)]
+    CURRENT.with(f)
+}
 
 /// Índice del idioma actual en [`LANGUAGES`].
 pub fn current() -> usize {
-    CURRENT.load(Ordering::Relaxed)
+    with_current(|c| c.load(Ordering::Relaxed))
 }
 
 pub fn language() -> &'static Language {
@@ -37,7 +48,7 @@ pub fn language() -> &'static Language {
 /// Cambia el idioma de este programa; los desconocidos se ignoran.
 pub fn set(id: &str) {
     if let Some(i) = index(id) {
-        CURRENT.store(i, Ordering::Relaxed);
+        with_current(|c| c.store(i, Ordering::Relaxed));
     }
 }
 
@@ -103,7 +114,7 @@ pub fn environment(lang: &str, region: &str) -> Vec<(&'static str, String)> {
     env
 }
 
-/// Las pruebas que cambian el idioma no pueden solaparse: es global.
+/// Para las pruebas que cambian otros ajustes globales además del idioma.
 #[cfg(test)]
 pub fn test_lock() -> std::sync::MutexGuard<'static, ()> {
     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
