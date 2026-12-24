@@ -25,7 +25,7 @@ def main():
         # Solo el binario de diagnóstico usa el cargador de la toolchain.
         if os.environ.get('CAIRN_TEST_LIBRARY_PATH'):
             env['LD_LIBRARY_PATH'] = os.environ['CAIRN_TEST_LIBRARY_PATH']
-        command = [str(ROOT / 'build/cargo/debug/cairn-compositor'), '--backend', 'winit',
+        command = [os.environ.get('CAIRN_TEST_COMPOSITOR', str(ROOT / 'build/cargo/debug/cairn-compositor')), '--backend', 'winit',
                    '--socket', 'terminal-tabs', '--frame-log', str(runtime / 'frames.jsonl')]
         with (DOCS / 'nested-terminal.log').open('w') as log:
             compositor = subprocess.Popen(command, env=env, stdout=log, stderr=log)

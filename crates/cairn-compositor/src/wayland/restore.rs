@@ -10,6 +10,20 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Ventana que volvió: su puesto (0 era la de delante), su grupo y su pestaña.
+struct Placed {
+    rank: usize,
+    group: u32,
+    tab: usize,
+}
+/// Proceso del shell de una Terminal, para no buscarlo cada vez.
+#[derive(Default)]
+struct Shell(std::cell::Cell<Option<i32>>);
+
+fn is_terminal(app: &str) -> bool {
+    app == "foot" || app == session_restore::TERMINAL
+}
+
 enum Save {
     Windows(Vec<Saved>, Option<mpsc::SyncSender<bool>>),
     Remove,
@@ -32,6 +46,8 @@ pub struct Restore {
     last: Vec<Saved>,
     /// Estado aún sin escribir y desde cuándo está así.
     changed: Option<(Vec<Saved>, Instant)>,
+    /// Primer número de grupo que no usó la sesión anterior.
+    groups: u32,
     writer: Option<mpsc::SyncSender<Save>>,
 }
 impl Default for Restore {
@@ -45,6 +61,7 @@ impl Default for Restore {
             started: now,
             last: Vec::new(),
             changed: None,
+            groups: 1,
             writer: None,
         }
     }
@@ -58,6 +75,7 @@ impl Restore {
         if state.enabled {
             state.last =
                 session_restore::path().map_or_else(Vec::new, |p| session_restore::load(&p));
+            state.groups = state.last.iter().map(|w| w.group).max().unwrap_or(0).saturating_add(1);
             state.pending = state.last.iter().cloned().enumerate().collect();
         }
         state
@@ -87,6 +105,11 @@ impl Restore {
     }
 }
 impl CairnState {
+    fn terminal_process(&self, window: &Window) -> Option<i32> {
+        use smithay::reexports::wayland_server::Resource;
+        let client = window.toplevel()?.wl_surface().client()?;
+        Some(client.get_credentials(&self.display_handle).ok()?.pid)
+    }
     pub fn restore_tick(&mut self, freeze: bool) -> bool {
         let now = Instant::now();
         let frozen = self.restore.frozen.is_some_and(|at| now.duration_since(at) < Duration::from_secs(60));
@@ -122,8 +145,12 @@ impl CairnState {
             let Some(top) = window.toplevel() else {
                 continue;
             };
-            let app = super::tabs::app_id(window);
-            let size = window.geometry().size;
+            let mut app = super::tabs::app_id(window);
+            // De una pestaña oculta valen el sitio y el estado de la que se ve.
+            let group = self.tabs.group_of(window);
+            let tab = group.map_or(0, |g| self.tabs.groups[g].windows.iter().position(|w| w == window).unwrap_or(0));
+            let shown = group.map_or(window, |g| &self.tabs.groups[g].windows[self.tabs.groups[g].active]);
+            let size = shown.geometry().size;
             if !session_restore::valid_app(&app)
                 || size.w <= 0
                 || size.h <= 0
@@ -137,7 +164,7 @@ impl CairnState {
             {
                 continue;
             }
-            let mut location = self.space.element_location(window).unwrap_or(*saved);
+            let mut location = self.space.element_location(shown).unwrap_or(*saved);
             let mut size = size;
             let space = self.workspaces.window_space(*key);
             let workspace = self
@@ -146,15 +173,40 @@ impl CairnState {
                 .iter()
                 .position(|s| Some(s.id.as_str()) == space)
                 .unwrap_or(0);
-            let maximized=top.with_pending_state(|s|s.states.contains(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized));
+            let maximized=shown.toplevel().unwrap_or(top).with_pending_state(|s|s.states.contains(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized));
             // De una maximizada interesa el tamaño al que volverá.
-            if maximized && let Some(before) = super::decoration::before_maximize(window) {
+            if maximized && let Some(before) = super::decoration::before_maximize(shown) {
                 (location, size) = (before.loc, before.size);
             }
-            let minimized = self.toplevels.minimized.iter().any(|(w, _)| w == window);
-            let depth = stack.iter().position(|w| *w == window).unwrap_or(usize::MAX);
+            // Al volver, la fila de pestañas se reserva de nuevo dentro del marco.
+            if self.terminal_tabbar(shown) {
+                // Fuera de la vista no repinta: su tamaño es el último que se le pidió.
+                if !maximized && self.space.element_location(shown).is_none() {
+                    size = shown.toplevel().unwrap_or(top).with_pending_state(|s| s.size).unwrap_or(size);
+                }
+                location.y -= cairn_shell::decoration::TERMINAL_TABBAR_H;
+                size.h += cairn_shell::decoration::TERMINAL_TABBAR_H;
+            }
+            let directory = if is_terminal(&app) {
+                app = session_restore::TERMINAL.into();
+                let shell = window.user_data().get_or_insert(Shell::default);
+                let mut known = shell.0.get();
+                let directory = self.terminal_process(window).and_then(|foot| session_restore::shell_directory(foot, &mut known));
+                shell.0.set(known);
+                directory
+            } else {
+                None
+            };
+            // El número que ya tenía el grupo lo comparte con las que faltan por volver.
+            let known = |w: &Window| w.user_data().get::<Placed>().map(|p| p.group).filter(|g| *g != 0);
+            let group = match group {
+                Some(g) => self.tabs.groups[g].windows.iter().find_map(known).unwrap_or(self.restore.groups.saturating_add(g as u32)),
+                None => known(window).unwrap_or(0),
+            };
+            let minimized = self.toplevels.minimized.iter().any(|(w, _)| w == shown);
+            let depth = stack.iter().position(|w| *w == shown).unwrap_or(usize::MAX);
             let hidden = space != Some(self.workspaces.active.as_str());
-            windows.push(((hidden, minimized, depth), Saved {
+            windows.push(((hidden, minimized, depth, group, window != shown, tab), Saved {
                 app,
                 workspace,
                 x: location.x,
@@ -163,6 +215,9 @@ impl CairnState {
                 height: size.h,
                 maximized,
                 minimized,
+                group,
+                tab,
+                directory,
             }));
         }
         // Se reabren en este orden: primero lo que se tenía delante; al final, lo
@@ -202,18 +257,46 @@ impl CairnState {
         true
     }
     pub fn restore_window_placement(&mut self, window: &Window) {
-        /// Puesto que tenía: 0 era la de delante.
-        struct Placed(usize);
         if window.user_data().get::<Placed>().is_some() || self.restore.pending.is_empty() {
             return;
         }
         let Some(top) = window.toplevel() else { return };
         let app = super::tabs::app_id(window);
-        let Some(at) = self.restore.pending.iter().position(|(_, w)| w.app == app) else {
-            return;
+        let at = if is_terminal(&app) {
+            // Cada Terminal se reconoce por la carpeta en la que se pidió abrir. La
+            // que la persona abra mientras tanto no ocupa el sitio de otra.
+            if self.pending_tab() {
+                return;
+            }
+            let asked = self.terminal_process(window).and_then(session_restore::requested_directory);
+            self.restore.pending.iter().position(|(_, w)| {
+                w.app == session_restore::TERMINAL && w.directory.as_ref().filter(|d| d.is_dir()) == asked.as_ref()
+            })
+        } else {
+            self.restore.pending.iter().position(|(_, w)| w.app == app)
         };
+        let Some(at) = at else { return };
         let (rank, saved) = self.restore.pending.remove(at);
-        window.user_data().insert_if_missing(|| Placed(rank));
+        window.user_data().insert_if_missing(|| Placed { rank, group: saved.group, tab: saved.tab });
+        // La primera de su grupo trae el marco; las demás se unen sin enseñarse.
+        if saved.group != 0
+            && let Some(parent) = self
+                .workspace_windows
+                .iter()
+                .map(|(_, w, _)| w)
+                .find(|w| *w != window && w.alive() && w.user_data().get::<Placed>().is_some_and(|p| p.group == saved.group))
+                .cloned()
+        {
+            self.join_tab(&parent, window, |w| w.user_data().get::<Placed>().is_some_and(|p| p.tab < saved.tab));
+            let front = self.space.elements().next_back().cloned();
+            if let Some(front) = front {
+                self.focus_window(&front, smithay::utils::SERIAL_COUNTER.next_serial());
+            } else if let Some(keyboard) = self.seat.get_keyboard() {
+                keyboard.set_focus(self, None, smithay::utils::SERIAL_COUNTER.next_serial());
+            }
+            self.wake();
+            return;
+        }
         while self.workspaces.spaces.len() <= saved.workspace {
             self.create_workspace(None);
         }
@@ -269,7 +352,7 @@ impl CairnState {
         let above: Vec<Window> = self
             .space
             .elements()
-            .filter(|w| *w != window && w.user_data().get::<Placed>().is_none_or(|p| p.0 < rank))
+            .filter(|w| *w != window && w.user_data().get::<Placed>().is_none_or(|p| p.rank < rank))
             .cloned()
             .collect();
         for other in &above {

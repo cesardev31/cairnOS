@@ -3730,8 +3730,12 @@ impl App {
         if let Some(queue)=&mut self.restore_queue {
             let launch=queue.tick(now,&observed,load);
             if queue.done(){self.restore_queue=None;}
-            if let Some(app)=launch {
-                if let Err(error)=crate::launch::launch_any(&app,&self.catalog){eprintln!("cairn-shell: restaurar {app}: {error}");}
+            if let Some(crate::session_restore::Launch{app,directory,..})=launch {
+                let opened=match &directory {
+                    Some(directory)=>crate::launch::launch_terminal(directory),
+                    None=>crate::launch::launch_any(&app,&self.catalog),
+                };
+                if let Err(error)=opened{eprintln!("cairn-shell: restaurar {app}: {error}");}
             }
         }
     }
@@ -4114,7 +4118,7 @@ pub fn run(
             let marker=runtime.join("cairn-session-restored");
             if !identity.is_empty() && std::fs::read_to_string(&marker).unwrap_or_default()!=identity {
                 let windows=crate::session_restore::path().map_or_else(Vec::new,|path|crate::session_restore::load(&path));
-                let apps=windows.iter().map(|w|app.dock_id(&w.app)).filter(|id| app.catalog.iter().any(|a|a.id==*id)).collect::<Vec<_>>();
+                let apps=crate::session_restore::Launch::list(windows.iter().map(|w|(w,app.dock_id(&w.app))).filter(|(_,id)| app.catalog.iter().any(|a|a.id==*id)));
                 let _=std::fs::write(marker,identity);
                 app.restore_queue=Some(crate::session_restore::Queue::new(apps,Instant::now()));
             }

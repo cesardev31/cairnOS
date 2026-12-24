@@ -29,15 +29,7 @@ fn open_tab() -> std::process::ExitCode {
     // foot escribe el texto visible por la entrada: se lee y se descarta.
     let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
     let foot = std::os::unix::process::parent_id();
-    let me = std::process::id().to_string();
-    let cwd = std::fs::read_to_string(format!("/proc/{foot}/task/{foot}/children"))
-        .ok()
-        .and_then(|children| {
-            children
-                .split_whitespace()
-                .filter(|pid| *pid != me)
-                .find_map(|pid| std::fs::read_link(format!("/proc/{pid}/cwd")).ok())
-        });
+    let cwd = cairn_shell::session_restore::shell_directory(foot as i32, &mut None);
     let asked = std::env::var_os("XDG_RUNTIME_DIR")
         .and_then(|runtime| std::os::unix::net::UnixStream::connect(std::path::Path::new(&runtime).join("cairn-workspaces.sock")).ok())
         .is_some_and(|mut stream| {
@@ -46,9 +38,7 @@ fn open_tab() -> std::process::ExitCode {
             stream.write_all(b"tab\n").is_ok() && stream.read_exact(&mut reply).is_ok() && &reply == b"ok"
         });
     let mut terminal = std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "cairn-terminal".into()));
-    if let Some(cwd) = cwd {
-        terminal.arg(format!("--working-directory={}", cwd.display()));
-    }
+    terminal.args(cwd.as_deref().and_then(cairn_shell::session_restore::directory_argument));
     let spawned = terminal
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

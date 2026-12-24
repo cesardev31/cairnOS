@@ -95,6 +95,13 @@ pub fn launch(app: &str) -> Result<u32, String> {
     spawn(app, &args)
 }
 
+/// Abre la Terminal en `directory`; si ya no existe, en la carpeta personal.
+pub fn launch_terminal(directory: &Path) -> Result<u32, String> {
+    let argument = crate::session_restore::directory_argument(directory);
+    let args = std::iter::once("cairn-terminal".into()).chain(argument).collect::<Vec<std::ffi::OsString>>();
+    spawn("terminal", &args)
+}
+
 /// Lanza una app del catálogo (del sistema o de otro paquete).
 pub fn launch_entry(entry: &crate::apps::AppEntry) -> Result<u32, String> {
     if desktop_id(&entry.id).is_some() {
@@ -125,7 +132,7 @@ pub fn localized(program: impl AsRef<std::ffi::OsStr>) -> Command {
     command
 }
 
-fn spawn(app: &str, args: &[String]) -> Result<u32, String> {
+fn spawn<S: AsRef<std::ffi::OsStr>>(app: &str, args: &[S]) -> Result<u32, String> {
     let mut child = localized(&args[0])
         .args(&args[1..])
         .stdin(Stdio::null())
@@ -133,7 +140,7 @@ fn spawn(app: &str, args: &[String]) -> Result<u32, String> {
         // Los errores de la aplicación quedan en el registro del shell.
         .stderr(Stdio::inherit())
         .spawn()
-        .map_err(|e| format!("{app}: {}: {e}", args[0]))?;
+        .map_err(|e| format!("{app}: {}: {e}", args[0].as_ref().display()))?;
     let pid = child.id();
     // Recoge el proceso al terminar para no dejar zombis.
     std::thread::spawn(move || {

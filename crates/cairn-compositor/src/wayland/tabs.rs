@@ -38,7 +38,7 @@ pub struct Group {
 }
 
 impl Tabs {
-    fn group_of(&self, window: &Window) -> Option<usize> {
+    pub(super) fn group_of(&self, window: &Window) -> Option<usize> {
         self.groups.iter().position(|g| g.windows.contains(window))
     }
 
@@ -147,6 +147,70 @@ impl CairnState {
         self.focus_window(window, SERIAL_COUNTER.next_serial());
         self.sync_toplevels();
         eprintln!("{{\"tabs\":\"adopted\",\"count\":{}}}", self.tabs.groups[g].windows.len());
+    }
+
+    /// Une `window` al grupo de `parent` sin enseñarla ni darle el foco, detrás
+    /// de las pestañas que `before` señale. `parent` puede estar minimizada o en
+    /// otro escritorio.
+    pub fn join_tab(&mut self, parent: &Window, window: &Window, before: impl Fn(&Window) -> bool) {
+        let shown = self.tabs.group_of(parent).map_or_else(|| parent.clone(), |g| self.tabs.groups[g].windows[self.tabs.groups[g].active].clone());
+        let Some((key, _, saved)) = self.workspace_windows.iter().find(|(_, w, _)| *w == shown).cloned() else { return };
+        let minimized = self.toplevels.minimized.iter().position(|(w, _)| *w == shown);
+        let mut location = minimized.map(|i| self.toplevels.minimized[i].1).or_else(|| self.space.element_location(&shown)).unwrap_or(saved);
+        let mut size = shown.toplevel().and_then(|t| t.with_pending_state(|s| s.size)).unwrap_or_else(|| shown.geometry().size);
+        if self.tabs.group_of(&shown).is_none() {
+            if app_id(&shown) == "org.cairnos.Terminal" {
+                let extra = cairn_shell::decoration::TERMINAL_TABBAR_H;
+                self.adjust_tab_restore(&shown, extra);
+                if !super::decoration::is_fullscreen(&shown) {
+                    location.y += extra;
+                    size.h = (size.h - extra).max(1);
+                }
+            }
+            self.tabs.groups.push(Group { windows: vec![shown.clone()], active: 0, placement: Rectangle::new(location, size) });
+            // La que se ve cede la fila de pestañas sin cambiar de altura en la pila.
+            if let Some(i) = minimized {
+                self.toplevels.minimized[i].1 = location;
+            } else if self.space.element_location(&shown).is_some() {
+                let above: Vec<Window> = self.space.elements().skip_while(|w| **w != shown).skip(1).cloned().collect();
+                self.space.map_element(shown.clone(), location, false);
+                for other in &above {
+                    self.space.raise_element(other, false);
+                }
+            }
+            if let Some(entry) = self.workspace_windows.iter_mut().find(|(_, w, _)| *w == shown) {
+                entry.2 = location;
+            }
+            if let Some(top) = shown.toplevel() {
+                top.with_pending_state(|s| s.size = Some(size));
+                top.send_pending_configure();
+            }
+        }
+        let Some(g) = self.tabs.group_of(&shown) else { return };
+        let group = &mut self.tabs.groups[g];
+        let at = group.windows.iter().position(|w| !before(w)).unwrap_or(group.windows.len());
+        group.windows.insert(at, window.clone());
+        if at <= group.active {
+            group.active += 1;
+        }
+        self.copy_tab_layout(&shown, window);
+        self.space.unmap_elem(window);
+        let space = self.workspaces.window_space(key).map(str::to_owned);
+        if let Some(entry) = self.workspace_windows.iter_mut().find(|(_, w, _)| w == window) {
+            entry.2 = location;
+            if let Some(space) = space {
+                self.workspaces.move_window(entry.0, &space);
+            }
+        }
+        if let Some(top) = window.toplevel() {
+            top.with_pending_state(|s| {
+                s.size = Some(size);
+                s.states.unset(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Activated);
+            });
+            top.send_pending_configure();
+        }
+        self.sync_toplevels();
+        eprintln!("{{\"tabs\":\"joined\",\"count\":{}}}", self.tabs.groups[g].windows.len());
     }
 
     /// Pone `window` donde estaba la pestaña anterior, con su tamaño.

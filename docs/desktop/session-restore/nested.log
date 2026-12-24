@@ -1,0 +1,253 @@
+{"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=restore
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+{"tabs":"request","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+{"tabs":"adopted","count":2}
+{"tabs":"request","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+{"tabs":"adopted","count":3}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+ err:  err:  err:  err: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peer: Connection reset by peer
+: Connection reset by peer
+: Connection reset by peer
+ err: 
+ err:  err: ./wayland.c:2477: ./wayland.c:2477:  err: ./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland display./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer: Connection reset by peerfailed to roundtrip Wayland display: Connection reset by peer
+
+: Connection reset by peer
+
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: warn: ./terminal.c:2034: ./terminal.c:2034: slave exited with signal 1 (Hangup)slave exited with signal 1 (Hangup)
+
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer err: 
+./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+{"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=restore
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":2}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":3}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+ err:  err:  err:  err: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peer: Connection reset by peer: Connection reset by peer
+: Connection reset by peer
+
+
+ err:  err:  err: ./wayland.c:2477:  err: ./wayland.c:2477: ./wayland.c:2477: failed to roundtrip Wayland display./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peerfailed to roundtrip Wayland display: Connection reset by peer: Connection reset by peer
+: Connection reset by peer
+
+
+ err: ./wayland.c:2477:  err:  err: failed to roundtrip Wayland display./wayland.c:2477: ./wayland.c:2477: : Connection reset by peerfailed to roundtrip Wayland displayfailed to roundtrip Wayland display
+: Connection reset by peer: Connection reset by peer
+
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: warn: slave exited with signal 1 (Hangup)./terminal.c:2034: 
+slave exited with signal 1 (Hangup)
+warn:  err: ./terminal.c:2034: ./wayland.c:2442: slave exited with signal 1 (Hangup)failed to flush wayland socket
+: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+{"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=restore
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":2}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":3}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+ err:  err:  err:  err: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peer: Connection reset by peer
+: Connection reset by peer
+
+ err: : Connection reset by peer err: ./wayland.c:2477:  err: 
+./wayland.c:2477: failed to roundtrip Wayland display./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer err: failed to roundtrip Wayland display: Connection reset by peer
+./wayland.c:2477: : Connection reset by peer
+failed to roundtrip Wayland display
+ err: : Connection reset by peer err: ./wayland.c:2477: 
+ err: ./wayland.c:2477: failed to roundtrip Wayland display./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peerfailed to roundtrip Wayland display: Connection reset by peer
+: Connection reset by peer
+
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+{"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=restore
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"workspace":"create","id":"workspace-2","name":"Escritorio 2"}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":2}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":3}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+ err:  err: ./wayland.c:2477:  err: ./wayland.c:2477:  err: failed to roundtrip Wayland display./wayland.c:2477: failed to roundtrip Wayland display./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peer
+: Connection reset by peer: Connection reset by peer err: : Connection reset by peer
+
+./wayland.c:2477: 
+ err: failed to roundtrip Wayland display err: ./wayland.c:2477:  err: : Connection reset by peer./wayland.c:2477: failed to roundtrip Wayland display./wayland.c:2477: 
+failed to roundtrip Wayland display: Connection reset by peerfailed to roundtrip Wayland display: Connection reset by peer
+ err: : Connection reset by peer
+./wayland.c:2477: 
+ err: failed to roundtrip Wayland display./wayland.c:2477:  err: : Connection reset by peerfailed to roundtrip Wayland display./wayland.c:2477: 
+: Connection reset by peerfailed to roundtrip Wayland display
+: Connection reset by peer
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: warn: ./terminal.c:2034: ./terminal.c:2034: slave exited with signal 1 (Hangup)slave exited with signal 1 (Hangup)
+
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+{"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=restore
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"animate","kind":"Resize","ms":220}
+{"window":"maximize","x":0,"y":34,"w":1920,"h":1046}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":2}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":3}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+ err:  err:  err: ./wayland.c:2477: ./wayland.c:2477:  err: ./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland display./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peerfailed to roundtrip Wayland display: Connection reset by peer
+: Connection reset by peer
+: Connection reset by peer
+ err: 
+ err: ./wayland.c:2477:  err:  err: ./wayland.c:2477: failed to roundtrip Wayland display./wayland.c:2477: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peerfailed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peer
+: Connection reset by peer: Connection reset by peer
+
+
+ err:  err: ./wayland.c:2477: ./wayland.c:2477:  err: failed to roundtrip Wayland displayfailed to roundtrip Wayland display./wayland.c:2477: : Connection reset by peer: Connection reset by peerfailed to roundtrip Wayland display
+
+: Connection reset by peer
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+{"renderer":"Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)","vendor":"Intel","version":"OpenGL ES 3.2 Mesa 26.3.2","software":false}
+cairn-compositor: linux-dmabuf dispositivo=/dev/dri/renderD128
+cairn-compositor [winit]: escuchando en WAYLAND_DISPLAY=restore
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"window":"animate","kind":"Minimize","ms":300}
+{"window":"minimize"}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":2}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+warn: ./wayland.c:1880: compositor does not implement fractional scaling
+warn: ./wayland.c:1888: compositor does not implement the xdg-toplevel-icon protocol
+warn: ./wayland.c:1893: text input interface not implemented by compositor; IME will be disabled
+{"tabs":"joined","count":3}
+{"window":"map","title":"foot","app_id":"org.cairnos.Terminal"}
+ err:  err:  err:  err: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peer: Connection reset by peer: Connection reset by peer
+: Connection reset by peer
+
+
+ err:  err:  err:  err: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: ./wayland.c:2477: failed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland displayfailed to roundtrip Wayland display: Connection reset by peer: Connection reset by peer: Connection reset by peer: Connection reset by peer
+
+
+
+ err: ./wayland.c:2477:  err:  err: failed to roundtrip Wayland display./wayland.c:2477: ./wayland.c:2477: : Connection reset by peerfailed to roundtrip Wayland displayfailed to roundtrip Wayland display
+: Connection reset by peer: Connection reset by peer
+
+ err: ./wayland.c:2477: failed to roundtrip Wayland display: Connection reset by peer
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+warn: warn: ./terminal.c:2034: ./terminal.c:2034: slave exited with signal 1 (Hangup)slave exited with signal 1 (Hangup)
+
+warn: ./terminal.c:2034: slave exited with signal 1 (Hangup)
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer
+ err: ./wayland.c:2442: failed to flush wayland socket: Connection reset by peer

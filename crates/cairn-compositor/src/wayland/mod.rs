@@ -748,6 +748,14 @@ impl CompositorHandler for CairnState {
                 .chain(self.toplevels.minimized.iter().map(|(w, _)| w))
                 .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &root))
                 .cloned();
+            if window.is_none()
+                && let Some((_, window, _)) = self.workspace_windows.iter().find(|(_, w, _)| w.toplevel().is_some_and(|t| t.wl_surface() == &root))
+            {
+                // En otro escritorio o pestaña oculta: se sigue sabiendo su tamaño,
+                // y con él aparece en el dock y se guarda para la próxima sesión.
+                window.on_commit();
+                log_window_mapped(window, surface);
+            }
             if let Some(window) = window {
                 window.on_commit();
                 self.restore_window_placement(&window);

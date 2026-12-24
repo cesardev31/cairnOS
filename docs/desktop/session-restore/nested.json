@@ -1,0 +1,13 @@
+{
+  "command": "python3 scripts/test_session_restore.py",
+  "checks": {
+    "guarda_cada_carpeta": true,
+    "guarda_el_grupo_y_el_orden": true,
+    "vuelve_igual": true,
+    "y_otra_vez": true,
+    "en_otro_escritorio": true,
+    "maximizada": true,
+    "minimizada": true
+  },
+  "passed": true
+}

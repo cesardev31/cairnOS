@@ -143,7 +143,7 @@ En la consola gráfica de un sistema instalado, `cairn-login` muestra `cairn-gre
 
 Es opcional. Se elige con una casilla en la pregunta de cerrar sesión, reiniciar o apagar (clic o espacio) y es la misma opción de Ajustes → Seguridad (`restore_session`).
 
-- **Qué se guarda.** Por ventana: app, escritorio, sitio, tamaño, maximizada y minimizada. Nunca títulos, órdenes ni documentos. Hasta 32 ventanas en `~/.local/state/cairn/session.windows`; se escribe cuando el estado lleva 3 s quieto y al salir.
+- **Qué se guarda.** Por ventana: app, escritorio, sitio, tamaño, maximizada y minimizada. Del Terminal, además, su grupo de pestañas, el orden y la carpeta de cada una. Nunca títulos, órdenes ni documentos. Hasta 32 ventanas en `~/.local/state/cairn/session.windows`; se escribe cuando el estado lleva 3 s quieto y al salir.
 - **Orden.** Primero la ventana de delante, luego las de detrás; al final lo minimizado y los otros escritorios. Se vuelve al escritorio en el que se estaba. Cada ventana se coloca detrás de las que tenía delante y de lo que se abra mientras tanto, sin quitar el teclado.
 - **CPU** (`session_restore::Queue`). Se mide cada 0,3 s:
 
@@ -155,7 +155,16 @@ Es opcional. Se elige con una casilla en la pregunta de cerrar sesión, reinicia
 
 Una app que no enseña ventana en 8 s deja paso a la siguiente. A los 3 minutos se dejan de esperar las que falten.
 
-**Límite:** vuelve la app en su sitio, no lo que tenía dentro. Pestañas y documentos dependen de cada app; el Terminal abre una sesión nueva. Las pruebas cubren la cola y el archivo; el recorrido completo con apps reales se comprueba en el equipo.
+**Terminal.** Cada pestaña se abre en la carpeta en la que estaba su shell y se une a su grupo sin quitar el teclado; se ve la misma que se veía. Si la carpeta ya no existe, se abre en la personal. Ctrl+T usa la misma búsqueda (`shell_directory`) para abrir la pestaña nueva en la carpeta actual.
+
+**Límite:** vuelve la app en su sitio, no lo que tenía dentro. Los documentos dependen de cada app. En el Terminal no vuelven los programas en marcha ni el texto que había en pantalla.
+
+**Pruebas.** Las unitarias cubren la cola y el archivo. `scripts/test_session_restore.py` abre `foot` reales en un compositor anidado y comprueba que tres pestañas y una ventana suelta vuelven idénticas, también en otro escritorio, maximizadas y minimizadas (`session-restore/nested.json`). La cola con apps reales se comprueba en el equipo.
+
+```sh
+CAIRN_TEST_COMPOSITOR=<cairn-compositor con backend-winit> CAIRN_TEST_FOOT=sysroot/usr/bin/foot \
+  python3 scripts/test_session_restore.py
+```
 
 ## Dock e isla dinámica
 
