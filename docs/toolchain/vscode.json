@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/tarn-lng/tarn",
+  "checkout_commit": "c904626",
+  "extension": "tarn-lang.tarn",
+  "version": "0.0.1",
+  "editor": "com.visualstudio.code (Flatpak)",
+  "installation": "symlink from user extension directory to local Tarn checkout editors/vscode",
+  "dependencies": "npm ci from upstream package-lock.json",
+  "language_server": "/home/cesar/.local/bin/tarn-lsp",
+  "validation": {
+    "vscode_extension_list": "tarn-lang.tarn@0.0.1",
+    "lsp_initialize_inside_flatpak": true,
+    "lsp_shutdown_inside_flatpak": true
+  },
+  "settings_backup": "settings.before-tarn.json beside VS Code user settings",
+  "scope": "user development environment only; not part of the CairnOS base"
+}
