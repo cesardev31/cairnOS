@@ -8,6 +8,7 @@ make test-host-tools
 build/host/bin/publish --check   # todo menos publicar
 build/host/bin/publish
 build/host/bin/publish cairn-boot cairn-bootloader   # y además estos paquetes
+build/host/bin/publish cairn-kernel   # el kernel, compilado antes con scripts/build_boot.py kernel
 ```
 
 `publish` se ejecuta en la Terminal, no desde una app encerrada: usa la clave de firma y el `gpg` del sistema.

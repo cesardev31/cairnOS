@@ -21,8 +21,7 @@ import package_repo as repo
 ROOT = repo.ROOT
 PUBLISHED = repo.WORK / 'published'
 CANDIDATE = repo.WORK / 'update/cairn/os/x86_64'
-# El kernel no: necesita herramientas que aún no se compilan en CairnOS.
-EXTRA = ('cairn-boot', 'cairn-bootloader')
+EXTRA = ('cairn-boot', 'cairn-bootloader', 'cairn-kernel')
 # La clave con la que ya confían los equipos instalados: nunca se crea otra aquí.
 FINGERPRINT = 'A191413DBE59292406D95AE8132AF11659AB4735'
 
@@ -67,7 +66,9 @@ def package(extra):
     files, version = repo.desktop_files()
     repo.makepkg(ROOT / 'packages/cairn-desktop', CANDIDATE, fingerprint=FINGERPRINT, files=files, version=version)
     for name in extra:
-        repo.makepkg(ROOT / 'packages' / name, CANDIDATE, fingerprint=FINGERPRINT, files=repo.boot_files(name))
+        files = repo.boot_files(name)
+        release = repo.kernel_build() if name == 'cairn-kernel' else None
+        repo.makepkg(ROOT / 'packages' / name, CANDIDATE, fingerprint=FINGERPRINT, files=files, release=release)
         # La misma versión con otro contenido no llegaría a los equipos.
         if any((PUBLISHED / p.name).exists() for p in CANDIDATE.glob('*.zst') if package_name(p) == name):
             raise RuntimeError(f'Sube pkgrel en packages/{name}/PKGBUILD: esa versión ya está publicada')

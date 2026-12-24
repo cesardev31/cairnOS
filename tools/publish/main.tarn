@@ -4,7 +4,7 @@
 // encerrada): build/host/bin/publish [--check] [paquete…]
 //
 // Con --check hace todo menos publicar. Los paquetes son los que cambian además
-// de cairn-desktop: cairn-boot o cairn-bootloader. Solo usa las herramientas de build/host,
+// de cairn-desktop: cairn-boot, cairn-bootloader o cairn-kernel (ya compilado). Solo usa las herramientas de build/host,
 // que prepara scripts/build_host_tools.py, y las del propio sistema.
 import "console"
 import "fs"
