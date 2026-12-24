@@ -3,6 +3,7 @@
 pub mod animation;
 pub mod background_effect;
 pub mod capture;
+mod close;
 pub mod clipboard;
 pub mod cursor;
 pub mod decoration;
@@ -113,6 +114,8 @@ pub struct CairnState {
     pub resize: Option<resize::Resize>,
     pub toplevels: toplevel::Toplevels,
     pub tabs: tabs::Tabs,
+    /// Pregunta abierta antes de cerrar una Terminal.
+    pub closing: Option<close::Question>,
     /// Espacios y asociación estable de cada ventana Wayland.
     pub workspaces: workspace::WorkspaceModel,
     pub workspace_windows: Vec<(u64, Window, Point<i32, Logical>)>,
@@ -429,6 +432,7 @@ impl CairnState {
             resize: None,
             toplevels: toplevel::Toplevels::default(),
             tabs: tabs::Tabs::default(),
+            closing: None,
             workspaces: workspace::WorkspaceModel::default(),
             workspace_windows: Vec::new(),
             workspace_managers: Vec::new(),
@@ -1495,6 +1499,7 @@ impl CairnState {
         }
         self.lock_tick();
         self.restore_tick(false);
+        self.close_tick();
         for act in self.power.tick(inhibited) {
             match act {
                 power::Act::Suspend => self.power.suspend(),

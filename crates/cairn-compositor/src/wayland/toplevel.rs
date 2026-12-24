@@ -282,11 +282,7 @@ impl Dispatch<Handle, Window> for CairnState {
                     state.restore_window(window, true);
                 }
             }
-            handle::Request::Close => {
-                if let Some(top) = window.toplevel() {
-                    top.send_close();
-                }
-            }
+            handle::Request::Close => state.request_close(window),
             handle::Request::SetMaximized => {
                 state.restore_window(window, false);
                 if let Some(top) = window.toplevel() {

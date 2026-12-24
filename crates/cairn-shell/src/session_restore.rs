@@ -37,9 +37,9 @@ pub struct Window {
     pub directory: Option<PathBuf>,
 }
 
-/// Carpeta en la que está el shell de la Terminal `foot`. `shell` recuerda su
-/// proceso: buscarlo recorre `/proc`, y solo hace falta la primera vez.
-pub fn shell_directory(foot: i32, shell: &mut Option<i32>) -> Option<PathBuf> {
+/// Shell de la Terminal `foot`. `shell` recuerda su proceso: buscarlo recorre
+/// `/proc`, y solo hace falta la primera vez.
+fn shell_process(foot: i32, shell: &mut Option<i32>) -> Option<i32> {
     let child_of_foot = |pid: i32| {
         std::fs::read_to_string(format!("/proc/{pid}/stat"))
             .ok()
@@ -55,7 +55,27 @@ pub fn shell_directory(foot: i32, shell: &mut Option<i32>) -> Option<PathBuf> {
             .filter(|pid| child_of_foot(*pid))
             .min();
     }
-    std::fs::read_link(format!("/proc/{}/cwd", (*shell)?)).ok().filter(|path| path.is_absolute())
+    *shell
+}
+
+/// Carpeta en la que está el shell de la Terminal `foot`.
+pub fn shell_directory(foot: i32, shell: &mut Option<i32>) -> Option<PathBuf> {
+    std::fs::read_link(format!("/proc/{}/cwd", shell_process(foot, shell)?)).ok().filter(|path| path.is_absolute())
+}
+
+/// Programa en marcha en la Terminal `foot`; `None` si el shell espera órdenes.
+pub fn running_program(foot: i32, shell: &mut Option<i32>) -> Option<String> {
+    let stat = std::fs::read_to_string(format!("/proc/{}/stat", shell_process(foot, shell)?)).ok()?;
+    let program = foreground_group(&stat)?;
+    let name = std::fs::read_to_string(format!("/proc/{program}/comm")).ok()?;
+    Some(name.trim().to_string()).filter(|name| !name.is_empty())
+}
+/// Grupo que ocupa la terminal, si no es el del propio proceso de `stat`.
+fn foreground_group(stat: &str) -> Option<i32> {
+    let fields: Vec<i32> = stat.rsplit_once(')')?.1.split_whitespace().skip(1).take(5).filter_map(|f| f.parse().ok()).collect();
+    // ppid, pgrp, session, tty_nr y tpgid.
+    let [_, own, _, _, front] = fields[..] else { return None };
+    (front > 0 && front != own).then_some(front)
 }
 
 /// Carpeta con la que se abrió la Terminal `foot`, según sus argumentos.
@@ -365,6 +385,14 @@ mod tests {
     fn open(q: &mut Queue, now: Instant, observed: &[String], load: u8) -> String {
         q.tick(now, observed, load).map(|l| l.app).unwrap_or_default()
     }
+    #[test]
+    fn el_programa_en_marcha_es_el_que_ocupa_la_terminal() {
+        assert_eq!(foreground_group("10 (mi (sh) x) S 9 10 10 34816 10 4194304"), None);
+        assert_eq!(foreground_group("10 (sh) S 9 10 10 34816 25 4194304"), Some(25));
+        assert_eq!(foreground_group("10 (sh) S 9 10 10 0 -1 4194304"), None);
+        assert_eq!(foreground_group("roto"), None);
+    }
+
     #[test]
     fn acota_estado_y_rechaza_comandos_y_geometrias_invalidas() {
         let w = window();

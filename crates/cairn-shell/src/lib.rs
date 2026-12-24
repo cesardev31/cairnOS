@@ -86,6 +86,7 @@ mod indicators;
 pub mod wayland;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod terminal;
+pub mod terminal_close;
 
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod greeter_wayland;

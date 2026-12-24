@@ -39,6 +39,8 @@ pub struct Request {
     pub selected: Vec<usize>,
     /// Texto del interruptor («Usar siempre»), si lo hay.
     pub remember: Option<String>,
+    /// Intro acepta aunque no haya opciones: solo si lo pidió la propia persona.
+    pub enter: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -265,7 +267,7 @@ impl AppUi for Prompt {
         match key {
             Key::Escape => self.finish(false),
             // Un permiso no se concede por accidente con Intro.
-            Key::Enter if n > 0 => self.finish(true),
+            Key::Enter if n > 0 || self.req.enter => self.finish(true),
             Key::Up | Key::Down if n > 0 && !self.req.multiple => {
                 let next = match self.req.selected.first() {
                     Some(i) if key == Key::Up => i.saturating_sub(1),

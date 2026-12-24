@@ -359,9 +359,7 @@ impl CairnState {
         self.focus_window(&window, serial);
         match hit {
             Hit::Button(decoration::Button::Close) => {
-                if let Some(toplevel) = window.toplevel() {
-                    toplevel.send_close();
-                }
+                self.request_close(&window);
             }
             Hit::Button(decoration::Button::Maximize) => self.toggle_maximize(&window),
             Hit::Button(decoration::Button::Minimize) => self.minimize_window(&window),

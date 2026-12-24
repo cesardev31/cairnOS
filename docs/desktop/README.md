@@ -139,6 +139,15 @@ En la consola gráfica de un sistema instalado, `cairn-login` muestra `cairn-gre
 
 `make test-installation` arranca cada disco instalado por UEFI y espera `CAIRN_GREETER_READY` en la consola serie. Después escribe por QMP una contraseña errónea (`CAIRN_GREETER_LOGIN_FAILED`) y luego la buena (`CAIRN_GREETER_LOGIN user=cairnuser`), y comprueba desde la consola serie que el escritorio de la cuenta queda mapeado. Capturas: `docs/install/<modo>-greeter.png`, `-greeter-error.png` y `-desktop-after-greeter.png`.
 
+## Cerrar una Terminal
+
+- La × de la ventana y «Cerrar» en el dock cierran la ventana con todas sus pestañas. La × de una pestaña cierra solo esa.
+- Antes se pregunta (`cairn-dialog`) si hay más de una pestaña o si queda un programa en marcha, y se dice cuál. Una Terminal sola con el shell esperando se cierra sin preguntar.
+- «En marcha» es el programa que ocupa la terminal; lo que se dejó en segundo plano con `&` no cuenta.
+- Intro acepta y Escape cancela. Si el diálogo no puede abrirse, la ventana se cierra igualmente.
+
+Prueba con `foot` reales: `scripts/test_terminal_close.py` (`tabs/nested-close.json`).
+
 ## Reabrir las ventanas al entrar
 
 Es opcional. Se elige con una casilla en la pregunta de cerrar sesión, reiniciar o apagar (clic o espacio) y es la misma opción de Ajustes → Seguridad (`restore_session`).

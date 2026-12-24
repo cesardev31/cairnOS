@@ -1,0 +1,12 @@
+{
+  "command": "python3 scripts/test_terminal_close.py",
+  "checks": {
+    "sola_y_libre_cierra_sin_preguntar": true,
+    "con_programa_pregunta_y_dice_cual": true,
+    "al_aceptar_se_cierra": true,
+    "con_pestañas_pregunta": true,
+    "cancelar_no_cierra_nada": true,
+    "aceptar_cierra_todas": true
+  },
+  "passed": true
+}

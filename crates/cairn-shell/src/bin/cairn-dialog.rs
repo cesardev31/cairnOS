@@ -3,7 +3,7 @@
 //! ```text
 //! cairn-dialog open --title T --accept A [--multiple] [--directory] [--filter F]... [--current-filter N] [--folder DIR]
 //! cairn-dialog save --title T --accept A [--name N] [--filter F]... [--current-filter N] [--folder DIR]
-//! cairn-dialog ask  --title T --heading H --body B --icon I --accept A --deny D [--remember R]
+//! cairn-dialog ask  --title T --heading H --body B --icon I --accept A --deny D [--remember R] [--enter]
 //!                   [--multiple] [--app ID]... [--choice id<TAB>título<TAB>detalle<TAB>glifo|app:ID]... [--selected ID]
 //! ```
 //!
@@ -137,6 +137,7 @@ fn main() {
                     multiple: has("--multiple"),
                     selected,
                     remember: value("--remember"),
+                    enter: has("--enter"),
                 },
                 prefs,
             );

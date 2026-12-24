@@ -41,6 +41,7 @@ fn main() {
         let window = state.windows.iter().find(|w| &w.title == title).expect("ventana no encontrada");
         match action.as_str() {
             "--maximize" => window.handle.set_maximized(),
+            "--close" => window.handle.close(),
             "--restore" => window.handle.unset_maximized(),
             _ => panic!("acción desconocida"),
         }

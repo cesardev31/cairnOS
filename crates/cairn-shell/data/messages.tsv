@@ -1091,3 +1091,8 @@ Disco demasiado pequeño	Disk too small	Disco pequeno demais	Disque trop petit	L
 Tamaño inválido	Invalid size	Tamanho inválido	Taille non valide	Ungültige Größe	Dimensione non valida
 No se pudo comprobar la contraseña	The password could not be checked	Não foi possível verificar a senha	Impossible de vérifier le mot de passe	Das Passwort konnte nicht geprüft werden	Impossibile verificare la password
 Anterior	Previous	Anterior	Précédent	Zurück	Precedente
+# Cerrar la Terminal
+¿Cerrar la ventana de la Terminal?	Close the Terminal window?	Fechar a janela do Terminal?	Fermer la fenêtre du Terminal ?	Terminal-Fenster schließen?	Chiudere la finestra del Terminale?
+¿Cerrar esta Terminal?	Close this Terminal?	Fechar este Terminal?	Fermer ce Terminal ?	Dieses Terminal schließen?	Chiudere questo Terminale?
+Se cerrarán sus {} pestañas.	Its {} tabs will be closed.	As {} abas serão fechadas.	Ses {} onglets seront fermés.	Alle {} Tabs werden geschlossen.	Le sue {} schede verranno chiuse.
+Se detendrá lo que está en marcha: {}	Running programs will stop: {}	O que está em execução será interrompido: {}	Les programmes en cours seront arrêtés : {}	Laufende Programme werden beendet: {}	I programmi in esecuzione verranno fermati: {}

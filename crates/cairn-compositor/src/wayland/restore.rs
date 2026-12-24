@@ -110,6 +110,17 @@ impl CairnState {
         let client = window.toplevel()?.wl_surface().client()?;
         Some(client.get_credentials(&self.display_handle).ok()?.pid)
     }
+    /// Programa en marcha en una Terminal; `None` en las demás ventanas.
+    pub(super) fn terminal_program(&self, window: &Window) -> Option<String> {
+        if !is_terminal(&super::tabs::app_id(window)) {
+            return None;
+        }
+        let shell = window.user_data().get_or_insert(Shell::default);
+        let mut known = shell.0.get();
+        let program = session_restore::running_program(self.terminal_process(window)?, &mut known);
+        shell.0.set(known);
+        program
+    }
     pub fn restore_tick(&mut self, freeze: bool) -> bool {
         let now = Instant::now();
         let frozen = self.restore.frozen.is_some_and(|at| now.duration_since(at) < Duration::from_secs(60));

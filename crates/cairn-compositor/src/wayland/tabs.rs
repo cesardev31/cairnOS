@@ -280,8 +280,8 @@ impl CairnState {
     /// La × de una pestaña: pide a esa ventana que se cierre.
     pub fn close_tab(&mut self, window: &Window, index: usize) {
         let Some(g) = self.tabs.group_of(window) else { return };
-        if let Some(top) = self.tabs.groups[g].windows.get(index).and_then(|w| w.toplevel()) {
-            top.send_close();
+        if let Some(window) = self.tabs.groups[g].windows.get(index).cloned() {
+            self.request_close_tab(&window);
         }
     }
 
