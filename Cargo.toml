@@ -16,6 +16,7 @@ members = [
     "crates/cairn-compositor",
     "crates/cairn-wayland-check",
     "crates/cairn-theme",
+    "crates/cairn-resource-sample",
     "crates/cairn-shell",
     "crates/cairn-screencast",
     "crates/cairn-settingsd",

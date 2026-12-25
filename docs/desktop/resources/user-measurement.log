@@ -1,0 +1,78 @@
+[
+  {
+    "cpu_percent_one_core": {
+      "max": 20.20041170863112,
+      "mean": 9.383328987250131,
+      "samples": 12
+    },
+    "group": "desktop",
+    "pss_complete_all_samples": true,
+    "pss_known_kib": {
+      "max": 143140.0,
+      "mean": 136006.61538461538,
+      "samples": 13
+    },
+    "rss_kib": {
+      "max": 165468.0,
+      "mean": 157751.07692307694,
+      "samples": 13
+    }
+  },
+  {
+    "cpu_percent_one_core": {
+      "max": 0.40000076712147126,
+      "mean": 0.13333390142632962,
+      "samples": 12
+    },
+    "group": "measurement",
+    "pss_complete_all_samples": true,
+    "pss_known_kib": {
+      "max": 1112.0,
+      "mean": 1002.4615384615385,
+      "samples": 13
+    },
+    "rss_kib": {
+      "max": 2504.0,
+      "mean": 2435.076923076923,
+      "samples": 13
+    }
+  },
+  {
+    "cpu_percent_one_core": {
+      "max": 1.599995469772827,
+      "mean": 1.1499967975758778,
+      "samples": 12
+    },
+    "group": "own_apps",
+    "pss_complete_all_samples": true,
+    "pss_known_kib": {
+      "max": 23119.0,
+      "mean": 23040.153846153848,
+      "samples": 13
+    },
+    "rss_kib": {
+      "max": 29900.0,
+      "mean": 29900.0,
+      "samples": 13
+    }
+  },
+  {
+    "cpu_percent_one_core": {
+      "max": 0.19999569845251847,
+      "mean": 0.016666308204376538,
+      "samples": 12
+    },
+    "group": "services",
+    "pss_complete_all_samples": true,
+    "pss_known_kib": {
+      "max": 22837.0,
+      "mean": 22734.923076923078,
+      "samples": 13
+    },
+    "rss_kib": {
+      "max": 58400.0,
+      "mean": 58400.0,
+      "samples": 13
+    }
+  }
+]

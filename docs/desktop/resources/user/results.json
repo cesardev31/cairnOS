@@ -1,0 +1,382 @@
+{
+  "clock_ticks": 100.0,
+  "duration_s": 60.014665621,
+  "groups": [
+    {
+      "cpu_percent_one_core": {
+        "max": 20.20041170863112,
+        "mean": 9.383328987250131,
+        "samples": 12
+      },
+      "group": "desktop",
+      "pss_complete_all_samples": true,
+      "pss_known_kib": {
+        "max": 143140.0,
+        "mean": 136006.61538461538,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 165468.0,
+        "mean": 157751.07692307694,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.40000076712147126,
+        "mean": 0.13333390142632962,
+        "samples": 12
+      },
+      "group": "measurement",
+      "pss_complete_all_samples": true,
+      "pss_known_kib": {
+        "max": 1112.0,
+        "mean": 1002.4615384615385,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 2504.0,
+        "mean": 2435.076923076923,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 1.599995469772827,
+        "mean": 1.1499967975758778,
+        "samples": 12
+      },
+      "group": "own_apps",
+      "pss_complete_all_samples": true,
+      "pss_known_kib": {
+        "max": 23119.0,
+        "mean": 23040.153846153848,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 29900.0,
+        "mean": 29900.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.19999569845251847,
+        "mean": 0.016666308204376538,
+        "samples": 12
+      },
+      "group": "services",
+      "pss_complete_all_samples": true,
+      "pss_known_kib": {
+        "max": 22837.0,
+        "mean": 22734.923076923078,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 58400.0,
+        "mean": 58400.0,
+        "samples": 13
+      }
+    }
+  ],
+  "host_pid1": "",
+  "interval_s": 5,
+  "kernel": "7.3.10-cairn",
+  "limits": [
+    "Current uncontrolled session; agent and other applications active. No settings changed.",
+    "CPU 100% means one fully occupied logical CPU. First sample is a baseline.",
+    "RSS includes shared pages and must not be interpreted as exclusive physical memory.",
+    "Missing PSS indicates insufficient access or a process exiting; known PSS sums may be incomplete.",
+    "Processes are selected by executable name; unknown root children of init are listed separately.",
+    "Exited or short-lived processes between snapshots may be missed. GPU memory and kernel allocations are not attributed.",
+    "No equivalent GNOME or KDE measurement was performed."
+  ],
+  "logical_cpus": 8,
+  "os_release": "NAME=CairnOS\nID=cairnos\nPRETTY_NAME=\"CairnOS\"\nBUILD_ID=base\n",
+  "page_bytes": 4096,
+  "pid1_visible": false,
+  "pid_namespace": "pid:[4026531836]",
+  "processes": [
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "desktop",
+      "name": "cairn-session",
+      "pid": 1687,
+      "pss_kib": {
+        "max": 1444.0,
+        "mean": 1444.0,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 1256.0,
+        "mean": 1256.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.19999569845251847,
+        "mean": 0.016666308204376538,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "dbus-daemon",
+      "pid": 1688,
+      "pss_kib": {
+        "max": 884.0,
+        "mean": 875.4615384615385,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 2800.0,
+        "mean": 2800.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "pipewire",
+      "pid": 1689,
+      "pss_kib": {
+        "max": 3292.0,
+        "mean": 3281.3846153846152,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 7784.0,
+        "mean": 7784.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "wireplumber",
+      "pid": 1691,
+      "pss_kib": {
+        "max": 9130.0,
+        "mean": 9118.307692307691,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 15664.0,
+        "mean": 15664.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "pipewire",
+      "pid": 1692,
+      "pss_kib": {
+        "max": 2042.0,
+        "mean": 2030.3076923076924,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 7104.0,
+        "mean": 7104.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 12.399923442872655,
+        "mean": 6.49998439761461,
+        "samples": 12
+      },
+      "group": "desktop",
+      "name": "cairn-compositor",
+      "pid": 1693,
+      "pss_kib": {
+        "max": 99027.0,
+        "mean": 98349.69230769231,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 113200.0,
+        "mean": 111440.61538461539,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 13.200269037323306,
+        "mean": 2.8833445896355205,
+        "samples": 12
+      },
+      "group": "desktop",
+      "name": "cairn-shell",
+      "pid": 1710,
+      "pss_kib": {
+        "max": 40682.0,
+        "mean": 34144.38461538462,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 48128.0,
+        "mean": 41578.46153846154,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 1.599995469772827,
+        "mean": 1.1499967975758778,
+        "samples": 12
+      },
+      "group": "own_apps",
+      "name": "cairn-monitor",
+      "pid": 1842,
+      "pss_kib": {
+        "max": 23119.0,
+        "mean": 23040.153846153848,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 29900.0,
+        "mean": 29900.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "xdg-desktop-portal",
+      "pid": 2590,
+      "pss_kib": {
+        "max": 4114.0,
+        "mean": 4086.076923076923,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 10400.0,
+        "mean": 10400.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "xdg-permission-store",
+      "pid": 2596,
+      "pss_kib": {
+        "max": 1161.0,
+        "mean": 1151.3846153846155,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 5548.0,
+        "mean": 5548.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "xdg-document-portal",
+      "pid": 2602,
+      "pss_kib": {
+        "max": 1773.0,
+        "mean": 1762.2307692307693,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 6128.0,
+        "mean": 6128.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "desktop",
+      "name": "xdg-desktop-portal-cairn",
+      "pid": 2613,
+      "pss_kib": {
+        "max": 2072.0,
+        "mean": 2068.5384615384614,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 3476.0,
+        "mean": 3476.0,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.40000076712147126,
+        "mean": 0.13333390142632962,
+        "samples": 12
+      },
+      "group": "measurement",
+      "name": "cairn-resource-sample",
+      "pid": 8458,
+      "pss_kib": {
+        "max": 1112.0,
+        "mean": 1002.4615384615385,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 2504.0,
+        "mean": 2435.076923076923,
+        "samples": 13
+      }
+    },
+    {
+      "cpu_percent_one_core": {
+        "max": 0.0,
+        "mean": 0.0,
+        "samples": 12
+      },
+      "group": "services",
+      "name": "dbus-daemon",
+      "pid": 17634,
+      "pss_kib": {
+        "max": 441.0,
+        "mean": 429.7692307692308,
+        "samples": 13
+      },
+      "rss_kib": {
+        "max": 2972.0,
+        "mean": 2972.0,
+        "samples": 13
+      }
+    }
+  ],
+  "sample_count": 13
+}

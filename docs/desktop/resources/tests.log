@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized] target(s) in 0.04s
+     Running unittests src/main.rs (build/cargo/debug/deps/cairn_resource_sample-3b13777b7c30a2dd)
+
+running 1 test
+test tests::user_apps_and_measuring_process_are_not_counted_as_services ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
