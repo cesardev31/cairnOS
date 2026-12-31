@@ -106,5 +106,9 @@ de 64. Su `toolmanifest.vdf` pide el entorno de Steam, y `cairn` se lo da:
 - `/usr` es el de ese entorno. La carpeta personal, los discos, `/tmp`, los mandos y los
   procesos son los del equipo, porque el lanzador vigila al juego y habla con él por ahí.
 - Si no hay servidor X11 en la sesión, arranca el compartido, como con las apps de Flathub.
+- Si el lanzador entrega el programa como un archivo que tiene abierto (un enlace a
+  `/proc/<pid>/fd/<n>`; Nexus lo hace con los instaladores de Microsoft), se pasa su ruta de
+  verdad, o su contenido si ya no está en el disco. El entorno es otro espacio de usuarios y
+  desde él el kernel no deja seguir esos enlaces: el instalador «terminaba sin registrar» nada.
 
 Resultados en `windows-games.json`.

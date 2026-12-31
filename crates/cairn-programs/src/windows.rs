@@ -40,6 +40,9 @@ const LIB64: &str = "/usr/lib/x86_64-linux-gnu";
 /// Dentro, `/usr/lib/i386-linux-gnu` es un enlace a esta.
 const LIB32: &str = "/app/lib/i386-linux-gnu";
 
+/// Dentro, donde quedan los programas que solo existían abiertos por el lanzador.
+const LOANS: &str = "/app/loans";
+
 /// El entorno de Steam, tal como lo guarda Flatpak.
 #[derive(Debug, PartialEq)]
 struct Runtime {
@@ -177,6 +180,47 @@ fn index(runtime: &Runtime, directory: &Path) -> Result<PathBuf, String> {
     Ok(done)
 }
 
+/// Un archivo que otro proceso tiene abierto: `/proc/<pid>/fd/<n>`, tal cual o
+/// tras un enlace. `/proc/self` no cuenta: ese se hereda.
+fn borrowed(path: &Path) -> Option<PathBuf> {
+    let target = if path.starts_with("/proc") { path.to_path_buf() } else { fs::read_link(path).ok()? };
+    let parts: Vec<&str> = target.to_str()?.split('/').collect();
+    let number = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+    matches!(parts[..], ["", "proc", pid, "fd", n] if number(pid) && number(n)).then_some(target)
+}
+
+/// Deja `file` abierto para el programa que sustituya a este.
+fn inherited(file: fs::File) -> Result<std::os::fd::RawFd, String> {
+    use std::os::fd::IntoRawFd;
+    let fd = file.into_raw_fd();
+    // SAFETY: `fd` es nuestro y sigue abierto; solo cambia su marca de cierre.
+    if unsafe { libc::fcntl(fd, libc::F_SETFD, 0) } < 0 {
+        return Err(format!("fcntl: {}", std::io::Error::last_os_error()));
+    }
+    Ok(fd)
+}
+
+/// Cómo ver desde el entorno un archivo prestado.
+#[derive(Debug, PartialEq)]
+enum Loan {
+    /// Está en el disco: vale su ruta de verdad.
+    At(PathBuf),
+    /// Solo existe abierto (memoria o ya borrado): se lleva el contenido.
+    Only(PathBuf),
+}
+
+/// Hay lanzadores que dan el programa como un enlace a un archivo que tienen abierto,
+/// para que nadie se lo cambie. El entorno es otro espacio de usuarios y desde él el
+/// kernel no deja mirar los archivos de un proceso de fuera: Wine diría que no existe.
+fn loan(path: &Path) -> Option<Loan> {
+    use std::os::unix::fs::MetadataExt;
+    let open = borrowed(path)?;
+    let here = fs::metadata(&open).ok().filter(|m| m.is_file())?;
+    let real = fs::read_link(&open).ok()?;
+    let same = fs::metadata(&real).is_ok_and(|m| (m.dev(), m.ino()) == (here.dev(), here.ino()));
+    Some(if same { Loan::At(real) } else { Loan::Only(open) })
+}
+
 fn home() -> Result<PathBuf, String> {
     std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from).ok_or_else(|| "falta HOME".into())
 }
@@ -200,7 +244,23 @@ fn proton(home: &Path, args: &[OsString], satellite: Option<PathBuf>) -> Result<
     // Python dejaría un `__pycache__` junto a Proton, y hay lanzadores que comparan su
     // carpeta con una lista y no lo abren si sobra un archivo.
     c.env("PYTHONDONTWRITEBYTECODE", "1");
-    c.args(["--", "/usr/bin/python3", "-c", START]).args(args);
+    let mut args = args.to_vec();
+    for (n, arg) in args.iter_mut().enumerate().skip(1) {
+        match loan(Path::new(arg)) {
+            Some(Loan::At(real)) => *arg = real.into(),
+            Some(Loan::Only(open)) => {
+                let name = Path::new(arg).file_name().map_or_else(|| "programa.exe".into(), OsStr::to_os_string);
+                let file = fs::File::open(&open).map_err(|e| format!("{}: {e}", open.display()))?;
+                let inside = Path::new(LOANS).join(n.to_string()).join(name);
+                // Sin cerrarse al ejecutar `bwrap`, que es quien lo lee.
+                let fd = inherited(file)?;
+                c.arg("--ro-bind-data").arg(fd.to_string()).arg(&inside);
+                *arg = inside.into();
+            }
+            None => {}
+        }
+    }
+    c.args(["--", "/usr/bin/python3", "-c", START]).args(&args);
     Err(format!("bwrap: {}", c.exec()))
 }
 
@@ -282,6 +342,31 @@ mod tests {
         assert!(text.contains("etc/fonts /etc/fonts") && !text.contains("files/etc/passwd"));
         assert!(!text.contains("--unshare") && !text.contains("--die-with-parent"), "el lanzador tiene que ver los procesos del juego");
         assert!(host_root().iter().all(|p| p != Path::new("/usr") && p != Path::new("/etc")));
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn los_archivos_que_presta_el_lanzador() {
+        use std::os::fd::AsRawFd;
+        let d = scratch("prestado");
+        let (real, link) = (d.join("vc-14.exe"), d.join("vc.exe"));
+        fs::write(&real, "MZ").unwrap();
+        let file = fs::File::open(&real).unwrap();
+        let open = PathBuf::from(format!("/proc/{}/fd/{}", std::process::id(), file.as_raw_fd()));
+        std::os::unix::fs::symlink(&open, &link).unwrap();
+        // Con el archivo en su sitio se usa su ruta, llegue como enlace o directo.
+        assert_eq!(loan(&link), Some(Loan::At(fs::canonicalize(&real).unwrap())));
+        assert_eq!(loan(&open), Some(Loan::At(fs::canonicalize(&real).unwrap())));
+        // Si otro ocupa su sitio, o ya no está, el bueno es el que está abierto.
+        fs::remove_file(&real).unwrap();
+        assert_eq!(loan(&link), Some(Loan::Only(open.clone())));
+        fs::write(&real, "otro").unwrap();
+        assert_eq!(loan(&link), Some(Loan::Only(open)));
+        // Lo demás se queda como venía.
+        for other in ["/install", "run", "/proc/self/fd/0", "/proc/1/status"] {
+            assert_eq!(loan(Path::new(other)), None, "{other}");
+        }
+        assert_eq!(loan(&real), None);
         fs::remove_dir_all(d).unwrap();
     }
 }
