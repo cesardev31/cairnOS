@@ -42,6 +42,25 @@ struct Window {
     title: String,
 }
 
+/// Una pantalla. La primera que anuncia el compositor es la principal.
+#[derive(Default)]
+struct Screen {
+    output: Option<wl_output::WlOutput>,
+    name: String,
+    model: String,
+    corner: (i32, i32),
+    size: (i32, i32),
+}
+
+/// Las que se pueden compartir: la principal y las que amplían el escritorio. Las que la
+/// repiten empiezan donde ella.
+fn shared(screens: &[Screen]) -> impl Iterator<Item = (&Screen, String)> {
+    screens.iter().enumerate().filter(|(i, s)| *i == 0 || s.corner != screens[0].corner).map(|(i, s)| {
+        let size = format!("{} × {}", s.size.0, s.size.1);
+        (s, if i == 0 { size } else { format!("{} · {size}", s.model) })
+    })
+}
+
 #[derive(Default, PartialEq, Eq, Clone, Copy, Debug)]
 enum Shot {
     #[default]
@@ -56,8 +75,7 @@ enum Shot {
 #[derive(Default)]
 struct Client {
     windows: Vec<Window>,
-    output_name: String,
-    output_label: String,
+    screens: Vec<Screen>,
     size: [u32; 2],
     /// La sesión ya anunció su tamaño.
     ready: bool,
@@ -76,11 +94,15 @@ delegate_noop!(Client: OutputSources);
 delegate_noop!(Client: Source);
 delegate_noop!(Client: Manager);
 
-impl Dispatch<wl_output::WlOutput, ()> for Client {
-    fn event(c: &mut Self, _: &wl_output::WlOutput, event: wl_output::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+impl Dispatch<wl_output::WlOutput, usize> for Client {
+    fn event(c: &mut Self, _: &wl_output::WlOutput, event: wl_output::Event, index: &usize, _: &Connection, _: &QueueHandle<Self>) {
+        let screen = &mut c.screens[*index];
         match event {
-            wl_output::Event::Name { name } => c.output_name = name,
-            wl_output::Event::Mode { width, height, .. } => c.output_label = format!("{width} × {height}"),
+            wl_output::Event::Name { name } => screen.name = name,
+            wl_output::Event::Geometry { x, y, model, .. } => (screen.corner, screen.model) = ((x, y), model),
+            wl_output::Event::Mode { flags: WEnum::Value(flags), width, height, .. } if flags.contains(wl_output::Mode::Current) => {
+                screen.size = (width, height);
+            }
             _ => {}
         }
     }
@@ -146,7 +168,6 @@ struct Wayland {
     manager: Manager,
     windows: WindowSources,
     outputs: OutputSources,
-    output: wl_output::WlOutput,
 }
 
 /// Sesión de captura con su búfer compartido.
@@ -176,11 +197,15 @@ impl Wayland {
             manager: globals.bind(&qh, 1..=1, ()).map_err(missing)?,
             windows: globals.bind(&qh, 1..=1, ()).map_err(missing)?,
             outputs: globals.bind(&qh, 1..=1, ()).map_err(missing)?,
-            output: globals.bind(&qh, 4..=4, ()).map_err(missing)?,
             connection,
             queue,
             client: Client::default(),
         };
+        let screens = globals.contents().with_list(|list| list.iter().filter(|g| g.interface == "wl_output" && g.version >= 4).map(|g| g.name).collect::<Vec<_>>());
+        for (index, id) in screens.into_iter().enumerate() {
+            let output = Some(globals.registry().bind(id, 4, &qh, index));
+            this.client.screens.push(Screen { output, ..Default::default() });
+        }
         // La segunda vuelta trae los datos de cada ventana.
         this.roundtrip()?;
         this.roundtrip()?;
@@ -194,7 +219,14 @@ impl Wayland {
     fn source(&self, name: &str) -> Result<Source, String> {
         let qh = self.queue.handle();
         match name.split_once(':') {
-            Some(("output", id)) if id == self.client.output_name => Ok(self.outputs.create_source(&self.output, &qh, ())),
+            Some(("output", id)) => self
+                .client
+                .screens
+                .iter()
+                .find(|s| s.name == id)
+                .and_then(|s| s.output.as_ref())
+                .map(|output| self.outputs.create_source(output, &qh, ()))
+                .ok_or_else(|| "esa pantalla ya no está".into()),
             Some(("window", id)) => self
                 .client
                 .windows
@@ -256,7 +288,9 @@ fn clean(text: &str) -> String {
 
 pub fn list() -> Result<(), String> {
     let w = Wayland::connect()?;
-    println!("output:{}\t\t{}", w.client.output_name, w.client.output_label);
+    for (screen, label) in shared(&w.client.screens) {
+        println!("output:{}\t\t{}", screen.name, clean(&label));
+    }
     for window in w.client.windows.iter().filter(|w| w.app_id != DIALOG_APP_ID && !w.identifier.is_empty()) {
         println!("window:{}\t{}\t{}", window.identifier, clean(&window.app_id), clean(&window.title));
     }
@@ -265,7 +299,7 @@ pub fn list() -> Result<(), String> {
 
 pub fn shot(path: &str) -> Result<(), String> {
     let mut w = Wayland::connect()?;
-    let source = w.source(&format!("output:{}", w.client.output_name))?;
+    let source = w.source(&format!("output:{}", w.client.screens.first().map_or("", |s| &s.name)))?;
     let grab = w.grab(&source, false)?.ok_or("la pantalla no está disponible")?;
     w.request(&grab);
     while w.client.shot == Shot::Pending {
@@ -379,5 +413,18 @@ pub fn cast(name: &str, cursor: bool) -> Result<(), String> {
             ready(guard.read().map(drop))?;
             w.queue.dispatch_pending(&mut w.client).map_err(|e| e.to_string())?;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pantallas_que_se_pueden_compartir() {
+        let screen = |model: &str, corner| Screen { model: model.into(), corner, size: (1920, 1080), ..Default::default() };
+        let labels = |screens: &[Screen]| shared(screens).map(|(_, label)| label).collect::<Vec<_>>();
+        assert_eq!(labels(&[screen("Panel", (0, 0)), screen("DELL", (1920, 0))]), ["1920 × 1080", "DELL · 1920 × 1080"]);
+        assert_eq!(labels(&[screen("Panel", (0, 0)), screen("TV", (0, 0))]), ["1920 × 1080"], "la que repite la principal no sale");
     }
 }
