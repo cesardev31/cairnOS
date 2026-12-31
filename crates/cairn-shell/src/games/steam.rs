@@ -194,6 +194,40 @@ fn is_tool(id: u64, name: &str, dir: &Path) -> bool {
     id == 228_980 || TOOLS.iter().any(|t| name.starts_with(t)) || dir.join("toolmanifest.vdf").is_file()
 }
 
+/// Los programas para Linux que trae un juego: sus ventanas se llaman como ellos, y no
+/// `steam_app_<id>` como las de los juegos de Windows. Solo se miran las primeras carpetas:
+/// los datos pueden ser miles de archivos en un disco lento.
+fn programs(dir: &Path) -> Vec<String> {
+    use std::io::Read;
+    use std::os::unix::fs::PermissionsExt;
+    let (mut out, mut seen) = (Vec::new(), 0);
+    let mut pending = std::collections::VecDeque::from([(dir.to_path_buf(), 0)]);
+    while let Some((dir, depth)) = pending.pop_front() {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            seen += 1;
+            if seen > 4000 {
+                return out;
+            }
+            let (Ok(kind), Ok(name)) = (e.file_type(), e.file_name().into_string()) else { continue };
+            if kind.is_dir() {
+                if depth < 3 {
+                    pending.push_back((e.path(), depth + 1));
+                }
+                continue;
+            }
+            let library = name.ends_with(".so") || name.contains(".so.");
+            if !kind.is_file() || library || out.contains(&name) || !e.metadata().is_ok_and(|m| m.permissions().mode() & 0o111 != 0) {
+                continue;
+            }
+            let mut start = [0; 4];
+            if std::fs::File::open(e.path()).and_then(|mut f| f.read_exact(&mut start)).is_ok() && start == *b"\x7fELF" {
+                out.push(name);
+            }
+        }
+    }
+    out
+}
+
 /// Imágenes de un juego: las que eligió la persona mandan sobre las de la tienda.
 fn art(root: &Path, id: u64) -> Art {
     let cache = root.join("appcache/librarycache");
@@ -251,13 +285,13 @@ pub fn find(places: &Places) -> Vec<Found> {
                 }
                 out.push(Found {
                     game: Game {
-                        // Así se llama también su ventana: el Dock las relaciona solas.
+                        // Así se llama también la ventana de los de Windows.
                         id: format!("steam_app_{id}"),
                         name: super::clean_name(title),
                         source: Source::Steam,
                         exec: command(places, flatpak, &format!("steam://rungameid/{id}")),
+                        windows: programs(&dir),
                         dir: Some(dir),
-                        window: None,
                         last_played: app.number("LastPlayed"),
                         size: app.number("SizeOnDisk"),
                         art: Art::default(),
@@ -283,7 +317,7 @@ pub fn find(places: &Places) -> Vec<Found> {
                         source: Source::Steam,
                         exec: command(places, flatpak, &format!("steam://rungameid/{}", (id << 32) | 0x0200_0000)),
                         dir: s.text("StartDir").map(|d| PathBuf::from(d.trim_matches('"'))).filter(|d| d.is_dir()),
-                        window: None,
+                        windows: s.text("Exe").and_then(|e| e.trim_matches('"').rsplit(['/', '\\']).next()).filter(|e| !e.is_empty()).map(str::to_string).into_iter().collect(),
                         last_played: s.number("LastPlayTime"),
                         size: 0,
                         art: Art::default(),

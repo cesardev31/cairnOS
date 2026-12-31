@@ -89,7 +89,7 @@ pub fn find(places: &Places) -> Vec<Found> {
                 source: Source::Xbox,
                 exec: command.iter().cloned().chain(["--launch-game".into(), id.clone()]).collect(),
                 dir: Some(dir.clone()),
-                window: window.and_then(|w| Some(w.replace('\\', "/").rsplit('/').next()?.to_lowercase())),
+                windows: window.and_then(|w| Some(w.replace('\\', "/").rsplit('/').next()?.to_lowercase())).into_iter().collect(),
                 // Nexus no guarda cuándo se jugó: el registro se reescribe en cada partida.
                 last_played: super::modified(&log),
                 size: doc["installPayload"]["logicalBytes"].as_u64().or(doc["bytes"].as_u64()).unwrap_or(0),

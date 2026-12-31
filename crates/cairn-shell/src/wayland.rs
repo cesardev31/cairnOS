@@ -1859,6 +1859,10 @@ impl App {
     }
 
     fn dock_id(&self, app_id: &str) -> String {
+        let named = |t: &Toplevel| crate::games::by_title(app_id, &t.title, &self.catalog);
+        if let Some(game) = self.toplevels.iter().filter(|t| t.app_id == app_id).find_map(named) {
+            return game;
+        }
         crate::apps::dock_id_for(app_id, &self.catalog)
     }
 

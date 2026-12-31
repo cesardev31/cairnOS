@@ -21,7 +21,7 @@ pub struct AppEntry {
     pub generic: String,
     pub keywords: String,
     pub exec: Vec<String>,
-    pub wm_class: Option<String>,
+    pub wm_class: Vec<String>,
     /// Clave `Icon=`: nombre en el tema de iconos o ruta absoluta.
     pub icon: Option<String>,
     /// Clave `Categories=` tal cual (`Game;ActionGame;`).
@@ -136,7 +136,7 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
         generic: localized("GenericName").unwrap_or_default(),
         keywords: localized("Keywords").unwrap_or_default().replace(';', " "),
         exec,
-        wm_class: get("StartupWMClass"),
+        wm_class: get("StartupWMClass").into_iter().collect(),
         icon: get("Icon").filter(|i| !i.is_empty()),
         categories,
         game: None,
@@ -235,7 +235,7 @@ pub fn dock_id_for(app_id: &str, catalog: &[AppEntry]) -> String {
         .iter()
         .find(|a| {
             a.id.to_lowercase() == lower || a.desktop_id.to_lowercase() == lower
-                || a.wm_class.as_deref().is_some_and(|c| c.to_lowercase() == lower)
+                || a.wm_class.iter().any(|c| c.to_lowercase() == lower)
                 || a.name.to_lowercase() == lower
                 || a.exec.first().and_then(|e| Path::new(e).file_name())
                     .is_some_and(|e| e.to_string_lossy().to_lowercase() == lower)
@@ -257,7 +257,7 @@ mod tests {
             generic: String::new(),
             keywords: String::new(),
             exec: Vec::new(),
-            wm_class: Some("brave-browser".into()),
+            wm_class: vec!["brave-browser".into()],
             icon: Some("brave-browser".into()),
             ..AppEntry::default()
         };
@@ -333,7 +333,7 @@ pub fn notification_app(catalog: &[AppEntry], entry: &str, app: &str) -> Option<
     let stem = |a: &AppEntry| a.desktop_id.trim_end_matches(".desktop").to_lowercase();
     let exact = catalog.iter().find(|a| {
         !entry.is_empty()
-            && (stem(a) == entry || a.wm_class.as_deref().is_some_and(|c| c.to_lowercase() == entry) || a.id == entry)
+            && (stem(a) == entry || a.wm_class.iter().any(|c| c.to_lowercase() == entry) || a.id == entry)
     });
     let named = || {
         catalog.iter().find(|a| {

@@ -37,6 +37,13 @@ fn account(name: &str) -> Places {
     manifest(&steam, 1493710, "Proton Experimental", 4, 0);
     manifest(&steam, 99, "Herramienta sin nombre conocido", 4, 0);
     write(steam.join("steamapps/common/d99/toolmanifest.vdf"), "");
+    // Un juego para Linux: su programa, una biblioteca, un guion, datos y uno que se llama
+    // como una app instalada.
+    for (name, start) in [("metro", "\x7fELF"), ("libmetro.so", "\x7fELF"), ("bin/x64/metro-tools", "\x7fELF"), ("brave", "\x7fELF"), ("play.sh", "#!/bin/sh"), ("content.vfs0", "datos")] {
+        let path = disk.join("steamapps/common/d287390").join(name);
+        write(path.clone(), start);
+        std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
     let cache = steam.join("appcache/librarycache/287390");
     paint(cache.join("abc/library_capsule.jpg"), (300, 450), [40, 60, 50]);
     paint(cache.join("def/library_hero.jpg"), (1920, 620), [60, 80, 70]);
@@ -109,13 +116,13 @@ fn junta_las_tiendas_y_deja_fuera_lo_que_no_es_juego() {
 
     let crash = by("nexus-9NJ2-96d7");
     assert_eq!(crash.exec, ["/opt/Nexus Launcher.AppImage", "--launch-game", "9NJ2-96d7"]);
-    assert_eq!((crash.window.as_deref(), crash.size), (Some("crashbandicoot.exe"), 31_000_000_000));
+    assert_eq!((crash.windows.as_slice(), crash.size), (&["crashbandicoot.exe".to_string()][..], 31_000_000_000));
     // Sin portada vertical ni fondo propios: se componen.
     assert_eq!((size(&crash.art.cover), size(&crash.art.hero)), ((400, 600), (1280, 420)));
 
     let hades = by("epic-Min");
     assert_eq!(hades.exec.iter().find(|a| a.contains("://")).unwrap(), "com.epicgames.launcher://apps/min%3Ai1%3AMin?action=launch&silent=true");
-    assert_eq!((hades.window.as_deref(), &hades.art.cover), (Some("hades.exe"), &None));
+    assert_eq!((hades.windows.as_slice(), &hades.art.cover), (&["hades.exe".to_string()][..], &None));
 
     // Nada de la cuenta de nadie acaba en la copia.
     let saved = std::fs::read_to_string(places.library()).unwrap();
@@ -235,6 +242,11 @@ fn el_compositor_sabe_que_ventanas_son_juegos() {
     assert_eq!(known_window(&places.home, "steam_app_287390"), None, "sin mirar aún");
     scan(&places).unwrap();
     assert_eq!(known_window(&places.home, "steam_app_287390"), Some(true));
+    assert_eq!(known_window(&places.home, "metro"), Some(true), "nativo de Linux: se llama como su programa");
+    assert_eq!(known_window(&places.home, "metro-tools"), Some(true));
+    for other in ["brave", "play.sh", "libmetro.so", "content.vfs0"] {
+        assert_eq!(known_window(&places.home, other), None, "{other}");
+    }
     assert_eq!(known_window(&places.home, "CrashBandicoot.exe"), Some(true), "Wine cambia las mayúsculas");
     assert_eq!(known_window(&places.home, "org.supertuxproject.SuperTux"), Some(true));
     assert_eq!(known_window(&places.home, "com.brave.Browser"), None);
@@ -262,6 +274,31 @@ fn las_partidas_llevan_el_nombre_del_juego() {
     let nexus = titled("steam_app_0", "Crash Bandicoot™ N. Sane Trilogy", 4) + &titled("steam_app_0", "Otro juego", 5);
     let names: Vec<String> = sessions(&nexus, &library(&places), 8).into_iter().map(|s| s.name).collect();
     assert_eq!(names, ["Otro juego", "Crash Bandicoot N. Sane Trilogy"]);
+    std::fs::remove_dir_all(&places.home).unwrap();
+}
+
+#[test]
+fn el_dock_sabe_de_que_juego_es_cada_ventana() {
+    let places = account("ventanas-dock");
+    scan(&places).unwrap();
+    let mut apps = crate::apps::catalog_in(&places.applications(), "es");
+    apps.retain(|a| a.id != "metro");
+    add_to(&mut apps, library(&places));
+    assert_eq!(crate::apps::dock_id_for("metro", &apps), "steam_app_287390");
+    assert_eq!(crate::apps::dock_id_for("brave", &apps), "com.brave.Browser");
+    let crash = Some("nexus-9NJ2-96d7".to_string());
+    assert_eq!(by_title("steam_app_0", "Crash Bandicoot™ N. Sane Trilogy", &apps), crash);
+    assert_eq!(by_title("steam_app_0", "Crash Bandicoot", &apps), crash, "título acortado");
+    for title in ["", "Cra", "Crash Bandi", "Brave", "Otro juego"] {
+        assert_eq!(by_title("steam_app_0", title, &apps), None, "{title}");
+    }
+    assert_eq!(by_title("steam_app_287390", "Crash Bandicoot", &apps), None, "ya trae su nombre");
+    // Con el acceso directo que crea Steam, la ventana es de ese acceso.
+    let mut apps = crate::apps::catalog_in(&places.applications(), "es");
+    add_to(&mut apps, library(&places));
+    for window in ["metro", "metro-tools", "steam_app_287390"] {
+        assert_eq!(crate::apps::dock_id_for(window, &apps), "metro");
+    }
     std::fs::remove_dir_all(&places.home).unwrap();
 }
 

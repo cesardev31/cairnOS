@@ -958,7 +958,7 @@ pub fn run(args: Vec<OsString>) -> Result<(), String> {
         }
         Some("--list") => {
             for g in super::library(&places) {
-                println!("{}", serde_json::json!({"id": g.id, "name": g.name, "source": g.source.id(), "exec": g.exec, "hidden": g.hidden, "played": g.last_played, "size": g.size, "window": g.window}));
+                println!("{}", serde_json::json!({"id": g.id, "name": g.name, "source": g.source.id(), "exec": g.exec, "hidden": g.hidden, "played": g.last_played, "size": g.size, "windows": g.windows}));
             }
             return Ok(());
         }

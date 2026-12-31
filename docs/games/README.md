@@ -4,6 +4,14 @@ La app **Juegos** (`cairn-games`, `crates/cairn-shell/src/games/`) junta los jue
 
 ![Juegos en la máquina de prueba, con imágenes de relleno](juegos.png)
 
+## De qué juego es una ventana
+
+El Dock y el Modo juego lo saben por el nombre de la ventana (`app_id`):
+
+- Juegos de Windows en Steam: `steam_app_<id>`.
+- Juegos para Linux en Steam: el nombre de su programa (Metro Last Light Redux es `metro`). Al mirar la biblioteca se apuntan los programas ELF de la carpeta del juego, sin las bibliotecas ni los que se llamen como una app instalada.
+- Nexus Launcher: todos llegan como `steam_app_0`; el Dock los distingue por el título.
+
 ## De dónde salen
 
 | Origen | Qué se lee | Cómo se abre |

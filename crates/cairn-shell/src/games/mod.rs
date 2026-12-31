@@ -27,7 +27,7 @@ use crate::apps::{AppEntry, Play};
 pub use ui::run;
 
 /// Cambia cuando cambia lo que se guarda: obliga a mirar de nuevo.
-const FORMAT: &str = "3";
+const FORMAT: &str = "4";
 
 /// Entradas de la categoría `Game` que abren juegos pero no son uno.
 const LAUNCHERS: [&str; 16] = [
@@ -91,8 +91,8 @@ pub struct Game {
     pub source: Source,
     pub exec: Vec<String>,
     pub dir: Option<PathBuf>,
-    /// `app_id` de su ventana, si no es el propio `id`.
-    pub window: Option<String>,
+    /// Otros `app_id` que puede tener su ventana, además del propio `id`.
+    pub windows: Vec<String>,
     /// Segundos desde 1970; 0 si nunca.
     pub last_played: u64,
     pub size: u64,
@@ -221,6 +221,7 @@ fn find(places: &Places) -> Vec<Found> {
     let mut out: Vec<Found> = Vec::new();
     let choices = choices(places);
     let apps = crate::apps::catalog_in(&places.applications(), &crate::apps::language());
+    let others: Vec<AppEntry> = apps.iter().filter(|a| !shortcut(a)).cloned().collect();
     let apps = apps.into_iter().filter(|a| !shortcut(a) && (declared(a) || choices.get(&a.id) == Some(&true)));
     let apps = apps.map(|a| Found {
         art: Art { icon: a.icon.as_deref().and_then(|i| crate::app_icons::find(i, &places.data)), ..Art::default() },
@@ -230,7 +231,7 @@ fn find(places: &Places) -> Vec<Found> {
             source: Source::App,
             exec: a.exec,
             dir: None,
-            window: a.wm_class,
+            windows: a.wm_class,
             last_played: 0,
             size: 0,
             art: Art::default(),
@@ -238,6 +239,11 @@ fn find(places: &Places) -> Vec<Found> {
         },
     });
     for found in steam::find(places).into_iter().chain(epic::find(places)).chain(nexus::find(places)).chain(apps) {
+        let mut found = found;
+        if found.game.source != Source::App {
+            // Un programa del juego que se llama como una app instalada es de la app.
+            found.game.windows.retain(|w| crate::launch::dock_app_id(w).is_none() && crate::apps::dock_id_for(w, &others) == *w);
+        }
         if !out.iter().any(|f| f.game.id == found.game.id) {
             out.push(found);
         }
@@ -282,7 +288,7 @@ pub fn scan(places: &Places) -> std::io::Result<usize> {
         let path = |p: &Option<PathBuf>| p.as_ref().map(|p| p.to_string_lossy().into_owned());
         games.push(serde_json::json!({
             "id": game.id, "name": game.name, "source": game.source.id(), "exec": game.exec,
-            "dir": path(&game.dir), "window": game.window, "played": game.last_played, "size": game.size,
+            "dir": path(&game.dir), "windows": game.windows, "played": game.last_played, "size": game.size,
             "cover": path(&art.cover), "hero": path(&art.hero), "logo": path(&art.logo), "icon": path(&art.icon),
         }));
     }
@@ -295,7 +301,7 @@ pub fn scan(places: &Places) -> std::io::Result<usize> {
         .iter()
         .flat_map(|g| {
             let word = if g.hidden { "no" } else { "yes" };
-            [Some(&g.id), g.window.as_ref()].into_iter().flatten().map(move |name| format!("{word} {name}\n"))
+            std::iter::once(&g.id).chain(&g.windows).map(move |name| format!("{word} {name}\n"))
         })
         .collect();
     write_atomic(&crate::game_meter::windows_path(&places.home), windows.as_bytes())?;
@@ -318,7 +324,7 @@ pub fn library(places: &Places) -> Vec<Game> {
                 source: Source::ALL.into_iter().find(|s| g["source"] == s.id()).unwrap_or(Source::App),
                 exec: g["exec"].as_array()?.iter().filter_map(|a| a.as_str().map(str::to_string)).collect(),
                 dir: path("dir"),
-                window: g["window"].as_str().map(str::to_string),
+                windows: g["windows"].as_array().into_iter().flatten().filter_map(|w| w.as_str().map(str::to_string)).collect(),
                 last_played: g["played"].as_u64().unwrap_or(0).max(played.get(&id).copied().unwrap_or(0)),
                 size: g["size"].as_u64().unwrap_or(0),
                 art: Art { cover: path("cover"), hero: path("hero"), logo: path("logo"), icon: path("icon"), ..Art::default() },
@@ -411,6 +417,8 @@ fn add_to(apps: &mut Vec<AppEntry>, games: Vec<Game>) {
         // Con un acceso directo ya hecho (los crean las tiendas) no sale dos veces.
         if let Some(app) = apps.iter_mut().find(|a| g.exec.iter().any(|x| x.contains("://") && a.exec.contains(x))) {
             app.game = play;
+            app.wm_class.push(g.id);
+            app.wm_class.extend(g.windows);
             continue;
         }
         if g.source == Source::App {
@@ -423,7 +431,7 @@ fn add_to(apps: &mut Vec<AppEntry>, games: Vec<Game>) {
             generic: String::new(),
             keywords: format!("{} {}", crate::i18n::tr("Juego"), g.source.store().unwrap_or_default()),
             exec: g.exec,
-            wm_class: g.window,
+            wm_class: g.windows,
             icon: g.art.icon.map(|p| p.to_string_lossy().into_owned()),
             category: if g.hidden { Category::Utilities } else { Category::Games },
             categories: "Game;".into(),
@@ -446,7 +454,23 @@ pub fn is_game(id: &str) -> Option<bool> {
 /// El juego de la biblioteca al que pertenece una ventana.
 fn owner(games: Vec<Game>, app: &str) -> Option<Game> {
     let same = |id: &str| id.trim_end_matches(".desktop").eq_ignore_ascii_case(app);
-    games.into_iter().find(|g| same(&g.id) || g.window.as_deref().is_some_and(same))
+    games.into_iter().find(|g| same(&g.id) || g.windows.iter().any(|w| same(w)))
+}
+
+/// Nombre de las ventanas de Windows que no traen el suyo: así llegan todas las de Nexus.
+const NAMELESS: &str = "steam_app_0";
+
+/// El juego de una ventana sin nombre propio, por su título. Muchos lo acortan:
+/// «Hollow Knight» es «Hollow Knight: Voidheart Edition».
+pub fn by_title(app: &str, title: &str, catalog: &[AppEntry]) -> Option<String> {
+    if app != NAMELESS {
+        return None;
+    }
+    let title = crate::apps::normalize(&clean_name(title));
+    let begins = |name: &str| title.chars().count() > 3 && name.strip_prefix(&title).is_some_and(|rest| !rest.starts_with(char::is_alphanumeric));
+    let games = || catalog.iter().filter(|a| a.game.is_some()).map(|a| (a, crate::apps::normalize(&clean_name(&a.name))));
+    let same = games().find(|(_, name)| *name == title && !title.is_empty());
+    same.or_else(|| games().find(|(_, name)| begins(name))).map(|(a, _)| a.id.clone())
 }
 
 /// Una partida guardada por el medidor, con el nombre del juego.

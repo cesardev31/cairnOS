@@ -121,7 +121,7 @@ pub fn find(places: &Places) -> Vec<Found> {
                     source: Source::Epic,
                     exec,
                     dir: Some(dir),
-                    window: exe.rsplit('/').next().filter(|e| !e.is_empty()).map(str::to_lowercase),
+                    windows: exe.rsplit('/').next().filter(|e| !e.is_empty()).map(str::to_lowercase).into_iter().collect(),
                     last_played: 0,
                     size: 0,
                     art: Art::default(),
