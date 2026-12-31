@@ -4,7 +4,7 @@
 # Uso: run.sh [CARPETA_DE_BINARIOS] — deja capturas en $WORK.
 set -eu
 here=$(dirname "$(realpath "$0")"); root=$here/../..; bin=${1:-/usr/bin}
-export WORK=${WORK:-/dev/shm/games-test} STEPS=$here/steps.sh EXTRA=${WORK:-/dev/shm/games-test}-home
+export WORK=${WORK:-/dev/shm/games-test} STEPS=${STEPS:-$here/steps.sh} EXTRA=${WORK:-/dev/shm/games-test}-home
 rm -rf "$EXTRA"; steam=$EXTRA/root/.local/share/Steam; apps=$EXTRA/root/.local/share/applications; art=$steam/appcache/librarycache/287390
 mkdir -p $EXTRA/usr/bin $EXTRA/usr/share/applications $apps $EXTRA/test $steam/steamapps/common/Metro $art
 install -m755 "$bin/cairn-games" $EXTRA/usr/bin/; install -m644 $root/config/desktop/org.cairnos.Games.desktop $EXTRA/usr/share/applications/

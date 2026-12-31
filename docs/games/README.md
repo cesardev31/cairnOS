@@ -19,7 +19,7 @@ La app **Juegos** (`cairn-games`, `crates/cairn-shell/src/games/`) junta los jue
 
 ## Juego o programa
 
-1. Manda la persona: clic derecho, **Es un juego** / **No es un juego** (`~/.config/cairn/games.conf`), o el botón **+** de Juegos.
+1. Manda la persona: clic derecho en la caja de apps, **Mover a…** Juegos o cualquier otra categoría; **No es un juego** en la app Juegos (`~/.config/cairn/games.conf`); o el botón **+** de Juegos.
 2. Es un juego lo que instaló una tienda de juegos, menos sus herramientas (Proton, Steam Linux Runtime), los complementos y los motores.
 3. Lo es también una app de la categoría `Game`, salvo tiendas, lanzadores y emuladores.
 

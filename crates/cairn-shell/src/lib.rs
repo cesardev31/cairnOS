@@ -18,6 +18,7 @@
 pub const DIALOG_APP_ID: &str = "org.cairnos.Dialog";
 
 pub mod app_icons;
+pub mod app_categories;
 pub mod apps;
 pub mod battery_alerts;
 pub mod bluetooth;

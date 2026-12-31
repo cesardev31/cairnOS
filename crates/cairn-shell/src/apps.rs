@@ -7,10 +7,12 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::app_categories::Category;
+
 /// Entradas que no se listan: la Terminal ya tiene la suya (`org.cairnos.Terminal`).
 const HIDDEN: [&str; 3] = ["foot", "footclient", "foot-server"];
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AppEntry {
     /// Id de dock (nombre corto del sistema o id de la entrada).
     pub id: String,
@@ -24,6 +26,18 @@ pub struct AppEntry {
     pub icon: Option<String>,
     /// Clave `Categories=` tal cual (`Game;ActionGame;`).
     pub categories: String,
+    pub category: Category,
+    /// Está en la biblioteca de juegos.
+    pub game: Option<Play>,
+}
+
+/// Lo que la caja de apps enseña de un juego además del nombre.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Play {
+    /// Portada vertical ya reducida.
+    pub cover: Option<PathBuf>,
+    /// Segundos desde 1970; 0 si nunca.
+    pub last: u64,
 }
 
 impl AppEntry {
@@ -113,7 +127,9 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
     let id = system_id(desktop_id).map(str::to_string)
         .or_else(|| get("X-Cairn-App").filter(|id| !id.is_empty()))
         .unwrap_or_else(|| desktop_id.to_string());
+    let categories = get("Categories").unwrap_or_default();
     Some(AppEntry {
+        category: Category::of(&id, &categories),
         id,
         desktop_id: desktop_id.to_string(),
         name: localized("Name")?,
@@ -122,7 +138,8 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
         exec,
         wm_class: get("StartupWMClass"),
         icon: get("Icon").filter(|i| !i.is_empty()),
-        categories: get("Categories").unwrap_or_default(),
+        categories,
+        game: None,
     })
 }
 
@@ -242,7 +259,7 @@ mod tests {
             exec: Vec::new(),
             wm_class: Some("brave-browser".into()),
             icon: Some("brave-browser".into()),
-            categories: String::new(),
+            ..AppEntry::default()
         };
         let catalog = vec![brave];
         assert_eq!(notification_app(&catalog, "brave-browser", "Brave").as_deref(), Some("navegador"));

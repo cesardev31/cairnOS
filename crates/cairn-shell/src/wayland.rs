@@ -284,8 +284,9 @@ enum MenuAction {
     Launch(String),
     /// Abrir una app del catálogo (índice).
     LaunchEntry(usize),
-    /// Lo que la persona dice de una app: es un juego, o no.
-    Game(String, bool),
+    /// «Mover a…»: abre la lista de categorías para una app.
+    Categories(String),
+    Move(String, crate::app_categories::Category),
     Activate(Handle),
     Pin(String, String),
     Unpin(String),
@@ -1880,11 +1881,26 @@ impl App {
         self.surfaces[Kind::Launcher as usize].dirty = true;
     }
 
-    fn open_launcher(&mut self, view: crate::launcher::View) {
+    /// Vuelve a leer las apps y los juegos. Con la caja abierta, sus índices
+    /// son los de la lista nueva.
+    fn load_catalog(&mut self) {
         self.catalog = crate::games::catalog();
         crate::app_icons::register_catalog(&self.catalog);
+        if self.launcher.visible() {
+            self.launcher.press(None);
+            self.launcher_press = None;
+            self.launcher.reload(&self.catalog);
+            // Los sitios del dibujo de antes ya no valen.
+            self.launcher_hits.retain(|(_, hit)| !matches!(hit, crate::launcher::LauncherHit::App(_)));
+            self.surfaces[Kind::Launcher as usize].dirty = true;
+        }
+    }
+
+    fn open_launcher(&mut self, view: crate::launcher::View) {
+        self.load_catalog();
         // Un juego recién instalado sale la próxima vez: buscarlo puede despertar un disco.
         crate::games::refresh(false);
+        self.launcher.pictures.get_or_insert_with(|| std::rc::Rc::new(crate::games::shelf::Covers::default()));
         self.launcher.open(view, &self.catalog, self.shell.reduced_motion);
         self.close_island();
         self.close_previews();
@@ -2108,6 +2124,13 @@ impl App {
                 self.launcher.show_page(page);
                 self.surfaces[Kind::Launcher as usize].dirty = true;
             }
+            Some((_, LauncherHit::Category(category))) => {
+                self.launcher.show_category(category, &self.catalog);
+                let id = category.map_or("todas", |c| c.id());
+                eprintln!("{{\"shell\":\"launcher-category\",\"category\":{id:?},\"apps\":{}}}", self.launcher.results.len());
+                self.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            Some((_, LauncherHit::Library)) => self.activate_or_launch("juegos", false),
             Some((_, LauncherHit::Answer)) => {
                 if let Some(answer) = self.launcher.answer.clone() {
                     self.copy_answer(&answer);
@@ -2329,10 +2352,7 @@ impl App {
                         )
                     },
                 ];
-                if let Some(game) = crate::games::is_game(&entry.id) {
-                    let label = if game { tr("No es un juego") } else { tr("Es un juego") };
-                    actions.push((label.into(), MenuAction::Game(entry.id.clone(), !game)));
-                }
+                actions.push((tr("Mover a…").into(), MenuAction::Categories(entry.id.clone())));
                 actions
             }
             _ => return,
@@ -2377,9 +2397,21 @@ impl App {
             match action {
                 MenuAction::Launch(id) => self.activate_or_launch(id, true),
                 MenuAction::LaunchEntry(index) => self.launch_entry(*index),
-                MenuAction::Game(id, game) => {
-                    crate::games::mark(id, *game);
-                    eprintln!("{{\"shell\":\"game\",\"app\":{id:?},\"game\":{game}}}");
+                MenuAction::Categories(id) => {
+                    use crate::app_categories::Category;
+                    let now = self.catalog.iter().find(|a| a.id == *id).map(|a| a.category);
+                    let mut items: Vec<_> = Category::ALL
+                        .into_iter()
+                        .filter(|c| Some(*c) != now)
+                        .map(|c| (tr(c.name()).to_string(), MenuAction::Move(id.clone(), c)))
+                        .collect();
+                    items.push((tr("Cancelar").into(), MenuAction::Cancel));
+                    self.show_menu("Categories", (menu.rect.x, menu.rect.y), items);
+                }
+                MenuAction::Move(id, category) => {
+                    crate::games::move_to(id, *category);
+                    self.load_catalog();
+                    eprintln!("{{\"shell\":\"app-moved\",\"app\":{id:?},\"category\":{:?}}}", category.id());
                 }
                 MenuAction::Activate(handle) => {
                     if let Some(seat) = &self.seat {
@@ -2442,7 +2474,7 @@ impl App {
                         self.surfaces[Kind::Launcher as usize].dirty = true;
                     }
                 }
-                Some((_, LauncherHit::Page(_) | LauncherHit::Answer)) => shape = Shape::Pointer,
+                Some((_, LauncherHit::Page(_) | LauncherHit::Answer | LauncherHit::Category(_) | LauncherHit::Library)) => shape = Shape::Pointer,
                 _ => {}
             }
         }
@@ -2841,6 +2873,7 @@ impl App {
                 self.clipboard.selected = 0;
                 self.clipboard.scroll = 0;
             }
+            LauncherKey::Tab | LauncherKey::BackTab => {}
         }
         self.surfaces[Kind::Launcher as usize].dirty = true;
     }
@@ -3658,8 +3691,7 @@ impl App {
 
     /// El navegador recién elegido va al dock, junto a Archivos, como el del sistema.
     fn pin_browser(&mut self, id: &str) {
-        self.catalog = crate::games::catalog();
-        crate::app_icons::register_catalog(&self.catalog);
+        self.load_catalog();
         let mut ids = self.shell.dock.pinned_ids();
         if ids.iter().any(|i| i == id) || !self.catalog.iter().any(|a| a.id == id) {
             return;
@@ -3674,8 +3706,7 @@ impl App {
 
     /// Vuelve a poner los nombres guardados en el idioma nuevo.
     fn relabel(&mut self) {
-        self.catalog = crate::games::catalog();
-        crate::app_icons::register_catalog(&self.catalog);
+        self.load_catalog();
         for item in &mut self.shell.dock.items {
             item.label = if item.id == crate::dock::LAUNCHER_ID {
                 tr("Aplicaciones").into()
@@ -4794,6 +4825,10 @@ impl Dispatch<WlKeyboard, ()> for App {
                     106 => LauncherKey::Right,
                     104 => LauncherKey::PageUp,
                     109 => LauncherKey::PageDown,
+                    15 if app.keyboard.as_ref().is_some_and(|s| s.mod_name_is_active(xkb::MOD_NAME_SHIFT, xkb::STATE_MODS_EFFECTIVE)) => {
+                        LauncherKey::BackTab
+                    }
+                    15 => LauncherKey::Tab,
                     _ => {
                         let text = app
                             .keyboard
@@ -4828,8 +4863,7 @@ impl App {
                 && !self.catalog.iter().any(|a| a.id == id)
                 && self.unknown_apps.insert(app_id)
             {
-                self.catalog = crate::games::catalog();
-                crate::app_icons::register_catalog(&self.catalog);
+                self.load_catalog();
             }
         }
         let mut running: Vec<(String, String, bool)> = Vec::new();

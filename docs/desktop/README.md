@@ -226,10 +226,16 @@ La **caja de apps** (`launcher.rs`) es una capa con vidrio y teclado exclusivo. 
 
 - **Catálogo** (`apps.rs`): las entradas de `~/.local/share/applications` y de `$XDG_DATA_DIRS/applications`, con el nombre localizado (`Name[es_CO]`, `Name[es]`, `Name`). Se ocultan las que llevan `NoDisplay` o `Hidden`, las de foot (ya representadas por `org.cairnos.Terminal`) y el instalador fuera del medio live.
 - **Búsqueda al escribir:** no distingue tildes ni mayúsculas, busca en el nombre, el nombre genérico y las palabras clave, y pone primero las que empiezan por el texto.
-- **Navegación:** cuadrícula según el tamaño de los iconos, de hasta 7×5, con páginas y puntos de página. Se navega con flechas, RePág y AvPág o la rueda; Intro abre la selección. Escape borra la búsqueda y, con la búsqueda vacía, cierra el lanzador.
-- **Ratón:** un clic fuera de los iconos lo cierra. El clic derecho sobre una app ofrece «Abrir» y «Añadir al Dock» o «Quitar del Dock».
+- **Categorías** (`app_categories.rs`): una fila arriba con las que tengan algo, las mismas de la Tienda. Salen de `Categories` de cada entrada; con clic derecho, «Mover a…» manda lo que diga la persona (`~/.config/cairn/app-categories.conf`). «Todas» lleva las apps por orden alfabético y, en una franja aparte, los últimos juegos con «Ver todos», que abre la app Juegos. «Juegos» los enseña con su portada y las tiendas al final. Llevar algo a Juegos lo mete en la biblioteca y sacarlo lo quita. La caja mide lo mismo en todas. Al escribir se busca en todo, esté la que esté.
+- **Portadas** (`games/shelf.rs`): las lee un hilo aparte y se sueltan al cerrar la caja.
+- **Navegación:** cuadrícula según el tamaño de los iconos, de hasta 7×5, con páginas y puntos de página. Se navega con flechas, RePág y AvPág o la rueda; Tab y Mayús + Tab cambian de categoría; Intro abre la selección. Escape borra la búsqueda y, con la búsqueda vacía, cierra el lanzador.
+- **Ratón:** un clic fuera de los iconos lo cierra. El clic derecho sobre una app ofrece «Abrir», «Añadir al Dock» o «Quitar del Dock» y «Mover a…».
+
+![Todas, Juegos y Mover a…, en la máquina de prueba](launcher/categorias.png)
 
 Prueba en una sesión real: `python3 scripts/testbed_launcher.py` (`launcher/results.json` y capturas). Abre las vistas, saca una app del dock, la devuelve desde la caja, usa el buscador y cambia los ajustes. El coste de CPU por cuadro lo mide `cargo run --release -p cairn-shell --all-features --example frame_cost`.
+
+Las categorías se prueban con `STEPS=$PWD/docs/desktop/launcher/categorias.sh docs/games/run.sh` (`launcher/categorias.json`).
 
 ### Iconos de las apps de terceros
 

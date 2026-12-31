@@ -12,7 +12,7 @@
 mod art;
 mod epic;
 mod nexus;
-mod shelf;
+pub mod shelf;
 mod steam;
 #[cfg(test)]
 mod tests;
@@ -22,7 +22,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use crate::apps::AppEntry;
+use crate::app_categories::Category;
+use crate::apps::{AppEntry, Play};
 pub use ui::run;
 
 /// Cambia cuando cambia lo que se guarda: obliga a mirar de nuevo.
@@ -173,6 +174,10 @@ pub fn choose(places: &Places, id: &str, game: bool) -> std::io::Result<()> {
     let mut all: Vec<_> = choices(places).into_iter().filter(|(k, _)| k != id).collect();
     all.push((id.to_string(), game));
     all.sort();
+    // Que no lo siga reteniendo en Juegos un «Mover a…» de antes.
+    if !game && crate::app_categories::chosen(&places.home).get(id) == Some(&Category::Games) {
+        crate::app_categories::choose(&places.home, id, None)?;
+    }
     let text: String = all.iter().map(|(id, yes)| format!("{} {id}\n", if *yes { "yes" } else { "no" })).collect();
     write_atomic(&places.choices(), text.as_bytes())
 }
@@ -352,21 +357,54 @@ pub fn refresh(force: bool) {
     });
 }
 
-/// Catálogo del lanzador: las apps y los juegos de las tiendas, que no tienen entrada propia.
+/// Catálogo del lanzador: las apps y los juegos de las tiendas, que no tienen
+/// entrada propia, cada uno en la categoría que dice la persona o la suya.
 pub fn catalog() -> Vec<AppEntry> {
     let mut apps = crate::apps::catalog();
     if let Some(places) = Places::user() {
         add_to(&mut apps, library(&places));
+        sort_out(&mut apps, &crate::app_categories::chosen(&places.home));
     }
     apps
+}
+
+fn sort_out(apps: &mut [AppEntry], chosen: &HashMap<String, Category>) {
+    for app in apps {
+        // Los de la biblioteca están siempre en Juegos.
+        if app.game.is_none() && let Some(category) = chosen.get(&app.id) {
+            app.category = *category;
+        }
+    }
+}
+
+/// «Mover a…» en la caja de apps. Llevar algo a Juegos lo mete en la
+/// biblioteca, y sacarlo de ahí lo quita.
+pub fn move_to(id: &str, category: Category) {
+    let Some(places) = Places::user() else { return };
+    if let Err(e) = crate::app_categories::choose(&places.home, id, Some(category)) {
+        eprintln!("cairn-shell: {}: {e}", crate::app_categories::path(&places.home).display());
+    }
+    if is_game(id).is_some_and(|game| game != (category == Category::Games)) {
+        mark(id, category == Category::Games);
+    }
 }
 
 fn add_to(apps: &mut Vec<AppEntry>, games: Vec<Game>) {
     let before = apps.len();
     for g in games {
+        let play = (!g.hidden).then(|| Play { cover: g.art.cover.clone(), last: g.last_played });
+        if let Some(app) = apps.iter_mut().find(|a| a.id == g.id) {
+            app.game = play;
+            // Quitado de Juegos: vuelve a donde estaría si no lo fuera.
+            app.category = if g.hidden { Category::of("", &app.categories.replace("Game", "")) } else { Category::Games };
+            continue;
+        }
         // Con un acceso directo ya hecho (los crean las tiendas) no sale dos veces.
-        let twice = apps.iter().any(|a| a.id == g.id || g.exec.iter().any(|x| x.contains("://") && a.exec.contains(x)));
-        if g.source == Source::App || twice {
+        if let Some(app) = apps.iter_mut().find(|a| g.exec.iter().any(|x| x.contains("://") && a.exec.contains(x))) {
+            app.game = play;
+            continue;
+        }
+        if g.source == Source::App {
             continue;
         }
         apps.push(AppEntry {
@@ -378,7 +416,9 @@ fn add_to(apps: &mut Vec<AppEntry>, games: Vec<Game>) {
             exec: g.exec,
             wm_class: g.window,
             icon: g.art.icon.map(|p| p.to_string_lossy().into_owned()),
+            category: if g.hidden { Category::Utilities } else { Category::Games },
             categories: "Game;".into(),
+            game: play,
         });
     }
     if apps.len() > before {
@@ -394,7 +434,7 @@ pub fn is_game(id: &str) -> Option<bool> {
     Some(library(&Places::user()?).iter().any(|g| g.id == id && !g.hidden))
 }
 
-/// «Es un juego» o «No es un juego», desde cualquier menú.
+/// Que algo es un juego, o no, desde cualquier menú.
 pub fn mark(id: &str, game: bool) {
     let Some(places) = Places::user() else { return };
     match choose(&places, id, game) {

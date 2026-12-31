@@ -43,6 +43,9 @@ fn main() -> ExitCode {
                 .and_then(|i| args.get(i + 1))
                 .map(String::as_str)
         };
+        #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+        let catalog = cairn_shell::games::catalog();
+        #[cfg(not(all(target_os = "linux", feature = "wayland-layer-shell")))]
         let catalog = cairn_shell::apps::catalog();
         cairn_shell::app_icons::register_catalog(&catalog);
         if let Some(mode) = value("--dock") {
@@ -65,6 +68,9 @@ fn main() -> ExitCode {
         let launcher = value("--launcher").map(|query| {
             let mut state = cairn_shell::launcher::LauncherState::default();
             state.open(cairn_shell::launcher::View::from_id(value("--launcher-view").unwrap_or_default()), &catalog, true);
+            if let Some(id) = value("--launcher-category") {
+                state.show_category(cairn_shell::app_categories::Category::ALL.into_iter().find(|c| c.id() == id), &catalog);
+            }
             for c in query.chars() {
                 state.key(cairn_shell::launcher::LauncherKey::Text(c.to_string()), &catalog);
             }
@@ -88,6 +94,13 @@ fn main() -> ExitCode {
                         mode: dock.mode,
                         button,
                     };
+                    let pictures: std::rc::Rc<dyn cairn_shell::launcher::Pictures> =
+                        std::rc::Rc::new(cairn_shell::games::shelf::Covers::default());
+                    state.pictures = Some(pictures.clone());
+                    // La primera vez pide las portadas; la segunda ya las tiene.
+                    cairn_shell::launcher::draw(&mut canvas.clone(), &mut state, &catalog, &shell.theme, &place, false, &mut fonts);
+                    pictures.wait();
+                    state.refresh();
                     cairn_shell::launcher::draw(&mut canvas, &mut state, &catalog, &shell.theme, &place, false, &mut fonts);
                 }
                 if let Some(count) = value("--previews").and_then(|n| n.parse::<usize>().ok()) {

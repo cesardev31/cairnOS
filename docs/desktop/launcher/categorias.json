@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-31",
+  "unit_tests": {
+    "command": "cargo test --offline -p cairn-shell --features wayland-layer-shell --lib",
+    "passed": 361,
+    "failed": 0
+  },
+  "desktop": {
+    "command": "STEPS=$PWD/docs/desktop/launcher/categorias.sh docs/games/run.sh sysroot/usr/bin",
+    "accelerator": "kvm",
+    "input": "teclado y puntero USB virtuales contra cairn-compositor y cairn-shell",
+    "steps": [
+      "Juegos: los dos juegos, su app y la tienda",
+      "Oficina solo tiene Notas",
+      "desde Oficina se busca en todas",
+      "tocar Todas deja la búsqueda",
+      "Mover a… Creación, y queda guardado",
+      "sacar un juego de Juegos lo quita de la biblioteca",
+      "tocar un juego de la franja lo abre",
+      "Tab va a Juegos e Intro abre el último",
+      "Ver todos abre la app Juegos"
+    ],
+    "failures": 0
+  },
+  "installed_pc": {
+    "command": "cairn-shell --render-ppm … --launcher \"\" --launcher-view compacta|completa --launcher-category games|office|utilities",
+    "result": "con las apps y los juegos de la cuenta, en 1920×1080"
+  },
+  "pending": [
+    "uso en el PC tras actualizar cairn-desktop"
+  ]
+}

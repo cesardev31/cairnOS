@@ -4,10 +4,14 @@
 //! desenfocado, un panel compacto junto al dock o solo el buscador en el centro.
 //! El buscador sale además con Super + Espacio en cualquier caso.
 //!
+//! Arriba van las categorías que tengan algo. «Todas» enseña las apps y, en una
+//! franja aparte, los últimos juegos; «Juegos» los enseña con su portada.
+//!
 //! Teclado: escribir filtra (sin tildes ni mayúsculas), flechas mueven la
-//! selección, Intro abre, Escape cierra. La rueda o RePág/AvPág cambian de
+//! selección, Tab cambia de categoría, Intro abre, Escape cierra. La rueda o RePág/AvPág cambian de
 //! página. Un icono se puede arrastrar al dock.
 
+use crate::app_categories::Category;
 use crate::apps::AppEntry;
 use crate::desktop_render::{TextPainter, TextStyle, draw_app_icon};
 use crate::dock::DockMode;
@@ -20,6 +24,14 @@ const FIELD_H: f32 = 44.0;
 const FIELD_TOP: f32 = 64.0;
 /// Margen inferior que se deja libre para el dock.
 const BOTTOM_SPACE: f32 = 120.0;
+/// Fila de categorías, con el aire que lleva encima y debajo.
+const CHIP_H: f32 = 30.0;
+const CHIPS_H: f32 = 12.0 + CHIP_H + 12.0;
+/// Hueco bajo la cuadrícula, para los puntos de página.
+const DOTS_H: f32 = 22.0;
+/// Franja de los últimos juegos: título y tarjetas.
+const STRIP_H: f32 = 118.0;
+const CARD_H: f32 = 76.0;
 /// Vista compacta: relleno, separación con el dock y cuadrícula.
 const PANEL_PAD: f32 = 18.0;
 const PANEL_GAP: f32 = 14.0;
@@ -62,6 +74,10 @@ pub enum LauncherHit {
     /// Índice dentro del catálogo.
     App(usize),
     Page(usize),
+    /// Una categoría, o todas.
+    Category(Option<Category>),
+    /// «Ver todos» los juegos: abre la app Juegos.
+    Library,
     /// Resultado de una cuenta: se copia.
     Answer,
     /// Dentro del panel, sin nada que pulsar.
@@ -81,6 +97,8 @@ pub enum LauncherKey {
     PageDown,
     Enter,
     Escape,
+    Tab,
+    BackTab,
 }
 
 /// Qué hacer tras una tecla.
@@ -92,6 +110,20 @@ pub enum LauncherCommand {
     /// Copiar el resultado de una cuenta al portapapeles.
     Copy(String),
     Close,
+}
+
+/// Quien carga las portadas sin parar el escritorio.
+pub trait Pictures {
+    /// Empieza un dibujo: lo que se pida desde aquí es lo que se ve.
+    fn begin(&self);
+    /// Dibuja la imagen si ya llegó; si no, la pide.
+    fn draw(&self, canvas: &mut Canvas, path: &std::path::Path, rect: Rect);
+    /// Recoge las que llegaron: ¿hay que volver a dibujar?
+    fn moving(&self) -> bool;
+    /// Espera a que estén todas, para un dibujo suelto.
+    fn wait(&self);
+    /// Suelta la memoria.
+    fn clear(&self);
 }
 
 #[derive(Clone)]
@@ -108,8 +140,23 @@ pub struct LauncherState {
     pub results: Vec<usize>,
     /// Lo escrito es una cuenta: su resultado ocupa el lugar de las apps.
     pub answer: Option<String>,
-    /// Apps sin filtrar: de ellas sale el alto del panel, que no cambia al buscar.
+    pub category: Option<Category>,
+    /// Categorías con algo dentro, en orden.
+    tabs: Vec<Category>,
+    /// Los últimos juegos, para la franja de «Todas».
+    pub recent: Vec<usize>,
+    /// Juego de la franja seleccionado: la cuadrícula no tiene entonces selección.
+    pub in_strip: Option<usize>,
+    /// Apps de «Todas»: de ellas sale el alto del panel, que no cambia al
+    /// buscar ni al pasar de una categoría a otra.
     total: usize,
+    pub pictures: Option<std::rc::Rc<dyn Pictures>>,
+    /// Sitio de cada categoría en el último dibujo, y la pastilla que se
+    /// desliza de una a otra (posición y ancho).
+    chips: Vec<Chip>,
+    chip: [SpringIntegrator; 2],
+    /// Al cambiar de categoría el contenido entra desde ese lado.
+    slide: SpringIntegrator,
     /// Columnas y filas de la última composición (para las flechas).
     pub grid: (usize, usize),
     /// Lado de los iconos elegido en Ajustes.
@@ -129,6 +176,9 @@ pub struct LauncherState {
     layer: Option<Layer>,
 }
 
+/// Categoría, su rectángulo (dentro de la caja) y si cabe su nombre.
+type Chip = (Option<Category>, Rect, bool);
+
 /// Dibujo del contenido y sus zonas, con el origen en la esquina de la caja.
 type Layer = (Canvas, Vec<(Rect, LauncherHit)>);
 
@@ -144,7 +194,15 @@ impl Default for LauncherState {
             page: 0,
             results: Vec::new(),
             answer: None,
+            category: None,
+            tabs: Vec::new(),
+            recent: Vec::new(),
+            in_strip: None,
             total: 0,
+            pictures: None,
+            chips: Vec::new(),
+            chip: [SpringIntegrator::new(0.0, MotionSpec::SEGMENTED); 2],
+            slide: SpringIntegrator::new(0.0, MotionSpec::SEGMENTED),
             grid: (0, 0),
             icon: 64.0,
             pressed: None,
@@ -165,6 +223,9 @@ impl LauncherState {
         self.query.clear();
         self.pressed = None;
         self.lifted = None;
+        self.category = None;
+        self.chips.clear();
+        self.slide.set_target(0.0, true);
         self.filter(catalog);
         self.page_at.set_target(0.0, true);
         self.height.set_target(self.bar_height(), true);
@@ -194,6 +255,7 @@ impl LauncherState {
     pub fn tick(&mut self, dt: f32, reduced: bool) -> bool {
         if !self.visible() {
             self.layer = None;
+            self.drop_pictures();
             return false;
         }
         let mut active = self.progress.step(dt, reduced);
@@ -201,6 +263,7 @@ impl LauncherState {
             // Invisible: no hace falta esperar a la cola del muelle.
             self.progress.set_target(0.0, true);
             self.layer = None;
+            self.drop_pictures();
             active = true;
         }
         let mut content = self.page_at.step(dt, reduced);
@@ -208,10 +271,20 @@ impl LauncherState {
         for axis in &mut self.mark {
             content |= axis.step(dt, reduced);
         }
+        for axis in self.chip.iter_mut().chain([&mut self.slide]) {
+            content |= axis.step_px(dt, reduced);
+        }
+        content |= self.pictures.as_ref().is_some_and(|p| p.moving());
         if content {
             self.layer = None;
         }
         active || content
+    }
+
+    fn drop_pictures(&self) {
+        if let Some(pictures) = &self.pictures {
+            pictures.clear();
+        }
     }
 
     /// Algo del contenido cambió: hay que volver a dibujarlo.
@@ -219,24 +292,55 @@ impl LauncherState {
         self.layer = None;
     }
 
+    fn searching(&self) -> bool {
+        !self.query.trim().is_empty()
+    }
+
+    /// Los juegos se ven con su portada.
+    fn covers(&self) -> bool {
+        self.view != View::Search && self.category == Some(Category::Games) && !self.searching()
+    }
+
+    /// La franja de juegos: solo en «Todas» y sin buscar.
+    fn strip(&self) -> bool {
+        self.view != View::Search && self.category.is_none() && !self.searching() && !self.recent.is_empty()
+    }
+
     pub fn filter(&mut self, catalog: &[AppEntry]) {
+        let searching = self.searching();
+        self.tabs = Category::ALL.into_iter().filter(|c| catalog.iter().any(|a| a.category == *c)).collect();
+        if self.category.is_some_and(|c| !self.tabs.contains(&c)) {
+            self.category = None;
+        }
+        // Buscar mira en todo, esté la categoría que esté.
         let mut results: Vec<usize> = (0..catalog.len())
-            .filter(|&i| catalog[i].matches(&self.query))
+            .filter(|&i| match self.category {
+                _ if searching => catalog[i].matches(&self.query),
+                Some(c) => catalog[i].category == c,
+                None => self.view == View::Search || catalog[i].game.is_none(),
+            })
             .collect();
-        results.sort_by_key(|&i| catalog[i].rank(&self.query));
+        let last = |i: usize| std::cmp::Reverse(catalog[i].game.as_ref().map_or(0, |g| g.last));
+        if searching {
+            results.sort_by_key(|&i| catalog[i].rank(&self.query));
+        } else if self.covers() {
+            // Lo último jugado delante; las tiendas y lanzadores, al final.
+            results.sort_by_key(|&i| (catalog[i].game.is_none(), last(i)));
+        }
+        self.recent = (0..catalog.len()).filter(|&i| catalog[i].game.is_some()).collect();
+        self.recent.sort_by_key(|&i| last(i));
+        self.recent.truncate(4);
+        self.in_strip = None;
         self.answer = crate::calc::answer(&self.query);
         if self.answer.is_some() {
             results.clear();
         }
-        let searching = !self.query.trim().is_empty();
         if self.view == View::Search {
             // El buscador empieza vacío y enseña pocas respuestas, las mejores.
             results.truncate(if searching { ROWS } else { 0 });
             self.grid = (1, ROWS);
         }
-        if !searching {
-            self.total = results.len();
-        }
+        self.total = catalog.iter().filter(|a| a.game.is_none()).count();
         self.results = results;
         self.selected = 0;
         self.marked = searching;
@@ -245,6 +349,38 @@ impl LauncherState {
         self.mark.iter_mut().for_each(|m| m.set_target(0.0, true));
         self.height.set_target(self.bar_height(), false);
         self.layer = None;
+    }
+
+    /// Enseña una categoría (`None`, todas) y deja la búsqueda.
+    pub fn show_category(&mut self, category: Option<Category>, catalog: &[AppEntry]) {
+        let at = |c: Option<Category>| c.map_or(0, |c| 1 + self.tabs.iter().position(|t| *t == c).unwrap_or(0));
+        let (from, to) = (at(self.category), at(category));
+        self.query.clear();
+        self.category = category;
+        self.filter(catalog);
+        if from != to {
+            self.slide.set_target(if to > from { 28.0 } else { -28.0 }, true);
+            self.slide.set_target(0.0, false);
+        }
+        if let Some((_, r, _)) = self.chips.iter().find(|c| c.0 == category) {
+            self.chip[0].set_target(r.x, false);
+            self.chip[1].set_target(r.w, false);
+        }
+    }
+
+    /// Como [`Self::filter`], pero sin moverse de donde se estaba.
+    pub fn reload(&mut self, catalog: &[AppEntry]) {
+        let page = self.page;
+        self.filter(catalog);
+        self.show_page(page);
+        self.page_at.set_target(self.page as f32, true);
+    }
+
+    fn turn_category(&mut self, forward: bool, catalog: &[AppEntry]) {
+        let all: Vec<_> = std::iter::once(None).chain(self.tabs.iter().copied().map(Some)).collect();
+        let at = all.iter().position(|c| *c == self.category).unwrap_or(0);
+        let step = if forward { 1 } else { all.len() - 1 };
+        self.show_category(all[(at + step) % all.len()], catalog);
     }
 
     fn bar_height(&self) -> f32 {
@@ -262,6 +398,9 @@ impl LauncherState {
 
     /// Selecciona un resultado; el resaltado se desliza hasta él.
     pub fn select(&mut self, index: usize) -> bool {
+        if self.in_strip.take().is_some() {
+            self.marked = false;
+        }
         if self.results.is_empty() {
             return false;
         }
@@ -285,7 +424,22 @@ impl LauncherState {
 
     /// El puntero pasa por una app del catálogo.
     pub fn hover(&mut self, app: usize) -> bool {
-        self.results.iter().position(|&i| i == app).is_some_and(|at| self.select(at))
+        if let Some(at) = self.results.iter().position(|&i| i == app) {
+            return self.select(at);
+        }
+        self.recent.iter().position(|&i| i == app).is_some_and(|at| self.select_recent(at))
+    }
+
+    /// Selecciona un juego de la franja.
+    fn select_recent(&mut self, at: usize) -> bool {
+        let at = at.min(self.recent.len().saturating_sub(1));
+        let new = self.in_strip != Some(at);
+        self.in_strip = Some(at);
+        self.marked = false;
+        if new {
+            self.layer = None;
+        }
+        new
     }
 
     pub fn press(&mut self, app: Option<usize>) {
@@ -297,6 +451,7 @@ impl LauncherState {
         self.page = page.min(self.pages() - 1);
         self.selected = (self.page * self.page_size()).min(self.results.len().saturating_sub(1));
         self.marked = false;
+        self.in_strip = None;
         self.page_at.set_target(self.page as f32, false);
         self.layer = None;
     }
@@ -314,6 +469,10 @@ impl LauncherState {
                 self.filter(catalog);
             }
             LauncherKey::Escape => return LauncherCommand::Close,
+            LauncherKey::Enter if self.in_strip.is_some() => {
+                let game = self.in_strip.and_then(|at| self.recent.get(at));
+                return game.map_or(LauncherCommand::None, |&index| LauncherCommand::Launch(index));
+            }
             LauncherKey::Enter => {
                 return match (self.results.get(self.selected), &self.answer) {
                     (Some(&index), _) => LauncherCommand::Launch(index),
@@ -335,7 +494,19 @@ impl LauncherState {
                 }
                 self.filter(catalog);
             }
+            LauncherKey::Tab | LauncherKey::BackTab if list => return LauncherCommand::None,
+            LauncherKey::Tab => self.turn_category(true, catalog),
+            LauncherKey::BackTab => self.turn_category(false, catalog),
             LauncherKey::Left | LauncherKey::Right if list => return LauncherCommand::None,
+            LauncherKey::Left | LauncherKey::Right | LauncherKey::Up | LauncherKey::Down if self.in_strip.is_some() => {
+                let at = self.in_strip.unwrap_or(0);
+                match key {
+                    LauncherKey::Left => self.select_recent(at.saturating_sub(1)),
+                    LauncherKey::Right => self.select_recent(at + 1),
+                    LauncherKey::Up => self.select(self.selected),
+                    _ => false,
+                };
+            }
             // La primera flecha solo enseña dónde está la selección.
             LauncherKey::Left | LauncherKey::Right | LauncherKey::Up | LauncherKey::Down if !self.marked => {
                 self.select(self.selected);
@@ -350,8 +521,12 @@ impl LauncherState {
                 self.select(self.selected.saturating_sub(cols));
             }
             LauncherKey::Down => {
-                if self.selected + cols < self.results.len() {
-                    self.select(self.selected + cols);
+                let next = self.selected + cols;
+                // De la última fila a la vista se baja a los juegos.
+                if self.strip() && (next >= self.results.len() || next / self.page_size() != self.page) {
+                    self.select_recent(self.selected % cols * self.recent.len() / cols);
+                } else if next < self.results.len() {
+                    self.select(next);
                 }
             }
             LauncherKey::PageUp => self.turn_page(false),
@@ -368,20 +543,50 @@ impl LauncherState {
         }
     }
 
+    /// Casilla de un juego: su portada de 2:3 y el nombre.
+    fn cover_tile(&self) -> (f32, f32) {
+        let w = match self.view {
+            View::Full => 164.0,
+            _ => (PANEL_GRID.0 as f32 * self.tile().0 / 4.0).floor(),
+        };
+        (w, cover_size(w).1 + 36.0)
+    }
+
+    /// Dónde empieza el contenido dentro de la caja.
+    fn top(&self) -> f32 {
+        match self.view {
+            View::Full => FIELD_TOP + FIELD_H + CHIPS_H + 14.0,
+            _ => PANEL_PAD + FIELD_H + CHIPS_H,
+        }
+    }
+
+    /// Alto del contenido bajo las categorías: cuadrícula, puntos y juegos.
+    /// En el panel sale de las apps que haya y es el mismo en toda categoría.
+    fn body(&self, output: (f32, f32)) -> f32 {
+        let strip = if self.recent.is_empty() { 0.0 } else { STRIP_H };
+        match self.view {
+            View::Full => output.1 - self.top() - BOTTOM_SPACE,
+            _ => {
+                let th = self.tile().1;
+                let cols = fits(output.0 - 60.0, self.tile().0, PANEL_GRID.0);
+                let most = fits(output.1 - 260.0 - FIELD_H - 40.0 - strip, th, PANEL_GRID.1);
+                let rows = self.total.div_ceil(cols).clamp(1, most);
+                let body = rows as f32 * th + DOTS_H + strip;
+                // Que en Juegos quepa al menos una fila de portadas entera.
+                if self.tabs.contains(&Category::Games) { body.max(self.cover_tile().1 + DOTS_H) } else { body }
+            }
+        }
+    }
+
     /// Columnas y filas que caben en la salida.
     fn grid_for(&self, output: (f32, f32)) -> (usize, usize) {
-        let (tw, th) = self.tile();
-        let fit = |space: f32, tile: f32, max: usize| (space / tile).floor().clamp(1.0, max as f32) as usize;
-        match self.view {
-            View::Search => (1, ROWS),
-            View::Full => (
-                fit(output.0 - 160.0, tw, 7),
-                fit(output.1 - FIELD_TOP - FIELD_H - 48.0 - BOTTOM_SPACE, th, 5),
-            ),
-            View::Compact => (
-                fit(output.0 - 60.0, tw, PANEL_GRID.0),
-                fit(output.1 - 260.0 - FIELD_H, th, PANEL_GRID.1),
-            ),
+        let (tw, th) = if self.covers() { self.cover_tile() } else { self.tile() };
+        let room = self.body(output) - DOTS_H - if self.strip() { STRIP_H } else { 0.0 };
+        match (self.view, self.covers()) {
+            (View::Search, _) => (1, ROWS),
+            (View::Full, covers) => (fits(output.0 - 160.0, tw, if covers { 8 } else { 7 }), fits(room, th, 5)),
+            (View::Compact, true) => (4, fits(room, th, 4)),
+            (View::Compact, false) => (fits(output.0 - 60.0, tw, PANEL_GRID.0), fits(room, th, PANEL_GRID.1)),
         }
     }
 
@@ -395,9 +600,9 @@ impl LauncherState {
                 Rect::new(((w - bar) * 0.5).round(), (h * 0.22).round(), bar, self.height.value.round())
             }
             View::Compact => {
-                let (tw, th) = self.tile();
-                let pw = self.grid.0 as f32 * tw + PANEL_PAD * 2.0;
-                let ph = PANEL_PAD * 2.0 + FIELD_H + 14.0 + self.total.div_ceil(self.grid.0.max(1)).clamp(1, self.grid.1) as f32 * th + 22.0;
+                let tw = self.tile().0;
+                let pw = fits(w - 60.0, tw, PANEL_GRID.0) as f32 * tw + PANEL_PAD * 2.0;
+                let ph = self.top() + self.body(output) + PANEL_PAD;
                 let (x, y) = match place.mode {
                     DockMode::Lateral => (place.dock.x + place.dock.w + PANEL_GAP, (h - ph) * 0.5),
                     _ => ((w - pw) * 0.5, place.dock.y - PANEL_GAP - ph),
@@ -406,6 +611,17 @@ impl LauncherState {
             }
         }
     }
+}
+
+/// Cuántas casillas caben: al menos una y, como mucho, `max`.
+fn fits(space: f32, tile: f32, max: usize) -> usize {
+    (space / tile).floor().clamp(1.0, max as f32) as usize
+}
+
+/// Portada dentro de una casilla de ancho `w`.
+fn cover_size(w: f32) -> (f32, f32) {
+    let w = (w - 16.0).floor();
+    (w, (w * 1.5).round())
 }
 
 /// Dónde está el dock, para salir junto a él.
@@ -469,7 +685,12 @@ pub fn icon_in(state: &LauncherState, tile: Rect) -> Rect {
     if state.view == View::Search {
         return Rect::new(tile.x + 10.0, tile.y + (tile.h - 34.0) * 0.5, 34.0, 34.0);
     }
-    Rect::new(tile.x + (tile.w - state.icon) * 0.5, tile.y + 12.0, state.icon, state.icon)
+    if tile.w > tile.h * 1.6 {
+        // Tarjeta de un juego: sobre su portada.
+        return Rect::new(tile.x + 8.0, tile.y + (tile.h - 40.0) * 0.5, 40.0, 40.0);
+    }
+    let y = if state.covers() { (cover_size(tile.w).1 - state.icon) * 0.5 } else { 12.0 };
+    Rect::new(tile.x + (tile.w - state.icon) * 0.5, tile.y + y, state.icon, state.icon)
 }
 
 /// Dibuja la caja. `faded` indica que de la opacidad se ocupa el compositor.
@@ -486,6 +707,12 @@ pub fn draw(
     state.grid = state.grid_for(output);
     state.page = state.page.min(state.pages() - 1);
     let frame = state.frame(output, place);
+    if let Some(pictures) = &state.pictures {
+        pictures.begin();
+    }
+    if state.view != View::Search {
+        state.place_chips(frame.w, text);
+    }
     let t = state.progress.value;
     let alpha = if faded { 1.0 } else { state.opacity() };
     let full = state.view == View::Full;
@@ -589,7 +816,8 @@ fn content(
     }
     let full = state.view == View::Full;
     let (cols, rows) = state.grid;
-    let (tw, th) = state.tile();
+    let covers = state.covers();
+    let (tw, th) = if covers { state.cover_tile() } else { state.tile() };
     let field = if full {
         let w = (frame.w - 80.0).min(520.0);
         Rect::new((frame.w - w) * 0.5, FIELD_TOP, w, FIELD_H)
@@ -601,8 +829,9 @@ fn content(
         canvas.stroke_rounded(field, 14.0, 1.0, ink.line);
     }
     search_field(canvas, state, ink, field, 15.0, text);
-    let top = field.y + FIELD_H + if full { 40.0 } else { 14.0 };
+    let top = frame.y + state.top();
     let mut hits = Vec::new();
+    draw_chips(canvas, state, ink, frame, &mut hits, text);
     if let Some(answer) = &state.answer {
         let row = Rect::new(field.x, top, field.w, ROW_H + 20.0);
         answer_row(canvas, state, answer, ink, row, text);
@@ -613,7 +842,7 @@ fn content(
     let size = state.page_size();
     // Con una sola página y pocas apps, la fila queda centrada.
     let used = if full { cols.min(state.results.len().max(1)) } else { cols };
-    let left = frame.x + (frame.w - used as f32 * tw) * 0.5;
+    let left = frame.x + (frame.w - used as f32 * tw) * 0.5 + state.slide.value;
     let at = state.page_at.value;
     for page in (at.floor().max(0.0) as usize)..=(at.ceil().max(0.0) as usize) {
         let shift = (page as f32 - at) * frame.w;
@@ -628,11 +857,19 @@ fn content(
             if tile.x + tw < frame.x || tile.x > frame.x + frame.w {
                 continue;
             }
-            app_icon(canvas, state, index, app, icon_in(state, tile), text);
+            let base = if covers {
+                let (cw, ch) = cover_size(tw);
+                let cover = Rect::new((tile.x + (tw - cw) * 0.5).round(), (tile.y + 8.0).round(), cw, ch);
+                draw_cover(canvas, state, index, app, ink, cover, text);
+                cover.y + ch + 18.0
+            } else {
+                app_icon(canvas, state, index, app, icon_in(state, tile), text);
+                tile.y + 12.0 + state.icon + 21.0
+            };
             let s = style(12.5, 500.0, ink.text);
             let name = fit(&app.name, tw - 14.0, s, text);
             let w = text.measure(&name, s);
-            text.draw(canvas, tile.x + (tw - w) * 0.5, tile.y + 12.0 + state.icon + 21.0, &name, s);
+            text.draw(canvas, tile.x + (tw - w) * 0.5, base, &name, s);
             if here {
                 hits.push((tile, LauncherHit::App(index)));
             }
@@ -649,10 +886,128 @@ fn content(
             hits.push((Rect::new(cx - 8.0, y - 8.0, 16.0, 16.0), LauncherHit::Page(page)));
         }
     }
+    if state.strip() {
+        let shown = if full { state.results.len().div_ceil(cols).clamp(1, rows) } else { rows };
+        let (x, w) = if full {
+            let w = (frame.w - 160.0).min(1000.0);
+            ((frame.w - w) * 0.5, w)
+        } else {
+            (frame.x + PANEL_PAD, frame.w - PANEL_PAD * 2.0)
+        };
+        let y = top + shown as f32 * th + DOTS_H;
+        draw_strip(canvas, state, catalog, ink, Rect::new(x, y, w, STRIP_H), &mut hits, text);
+    }
     if !full {
         hits.push((frame, LauncherHit::Inside));
     }
     hits
+}
+
+impl LauncherState {
+    /// Reparte las categorías en su fila. Si no caben todos los nombres, solo
+    /// lo lleva la elegida y las demás quedan con su icono.
+    fn place_chips(&mut self, width: f32, text: &mut dyn TextPainter) {
+        let all: Vec<_> = std::iter::once(None).chain(self.tabs.iter().copied().map(Some)).collect();
+        let full = self.view == View::Full;
+        let (pad, room) = if full { (13.0, width - 80.0) } else { (9.5, width - PANEL_PAD * 2.0) };
+        let label = |c: Option<Category>| tr(c.map_or("Todas", Category::name));
+        let wide: Vec<f32> = all.iter().map(|c| (text.measure(label(*c), style(12.5, 600.0, Color::WHITE)) + pad * 2.0).round()).collect();
+        let named = wide.iter().sum::<f32>() + 2.0 * (all.len() - 1) as f32 <= room;
+        let gap = if named { 2.0 } else { 4.0 };
+        let width_of = |i: usize| if named || all[i] == self.category { wide[i] } else { 38.0 };
+        let total: f32 = (0..all.len()).map(width_of).sum::<f32>() + gap * (all.len() - 1) as f32;
+        let mut x = if full { (width - total) * 0.5 } else { PANEL_PAD };
+        let y = self.top() - 12.0 - CHIP_H - if full { 14.0 } else { 0.0 };
+        let first = self.chips.is_empty();
+        let mut chips = Vec::new();
+        for (i, c) in all.iter().enumerate() {
+            let r = Rect::new(x.round(), y, width_of(i), CHIP_H);
+            x += r.w + gap;
+            chips.push((*c, r, named || *c == self.category));
+        }
+        self.chips = chips;
+        if let Some((_, r, _)) = self.chips.iter().find(|c| c.0 == self.category) {
+            self.chip[0].set_target(r.x, first);
+            self.chip[1].set_target(r.w, first);
+        }
+    }
+}
+
+fn draw_chips(canvas: &mut Canvas, state: &LauncherState, ink: &Ink, frame: Rect, hits: &mut Vec<(Rect, LauncherHit)>, text: &mut dyn TextPainter) {
+    // Al buscar se mira en todas: ninguna queda marcada.
+    let searching = state.searching();
+    if !searching && let Some((_, r, _)) = state.chips.first() {
+        canvas.fill_rounded(Rect::new(frame.x + state.chip[0].value, frame.y + r.y, state.chip[1].value, r.h), r.h * 0.5, ink.mark);
+    }
+    for (category, r, named) in &state.chips {
+        let r = Rect::new(frame.x + r.x, frame.y + r.y, r.w, r.h);
+        let on = !searching && *category == state.category;
+        let color = if on { ink.text } else { ink.muted };
+        if *named {
+            let label = tr(category.map_or("Todas", Category::name));
+            let s = style(12.5, 600.0, color);
+            let w = text.measure(label, s);
+            text.draw(canvas, r.x + (r.w - w) * 0.5, r.y + 19.5, label, s);
+        } else {
+            let icon = category.map_or("LayoutGrid", Category::icon);
+            crate::icon::draw(canvas, icon, Rect::new(r.x + (r.w - 16.0) * 0.5, r.y + (r.h - 16.0) * 0.5, 16.0, 16.0), 2.0, color);
+        }
+        hits.push((r, LauncherHit::Category(*category)));
+    }
+}
+
+/// Portada de un juego. Las tiendas y los juegos sin imagen llevan su icono.
+fn draw_cover(canvas: &mut Canvas, state: &LauncherState, index: usize, app: &AppEntry, ink: &Ink, r: Rect, text: &mut dyn TextPainter) {
+    let radius = cover_radius(r.w);
+    canvas.fill_rounded(r, radius, ink.field);
+    match (app.game.as_ref().and_then(|g| g.cover.as_ref()), &state.pictures) {
+        (Some(cover), Some(pictures)) if state.lifted != Some(index) => pictures.draw(canvas, cover, r),
+        (Some(_), Some(_)) => {}
+        _ => {
+            let side = (r.w * 0.56).min(state.icon.max(48.0)).round();
+            app_icon(canvas, state, index, app, Rect::new((r.x + (r.w - side) * 0.5).round(), (r.y + (r.h - side) * 0.5).round(), side, side), text);
+        }
+    }
+    if state.pressed == Some(index) {
+        canvas.fill_rounded(r, radius, Color::BLACK.with_alpha(0.22));
+    }
+    canvas.stroke_rounded(r, radius, 1.0, ink.line);
+}
+
+/// Esquinas de una portada según su ancho.
+pub fn cover_radius(w: f32) -> f32 {
+    (w * 0.08).clamp(5.0, 12.0)
+}
+
+/// Últimos juegos, bajo las apps: portada pequeña, nombre y cuándo se jugó.
+fn draw_strip(canvas: &mut Canvas, state: &LauncherState, catalog: &[AppEntry], ink: &Ink, r: Rect, hits: &mut Vec<(Rect, LauncherHit)>, text: &mut dyn TextPainter) {
+    canvas.fill_rect(Rect::new(r.x, r.y, r.w, 1.0), ink.line);
+    let title = style(12.5, 650.0, ink.text);
+    text.draw(canvas, r.x + 2.0, r.y + 24.0, tr("Juegos"), title);
+    let more = style(12.5, 600.0, ink.accent);
+    let label = tr("Ver todos");
+    let w = text.measure(label, more);
+    text.draw(canvas, r.x + r.w - w - 2.0, r.y + 24.0, label, more);
+    hits.push((Rect::new(r.x + r.w - w - 12.0, r.y + 6.0, w + 12.0, 28.0), LauncherHit::Library));
+    let many = if state.view == View::Full { 4 } else { 2 };
+    let gap = 10.0;
+    let cw = ((r.w - gap * (many - 1) as f32) / many as f32).floor();
+    for (n, &index) in state.recent.iter().take(many).enumerate() {
+        let Some(app) = catalog.get(index) else { continue };
+        let card = Rect::new(r.x + n as f32 * (cw + gap), r.y + 36.0, cw, CARD_H);
+        canvas.fill_rounded(card, 13.0, if state.in_strip == Some(n) { ink.mark } else { ink.field });
+        let cover = Rect::new(card.x + 8.0, card.y + 8.0, 40.0, 60.0);
+        draw_cover(canvas, state, index, app, ink, cover, text);
+        let (x, room) = (cover.x + 52.0, cw - 72.0);
+        let name = fit(&app.name, room, title, text);
+        text.draw(canvas, x, card.y + 34.0, &name, title);
+        let last = app.game.as_ref().map_or(0, |g| g.last);
+        let when = if last == 0 { tr("Sin jugar").to_string() } else { crate::clipboard::relative_time(last * 1000, crate::clock::now_ms()) };
+        let small = style(11.5, 450.0, ink.muted);
+        let when = fit(&when, room, small, text);
+        text.draw(canvas, x, card.y + 52.0, &when, small);
+        hits.push((card, LauncherHit::App(index)));
+    }
 }
 
 /// Icono de una app: se hunde al pulsarlo y deja su sombra mientras se arrastra.
@@ -753,12 +1108,8 @@ mod tests {
                 id: crate::apps::normalize(name),
                 desktop_id: name.to_string(),
                 name: name.to_string(),
-                generic: String::new(),
-                keywords: String::new(),
                 exec: vec!["true".into()],
-                wm_class: None,
-                icon: None,
-                categories: String::new(),
+                ..AppEntry::default()
             })
             .collect()
     }
@@ -825,7 +1176,7 @@ mod tests {
 
     #[test]
     fn cuadricula_segun_la_salida() {
-        let grid = |view, icon, output| LauncherState { view, icon, ..Default::default() }.grid_for(output);
+        let grid = |view, icon, output| LauncherState { view, icon, total: 100, ..Default::default() }.grid_for(output);
         assert_eq!(grid(View::Full, 64.0, (1920.0, 1080.0)), (7, 5));
         assert_eq!(grid(View::Full, 64.0, (1280.0, 800.0)), (7, 4));
         assert_eq!(grid(View::Full, 80.0, (1280.0, 800.0)), (7, 3));
@@ -867,6 +1218,93 @@ mod tests {
             if view != View::Full {
                 assert!(glass.y > 48.0 && glass.y + glass.h < place().dock.y, "{view:?} {glass:?}");
             }
+        }
+    }
+
+    /// Las apps de siempre más dos juegos y una tienda.
+    fn with_games() -> Vec<AppEntry> {
+        let mut all = catalog();
+        for (name, last) in [("Metro", 100), ("Crash", 200)] {
+            let game = Some(crate::apps::Play { cover: None, last });
+            all.push(AppEntry { id: crate::apps::normalize(name), name: name.into(), category: Category::Games, game, ..AppEntry::default() });
+        }
+        all.push(AppEntry { id: "steam".into(), name: "Steam".into(), category: Category::Games, ..AppEntry::default() });
+        all
+    }
+
+    #[test]
+    fn las_categorias_reparten_y_buscar_mira_en_todas() {
+        let catalog = with_games();
+        let mut l = LauncherState::default();
+        l.open(View::Compact, &catalog, true);
+        assert_eq!(l.tabs, [Category::Games, Category::Utilities], "solo las que tienen algo");
+        // En «Todas» los juegos van aparte, el último jugado primero.
+        assert_eq!((l.results.as_slice(), l.recent.as_slice()), (&[0, 1, 2, 3, 4, 5, 8][..], &[7, 6][..]));
+        l.key(LauncherKey::Tab, &catalog);
+        assert_eq!((l.category, l.results.as_slice()), (Some(Category::Games), &[7, 6, 8][..]));
+        // Desde Juegos se encuentra cualquier app, y al borrar se vuelve a ellos.
+        l.key(LauncherKey::Text("calc".into()), &catalog);
+        assert_eq!(l.results, [4]);
+        l.key(LauncherKey::Escape, &catalog);
+        assert_eq!(l.results, [7, 6, 8]);
+        l.key(LauncherKey::Tab, &catalog);
+        l.key(LauncherKey::Tab, &catalog);
+        assert_eq!(l.category, None, "da la vuelta");
+        l.key(LauncherKey::BackTab, &catalog);
+        assert_eq!(l.category, Some(Category::Utilities));
+        // Si la categoría se queda vacía no se queda uno mirando nada.
+        l.show_category(Some(Category::Games), &catalog);
+        l.reload(&super::tests::catalog());
+        assert_eq!((l.category, l.recent.len()), (None, 0));
+    }
+
+    #[test]
+    fn las_flechas_bajan_a_los_juegos_y_vuelven() {
+        let catalog = with_games();
+        let mut l = LauncherState::default();
+        l.open(View::Compact, &catalog, true);
+        paint(&mut l, &catalog);
+        l.select(0);
+        for _ in 0..4 {
+            l.key(LauncherKey::Down, &catalog);
+        }
+        assert_eq!(l.in_strip, Some(0));
+        l.key(LauncherKey::Right, &catalog);
+        l.key(LauncherKey::Right, &catalog);
+        assert_eq!(l.key(LauncherKey::Enter, &catalog), LauncherCommand::Launch(6));
+        l.key(LauncherKey::Up, &catalog);
+        assert_eq!((l.in_strip, l.marked), (None, true));
+    }
+
+    #[test]
+    fn la_caja_no_cambia_de_tamano_entre_categorias() {
+        let catalog = with_games();
+        for view in [View::Compact, View::Full] {
+            let mut l = LauncherState::default();
+            l.open(view, &catalog, true);
+            let mut glass = Vec::new();
+            for category in [None, Some(Category::Games), Some(Category::Utilities)] {
+                l.show_category(category, &catalog);
+                while l.tick(1.0 / 60.0, false) {}
+                l.refresh();
+                let drawn = paint(&mut l, &catalog);
+                let has = |hit| drawn.hits.iter().any(|h| h.1 == hit);
+                assert!(has(LauncherHit::Category(None)) && has(LauncherHit::Category(Some(Category::Games))));
+                assert_eq!(has(LauncherHit::Library), category.is_none());
+                assert_eq!(has(LauncherHit::App(7)), category != Some(Category::Utilities), "{view:?} {category:?}");
+                // Nada se sale de la caja ni tapa a otra cosa.
+                let (g, _) = drawn.glass;
+                let apps: Vec<_> = drawn.hits.iter().filter(|h| !matches!(h.1, LauncherHit::Inside | LauncherHit::Page(_))).collect();
+                for (i, (r, hit)) in apps.iter().enumerate() {
+                    assert!(r.y + r.h <= g.y + g.h && r.x >= g.x && r.x + r.w <= g.x + g.w, "{view:?} {hit:?} {r:?} {g:?}");
+                    for (o, other) in &apps[i + 1..] {
+                        let apart = r.x + r.w <= o.x + 0.5 || o.x + o.w <= r.x + 0.5 || r.y + r.h <= o.y + 0.5 || o.y + o.h <= r.y + 0.5;
+                        assert!(apart, "{view:?} {category:?} {hit:?} {other:?}");
+                    }
+                }
+                glass.push(g);
+            }
+            assert!(glass.windows(2).all(|g| g[0] == g[1]), "{view:?} {glass:?}");
         }
     }
 

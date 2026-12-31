@@ -116,7 +116,7 @@ impl Shelf {
         }
     }
 
-    #[cfg(test)]
+    /// Espera a que lleguen todas: para dibujar una imagen suelta.
     pub fn wait(&mut self) {
         let start = Instant::now();
         while self.waiting > 0 && start.elapsed().as_secs() < 20 {
@@ -126,6 +126,40 @@ impl Shelf {
         for r in self.ready.values_mut() {
             r.since = Instant::now().checked_sub(std::time::Duration::from_secs(1)).unwrap();
         }
+    }
+}
+
+/// Portadas para la caja de apps. Las pequeñas de «Todas» y las grandes de
+/// «Juegos» son dos tamaños de la misma imagen: cada uno en su estante. Con
+/// la caja cerrada no queda nada.
+#[derive(Default)]
+pub struct Covers {
+    shelves: std::cell::RefCell<[Option<Shelf>; 2]>,
+}
+
+impl crate::launcher::Pictures for Covers {
+    fn begin(&self) {
+        self.shelves.borrow_mut().iter_mut().flatten().for_each(Shelf::begin);
+    }
+
+    fn draw(&self, canvas: &mut Canvas, path: &Path, r: Rect) {
+        let mut shelves = self.shelves.borrow_mut();
+        let shelf = shelves[usize::from(r.w >= 80.)].get_or_insert_with(Shelf::new);
+        if let Some((picture, seen)) = shelf.get(path, Kind::Cover, (r.w as u32, r.h as u32)) {
+            canvas.draw_canvas_scaled(picture, r, seen);
+        }
+    }
+
+    fn moving(&self) -> bool {
+        self.shelves.borrow_mut().iter_mut().flatten().fold(false, |any, shelf| shelf.poll() | shelf.moving() | any)
+    }
+
+    fn wait(&self) {
+        self.shelves.borrow_mut().iter_mut().flatten().for_each(Shelf::wait);
+    }
+
+    fn clear(&self) {
+        *self.shelves.borrow_mut() = [None, None];
     }
 }
 
@@ -153,7 +187,7 @@ fn prepare(path: &Path, kind: Kind, (w, h): (u32, u32)) -> Option<Canvas> {
             }
         }
     }
-    let radius = if kind == Kind::Hero { 20. } else { 12. };
+    let radius = if kind == Kind::Hero { 20. } else { crate::launcher::cover_radius(wf) };
     out.mask_rounded(Rect::new(0., 0., wf, hf), radius, 1.);
     Some(out)
 }
