@@ -15,8 +15,8 @@ pub(crate) enum Privileges {
     Session,
     /// Tarea de arranque: root, pero sin poder ganar privilegios nuevos.
     Task,
-    /// Servicio con solo estas capacidades y este tope de tamaño de archivo.
-    Confined(u64, u64),
+    /// Servicio con solo estas capacidades y estos topes de tamaño de archivo y de archivos abiertos.
+    Confined(u64, u64, u64),
     /// Root completo. Solo para el gestor de servicios opcionales, que confina a
     /// los suyos uno por uno (los contenedores necesitan setuid y todas las capacidades).
     Full,
@@ -121,8 +121,8 @@ pub(crate) fn exec(path: &CStr, args: &[*const i8], io: Stdio, privileges: Privi
     }
     call(436, [3, u32::MAX as usize, 0, 0, 0, 0]); // close_range: no heredar descriptores del init
     match privileges {
-        Privileges::Confined(keep, file_limit) => {
-            if !crate::security::restrict(keep, file_limit) {
+        Privileges::Confined(keep, file_limit, open_files) => {
+            if !crate::security::restrict(keep, file_limit, open_files) {
                 child_exit();
             }
         }

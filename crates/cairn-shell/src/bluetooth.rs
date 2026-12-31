@@ -302,10 +302,12 @@ mod client {
                             if updates.send(Update::Unavailable).is_err() {
                                 return;
                             }
-                            match wait(&orders, &mut watching, Duration::from_secs(3)) {
-                                Err(()) => return,
-                                Ok(_) => continue,
+                            if wait(&orders, &mut watching, Duration::from_secs(3)).is_err() {
+                                return;
                             }
+                            // Sin bluetoothd se sigue preguntando; si lo que falta es el
+                            // bus (se reinició), hace falta otra conexión.
+                            if answers(&connection).await { continue } else { break }
                         }
                     };
                     if !agent {
@@ -350,6 +352,15 @@ mod client {
             Ok(order) => Ok(Some(order)),
             Err(RecvTimeoutError::Timeout) => Ok(None),
             Err(RecvTimeoutError::Disconnected) => Err(()),
+        }
+    }
+
+    /// Si el propio bus contesta por esta conexión.
+    async fn answers(c: &Connection) -> bool {
+        let bus = Proxy::new(c, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus").await;
+        match bus {
+            Ok(bus) => bus.call::<_, _, String>("GetId", &()).await.is_ok(),
+            Err(_) => false,
         }
     }
 

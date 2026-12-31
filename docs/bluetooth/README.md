@@ -23,6 +23,21 @@ firmware. Su guion de instalación:
 Las unidades del init llegan con el initramfs nuevo de `cairn-kernel`: Bluetooth
 funciona tras reiniciar.
 
+## Cuántos programas aguanta el bus del sistema
+
+`dbus-daemon` gasta cuatro archivos abiertos por cada programa conectado. El init daba a
+todos los servicios un tope de 64, así que con 13 o 14 programas (el escritorio,
+PipeWire, bluetoothd y unas cuantas apps) el bus dejaba de aceptar conexiones y quien
+llamaba se quedaba esperando sin error. Se notaba lejos de aquí: Proton tardaba 30 s en
+abrir cualquier cosa, porque Wine pregunta por los mandos a ese bus.
+
+El tope es ahora de cada servicio (`open_files` en `crates/cairn-init/src/services.rs`):
+16384 para el bus, 1024 para bluetoothd y 64 para los demás. Si el bus se reinicia, el
+escritorio abre otra conexión en vez de seguir con la muerta.
+
+[system-bus/run.sh](system-bus/run.sh) arranca una copia del sistema instalado y abre 100
+conexiones; el resultado está en [system-bus/result.json](system-bus/result.json).
+
 ## El teléfono como llave de acceso (passkeys)
 
 Al iniciar sesión en Google u otros sitios, «Usar un teléfono o tableta» enseña

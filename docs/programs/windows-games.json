@@ -23,5 +23,13 @@
     "failed": 0,
     "ignored": 1
   },
-  "pending": "abrir un juego desde el lanzador con la actualización instalada"
+  "pending": "abrir un juego desde el lanzador con la actualización instalada",
+  "installer_microsoft_vc": {
+    "symptom": "Nexus: «The installer exited without registering the required Microsoft VC++ version»",
+    "probable_cause": "el bus del sistema atascado retrasaba 30 s cada arranque de Wine y el prefijo de Nexus se cerró a los 30,6 s; falta confirmarlo en Nexus con la actualización (docs/bluetooth/README.md)",
+    "command": "proton run vc_redist.x64.exe /install /quiet /norestart, con una copia del prefijo",
+    "with_stuck_bus_s": 32,
+    "without_s": 1,
+    "registered_version": "v14.52.37025.00"
+  }
 }

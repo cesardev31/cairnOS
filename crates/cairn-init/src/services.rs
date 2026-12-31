@@ -13,13 +13,19 @@ pub(crate) struct Unit {
     pub args: &'static [&'static CStr],
     pub capabilities: u64,
     pub file_limit: u64,
+    /// Archivos abiertos a la vez (RLIMIT_NOFILE). Al llegar al tope el servicio deja de
+    /// aceptar conexiones y quien le habla se queda esperando: va según a cuántos atiende.
+    pub open_files: u64,
     pub restart_limit: u8,
     pub restart_delay_ms: i64,
     /// Espacio de montaje propio con /sys escribible (udev escribe en uevent).
     pub writable_sysfs: bool,
-    /// Root sin confinar (`capabilities` y `file_limit` no cuentan).
+    /// Root sin confinar (`capabilities`, `file_limit` y `open_files` no cuentan).
     pub full: bool,
 }
+
+/// Para los servicios que atienden a unos pocos.
+const OPEN_FILES: u64 = 64;
 
 const CAP_CHOWN: u64 = 1 << 0;
 const CAP_KILL: u64 = 1 << 5;
@@ -47,6 +53,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"cairn-devsync", c"--serve", c"--listen", c"0.0.0.0:7823"],
         capabilities: CAP_DAC_OVERRIDE | CAP_FOWNER | CAP_KILL | CAP_CHOWN,
         file_limit: 128 * 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 3,
         restart_delay_ms: 1000,
         writable_sysfs: false,
@@ -61,6 +68,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"cairn-boot", c"mark-good"],
         capabilities: CAP_SYS_ADMIN | CAP_DAC_OVERRIDE | CAP_FOWNER,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         // Una sola ejecución: registrar el arranque correcto no se reintenta.
         restart_limit: 0,
         restart_delay_ms: 0,
@@ -76,6 +84,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"cairn-installer"],
         capabilities: CAP_SYS_ADMIN | CAP_DAC_OVERRIDE | CAP_CHOWN | CAP_FOWNER,
         file_limit: 64 * 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 2,
         restart_delay_ms: 500,
         writable_sysfs: false,
@@ -90,6 +99,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"cairn-logd"],
         capabilities: 0,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -104,6 +114,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"cairn-logd", c"--kernel"],
         capabilities: CAP_SYSLOG,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -120,6 +131,7 @@ pub(crate) const UNITS: &[Unit] = &[
         // Raw/BPF para el descubrimiento, puerto 68 para renovar y netlink para rutas.
         capabilities: CAP_NET_ADMIN | CAP_NET_RAW | CAP_NET_BIND_SERVICE,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -135,6 +147,7 @@ pub(crate) const UNITS: &[Unit] = &[
         // Las hereda `wpa_supplicant`: configurar la radio y negociar las claves.
         capabilities: CAP_NET_ADMIN | CAP_NET_RAW,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 500,
         writable_sysfs: false,
@@ -149,6 +162,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"cairn-timesync", c"time.cloudflare.com", c"pool.ntp.org"],
         capabilities: CAP_SYS_TIME,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: false,
@@ -169,6 +183,7 @@ pub(crate) const UNITS: &[Unit] = &[
             | CAP_MKNOD
             | CAP_NET_ADMIN,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 3,
         restart_delay_ms: 500,
         writable_sysfs: true,
@@ -184,6 +199,7 @@ pub(crate) const UNITS: &[Unit] = &[
         // Los controles de /sys son de root: no necesita ninguna capacidad.
         capabilities: 0,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 200,
         writable_sysfs: true,
@@ -202,6 +218,7 @@ pub(crate) const UNITS: &[Unit] = &[
             | CAP_SYS_ADMIN
             | CAP_SYS_TTY_CONFIG,
         file_limit: 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 3,
         restart_delay_ms: 500,
         writable_sysfs: false,
@@ -217,6 +234,8 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"sh", c"/etc/cairn/system-bus.sh"],
         capabilities: CAP_SETUID | CAP_SETGID | CAP_CHOWN | CAP_DAC_OVERRIDE,
         file_limit: 1024 * 1024,
+        // Gasta cuatro por conexión y lo usa cada programa con ventana, sonido o mandos.
+        open_files: 16384,
         restart_limit: 5,
         restart_delay_ms: 500,
         writable_sysfs: false,
@@ -233,6 +252,8 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"sh", c"/etc/cairn/bluetooth-service.sh"],
         capabilities: CAP_NET_ADMIN | CAP_NET_BIND_SERVICE,
         file_limit: 1024 * 1024,
+        // Varios por equipo conectado.
+        open_files: 1024,
         restart_limit: 5,
         restart_delay_ms: 1000,
         writable_sysfs: true,
@@ -249,6 +270,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"sh", c"/etc/cairn/ssh-service.sh"],
         capabilities: 0,
         file_limit: 0,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 1000,
         writable_sysfs: false,
@@ -266,6 +288,7 @@ pub(crate) const UNITS: &[Unit] = &[
         capabilities: 0,
         // Límite de tamaño de archivo (RLIMIT_FSIZE): cabe la lista del repositorio.
         file_limit: 64 * 1024 * 1024,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 1000,
         writable_sysfs: false,
@@ -283,6 +306,7 @@ pub(crate) const UNITS: &[Unit] = &[
         args: &[c"cairn-services"],
         capabilities: 0,
         file_limit: 0,
+        open_files: OPEN_FILES,
         restart_limit: 5,
         restart_delay_ms: 500,
         writable_sysfs: false,
@@ -350,7 +374,7 @@ pub(crate) fn start(index: usize) -> isize {
             if unit.full {
                 process::Privileges::Full
             } else {
-                process::Privileges::Confined(unit.capabilities, unit.file_limit)
+                process::Privileges::Confined(unit.capabilities, unit.file_limit, unit.open_files)
             },
         );
     }

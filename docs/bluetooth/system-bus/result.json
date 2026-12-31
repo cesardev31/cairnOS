@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-31",
+  "command": "docs/bluetooth/system-bus/run.sh ANTES NUEVO",
+  "accelerator": "kvm",
+  "system": "copia del sistema instalado, con el init de verdad",
+  "connections_tried": 100,
+  "before": {
+    "open_files": 64,
+    "stops_answering_at": 13
+  },
+  "after": {
+    "open_files": 16384,
+    "stops_answering_at": null
+  },
+  "on_the_pc": {
+    "established": 14,
+    "waiting": 19,
+    "descriptors_per_connection": 4,
+    "proton_start_s": {
+      "bus atascado": 30,
+      "sin ese bus": 1
+    }
+  }
+}
