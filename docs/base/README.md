@@ -91,3 +91,13 @@ La sesión sin root resolvió `example.com` mediante `getaddrinfo` y estableció
 - que `ip -4 addr` muestra la dirección y `ip route` la ruta por defecto en la interfaz que anunció dhcpcd;
 - que `ss` funciona;
 - que el usuario ve la red y la hora correctas.
+
+## Discos adicionales
+
+El init solo monta la raíz. `cairn-services` monta al arrancar los demás discos de `/etc/fstab` que lleven `nofail` (sin `noauto`), los espera hasta 20 s y crea su carpeta si no existe. Si un disco falta, el sistema arranca igual y el registro dice `CAIRN_DISK_MISSING`. Al apagar los desmonta.
+
+```
+LABEL=Juegos /mnt/juegos ext4 defaults,nosuid,nodev,noatime,nofail 0 2
+```
+
+La ESP no lleva `nofail`: la monta `cairn-boot` solo cuando la necesita. Prueba en [extra-disks/run.sh](extra-disks/run.sh), con su [resultado](extra-disks/result.json).

@@ -1,10 +1,12 @@
 //! Gestor de servicios opcionales: los arranca cuando un administrador instala el
-//! programa que los trae, los vigila y los relanza, y los para si se quita.
+//! programa que los trae, los vigila y los relanza, y los para si se quita. Al
+//! arrancar monta también los discos adicionales (`disks`).
 //!
 //! - `cairn-services`: el gestor (lo lanza `cairn-init` como root).
 //! - `cairn-services --reload`: vuelve a mirar qué está instalado (lo pide `cairn`).
 //! - `cairn-services --status`: estado de cada servicio.
 mod catalog;
+mod disks;
 
 use catalog::{KINDS, Kind};
 use std::fs::{self, File};
@@ -297,6 +299,8 @@ fn serve() -> Result<(), String> {
         .iter()
         .map(|kind| Service { kind, target: None, child: None, started: Instant::now(), failures: 0, retry: None })
         .collect();
+    // Aparte: esperar a un disco que no está no retrasa los servicios.
+    std::thread::spawn(disks::mount_all);
     reconcile(&mut services, false);
     println!("CAIRN_SERVICES_READY");
     while !STOP.load(Ordering::Relaxed) {
@@ -314,6 +318,8 @@ fn serve() -> Result<(), String> {
             }
         }
     }
+    // Antes que los servicios: el init solo espera unos segundos a que terminen.
+    disks::unmount_all();
     for service in &mut services {
         service.stop();
     }

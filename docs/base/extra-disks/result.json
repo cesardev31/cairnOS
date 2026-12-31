@@ -1,0 +1,9 @@
+{
+  "command": "bash docs/base/extra-disks/run.sh sysroot/usr/bin/cairn-services images/vmlinuz-7.3.10-cairn",
+  "accelerator": "kvm",
+  "nofail_disk": "CAIRN_DISK_MOUNTED /mnt/juegos",
+  "missing_disk": "CAIRN_DISK_MISSING /mnt/ausente",
+  "base_ready": true,
+  "poweroff": true,
+  "clean_after_poweroff": true
+}

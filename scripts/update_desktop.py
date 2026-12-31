@@ -32,7 +32,7 @@ def programs(extra):
         directory.mkdir(parents=True, exist_ok=True)
     env = {**boot.env(), 'PATH': os.environ['PATH'],
            'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER': str(ROOT / 'build/graphics/target-linker.sh')}
-    boot.static_programs((('cairn-power', 'cairn-power'), ('cairn-programs', 'cairn')), env)
+    boot.static_programs((('cairn-power', 'cairn-power'), ('cairn-services', 'cairn-services'), ('cairn-programs', 'cairn')), env)
     if 'cairn-boot' in extra:
         boot.tool(env)
     if 'cairn-bootloader' in extra:
