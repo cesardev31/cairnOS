@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-31",
+  "command": "docs/desktop/fullscreen/juego.sh sysroot/usr/bin",
+  "accelerator": "kvm",
+  "game": "cairn-wayland-check --game steam_app_1 fullscreen",
+  "input": "teclado, ratón (movimiento relativo) y tableta USB virtuales",
+  "checks": 24,
+  "before": {
+    "binaries": "cairn-desktop 2026.12.31.1650-3",
+    "failures": 16,
+    "cursor": "cursor blocked: el compositor no avisaba de que el cursor se vio",
+    "constraints": "sin zwp_pointer_constraints_v1 ni zwp_relative_pointer_manager_v1",
+    "focus": "un aviso de otro programa quitaba el teclado al juego y sacaba la barra y el dock; al cerrarse no se lo devolvía",
+    "note": "se paró en la penúltima comprobación"
+  },
+  "after": { "failures": 0 },
+  "own_header": {
+    "observed_on_pc": "WAYLAND_DEBUG=1 en Obsidian 1.16.2 y Brave 1.101.68: set_mode(1), client_side; el compositor respondía configure(2), server_side",
+    "after": "se concede client_side y no se dibuja la cabecera de Cairn"
+  },
+  "regressions": {
+    "docs/desktop/fullscreen/run.sh": "0 fallos",
+    "docs/games/run.sh": "0 fallos",
+    "docs/desktop/launcher/categorias.sh": "@CAT@"
+  },
+  "unit_tests": "cargo test -p cairn-compositor --features backend-drm: 35 pasan, 0 fallan",
+  "pending": "Metro y Obsidian en el PC con la actualización instalada"
+}

@@ -292,7 +292,18 @@ mod client {
 }
 #[cfg(all(target_os = "linux", feature = "font-check"))]
 mod fonts;
+#[cfg(target_os = "linux")]
+mod game;
 fn main() {
+    #[cfg(target_os = "linux")]
+    if std::env::args().nth(1).as_deref() == Some("--game") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        if let Err(error) = game::run(&args) {
+            eprintln!("cairn-wayland-check: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     #[cfg(target_os = "linux")]
     if let Err(error) = {
         #[cfg(feature = "font-check")]

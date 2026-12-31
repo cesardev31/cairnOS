@@ -99,6 +99,7 @@ pub fn run(config: Config) -> Result<(), String> {
             .dispatch_clients(&mut state)
             .map_err(|e| e.to_string())?;
         state.space.refresh();
+        state.pointer_tick();
         state.sync_toplevels();
         state.popups.cleanup();
         state.clipboard_tick();

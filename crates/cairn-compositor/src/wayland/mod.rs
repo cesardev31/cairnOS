@@ -8,10 +8,12 @@ pub mod clipboard;
 pub mod cursor;
 pub mod decoration;
 pub mod displays;
+mod focus;
 pub mod input;
 mod lock;
 mod restore;
 mod keyboard;
+mod pointer;
 pub mod popup;
 pub mod power;
 pub mod resize;
@@ -52,7 +54,7 @@ use smithay::reexports::wayland_server::{
 use smithay::utils::{Clock, Logical, Monotonic, Point, Serial, Size};
 use smithay::wayland::buffer::BufferHandler;
 use smithay::wayland::compositor::{
-    CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface,
+    CompositorClientState, CompositorHandler, CompositorState, is_sync_subsurface,
     with_states,
 };
 use smithay::wayland::output::{OutputHandler, OutputManagerState};
@@ -128,6 +130,8 @@ pub struct CairnState {
     /// Lista de ventanas y capturas para las vistas previas del dock.
     pub capture: capture::Capture,
     layer_keyboard_restore: Option<WlSurface>,
+    /// Última vez que la persona usó algo del escritorio (la caja de apps, un aviso).
+    desktop_used: Option<std::time::Instant>,
     pub cursor_shape_state: smithay::wayland::cursor_shape::CursorShapeManagerState,
     pub cursors: cursor::Cursors,
     pub kde_decoration_state: smithay::wayland::shell::kde::decoration::KdeDecorationState,
@@ -155,6 +159,8 @@ pub struct CairnState {
     pub extras: Vec<displays::Extra>,
 
     pub pointer_location: Point<f64, Logical>,
+    /// Última posición de una tableta: de ella sale cuánto se movió.
+    pub last_absolute: Option<Point<f64, Logical>>,
     pub cursor_status: CursorImageStatus,
     pub cursor_buffer: smithay::backend::renderer::element::solid::SolidColorBuffer,
     pub window_cascade: WindowCascade,
@@ -237,6 +243,9 @@ impl CairnState {
         let activation_state = smithay::wayland::xdg_activation::XdgActivationState::new::<Self>(&dh);
         // Vídeos y juegos piden mantener la pantalla encendida.
         smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
+        // Los juegos retienen el ratón y leen su movimiento (ver `pointer`).
+        smithay::wayland::pointer_constraints::PointerConstraintsState::new::<Self>(&dh);
+        smithay::wayland::relative_pointer::RelativePointerManagerState::new::<Self>(&dh);
         let mut seat_state = SeatState::new();
 
         let mut seat = seat_state.new_wl_seat(&dh, "seat0");
@@ -442,6 +451,7 @@ impl CairnState {
             workspace_transition: None,
             capture,
             layer_keyboard_restore: None,
+            desktop_used: None,
             cursor_shape_state,
             cursors: cursor::Cursors::from_env(),
             kde_decoration_state,
@@ -466,6 +476,7 @@ impl CairnState {
                 config.output_height as f64 / 2.0,
             )
                 .into(),
+            last_absolute: None,
             cursor_status: CursorImageStatus::default_named(),
             cursor_buffer: smithay::backend::renderer::element::solid::SolidColorBuffer::new(
                 (10, 16),
@@ -578,10 +589,13 @@ impl CairnState {
     /// Devuelve la superficie bajo el puntero y su origen lógico dentro del espacio.
     /// Orden de apilado: Overlay y Top tapan las ventanas; Bottom y Background quedan debajo.
     pub fn surface_under_pointer(&self) -> Option<(WlSurface, Point<f64, Logical>)> {
-        let point = self.pointer_location;
+        self.surface_at(self.pointer_location)
+    }
+
+    pub fn surface_at(&self, point: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
         if let Some(hit) = self
-            .layer_surface_under(Layer::Overlay)
-            .or_else(|| self.layer_surface_under(Layer::Top))
+            .layer_surface_at(Layer::Overlay, point)
+            .or_else(|| self.layer_surface_at(Layer::Top, point))
         {
             return Some(hit);
         }
@@ -600,11 +614,11 @@ impl CairnState {
             }
             None => {}
         }
-        self.layer_surface_under(Layer::Bottom)
-            .or_else(|| self.layer_surface_under(Layer::Background))
+        self.layer_surface_at(Layer::Bottom, point)
+            .or_else(|| self.layer_surface_at(Layer::Background, point))
     }
 
-    fn layer_surface_under(&self, layer: Layer) -> Option<(WlSurface, Point<f64, Logical>)> {
+    fn layer_surface_at(&self, layer: Layer, point: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
         // De arriba abajo, la primera capa cuya región de entrada acepta el
         // punto. `layer_under` solo mira la geometría: una capa a pantalla
         // completa sin región de entrada (un menú cerrado) taparía a las demás.
@@ -612,7 +626,7 @@ impl CairnState {
         map.layers_on(layer).rev().find_map(|surface| {
             let origin = map.layer_geometry(surface)?.loc;
             let (wl_surface, offset) = surface.surface_under(
-                self.pointer_location - origin.to_f64(),
+                point - origin.to_f64(),
                 WindowSurfaceType::ALL,
             )?;
             Some((wl_surface, (origin + offset).to_f64()))
@@ -621,8 +635,8 @@ impl CairnState {
 
     /// Indica si el puntero está sobre una capa que tapa las ventanas (dock, isla).
     pub fn pointer_over_top_layer(&self) -> bool {
-        self.layer_surface_under(Layer::Overlay).is_some()
-            || self.layer_surface_under(Layer::Top).is_some()
+        let point = self.pointer_location;
+        self.layer_surface_at(Layer::Overlay, point).is_some() || self.layer_surface_at(Layer::Top, point).is_some()
     }
 
     /// Área útil para ventanas: la salida menos las zonas exclusivas de las capas.
@@ -699,6 +713,7 @@ impl CairnState {
                 |_, _| Some(self.output.clone()),
             );
         }
+        self.send_cursor_frame();
         for layer in layer_map_for_output(&self.output).layers() {
             layer.send_frame(
                 &self.output,
@@ -742,10 +757,7 @@ impl CompositorHandler for CairnState {
         self.commit_layer(surface);
         self.popup_commit(surface);
         if !is_sync_subsurface(surface) {
-            let mut root = surface.clone();
-            while let Some(parent) = get_parent(&root) {
-                root = parent;
-            }
+            let root = pointer::root_of(surface);
             let window = self
                 .space
                 .elements()
@@ -779,6 +791,7 @@ impl CompositorHandler for CairnState {
                     if window.user_data().get::<tabs::DeferredFocus>().is_some() {
                         self.focus_window(&window, smithay::utils::SERIAL_COUNTER.next_serial());
                     }
+                    self.settle_waiting(&window);
                 }
             }
         }
@@ -1048,6 +1061,7 @@ impl CairnState {
             let focus = keyboard.current_focus();
             if layer.can_receive_keyboard_focus() && focus.as_ref() != Some(surface) {
                 self.layer_keyboard_restore = focus;
+                self.desktop_was_used();
                 keyboard.set_focus(
                     self,
                     Some(surface.clone()),
@@ -1101,6 +1115,10 @@ impl XdgShellHandler for CairnState {
         let window = Window::new_wayland_window(surface.clone());
         let deferred = self.pending_tab();
         if deferred { window.user_data().insert_if_missing(|| tabs::DeferredFocus); }
+        // Aún no ha dicho de qué app es: se decide con su primera imagen.
+        let waits = !deferred && self.front().is_some();
+        if waits { window.user_data().insert_if_missing(|| focus::Waiting); }
+        let ahead = !deferred && !waits;
         let area = self.work_area();
         let (x, y) = self
             .window_cascade
@@ -1108,7 +1126,7 @@ impl XdgShellHandler for CairnState {
         self.space.map_element(
             window.clone(),
             (area.loc.x + x, area.loc.y + decoration_h() + y),
-            !deferred,
+            ahead,
         );
         let workspace_key = self.workspaces.assign_new_window();
         self.workspace_windows.push((
@@ -1117,12 +1135,12 @@ impl XdgShellHandler for CairnState {
             self.space.element_location(&window).unwrap_or_default(),
         ));
         surface.with_pending_state(|state| {
-            if !deferred { state.states.set(xdg_toplevel::State::Activated); }
+            if ahead { state.states.set(xdg_toplevel::State::Activated); }
         });
         surface.send_configure();
 
         let serial = smithay::utils::SERIAL_COUNTER.next_serial();
-        if !deferred { self.focus_window(&window, serial); }
+        if ahead { self.focus_window(&window, serial); }
     }
 
     fn new_popup(&mut self, surface: PopupSurface, positioner: PositionerState) {
@@ -1237,6 +1255,7 @@ impl XdgShellHandler for CairnState {
             }
             self.space.unmap_elem(&window);
         }
+        self.recover_focus(Some(surface.wl_surface()));
     }
 }
 
@@ -1309,6 +1328,8 @@ impl SeatHandler for CairnState {
         {
             eprintln!("{{\"cursor\":\"{}\"}}", icon.name());
         }
+        // El que se retira también cuenta como visto: el programa puede volver a usarlo.
+        self.send_cursor_frame();
         self.cursor_status = image;
     }
 }
@@ -1415,6 +1436,15 @@ impl smithay::wayland::xdg_activation::XdgActivationHandler for CairnState {
             .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &surface))
             .cloned();
         if let Some(window) = window {
+            // Con algo a pantalla completa delante, solo si se pidió desde ahí mismo.
+            if let Some(front) = self.front() {
+                let from_front = data.surface.as_ref().map(pointer::root_of).as_ref()
+                    == front.toplevel().map(|t| t.wl_surface());
+                if front != window && !from_front && !self.may_cover(&front, &window) {
+                    eprintln!("{{\"window\":\"activate-behind\"}}");
+                    return;
+                }
+            }
             eprintln!("{{\"window\":\"activate\"}}");
             self.restore_window(&window, true);
         }
@@ -1476,10 +1506,7 @@ smithay::delegate_idle_inhibit!(CairnState);
 impl CairnState {
     /// ¿Se ve ahora la superficie (una ventana del escritorio actual o una capa)?
     pub fn surface_visible(&self, surface: &WlSurface) -> bool {
-        let mut root = surface.clone();
-        while let Some(parent) = get_parent(&root) {
-            root = parent;
-        }
+        let root = pointer::root_of(surface);
         self.space.elements().any(|w| smithay::wayland::seat::WaylandFocus::wl_surface(w).is_some_and(|s| *s == root))
             || smithay::desktop::layer_map_for_output(&self.output).layers().any(|l| *l.wl_surface() == root)
     }

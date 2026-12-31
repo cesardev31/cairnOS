@@ -35,7 +35,7 @@ put $work "$bin/cairn-compositor" /test cairn-compositor; put $work "$bin/cairn-
 for f in cairn-compositor cairn-shell; do "$e2fs/debugfs" -w -R "sif /test/$f mode 0100755" $work/root.img > /dev/null 2>&1; done
 [ -z "${EXTRA:-}" ] || { tar --owner=0 --group=0 -cf $work/extra.tar -C "$EXTRA" .; put $work $work/extra.tar /test extra.tar; }
 mkfifo $work/in 2> /dev/null || true
-"${qemu[@]}" -vga none -device virtio-vga,xres=1280,yres=720 -device qemu-xhci -device usb-kbd -device usb-tablet \
+"${qemu[@]}" -vga none -device virtio-vga,xres=1280,yres=720 -device qemu-xhci -device usb-kbd -device usb-tablet -device usb-mouse \
   -qmp tcp:127.0.0.1:$port,server=on,wait=off -drive if=none,id=s,format=raw,file=$work/root.img -device ide-hd,drive=s,bus=ide.0 \
   -kernel "${KERNEL:-/usr/lib/cairn/boot/vmlinuz}" -append "console=ttyS0 root=/dev/sda rw init=/test/init quiet panic=-1" \
   < <(exec cat $work/in) > $work/serial 2>&1 &

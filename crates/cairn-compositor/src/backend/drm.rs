@@ -596,6 +596,7 @@ pub fn run(config: Config) -> Result<(), String> {
             state.wake();
         }
         state.space.refresh();
+        state.pointer_tick();
         state.sync_toplevels();
         state.popups.cleanup();
         if let Some(vt) = state.requested_vt.take() {

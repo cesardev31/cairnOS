@@ -8,7 +8,8 @@ use smithay::backend::input::{
 };
 use smithay::input::keyboard::{FilterResult, Keysym};
 use smithay::input::pointer::{AxisFrame, ButtonEvent, MotionEvent};
-use smithay::utils::SERIAL_COUNTER;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 
 use super::CairnState;
 
@@ -407,8 +408,8 @@ impl CairnState {
     fn on_pointer_motion<B: InputBackend>(&mut self, event: B::PointerMotionEvent) {
         let delta = event.delta();
         // El puntero pasa de una pantalla a otra por el borde que comparten.
-        self.pointer_location = self.clamp_pointer(self.pointer_location + delta);
-        self.dispatch_pointer_motion(Event::time_msec(&event));
+        let target = self.clamp_pointer(self.pointer_location + delta);
+        self.pointer_moved(target, delta, event.delta_unaccel(), Event::time(&event));
     }
 
     fn on_pointer_motion_absolute<B: InputBackend>(
@@ -418,30 +419,37 @@ impl CairnState {
         // Una tableta recorre todo el escritorio, con todas sus pantallas.
         let bounds = self.desktop_bounds();
         let pos = event.position_transformed(bounds.size) + bounds.loc.to_f64();
-        self.pointer_location = self.clamp_pointer(pos);
-        self.dispatch_pointer_motion(Event::time_msec(&event));
+        let target = self.clamp_pointer(pos);
+        let delta = target - self.last_absolute.replace(target).unwrap_or(self.pointer_location);
+        self.pointer_moved(target, delta, delta, Event::time(&event));
     }
 
-    fn dispatch_pointer_motion(&mut self, time: u32) {
-        let serial = SERIAL_COUNTER.next_serial();
-        self.update_drag();
-        let resizing = self.update_resize();
-        self.update_decoration_hover();
-        // Borde de una ventana: cursor de redimensionar y sin foco de cliente.
-        let edge = if resizing
+    /// Lo que hay bajo el puntero: el borde de una ventana (para redimensionar) o la
+    /// superficie de un programa.
+    pub fn pointer_target(&self) -> (Option<super::resize::Edges>, Option<(WlSurface, Point<f64, Logical>)>) {
+        if self.resize.is_some() {
+            return (None, None);
+        }
+        let edge = if self.pointer_held()
             || self.pointer_over_top_layer()
             || self.seat.get_pointer().is_some_and(|p| p.is_grabbed())
         {
             None
         } else {
-            self.resize_edge_at(self.pointer_location)
+            self.resize_edge_at(self.pointer_location).map(|(_, edges)| edges)
         };
-        let under = if resizing || edge.is_some() {
-            None
-        } else {
-            self.surface_under_pointer()
-        };
-        if let Some((_, edges)) = edge {
+        let under = if edge.is_some() { None } else { self.surface_under_pointer() };
+        (edge, under)
+    }
+
+    pub fn dispatch_pointer_motion(&mut self, time: u32) {
+        let serial = SERIAL_COUNTER.next_serial();
+        self.update_drag();
+        let resizing = self.update_resize();
+        self.update_decoration_hover();
+        // Borde de una ventana: cursor de redimensionar y sin foco de cliente.
+        let (edge, under) = self.pointer_target();
+        if let Some(edges) = edge {
             self.cursor_status = smithay::input::pointer::CursorImageStatus::Named(edges.cursor());
         } else if under.is_none() && !resizing {
             // Fuera de los clientes (marcos del compositor): la flecha del tema.
@@ -469,6 +477,9 @@ impl CairnState {
         let button = event.button_code();
         let button_state = event.state();
 
+        if button_state == ButtonState::Pressed && self.pointer_over_top_layer() {
+            self.desktop_was_used();
+        }
         if button_state == ButtonState::Released && button == BTN_LEFT {
             self.end_drag();
             self.end_resize();
