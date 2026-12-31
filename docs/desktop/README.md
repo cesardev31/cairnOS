@@ -175,6 +175,19 @@ CAIRN_TEST_COMPOSITOR=<cairn-compositor con backend-winit> CAIRN_TEST_FOOT=sysro
   python3 scripts/test_session_restore.py
 ```
 
+## Pantalla completa
+
+Con la ventana activa a pantalla completa (un juego, un vídeo, F11) la barra, las islas y
+el dock se funden y los bordes de la pantalla son de la ventana: acercar el puntero no los
+saca, al contrario que con una maximizada. Vuelven con la caja de apps (Súper + Espacio),
+las vistas o al salir; un aviso sigue enseñando la isla central. Mientras no están, el
+compositor tampoco calcula su vidrio, que con un juego se rehacía en cada cuadro.
+
+El escritorio lo sabe por `wlr-foreign-toplevel-management-v1`, que desde la versión 2
+incluye el estado de pantalla completa. Antes el compositor ofrecía la 1 y solo contaba
+las maximizadas. Prueba: [fullscreen/run.sh](fullscreen/run.sh), con
+[resultado](fullscreen/result.json).
+
 ## Dock e isla dinámica
 
 ### Dock

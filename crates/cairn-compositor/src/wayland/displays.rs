@@ -8,6 +8,7 @@ use smithay::desktop::Window;
 use smithay::output::{Mode, Output, PhysicalProperties, Scale, Subpixel};
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 use smithay::reexports::wayland_server::backend::GlobalId;
+use smithay::reexports::wayland_server::protocol::wl_output::WlOutput;
 use smithay::utils::{Logical, Point, Rectangle, Size, Transform};
 
 use super::CairnState;
@@ -51,6 +52,12 @@ impl CairnState {
             .into_iter()
             .find(|a| a.to_f64().contains(point))
             .unwrap_or_else(|| self.primary_area())
+    }
+
+    /// La pantalla añadida que pide una app para ponerse a pantalla completa.
+    pub fn requested_area(&self, output: Option<&WlOutput>) -> Option<Rectangle<i32, Logical>> {
+        let output = Output::from_resource(output?)?;
+        self.extras.iter().find(|e| e.output == output && !e.mirror).map(|e| e.area)
     }
 
     /// Área en la que está la mayor parte de la ventana.

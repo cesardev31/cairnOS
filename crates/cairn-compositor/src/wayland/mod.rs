@@ -277,7 +277,7 @@ impl CairnState {
         output.change_current_state(Some(mode), None, None, Some((0, 0).into()));
         output.set_preferred(mode);
         let _global = output.create_global::<Self>(&dh);
-        dh.create_global::<Self, smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1, _>(1, ());
+        dh.create_global::<Self, smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1, _>(toplevel::VERSION, ());
         dh.create_global::<Self, WorkspaceManager, _>(1, ());
 
         let mut space = Space::default();
@@ -1196,9 +1196,7 @@ impl XdgShellHandler for CairnState {
         surface: ToplevelSurface,
         output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
     ) {
-        let on = output.and_then(|o| Output::from_resource(&o)).and_then(|o| {
-            self.extras.iter().find(|e| e.output == o && !e.mirror).map(|e| e.area)
-        });
+        let on = self.requested_area(output.as_ref());
         self.fullscreen(&surface, on);
         if let Some(window) = self.find_window(&surface) {
             let serial = smithay::utils::SERIAL_COUNTER.next_serial();

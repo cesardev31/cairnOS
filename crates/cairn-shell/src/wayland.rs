@@ -324,6 +324,8 @@ struct Toplevel {
     active: bool,
     /// Maximizada o a pantalla completa: el escritorio se oculta.
     maximized: bool,
+    /// A pantalla completa: además, los bordes son de la ventana.
+    fullscreen: bool,
     /// Último rectángulo del icono enviado con `set_rectangle`.
     icon: Option<(i32, i32, i32, i32)>,
 }
@@ -1073,6 +1075,7 @@ impl App {
                 Canvas::recycled(std::mem::take(&mut self.scratch), w as usize, h as usize);
             let (mut input, center_glass) = self.paint(kind, &mut canvas);
             let mut input_rects = Vec::new();
+            let immersive = self.immersive();
             let auto = self.autohide_active() || self.hide.iter().any(|v| *v > 0.0);
             let glass = if kind == Kind::Island {
                 let bar = &self.topbar_layout;
@@ -1090,11 +1093,15 @@ impl App {
                         shapes.extend([(bar.left, radius), (bar.right, radius)]);
                     }
                 }
-                if auto {
+                if auto && !immersive {
                     input_rects.push(Rect::new(0.0, 0.0, w as f32, EDGE_PX));
                 }
                 input = None;
                 Some(shapes)
+            } else if kind == Kind::Dock && immersive {
+                input_rects = vec![Rect::new(0.0, 0.0, 0.0, 0.0)];
+                input = None;
+                None
             } else if kind == Kind::Dock && auto {
                 // Franja inferior: al llegar al borde, el dock vuelve a salir.
                 input_rects = vec![if self.shell.dock.mode == DockMode::Lateral {
@@ -1189,7 +1196,7 @@ impl App {
             }
             if !input_rects.is_empty() && s.input_rects != input_rects {
                 let region = self.compositor.create_region(qh, ());
-                for r in &input_rects {
+                for r in input_rects.iter().filter(|r| r.w > 0.0 && r.h > 0.0) {
                     region.add(r.x.floor() as i32, r.y.floor() as i32, r.w.ceil() as i32 + 1, r.h.ceil() as i32 + 1);
                 }
                 s.surface.set_input_region(Some(&region));
@@ -3514,11 +3521,16 @@ impl App {
 
     /// Objetivos de ocultación: con la ventana activa maximizada, el dock y
     /// las islas se esconden y vuelven al acercar el puntero al borde. La isla
-    /// central sale sola si llega una notificación.
+    /// central sale sola si llega una notificación. A pantalla completa (un juego, un
+    /// vídeo) acercarse al borde no los saca: vuelven con la caja de apps o las vistas.
     fn hide_targets(&self) -> [f32; 3] {
         let maximized = self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized);
-        let overlay = self.launcher.open || self.panel.open || self.quick.open.is_some() || self.menu.is_some() || self.previews.is_some() || self.overview.open;
+        let overlay = self.overlay_open();
         let hide = maximized && !overlay;
+        if self.immersive() {
+            let island_busy = self.shell.island.is_open() || self.shell.island.flashing();
+            return [1.0, 1.0, !island_busy as u8 as f32];
+        }
         let on_dock = matches!(self.pointer_on, Some(Kind::Dock | Kind::Previews))
             || self.dock_press.is_some()
             || self.ghost.is_some();
@@ -3529,6 +3541,16 @@ impl App {
             (hide && !on_top) as u8 as f32,
             (hide && !on_top && !island_busy) as u8 as f32,
         ]
+    }
+
+    /// Algo del escritorio abierto por encima de las ventanas.
+    fn overlay_open(&self) -> bool {
+        self.launcher.open || self.panel.open || self.quick.open.is_some() || self.menu.is_some() || self.previews.is_some() || self.overview.open
+    }
+
+    /// La ventana activa está a pantalla completa y no hay nada abierto encima.
+    fn immersive(&self) -> bool {
+        self.toplevels.iter().any(|t| t.active && !t.minimized && t.fullscreen) && !self.overlay_open()
     }
 
     fn autohide_active(&self) -> bool {
@@ -3878,7 +3900,7 @@ pub fn run(
         .map_err(|e| format!("el compositor no ofrece wlr-layer-shell: {e}"))?;
     // El seat y el vidrio son opcionales: sin ellos el escritorio sigue funcionando.
     let seat = globals.bind::<WlSeat, _, _>(&qh, 1..=7, ()).ok();
-    let _manager = globals.bind::<Manager, _, _>(&qh, 1..=1, ()).ok();
+    let _manager = globals.bind::<Manager, _, _>(&qh, 1..=2, ()).ok();
     let effects = globals
         .bind::<ExtBackgroundEffectManagerV1, _, _>(&qh, 1..=1, ())
         .ok();
@@ -4924,7 +4946,12 @@ impl Dispatch<Handle, ()> for App {
                 }
                 top.active = active;
                 // 0: maximizada; 3: pantalla completa (wlr-foreign-toplevel).
-                top.maximized = flags.contains(&0) || flags.contains(&3);
+                let fullscreen = flags.contains(&3);
+                top.maximized = flags.contains(&0) || fullscreen;
+                if std::mem::replace(&mut top.fullscreen, fullscreen) != fullscreen {
+                    app.surfaces[Kind::Dock as usize].dirty = true;
+                    app.surfaces[Kind::Island as usize].dirty = true;
+                }
             }
             handle::Event::Done => app.update_running_apps(),
             handle::Event::Closed => {

@@ -1,5 +1,5 @@
 //! Inventario y control de ventanas para el dock mediante el protocolo estándar
-//! `wlr-foreign-toplevel-management-v1` (versión 1).
+//! `wlr-foreign-toplevel-management-v1` (versión 2: también la pantalla completa).
 use super::CairnState;
 use smithay::desktop::Window;
 use smithay::desktop::{WindowSurfaceType, layer_map_for_output};
@@ -16,6 +16,11 @@ use smithay::utils::{IsAlive, Logical, Point, Rectangle, SERIAL_COUNTER};
 use super::animation::{AnimationKind, frame_of};
 use smithay::wayland::compositor::with_states;
 use smithay::wayland::shell::xdg::XdgToplevelSurfaceData;
+
+/// Versión del protocolo que se ofrece.
+pub const VERSION: u32 = 2;
+/// `zwlr_foreign_toplevel_handle_v1.state.fullscreen`.
+const FULLSCREEN: u32 = 3;
 
 #[derive(Default)]
 pub struct Toplevels {
@@ -39,7 +44,15 @@ impl Toplevels {
 struct Snapshot {
     title: String,
     app_id: String,
-    states: Vec<u8>,
+    states: Vec<u32>,
+}
+
+impl Snapshot {
+    /// Los estados que entiende este cliente: la pantalla completa es de la versión 2.
+    fn send_states(&self, handle: &Handle) {
+        let known = self.states.iter().filter(|s| **s != FULLSCREEN || handle.version() >= 2);
+        handle.state(known.flat_map(|s| s.to_ne_bytes()).collect());
+    }
 }
 
 impl CairnState {
@@ -134,10 +147,13 @@ impl CairnState {
         {
             flags.push(2);
         }
+        if super::decoration::is_fullscreen(window) {
+            flags.push(FULLSCREEN);
+        }
         Snapshot {
             title,
             app_id,
-            states: flags.into_iter().flat_map(u32::to_ne_bytes).collect(),
+            states: flags,
         }
     }
 
@@ -194,7 +210,7 @@ impl CairnState {
                     .any(|(m, w, _, _)| m == manager && w == window)
                     && let Ok(handle) = client.create_resource::<Handle, _, Self>(
                         &self.display_handle,
-                        1,
+                        manager.version(),
                         window.clone(),
                     )
                 {
@@ -202,7 +218,7 @@ impl CairnState {
                     let snapshot = self.snapshot(window);
                     handle.title(snapshot.title.clone());
                     handle.app_id(snapshot.app_id.clone());
-                    handle.state(snapshot.states.clone());
+                    snapshot.send_states(&handle);
                     handle.done();
                     handles.push((manager.clone(), window.clone(), handle, snapshot));
                 }
@@ -221,7 +237,7 @@ impl CairnState {
                     handle.app_id(next.app_id.clone());
                 }
                 if previous.states != next.states {
-                    handle.state(next.states.clone());
+                    next.send_states(handle);
                 }
                 handle.done();
                 *previous = next;
@@ -292,6 +308,18 @@ impl Dispatch<Handle, Window> for CairnState {
             handle::Request::UnsetMaximized => {
                 if let Some(top) = window.toplevel() {
                     state.unmaximize(top);
+                }
+            }
+            handle::Request::SetFullscreen { output } => {
+                state.restore_window(window, false);
+                if let Some(top) = window.toplevel() {
+                    let on = state.requested_area(output.as_ref());
+                    state.fullscreen(top, on);
+                }
+            }
+            handle::Request::UnsetFullscreen => {
+                if let Some(top) = window.toplevel() {
+                    state.unfullscreen(top);
                 }
             }
             handle::Request::SetRectangle { width, height, .. } if width < 0 || height < 0 => {

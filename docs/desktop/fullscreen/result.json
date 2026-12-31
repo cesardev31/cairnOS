@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-31",
+  "command": "docs/desktop/fullscreen/run.sh sysroot/usr/bin",
+  "accelerator": "kvm",
+  "input": "teclado y ratón USB virtuales, contra cairn-compositor y cairn-shell",
+  "measure": "colores distintos donde van la barra y el dock; el puntero solo da 52",
+  "steps": [
+    "ventana normal: visibles",
+    "a pantalla completa: ocultos",
+    "con el puntero en el borde de abajo: ocultos",
+    "con el puntero en el borde de arriba: ocultos",
+    "al abrir la caja de apps: visibles",
+    "al cerrarla: ocultos",
+    "al salir de pantalla completa: visibles"
+  ],
+  "before": {
+    "binaries": "cairn-desktop 2026.12.31.1502-3",
+    "failures": 4
+  },
+  "after": {
+    "failures": 0,
+    "protocol_errors": 0
+  },
+  "pending": "un juego de Steam en el PC con la actualización instalada"
+}
