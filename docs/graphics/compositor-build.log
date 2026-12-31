@@ -4,8 +4,8 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling syn v3.0.10
    Compiling syn v2.0.119
    Compiling wayland-scanner v0.31.11
-   Compiling wayland-server v0.31.14
    Compiling wayland-client v0.31.15
+   Compiling wayland-server v0.31.14
    Compiling wayland-protocols v0.32.13
    Compiling profiling-procmacros v1.0.18
    Compiling profiling v1.0.18
@@ -13,27 +13,27 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling bytemuck_derive v1.12.1
    Compiling serde_repr v0.1.21
    Compiling async-trait v0.1.92
-   Compiling bytemuck v1.25.2
    Compiling tracing-attributes v0.1.32
+   Compiling bytemuck v1.25.2
    Compiling image v0.25.10
-   Compiling serde v1.0.230
-   Compiling zbus_utils v6.2.0
-   Compiling zcheapstr v1.4.0
-   Compiling zbus_macros v6.6.0
-   Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
    Compiling tracing v0.1.44
    Compiling drm v0.14.1
+   Compiling serde v1.0.230
+   Compiling zbus_utils v6.2.0
+   Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
+   Compiling zbus_macros v6.6.0
+   Compiling zcheapstr v1.4.0
    Compiling thiserror-impl v2.0.21
-   Compiling zbus v6.6.0
    Compiling thiserror v2.0.21
    Compiling gbm v0.18.0
    Compiling calloop v0.14.5
+   Compiling zbus v6.6.0
    Compiling wayland-protocols-wlr v0.3.12
    Compiling wayland-protocols-misc v0.3.12
-   Compiling smithay v0.7.0
    Compiling cairn-shell v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-shell)
+   Compiling smithay v0.7.0
    Compiling cairn-screencast v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-screencast)
    Compiling cairn-wayland-check v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-wayland-check)
    Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/xdg-desktop-portal-cairn)
    Compiling cairn-compositor v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 4m 15s
+    Finished `release` profile [optimized] target(s) in 1m 37s

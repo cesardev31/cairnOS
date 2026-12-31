@@ -211,7 +211,7 @@
     "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
     "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128"
   },
-  "cargo_lock_sha256": "94dcf44817e620dfb82d8629120fc801778eb214aeffea0512257d7030ca89d0",
+  "cargo_lock_sha256": "dd093f3e9d1306a14e220eeb304613106f5037e4f6bcbac3af4a8f96422c4575",
   "graphics_sources_lock_sha256": "77eab435360ca7cbff83d8c0f2e5c32c823ded5a44b2d11bcd5d405a04e53a83",
   "limits": [
     "ELF audit and compilation; runtime validation is recorded separately"
