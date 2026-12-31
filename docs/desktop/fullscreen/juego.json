@@ -21,7 +21,7 @@
   "regressions": {
     "docs/desktop/fullscreen/run.sh": "0 fallos",
     "docs/games/run.sh": "0 fallos",
-    "docs/desktop/launcher/categorias.sh": "@CAT@"
+    "docs/desktop/launcher/categorias.sh": "0 fallos"
   },
   "unit_tests": "cargo test -p cairn-compositor --features backend-drm: 35 pasan, 0 fallan",
   "pending": "Metro y Obsidian en el PC con la actualización instalada"
