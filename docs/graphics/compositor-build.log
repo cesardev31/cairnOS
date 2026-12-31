@@ -19,10 +19,10 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling tracing v0.1.44
    Compiling drm v0.14.1
    Compiling serde v1.0.230
+   Compiling zcheapstr v1.4.0
    Compiling zbus_utils v6.2.0
    Compiling cairn-installer v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-installer)
    Compiling zbus_macros v6.6.0
-   Compiling zcheapstr v1.4.0
    Compiling thiserror-impl v2.0.21
    Compiling thiserror v2.0.21
    Compiling gbm v0.18.0
@@ -36,4 +36,4 @@ $ cargo build --locked --release --target x86_64-unknown-linux-gnu -Zbuild-std=s
    Compiling cairn-wayland-check v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-wayland-check)
    Compiling xdg-desktop-portal-cairn v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/xdg-desktop-portal-cairn)
    Compiling cairn-compositor v0.1.0 (/home/cesar/Documentos/proyectos/cairnOS/crates/cairn-compositor)
-    Finished `release` profile [optimized] target(s) in 1m 37s
+    Finished `release` profile [optimized] target(s) in 1m 52s

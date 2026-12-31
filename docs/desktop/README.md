@@ -211,7 +211,7 @@ El id de dock de una ventana sale de su `app_id` Wayland. Si es una app del sist
 
 La **caja de apps** (`launcher.rs`) es una capa con vidrio y teclado exclusivo. Tiene tres vistas, a elegir en Ajustes: pantalla completa, compacta (un panel junto al dock) y solo buscador. Super + Espacio abre o cierra el buscador con cualquiera de ellas: el compositor toca `$XDG_RUNTIME_DIR/cairn-launcher` y el escritorio, que vigila esa carpeta, responde. Entra y sale con un muelle sin rebote. El contenido se dibuja una vez y se reescala, y el fundido lo hace el compositor con `wp_alpha_modifier_v1`, así el vidrio aparece a la vez; sin ese protocolo, lo hace el propio dibujo.
 
-- **Catálogo** (`apps.rs`): las entradas de `~/.local/share/applications` y de `$XDG_DATA_DIRS/applications`, con el nombre localizado (`Name[es_CO]`, `Name[es]`, `Name`). Se ocultan las que llevan `NoDisplay` o `Hidden`, las de foot y Thunar (ya representadas por `org.cairnos.Terminal` y `org.cairnos.Files`) y el instalador fuera del medio live.
+- **Catálogo** (`apps.rs`): las entradas de `~/.local/share/applications` y de `$XDG_DATA_DIRS/applications`, con el nombre localizado (`Name[es_CO]`, `Name[es]`, `Name`). Se ocultan las que llevan `NoDisplay` o `Hidden`, las de foot (ya representadas por `org.cairnos.Terminal`) y el instalador fuera del medio live.
 - **Búsqueda al escribir:** no distingue tildes ni mayúsculas, busca en el nombre, el nombre genérico y las palabras clave, y pone primero las que empiezan por el texto.
 - **Navegación:** cuadrícula según el tamaño de los iconos, de hasta 7×5, con páginas y puntos de página. Se navega con flechas, RePág y AvPág o la rueda; Intro abre la selección. Escape borra la búsqueda y, con la búsqueda vacía, cierra el lanzador.
 - **Ratón:** un clic fuera de los iconos lo cierra. El clic derecho sobre una app ofrece «Abrir» y «Añadir al Dock» o «Quitar del Dock».
@@ -220,7 +220,7 @@ Prueba en una sesión real: `python3 scripts/testbed_launcher.py` (`launcher/res
 
 ### Iconos de las apps de terceros
 
-Las apps propias de Cairn (Archivos, Terminal, Fotos, Código, Notas, Calculadora, Monitor, Ajustes, el instalador y el botón Aplicaciones) llevan el mosaico Cairn con su glifo lucide. Las demás, como Brave o las herramientas de Thunar, muestran su propio icono en el dock, en el lanzador y en las vistas previas (`app_icons.rs`):
+Las apps propias de Cairn (Archivos, Terminal, Fotos, Código, Notas, Calculadora, Monitor, Ajustes, el instalador y el botón Aplicaciones) llevan el mosaico Cairn con su glifo lucide. Las demás, como Brave, muestran su propio icono en el dock, en el lanzador y en las vistas previas (`app_icons.rs`):
 
 - Se usa la clave `Icon=` de la entrada de escritorio. Si la app no tiene entrada, se prueba su `app_id`.
 - El nombre se busca en `icons/hicolor/<N>x<N>/apps/` de cada directorio de datos XDG, del tamaño mayor al menor, y después en `pixmaps/`. También se admite una ruta absoluta.
@@ -274,7 +274,7 @@ Las dos pasadas usan la misma imagen, así que el banco borra `dock.conf` al ter
   - Diferencia con el prototipo: el shell no recibe los clics dentro de otras ventanas, así que salir de la isla también la cierra aunque se abriera con un clic.
 - **Pestañas:**
   - **Temporizador:** funciona de verdad. Duraciones de 1, 5, 10 y 25 min, pausar, reanudar y reiniciar. Mientras cuenta, la isla compacta muestra el anillo de progreso, la hora y el tiempo restante; al terminar muestra «¡Listo!», cambia a esta pestaña y avisa con «Temporizador terminado».
-  - **Bandeja:** hasta seis archivos recientes, tomados del registro estándar `~/.local/share/recently-used.xbel` que escriben GTK y Thunar. Si el registro no existe, toma los archivos más recientes de las carpetas personales. Un clic abre el archivo con `xdg-open`.
+  - **Bandeja:** hasta seis archivos recientes, tomados del registro estándar `~/.local/share/recently-used.xbel` que escriben Archivos y GTK. Si el registro no existe, toma los archivos más recientes de las carpetas personales. Un clic abre el archivo con `xdg-open`.
   - **Ahora:** todavía no hay servicio de reproducción (MPRIS) ni de calendario. Muestra el estado vacío, con «Nada en reproducción», controles inactivos y «Sin más eventos hoy»; no presenta una pista de ejemplo como si fuera real.
 
 Capturas de referencia (CPU, con las fuentes del sysroot):
@@ -371,8 +371,8 @@ Evidencias:
 ## Ratón, menús contextuales y tamaño de ventana
 
 El compositor entrega movimiento, botones y rueda a la superficie de la app,
-incluidos sus `xdg_popup`. Brave y Thunar dibujan sus propios menús; el grab de
-Thunar mantiene la entrada en el menú y consume el clic que lo cierra. Cada app
+incluidos sus `xdg_popup`. Las apps de terceros dibujan sus propios menús; el grab de
+GTK mantiene la entrada en el menú y consume el clic que lo cierra. Cada app
 elige su cursor de texto, enlace o arrastre; Cairn dibuja el tema solicitado.
 
 El clic derecho en el fondo ofrece **Abrir Archivos**, **Abrir Terminal** y

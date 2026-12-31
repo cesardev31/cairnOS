@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-31",
+  "unit_tests": {
+    "command": "cargo test -p cairn-shell --features wayland-layer-shell --lib",
+    "passed": 344, "failed": 0, "ignored": 5
+  },
+  "package_tests": {
+    "command": "(cd scripts && python3 -m unittest test_package_desktop)",
+    "passed": 8, "failed": 0
+  },
+  "virtual_machine": {
+    "command": "docs/desktop/files/run.sh sysroot/usr/bin",
+    "accelerator": "kvm",
+    "input": "teclado y ratón USB virtuales, contra cairn-compositor",
+    "steps": [
+      "arrastrar un archivo a una carpeta lo mueve",
+      "cortar en una ventana y pegar en otra lo mueve",
+      "arrastrar de una ventana al panel lateral de otra",
+      "suprimir lo manda a la papelera",
+      "deshacer lo devuelve",
+      "F2 cambia el nombre sin tocar la extensión",
+      "copiar en una ventana y pegar en otra",
+      "carpeta nueva",
+      "arrastrar con Ctrl copia"
+    ],
+    "failures": 0, "protocol_errors": 0
+  },
+  "speed": {
+    "command": "cargo test --release … explorer::tests::tiempo_por_cuadro -- --ignored --nocapture",
+    "files": 5000, "open_ms": 21,
+    "frame_ms": {"grid": 3.5, "list": 2.9, "columns": 2.3}
+  },
+  "binary_mb": 4.0,
+  "pending": "arrastrar a otras apps y discos extraíbles en el PC, con la actualización instalada"
+}
