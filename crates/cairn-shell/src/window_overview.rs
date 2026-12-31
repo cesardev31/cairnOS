@@ -146,10 +146,22 @@ impl Overview {
         if self.targets.len() != self.items.len() || self.output != output {
             let sizes: Vec<(f32, f32)> = self.items.iter().map(|i| (i.source.w, i.source.h)).collect();
             self.targets = layout(output, &sizes);
-            self.shadows = self.targets.iter().map(|r| shadow(r.w, r.h)).collect();
+            self.shadows.clear();
             self.output = output;
         }
         &self.targets
+    }
+
+    /// Las sombras, cuando ya hacen falta: calcularlas al abrir retrasaba el primer cuadro.
+    fn cast_shadows(&mut self) {
+        if self.shadows.len() == self.targets.len() {
+            return;
+        }
+        let targets = &self.targets;
+        self.shadows = std::thread::scope(|scope| {
+            let each: Vec<_> = targets.iter().map(|r| scope.spawn(move || shadow(r.w, r.h))).collect();
+            each.into_iter().map(|t| t.join().unwrap_or_else(|_| Canvas::new(1, 1))).collect()
+        });
     }
 
     /// Qué hay bajo el puntero (solo con la vista abierta del todo).
@@ -250,6 +262,15 @@ fn style(size_px: f32, weight: f32, color: Color) -> TextStyle {
     TextStyle { size_px, weight, display: false, color }
 }
 
+/// Prepara las letras de los títulos: la primera vez que se abre la vista no espera por ellas.
+pub fn rehearse(text: &mut dyn TextPainter) {
+    let mut canvas = Canvas::new(1, 1);
+    for weight in [500.0, 600.0] {
+        let s = style(13.5, weight, Color::WHITE);
+        text.draw(&mut canvas, 0.0, 0.0, "abcdefghijklmnopqrstuvwxyzáéíóúñABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;-—–_/()[]|·…", s);
+    }
+}
+
 /// Dibuja la vista en un lienzo del tamaño de la salida.
 pub fn draw(canvas: &mut Canvas, view: &mut Overview, accent: Color, text: &mut dyn TextPainter) {
     let output = (canvas.width as f32, canvas.height as f32);
@@ -258,7 +279,8 @@ pub fn draw(canvas: &mut Canvas, view: &mut Overview, accent: Color, text: &mut 
     // El lienzo llega vacío: el velo se escribe tal cual, sin mezclar.
     let veil = Color::hex(0x080914);
     let a = 0.62 * fade;
-    canvas.data.fill([veil.b * a, veil.g * a, veil.r * a, a]);
+    let width = canvas.width;
+    crate::paint::rows(&mut canvas.data, width, |_, row| row.fill([veil.b * a, veil.g * a, veil.r * a, a]));
     let targets = view.targets(output).to_vec();
     if view.items.is_empty() {
         let s = style(17.0, 500.0, Color::WHITE.with_alpha(0.8 * fade));
@@ -268,6 +290,11 @@ pub fn draw(canvas: &mut Canvas, view: &mut Overview, accent: Color, text: &mut 
         return;
     }
     let hover = if view.open { view.hover } else { None };
+    // En pleno movimiento la sombra no se nota y es lo más caro: aparece al llegar.
+    let settled = (p - 1.0).abs() < 0.04 || !view.open;
+    if settled && fade > 0.9 {
+        view.cast_shadows();
+    }
     for (i, item) in view.items.iter().enumerate() {
         let target = targets[i];
         // Las minimizadas no tienen sitio en pantalla: crecen desde el centro.
@@ -281,8 +308,6 @@ pub fn draw(canvas: &mut Canvas, view: &mut Overview, accent: Color, text: &mut 
             continue;
         }
         let hovered = matches!(hover, Some(Hit::Window(j) | Hit::Close(j)) if j == i);
-        // En pleno movimiento la sombra no se nota y es lo más caro: aparece al llegar.
-        let settled = (p - 1.0).abs() < 0.04 || !view.open;
         if let Some(shade) = view.shadows.get(i).filter(|_| settled && fade > 0.9) {
             let k = r.w / target.w.max(1.0);
             let pad = SHADOW_PAD * k;
@@ -473,5 +498,45 @@ mod timing {
         }
         eprintln!("ms por cuadro: {:.1}", start.elapsed().as_secs_f64() * 1000.0 / frames as f64);
     }
-}
 
+    /// Cuánto tarda cada cuadro al abrirse con nueve ventanas maximizadas:
+    /// `cargo test --release … mide_la_apertura -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "medida"]
+    fn mide_la_apertura_de_la_vista() {
+        let mut text = crate::text::FontText::new().expect("fuentes del escritorio");
+        crate::app_icons::register_catalog(&crate::games::catalog());
+        let apps: Vec<_> = crate::games::catalog().into_iter().take(9).collect();
+        let shot = vec![90u8; 1366 * 734 * 4];
+        let ms = |at: std::time::Instant| at.elapsed().as_secs_f64() * 1000.0;
+        rehearse(&mut text);
+        crate::app_icons::warm();
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        for turn in 1..=2 {
+            let mut view = Overview::default();
+            let item = |(i, a): (usize, &crate::apps::AppEntry)| Item {
+                window: i as u64, app: a.id.clone(), label: a.name.clone(), title: format!("{} — ventana", a.name), minimized: false,
+                source: Rect::new(0.0, 34.0, 1366.0, 734.0), image: None,
+            };
+            view.show(apps.iter().enumerate().map(item).collect(), false);
+            let mut frames = Vec::new();
+            let mut canvas = Canvas::new(1366, 768);
+            let mut shots = 0.0;
+            for frame in 0..30 {
+                if frame == 2 {
+                    let at = std::time::Instant::now();
+                    for window in 0..9 {
+                        let thumb = crate::previews::thumbnail_within(&shot, 1366, 734, 1366 * 4, true, 1366.0 * MAX_SCALE, 768.0 * MAX_SCALE);
+                        view.set_image(window, thumb.unwrap());
+                    }
+                    shots = ms(at);
+                }
+                view.tick(1.0 / 60.0, false);
+                let at = std::time::Instant::now();
+                draw(&mut canvas, &mut view, Color::WHITE, &mut text);
+                frames.push(format!("{:.0}", ms(at)));
+            }
+            println!("vez {turn}: capturas {shots:.1} ms, cuadros {} ms", frames.join(" "));
+        }
+    }
+}

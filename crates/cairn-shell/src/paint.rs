@@ -62,6 +62,23 @@ impl From<Rgb> for Color {
 /// A partir de aquí convertir un lienzo compensa lanzar hilos.
 const PARALLEL_PIXELS: usize = 600_000;
 
+/// Rellena `data` por filas de `width`; las imágenes grandes, entre varios núcleos.
+pub fn rows(data: &mut [[f32; 4]], width: usize, line: impl Fn(usize, &mut [[f32; 4]]) + Sync) {
+    let height = data.len() / width.max(1);
+    let threads = if data.len() < PARALLEL_PIXELS / 4 { 1 } else { paint_threads() };
+    let each = height.div_ceil(threads).max(1);
+    let part = |first: usize, part: &mut [[f32; 4]]| part.chunks_mut(width).enumerate().for_each(|(i, row)| line(first + i, row));
+    if threads == 1 {
+        return part(0, data);
+    }
+    std::thread::scope(|scope| {
+        for (i, rows) in data.chunks_mut(each * width).enumerate() {
+            let part = &part;
+            scope.spawn(move || part(i * each, rows));
+        }
+    });
+}
+
 fn paint_threads() -> usize {
     static THREADS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *THREADS.get_or_init(|| std::thread::available_parallelism().map_or(1, |n| n.get().min(4)))
@@ -289,10 +306,8 @@ impl Canvas {
         a..b.max(a)
     }
 
-    fn clip_inner(&self, (x0, x1): (f32, f32)) -> std::ops::Range<usize> {
-        let a = (x0.ceil().max(0.0) as usize).min(self.width);
-        let b = (x1.floor().max(0.0) as usize).min(self.width);
-        a..b.max(a)
+    fn clip_inner(&self, span: (f32, f32)) -> std::ops::Range<usize> {
+        clip_inner(self.width, span)
     }
 
     /// Rectángulo con degradado vertical de varias paradas.
@@ -346,23 +361,26 @@ impl Canvas {
     }
 
     /// Rectángulo redondeado relleno; `fill` recibe la posición normalizada vertical.
-    pub fn fill_rounded_with(&mut self, rect: Rect, radius: f32, fill: impl Fn(f32) -> Color) {
+    pub fn fill_rounded_with(&mut self, rect: Rect, radius: f32, fill: impl Fn(f32) -> Color + Sync) {
         let radius = radius.min(rect.w * 0.5).min(rect.h * 0.5).max(0.0);
-        for y in self.clip_rows(rect.y - 1.0, rect.y + rect.h + 1.0) {
+        let rows = self.clip_rows(rect.y - 1.0, rect.y + rect.h + 1.0);
+        let columns = self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0);
+        let width = self.width;
+        self.for_rows(rows, columns.len(), |y, row| {
             let t = ((y as f32 + 0.5 - rect.y) / rect.h).clamp(0.0, 1.0);
             let color = fill(t);
-            let inner = self.clip_inner(inner_span(y, rect, radius, 0.5));
-            for x in inner.clone() {
-                self.blend(x, y, color, 1.0);
+            let inner = clip_inner(width, inner_span(y, rect, radius, 0.5));
+            for px in &mut row[inner.clone()] {
+                blend_pixel(px, color, 1.0);
             }
-            for x in outside(self.clip_cols(rect.x - 1.0, rect.x + rect.w + 1.0), inner) {
+            for x in outside(columns.clone(), inner) {
                 let d = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, rect, radius);
                 let cov = (0.5 - d).clamp(0.0, 1.0);
                 if cov > 0.0 {
-                    self.blend(x, y, color, cov);
+                    blend_pixel(&mut row[x], color, cov);
                 }
             }
-        }
+        });
     }
 
     pub fn fill_rect(&mut self, rect: Rect, color: Color) {
@@ -643,6 +661,12 @@ fn inner_span(y: usize, rect: Rect, radius: f32, depth: f32) -> (f32, f32) {
     }
     let margin = if edge >= radius { depth } else { radius.max(depth) };
     (rect.x + margin, rect.x + rect.w - margin)
+}
+
+fn clip_inner(width: usize, (x0, x1): (f32, f32)) -> std::ops::Range<usize> {
+    let a = (x0.ceil().max(0.0) as usize).min(width);
+    let b = (x1.floor().max(0.0) as usize).min(width);
+    a..b.max(a)
 }
 
 /// `all` sin los píxeles de `inner`.

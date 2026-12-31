@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-31",
+  "unit_tests": {
+    "command": "cargo test --offline -p cairn-shell --features wayland-layer-shell --lib",
+    "passed": 371,
+    "failed": 0
+  },
+  "desktop": {
+    "command": "docs/desktop/launcher/deslizar.sh sysroot/usr/bin",
+    "accelerator": "kvm",
+    "input": "panel táctil de mentira (uinput) de cairn-wayland-check y ratón USB virtual, 79 apps",
+    "steps": [
+      "la caja de apps se ensaya al entrar",
+      "dos dedos a la izquierda: segunda página",
+      "dos dedos a la derecha: vuelve a la primera",
+      "un roce no cambia de página",
+      "hacia abajo también pasa",
+      "y hacia arriba vuelve",
+      "la rueda pasa de página",
+      "y vuelve",
+      "tres dedos arriba abren la vista de ventanas"
+    ],
+    "failures": 0
+  },
+  "first_open_ms": {
+    "command": "cargo test --release … mide_la_apertura -- --ignored --nocapture",
+    "machine": "el PC instalado, 21 apps y 9 ventanas de 1366×734",
+    "launcher": {
+      "before": {
+        "icons": [
+          28,
+          35
+        ],
+        "draw": [
+          13,
+          15
+        ]
+      },
+      "after": {
+        "icons": [
+          2.8,
+          3.9
+        ],
+        "draw": [
+          13.0,
+          14.6
+        ]
+      }
+    },
+    "overview": {
+      "before": {
+        "first_frames": [
+          44,
+          22
+        ],
+        "captures": 57.5
+      },
+      "after": {
+        "first_frames": [
+          30,
+          10
+        ],
+        "captures": 17.3,
+        "captures_per_frame_limit": 4
+      }
+    }
+  },
+  "pending": [
+    "uso en el PC tras actualizar cairn-desktop"
+  ]
+}

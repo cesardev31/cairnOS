@@ -431,6 +431,10 @@ struct App {
     desktop_hidden: Vec<u64>,
     /// Recorte de pantalla en curso (Super + Mayús + S).
     snip: Option<crate::snip::Snip>,
+    /// Lo último que desplazó fueron los dedos en el panel táctil, no una rueda.
+    fingers: bool,
+    /// Cuándo ensayar los dibujos que aún no se han hecho nunca.
+    rehearse_at: Option<Instant>,
     panel_layout: Option<crate::spaces_panel::PanelLayout>,
     /// Ventanas del escritorio activo, en el orden de las filas del panel.
     panel_rows: Vec<WorkspaceWindow>,
@@ -1892,6 +1896,7 @@ impl App {
     fn load_catalog(&mut self) {
         self.catalog = crate::games::catalog();
         crate::app_icons::register_catalog(&self.catalog);
+        crate::app_icons::warm();
         if self.launcher.visible() {
             self.launcher.press(None);
             self.launcher_press = None;
@@ -1900,6 +1905,31 @@ impl App {
             self.launcher_hits.retain(|(_, hit)| !matches!(hit, crate::launcher::LauncherHit::App(_)));
             self.surfaces[Kind::Launcher as usize].dirty = true;
         }
+    }
+
+    /// Poco después de entrar, dibuja una vez la caja de apps sin enseñarla: deja abiertos los
+    /// iconos y preparadas las letras, que si no se cargan al abrirla y la animación arranca a
+    /// tirones.
+    fn rehearse(&mut self) {
+        if self.rehearse_at.is_none_or(|at| Instant::now() < at) || self.launcher_layer_visible() {
+            return;
+        }
+        self.rehearse_at = None;
+        let at = Instant::now();
+        let (ow, oh) = self.output();
+        let place = self.launcher_place();
+        let mut state = crate::launcher::LauncherState::default();
+        state.icon = self.launcher.icon;
+        state.open(self.launcher_view, &self.catalog, true);
+        crate::launcher::draw(&mut Canvas::new(ow as usize, oh as usize), &mut state, &self.catalog, &self.shell.theme, &place, true, self.text.as_mut());
+        crate::window_overview::rehearse(self.text.as_mut());
+        eprintln!("{{\"shell\":\"rehearsed\",\"ms\":{:.1}}}", at.elapsed().as_secs_f64() * 1000.0);
+    }
+
+    /// Si lo que se desplaza va para la caja de apps: abierta, también cuando el puntero sigue
+    /// en el dock, donde se queda al abrirla.
+    fn over_launcher(&self) -> bool {
+        self.launcher.open && !self.overlay_visible() && matches!(self.pointer_on, Some(Kind::Launcher | Kind::Dock))
     }
 
     fn open_launcher(&mut self, view: crate::launcher::View) {
@@ -4145,6 +4175,8 @@ pub fn run(
         battery_alerts: Default::default(),
         desktop_hidden: Vec::new(),
         snip: None,
+        fingers: false,
+        rehearse_at: Some(Instant::now() + std::time::Duration::from_secs(4)),
         panel_layout: None,
         panel_rows: Vec::new(),
         restore_queue: None,
@@ -4344,6 +4376,7 @@ pub fn run(
         app.system_updates();
         app.poll_clipboard();
         app.drain_bluetooth();
+        app.rehearse();
         if let Err(error) = queue.dispatch_pending(&mut app)
             && connection_closed(error)?
         {
@@ -4623,17 +4656,36 @@ impl Dispatch<WlPointer, ()> for App {
                     app.slide(app.quick.hover, Some(next));
                 }
             }
+            wl_pointer::Event::AxisSource { axis_source: WEnum::Value(source) } => {
+                app.fingers = source == wl_pointer::AxisSource::Finger;
+            }
+            // Dos dedos en la caja de apps: la página los sigue, de lado o hacia abajo.
+            wl_pointer::Event::Axis { axis: WEnum::Value(axis), value, .. }
+                if app.fingers && app.over_launcher() && {
+                    // De lado la hoja va pegada a los dedos: hacia la izquierda, la siguiente.
+                    let by = value as f32;
+                    let (dx, dy) = if axis == wl_pointer::Axis::HorizontalScroll { (-by, 0.0) } else { (0.0, by) };
+                    app.launcher.swipe(dx, dy)
+                } =>
+            {
+                app.surfaces[Kind::Launcher as usize].dirty = true;
+            }
+            wl_pointer::Event::AxisStop { .. } if app.launcher.swipe_end() => {
+                eprintln!("{{\"shell\":\"launcher-page\",\"page\":{}}}", app.launcher.page);
+                app.surfaces[Kind::Launcher as usize].dirty = true;
+            }
             wl_pointer::Event::Axis {
-                axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
+                axis: WEnum::Value(_),
                 value,
                 ..
-            } if app.pointer_on == Some(Kind::Launcher) && value.abs() >= 1.0 => {
+            } if (app.pointer_on == Some(Kind::Launcher) || app.over_launcher()) && value.abs() >= 1.0 => {
                 let key = if value > 0.0 {
                     crate::launcher::LauncherKey::PageDown
                 } else {
                     crate::launcher::LauncherKey::PageUp
                 };
                 app.launcher_key(key);
+                eprintln!("{{\"shell\":\"launcher-page\",\"page\":{}}}", app.launcher.page);
             }
             wl_pointer::Event::Button {
                 button: BTN_LEFT | BTN_RIGHT,

@@ -694,7 +694,16 @@ pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
     use std::sync::atomic::Ordering;
     let serial = state.capture.scene;
     let pending = std::mem::take(&mut state.capture.pending);
+    // La vista de ventanas las pide todas a la vez, justo cuando empieza a moverse: se
+    // reparten entre varios cuadros. Siempre sale al menos una.
+    let started = std::time::Instant::now();
+    let mut done = 0;
     for request in pending {
+        if done > 0 && matches!(request.target, Target::Window(_)) && started.elapsed() > CAPTURE_BUDGET {
+            state.capture.pending.push(request);
+            state.wake();
+            continue;
+        }
         if !request.frame.is_alive() { continue; }
         if state.lock.active { request.frame.failed(FailureReason::Unknown); continue; }
         if request.seen.load(Ordering::Relaxed) == serial {
@@ -707,6 +716,7 @@ pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
         };
         match copied {
             Ok((w, h)) => {
+                done += 1;
                 let now = std::time::Duration::from(smithay::utils::Clock::<smithay::utils::Monotonic>::new().now());
                 request.frame.transform(wl_output::Transform::Normal);
                 request.frame.damage(0, 0, w, h);
@@ -730,6 +740,9 @@ pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
         }
     }
 }
+
+/// Lo que pueden retrasar un cuadro las capturas de ventanas.
+const CAPTURE_BUDGET: std::time::Duration = std::time::Duration::from_millis(4);
 
 type ClientBuffer = smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
 

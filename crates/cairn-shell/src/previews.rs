@@ -102,7 +102,7 @@ pub fn thumbnail_within(bytes: &[u8], width: usize, height: usize, stride: usize
         ((height as f32 * scale).round() as usize).max(1),
     );
     let mut out = Canvas::new(tw, th);
-    for ty in 0..th {
+    crate::paint::rows(&mut out.data, tw, |ty, line| {
         let y0 = ty * height / th;
         let y1 = ((ty + 1) * height / th).max(y0 + 1).min(height);
         for tx in 0..tw {
@@ -119,9 +119,9 @@ pub fn thumbnail_within(bytes: &[u8], width: usize, height: usize, stride: usize
                 }
             }
             let n = ((y1 - y0) * (x1 - x0)) as f32 * 255.0;
-            out.data[ty * tw + tx] = sum.map(|s| s / n);
+            line[tx] = sum.map(|s| s / n);
         }
-    }
+    });
     Some(out)
 }
 

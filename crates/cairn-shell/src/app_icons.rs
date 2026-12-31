@@ -33,6 +33,44 @@ struct Registry {
     /// cuándo se miró: puede llegar después (el índice de Flathub, una app que
     /// termina de instalarse) y se vuelve a buscar pasado `RETRY`.
     images: HashMap<String, Result<Canvas, std::time::Instant>>,
+    /// Los últimos tamaños pedidos de cada uno: reducirlos en cada cuadro se notaba.
+    sized: HashMap<String, Vec<(u32, Canvas)>>,
+}
+
+/// Tamaños que se recuerdan de cada icono (dock, caja de apps, barra, títulos).
+const SIZED: usize = 5;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+/// Lado con el que se guarda un icono: nada lo dibuja mayor, y a 512 px ocupa 4 MB.
+const KEPT: usize = 256;
+
+/// Los que un hilo ya abrió, a la espera de que alguien los pida.
+static OPENED: std::sync::Mutex<Vec<(String, Option<Canvas>)>> = std::sync::Mutex::new(Vec::new());
+
+/// Abre en segundo plano los iconos registrados que falten, para que la primera vez que
+/// se dibujen (al abrir la caja de apps) ya estén.
+pub fn warm() {
+    let missing: Vec<String> = REGISTRY.with(|r| {
+        let r = r.borrow();
+        r.names.values().filter(|n| !r.images.contains_key(*n)).cloned().collect()
+    });
+    if missing.is_empty() {
+        return;
+    }
+    std::thread::spawn(move || {
+        for name in missing {
+            let image = load(&name);
+            OPENED.lock().unwrap_or_else(|e| e.into_inner()).push((name, image));
+        }
+    });
+}
+
+impl Registry {
+    fn take_opened(&mut self) {
+        let opened = std::mem::take(&mut *OPENED.lock().unwrap_or_else(|e| e.into_inner()));
+        for (name, image) in opened {
+            self.images.entry(name).or_insert_with(|| image.ok_or_else(std::time::Instant::now));
+        }
+    }
 }
 
 thread_local! {
@@ -66,13 +104,23 @@ pub fn image(id: &str, size: u32) -> Option<Canvas> {
     REGISTRY.with(|r| {
         let mut r = r.borrow_mut();
         let name = r.names.get(id)?.clone();
+        if let Some((_, ready)) = r.sized.get(&name).and_then(|all| all.iter().find(|(s, _)| *s == size)) {
+            return Some(ready.clone());
+        }
+        r.take_opened();
         let stale = matches!(r.images.get(&name), Some(Err(when)) if when.elapsed() >= RETRY);
         if stale || !r.images.contains_key(&name) {
             let found = load(&name).ok_or_else(std::time::Instant::now);
             r.images.insert(name.clone(), found);
         }
         let source = r.images.get(&name)?.as_ref().ok()?;
-        Some(scale(source, size as usize, size as usize))
+        let shown = scale(source, size as usize, size as usize);
+        let sizes = r.sized.entry(name).or_default();
+        if sizes.len() == SIZED {
+            sizes.remove(0);
+        }
+        sizes.push((size, shown.clone()));
+        Some(shown)
     })
 }
 
@@ -113,7 +161,13 @@ pub fn find(icon: &str, data_dirs: &[PathBuf]) -> Option<PathBuf> {
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 fn load(icon: &str) -> Option<Canvas> {
     let path = find(icon, &crate::apps::data_dirs())?;
-    decode_png(&std::fs::read(path).ok()?)
+    let image = decode_png(&std::fs::read(path).ok()?)?;
+    let side = image.width.max(image.height);
+    if side <= KEPT {
+        return Some(image);
+    }
+    let fit = |n: usize| (n * KEPT / side).max(1);
+    Some(scale(&image, fit(image.width), fit(image.height)))
 }
 
 #[cfg(not(all(target_os = "linux", feature = "wayland-layer-shell")))]

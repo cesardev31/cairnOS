@@ -174,7 +174,27 @@ pub struct LauncherState {
     height: SpringIntegrator,
     /// Contenido ya dibujado, para no repetirlo en cada cuadro al entrar y salir.
     layer: Option<Layer>,
+    /// Dos dedos en el panel táctil, mientras no se levantan.
+    swipe: Option<Swipe>,
+    /// Ancho de la caja en el último dibujo.
+    width: f32,
 }
+
+/// Deslizar entre páginas: la página sigue a los dedos y al soltar se queda en la más cercana
+/// al gesto.
+#[derive(Clone, Copy)]
+struct Swipe {
+    /// De qué página sale y cuánto se ha movido, en páginas.
+    from: f32,
+    moved: f32,
+    /// Manda el eje con el que empezó: de lado o hacia arriba y abajo.
+    sideways: bool,
+}
+
+/// Parte de una página que hay que mover para pasar a la siguiente.
+const TURN: f32 = 0.15;
+/// Con la caja a pantalla completa no hay que cruzar el panel táctil entero.
+const TRAVEL: f32 = 640.0;
 
 /// Categoría, su rectángulo (dentro de la caja) y si cabe su nombre.
 type Chip = (Option<Category>, Rect, bool);
@@ -212,6 +232,8 @@ impl Default for LauncherState {
             mark: [SpringIntegrator::new(0.0, MotionSpec::SEGMENTED); 2],
             height: spring(BAR_H),
             layer: None,
+            swipe: None,
+            width: 0.0,
         }
     }
 }
@@ -225,6 +247,7 @@ impl LauncherState {
         self.lifted = None;
         self.category = None;
         self.chips.clear();
+        self.swipe = None;
         self.slide.set_target(0.0, true);
         self.filter(catalog);
         self.page_at.set_target(0.0, true);
@@ -454,6 +477,32 @@ impl LauncherState {
         self.in_strip = None;
         self.page_at.set_target(self.page as f32, false);
         self.layer = None;
+    }
+
+    /// Los dedos se movieron `(dx, dy)`. `true` si hay páginas que mover.
+    pub fn swipe(&mut self, dx: f32, dy: f32) -> bool {
+        if self.pages() < 2 || self.view == View::Search {
+            return false;
+        }
+        let from = self.page as f32;
+        let swipe = self.swipe.get_or_insert(Swipe { from, moved: 0.0, sideways: dx.abs() >= dy.abs() });
+        let by = if swipe.sideways { dx } else { dy };
+        // Una página por gesto: si no, un gesto rápido se saltaría varias.
+        swipe.moved = (swipe.moved + by / self.width.clamp(1.0, TRAVEL)).clamp(-1.0, 1.0);
+        // Más allá de la primera y la última cede un poco y no pasa.
+        let (at, last) = (swipe.from + swipe.moved, (self.pages() - 1) as f32);
+        let over = at - at.clamp(0.0, last);
+        self.page_at.set_target(at - over * 0.85, true);
+        self.layer = None;
+        true
+    }
+
+    /// Los dedos se levantaron. `true` si se estaba deslizando.
+    pub fn swipe_end(&mut self) -> bool {
+        let Some(swipe) = self.swipe.take() else { return false };
+        let step = if swipe.moved.abs() < TURN { 0.0 } else { swipe.moved.signum() };
+        self.show_page((swipe.from + step).max(0.0) as usize);
+        true
     }
 
     pub fn turn_page(&mut self, forward: bool) {
@@ -707,6 +756,7 @@ pub fn draw(
     state.grid = state.grid_for(output);
     state.page = state.page.min(state.pages() - 1);
     let frame = state.frame(output, place);
+    state.width = frame.w;
     if let Some(pictures) = &state.pictures {
         pictures.begin();
     }
@@ -1175,6 +1225,40 @@ mod tests {
     }
 
     #[test]
+    fn la_pagina_sigue_a_los_dedos() {
+        let one = |i: usize| AppEntry { id: format!("a{i}"), desktop_id: format!("a{i}"), name: format!("App {i}"), exec: vec!["a".into()], ..Default::default() };
+        let catalog: Vec<AppEntry> = (0..200).map(one).collect();
+        let mut l = LauncherState::default();
+        l.open(View::Compact, &catalog, true);
+        paint(&mut l, &catalog);
+        assert!(l.pages() >= 3);
+        assert!(!l.swipe_end(), "sin gesto no hay nada que soltar");
+        // De lado: va con los dedos, y lo que se cuele del otro eje no cuenta.
+        assert!(l.swipe(l.width * 0.3, 4.0) && l.swipe(0.0, 90.0));
+        assert!((l.page_at.value - 0.3).abs() < 0.01 && l.page == 0);
+        assert!(l.swipe_end());
+        assert_eq!((l.page, l.page_at.target), (1, 1.0));
+        // Poco: vuelve a su sitio.
+        l.swipe(20.0, 0.0);
+        l.swipe_end();
+        assert_eq!(l.page, 1);
+        // Hacia abajo también pasa, y nunca más de una por gesto.
+        for _ in 0..20 {
+            l.swipe(1.0, 200.0);
+        }
+        l.swipe_end();
+        assert_eq!(l.page, 2);
+        // Antes de la primera cede un poco y vuelve.
+        l.show_page(0);
+        l.swipe(-l.width, 0.0);
+        assert!(l.page_at.value < 0.0 && l.page_at.value > -0.2);
+        l.swipe_end();
+        assert_eq!(l.page, 0);
+        l.view = View::Search;
+        assert!(!l.swipe(100.0, 0.0), "el buscador es una lista");
+    }
+
+    #[test]
     fn cuadricula_segun_la_salida() {
         let grid = |view, icon, output| LauncherState { view, icon, total: 100, ..Default::default() }.grid_for(output);
         assert_eq!(grid(View::Full, 64.0, (1920.0, 1080.0)), (7, 5));
@@ -1333,5 +1417,35 @@ mod tests {
         assert_eq!(l.opacity(), 1.0);
         l.close(true);
         assert!(!l.visible());
+    }
+
+    /// Cuánto tarda cada paso de abrir la caja, con las apps de esta cuenta:
+    /// `cargo test --release … mide_la_apertura -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "medida"]
+    fn mide_la_apertura() {
+        let mut text = crate::text::FontText::new().expect("fuentes del escritorio");
+        let ms = |at: std::time::Instant| at.elapsed().as_secs_f64() * 1000.0;
+        crate::app_icons::register_catalog(&crate::games::catalog());
+        crate::app_icons::warm();
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        for turn in 1..=3 {
+            let at = std::time::Instant::now();
+            let catalog = crate::games::catalog();
+            crate::app_icons::register_catalog(&catalog);
+            let read = ms(at);
+            let mut l = LauncherState::default();
+            l.open(View::Compact, &catalog, true);
+            let at = std::time::Instant::now();
+            for app in &catalog {
+                crate::app_icons::image(&app.id, l.icon as u32);
+            }
+            let icons = ms(at);
+            let theme = cairn_theme::colors::theme_vars(cairn_theme::colors::ThemeMode::Dark, cairn_theme::colors::Accent::Indigo, 50, true);
+            let mut canvas = Canvas::new(1366, 768);
+            let at = std::time::Instant::now();
+            draw(&mut canvas, &mut l, &catalog, &theme, &place(), true, &mut text);
+            println!("vez {turn}: {} apps, catálogo {read:.1} ms, iconos {icons:.1} ms, dibujo {:.1} ms", catalog.len(), ms(at));
+        }
     }
 }
