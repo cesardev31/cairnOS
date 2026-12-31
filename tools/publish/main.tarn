@@ -188,9 +188,18 @@ fn publish(name &string, root &string, extra &[]string) {
     step(&"publicar", tool("python3", root).arg("scripts/publish_repo.py"))
     say(&"== Comprobación de lo publicado")
     clean(DOWNLOADED, root)
-    step(&"descarga-publicado", tool("gh", root).arg("release").arg("download").arg(RELEASE).arg("--repo").arg(GITHUB).arg("--dir").arg(DOWNLOADED).arg("-p").arg("cairn.db*").arg("-p").arg("*.pkg.tar.zst*"))
-    check_download("cairn.db", root)
     built := names(&CANDIDATE)
+    // Solo lo que pudo cambiar: los demás paquetes son los que ya estaban publicados.
+    var fetch = tool("gh", root).arg("release").arg("download").arg(RELEASE).arg("--repo").arg(GITHUB).arg("--dir").arg(DOWNLOADED).arg("-p").arg("cairn.db*")
+    for i in 0..built.len() {
+        file := built.get(i)
+        if is_package(file) && may_change(file, extra) {
+            say(&f"   descargando {file}")
+            fetch = fetch.arg("-p").arg(f"{file}*")
+        }
+    }
+    step(&"descarga-publicado", fetch)
+    check_download("cairn.db", root)
     for i in 0..built.len() {
         file := built.get(i)
         if is_package(file) && may_change(file, extra) {
