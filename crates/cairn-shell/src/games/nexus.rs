@@ -47,6 +47,25 @@ fn attribute(xml: &str, key: &str) -> Option<String> {
     }
 }
 
+/// Archivo de un juego por su ruta de Windows: con `\\` y sin respetar mayúsculas (unos
+/// traen `MicrosoftGame.config` y otros `MicrosoftGame.Config`).
+fn file(dir: &Path, path: &str) -> Option<PathBuf> {
+    let mut at = dir.to_path_buf();
+    for name in path.split(['\\', '/']).filter(|n| !n.is_empty() && *n != ".") {
+        if name == ".." {
+            return None;
+        }
+        let exact = at.join(name);
+        at = if exact.exists() {
+            exact
+        } else {
+            let same = |e: &std::fs::DirEntry| e.file_name().to_str().is_some_and(|n| n.eq_ignore_ascii_case(name));
+            std::fs::read_dir(&at).ok()?.flatten().find(same)?.path()
+        };
+    }
+    at.is_file().then_some(at)
+}
+
 pub fn find(places: &Places) -> Vec<Found> {
     let Some(entry) = places.desktop_entry(ENTRY) else { return Vec::new() };
     let Some(command) = crate::launch::exec_args(&entry) else { return Vec::new() };
@@ -58,13 +77,8 @@ pub fn find(places: &Places) -> Vec<Found> {
         if doc["state"] != "complete" || text(&doc["directoryName"]).is_empty() || !dir.is_dir() {
             continue;
         }
-        let config = std::fs::read_to_string(dir.join("MicrosoftGame.config")).unwrap_or_default();
-        let picture = |key: &str| {
-            // En Windows las rutas van con `\` y a veces sin respetar mayúsculas.
-            let name = attribute(&config, key)?.replace('\\', "/");
-            let path = dir.join(name.trim_start_matches('/'));
-            (!name.contains("..") && path.is_file()).then_some(path)
-        };
+        let config = file(&dir, "MicrosoftGame.config").and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+        let picture = |key: &str| file(&dir, &attribute(&config, key)?);
         let title = Some(text(&doc["title"])).filter(|t| !t.is_empty()).or_else(|| attribute(&config, "DefaultDisplayName"));
         // `Executable Name="Juego.exe"`: Wine llama así a su ventana.
         let window = config.split("<Executable ").nth(1).and_then(|e| attribute(&format!(" {e}"), "Name"));
@@ -96,6 +110,18 @@ pub fn find(places: &Places) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn archivos_sin_mirar_mayusculas() {
+        let dir = std::env::temp_dir().join(format!("cairn-nexus-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Assets")).unwrap();
+        std::fs::write(dir.join("MicrosoftGame.Config"), "").unwrap();
+        std::fs::write(dir.join("Assets/Logo.png"), "").unwrap();
+        assert_eq!(file(&dir, "MicrosoftGame.config"), Some(dir.join("MicrosoftGame.Config")));
+        assert_eq!(file(&dir, "\\assets\\LOGO.PNG"), Some(dir.join("Assets/Logo.png")));
+        assert_eq!((file(&dir, "Assets"), file(&dir, "..\\x"), file(&dir, "no.png")), (None, None, None));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn atributos() {

@@ -27,7 +27,7 @@ use crate::apps::{AppEntry, Play};
 pub use ui::run;
 
 /// Cambia cuando cambia lo que se guarda: obliga a mirar de nuevo.
-const FORMAT: &str = "2";
+const FORMAT: &str = "3";
 
 /// Entradas de la categoría `Game` que abren juegos pero no son uno.
 const LAUNCHERS: [&str; 16] = [
