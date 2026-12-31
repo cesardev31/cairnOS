@@ -96,7 +96,7 @@ fn two_lines(t: &mut dyn TextPainter, s: &str, max: f32, size: f32, weight: f32)
 }
 
 /// «hoy, 15:42», «ayer, 9:10» o «12 dic 2026».
-pub(super) fn when(t: Option<SystemTime>, clock_24h: bool) -> String {
+pub(crate) fn when(t: Option<SystemTime>, clock_24h: bool) -> String {
     let Some(t) = t else { return "—".into() };
     let unix = t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     let at = crate::clock::at(unix);

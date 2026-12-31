@@ -138,7 +138,7 @@ mod tests {
         }
         let mut missing = Vec::new();
         let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let files = [src.clone(), src.join("bin"), src.join("settings"), src.join("explorer")]
+        let files = [src.clone(), src.join("bin"), src.join("settings"), src.join("explorer"), src.join("games")]
             .into_iter()
             .flat_map(|d| std::fs::read_dir(d).unwrap().flatten().map(|e| e.path()).collect::<Vec<_>>())
             .filter(|p| p.extension().is_some_and(|e| e == "rs") && !p.ends_with("i18n.rs"));

@@ -44,7 +44,7 @@ BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cair
 # sin dueño y su `cairn` no sabe pedirle a pacman que lo reemplace (ver cairn-desktop.install).
 # Lo mismo con cairn-login, que la imagen trae en /usr/bin sin dueño.
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
-           'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-notes', 'cairn-files', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
+           'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-games', 'cairn-notes', 'cairn-files', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
            'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-lock-auth', '../lib/cairn/cairn-power', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn', '../lib/cairn/cairn-icon-theme',
            # La Terminal: foot con los parches propios (build_terminal.py o build_apps.py).
            '../lib/cairn/foot')
@@ -61,6 +61,7 @@ DESKTOP_DATA = (('sysroot/usr/lib/libatomic.so.1', 'usr/lib/libatomic.so.1', 0o7
                 ('config/desktop/71-cairn-gamepads.rules', 'usr/lib/udev/rules.d/71-cairn-gamepads.rules', 0o644),
                 ('config/desktop/cairn-archive', 'usr/lib/cairn/cairn-archive', 0o755),
                 ('config/desktop/org.cairnos.Notes.desktop', 'usr/share/applications/org.cairnos.Notes.desktop', 0o644),
+                ('config/desktop/org.cairnos.Games.desktop', 'usr/share/applications/org.cairnos.Games.desktop', 0o644),
                 ('config/desktop/org.cairnos.Calculator.desktop', 'usr/share/applications/org.cairnos.Calculator.desktop', 0o644),
                 ('config/desktop/org.cairnos.Extract.desktop', 'usr/share/applications/org.cairnos.Extract.desktop', 0o644),
                 ('config/base/usr/share/applications/org.cairnos.Files.desktop',

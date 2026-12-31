@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-31",
+  "unit_tests": {"command": "cargo test --offline -p cairn-shell --features wayland-layer-shell --lib", "passed": 355, "failed": 0},
+  "desktop": {
+    "command": "docs/games/run.sh sysroot/usr/bin",
+    "accelerator": "kvm",
+    "input": "teclado USB virtual contra cairn-compositor, cairn-shell y cairn-games",
+    "steps": [
+      "abrir la caja de apps busca los juegos sola",
+      "salen el de Steam y el de Flathub; no salen Steam ni sus herramientas",
+      "Súper+Espacio, «metro», Intro: Steam recibe steam://rungameid/287390",
+      "queda como lo último jugado",
+      "Intro en la app Juegos vuelve a abrirlo",
+      "un juego recién instalado aparece solo"
+    ],
+    "failures": 0
+  },
+  "installed_pc": {
+    "command": "cairn-games --scan && cairn-games --list",
+    "found": ["Metro: Last Light Redux (Steam, disco SATA)", "Crash Bandicoot N. Sane Trilogy (Xbox, disco SATA)"],
+    "first_scan_ms": 337
+  },
+  "pending": [
+    "Epic Games: probado con sus archivos imitados; falta un juego instalado de verdad con su launcher",
+    "lanzar Crash desde Juegos con Nexus en el PC",
+    "nombre de la ventana de los juegos de Xbox y de Epic, para el Dock"
+  ]
+}

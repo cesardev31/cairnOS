@@ -19,6 +19,7 @@ pub fn desktop_id(app: &str) -> Option<&'static str> {
         "terminal" => "org.cairnos.Terminal",
         "notas" => "org.cairnos.Notes",
         "calculadora" => "org.cairnos.Calculator",
+        "juegos" => "org.cairnos.Games",
         "monitor" => "org.cairnos.Monitor",
         "tienda" => "org.cairnos.Store",
         "ajustes" => "org.cairnos.Settings",
@@ -88,6 +89,26 @@ pub fn exec_with(entry: &str, files: &[PathBuf]) -> Option<Vec<std::ffi::OsStrin
         out.extend(files.iter().map(OsString::from));
     }
     (!out.is_empty()).then_some(out)
+}
+
+/// Argumentos de `Exec` para abrir una dirección (`steam://…`) donde va `%u` o `%U`.
+pub fn exec_uri(entry: &str, uri: &str) -> Option<Vec<String>> {
+    let section = entry.split("\n[").next()?;
+    let exec = section.lines().find_map(|l| l.trim().strip_prefix("Exec")?.trim_start().strip_prefix('='))?;
+    let mut placed = false;
+    let mut out = Vec::new();
+    for arg in split(exec) {
+        if arg.eq_ignore_ascii_case("%u") {
+            placed = true;
+            out.push(uri.to_string());
+        } else if !(arg.len() == 2 && arg.starts_with('%')) {
+            out.push(arg.replace("%%", "%"));
+        }
+    }
+    if !placed {
+        out.push(uri.to_string());
+    }
+    Some(out)
 }
 
 /// Ruta con `%XX` en lo que no puede ir en una URI.
@@ -234,7 +255,7 @@ mod tests {
 
     #[test]
     fn todas_las_apps_tienen_identificador() {
-        for app in ["archivos", "navegador", "fotos", "codigo", "terminal", "notas", "calculadora", "monitor", "tienda", "ajustes"] {
+        for app in ["archivos", "navegador", "fotos", "codigo", "terminal", "notas", "calculadora", "juegos", "monitor", "tienda", "ajustes"] {
             assert!(desktop_file(app).is_some(), "{app}");
         }
     }
@@ -251,6 +272,7 @@ pub fn dock_app_id(app_id: &str) -> Option<&'static str> {
         "org.cairnos.Code" => Some("codigo"),
         "org.cairnos.Notes" => Some("notas"),
         "org.cairnos.Calculator" => Some("calculadora"),
+        "org.cairnos.Games" => Some("juegos"),
         "org.cairnos.Monitor" => Some("monitor"),
         "org.cairnos.Store" => Some("tienda"),
         "org.cairnos.Settings" => Some("ajustes"),

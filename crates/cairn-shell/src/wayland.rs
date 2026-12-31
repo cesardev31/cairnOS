@@ -284,6 +284,8 @@ enum MenuAction {
     Launch(String),
     /// Abrir una app del catálogo (índice).
     LaunchEntry(usize),
+    /// Lo que la persona dice de una app: es un juego, o no.
+    Game(String, bool),
     Activate(Handle),
     Pin(String, String),
     Unpin(String),
@@ -1879,8 +1881,10 @@ impl App {
     }
 
     fn open_launcher(&mut self, view: crate::launcher::View) {
-        self.catalog = crate::apps::catalog();
+        self.catalog = crate::games::catalog();
         crate::app_icons::register_catalog(&self.catalog);
+        // Un juego recién instalado sale la próxima vez: buscarlo puede despertar un disco.
+        crate::games::refresh(false);
         self.launcher.open(view, &self.catalog, self.shell.reduced_motion);
         self.close_island();
         self.close_previews();
@@ -2216,6 +2220,9 @@ impl App {
         match crate::launch::launch_any(id, &self.catalog) {
             Ok(pid) => {
                 eprintln!("{{\"shell\":\"launch\",\"app\":{id:?},\"pid\":{pid}}}");
+                if let Some(places) = crate::games::Places::user() {
+                    crate::games::note_played(&places, id);
+                }
                 // Rebote del icono mientras la aplicación abre su primera ventana.
                 let reduced = self.shell.reduced_motion || !self.dock_bounce;
                 self.shell.dock.bounce(id, reduced);
@@ -2308,7 +2315,7 @@ impl App {
                     return;
                 };
                 let pinned = self.shell.dock.pinned_ids().contains(&entry.id);
-                vec![
+                let mut actions = vec![
                     (tr("Abrir").into(), MenuAction::LaunchEntry(index)),
                     if pinned {
                         (
@@ -2321,7 +2328,12 @@ impl App {
                             MenuAction::Pin(entry.id.clone(), entry.name.clone()),
                         )
                     },
-                ]
+                ];
+                if let Some(game) = crate::games::is_game(&entry.id) {
+                    let label = if game { tr("No es un juego") } else { tr("Es un juego") };
+                    actions.push((label.into(), MenuAction::Game(entry.id.clone(), !game)));
+                }
+                actions
             }
             _ => return,
         };
@@ -2365,6 +2377,10 @@ impl App {
             match action {
                 MenuAction::Launch(id) => self.activate_or_launch(id, true),
                 MenuAction::LaunchEntry(index) => self.launch_entry(*index),
+                MenuAction::Game(id, game) => {
+                    crate::games::mark(id, *game);
+                    eprintln!("{{\"shell\":\"game\",\"app\":{id:?},\"game\":{game}}}");
+                }
                 MenuAction::Activate(handle) => {
                     if let Some(seat) = &self.seat {
                         handle.activate(seat);
@@ -3642,7 +3658,7 @@ impl App {
 
     /// El navegador recién elegido va al dock, junto a Archivos, como el del sistema.
     fn pin_browser(&mut self, id: &str) {
-        self.catalog = crate::apps::catalog();
+        self.catalog = crate::games::catalog();
         crate::app_icons::register_catalog(&self.catalog);
         let mut ids = self.shell.dock.pinned_ids();
         if ids.iter().any(|i| i == id) || !self.catalog.iter().any(|a| a.id == id) {
@@ -3658,7 +3674,7 @@ impl App {
 
     /// Vuelve a poner los nombres guardados en el idioma nuevo.
     fn relabel(&mut self) {
-        self.catalog = crate::apps::catalog();
+        self.catalog = crate::games::catalog();
         crate::app_icons::register_catalog(&self.catalog);
         for item in &mut self.shell.dock.items {
             item.label = if item.id == crate::dock::LAUNCHER_ID {
@@ -4021,7 +4037,7 @@ pub fn run(
         clock: local_clock(),
         closed: false,
         frames: 0,
-        catalog: crate::apps::catalog(),
+        catalog: crate::games::catalog(),
         unknown_apps: Default::default(),
         launcher: Default::default(),
         launcher_hits: Vec::new(),
@@ -4812,7 +4828,7 @@ impl App {
                 && !self.catalog.iter().any(|a| a.id == id)
                 && self.unknown_apps.insert(app_id)
             {
-                self.catalog = crate::apps::catalog();
+                self.catalog = crate::games::catalog();
                 crate::app_icons::register_catalog(&self.catalog);
             }
         }

@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 fn read(p: impl AsRef<Path>) -> String { fs::read_to_string(p).unwrap_or_default() }
 fn group(name: &str, uid: u64, parent: u64) -> Option<&'static str> {
     if matches!(name,"cairn-compositor"|"cairn-shell"|"cairn-session"|"cairn-greeter"|"cairn-login"|"xdg-desktop-portal-cairn") {return Some("desktop")}
-    if matches!(name,"cairn-notes"|"cairn-files"|"cairn-monitor"|"cairn-settings"|"cairn-store"|"cairn-terminal"|"cairn-calculator"|"cairn-onboarding") {return Some("own_apps")}
+    if matches!(name,"cairn-notes"|"cairn-files"|"cairn-monitor"|"cairn-settings"|"cairn-store"|"cairn-terminal"|"cairn-calculator"|"cairn-games"|"cairn-onboarding") {return Some("own_apps")}
     if name=="cairn-resource-sample" {return Some("measurement")}
     if name.starts_with("cairn-") || matches!(name,"init"|"pipewire"|"pipewire-pulse"|"wireplumber"|"dbus-daemon"|"dhcpcd"|"wpa_supplicant"|"udevd"|"systemd-udevd"|"seatd"|"bluetoothd"|"xdg-desktop-portal"|"xdg-document-portal"|"xdg-permission-store") {return Some("services")}
     if uid==0 && parent==1 {return Some("other_root_children")}

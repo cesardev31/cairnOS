@@ -4,7 +4,7 @@
   "binaries": [
     {
       "file": "usr/bin/cairn-compositor",
-      "sha256": "6f9cc9f880c5d5e7d67963139b84067d23c9f545c3552c0dac5c1d2f4e94183c",
+      "sha256": "347127493b6b1780d7306d39a7702ec0035a781e6c5074aa1e4f9289903b9c2c",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -33,7 +33,7 @@
     },
     {
       "file": "usr/bin/cairn-shell",
-      "sha256": "5205214596f8cec3d41fe4e2bdfe4d214f41165c118eff1661c0d6ff1a6190f1",
+      "sha256": "737c3ac1750c918c582aa44fb07485cd8d6e386a9740b3c2a21ae133d6163e35",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -46,7 +46,7 @@
     },
     {
       "file": "usr/bin/cairn-onboarding",
-      "sha256": "30c228bcc0b985741bb9fe35d76cc3ff3f3b6bc28941cdae895f375245a492f1",
+      "sha256": "f7b022cd6ba5b1425c8151fd9340e40cb8a40798011996dd16527c0265663c17",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -59,7 +59,7 @@
     },
     {
       "file": "usr/bin/cairn-greeter",
-      "sha256": "561ca25a420abfdf7962b74d0df3b8366fd173633f514ac87bb478abfee18c06",
+      "sha256": "cb7fc8d5fc4715ad805f98e345a424d53a3a75f8f5beb1215cd6d2d47e898c48",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -72,7 +72,7 @@
     },
     {
       "file": "usr/bin/cairn-settings",
-      "sha256": "9cb2b54ed013b8a8285bd07d5a840e3c544f0195a2cc1f18b708b7fdca41f6dd",
+      "sha256": "0a13bcddb518479c44354005cfe4223655d99bf0b9f84427c933bc9901b00f56",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -85,7 +85,7 @@
     },
     {
       "file": "usr/bin/cairn-monitor",
-      "sha256": "e110275c96473a83d4e06d29b15533f651373549d313593123a2d06f2582c322",
+      "sha256": "72690d05d8e7787353e55631d60d70ef5a10e79267eeb4ae65a04b3feb5d2185",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -98,7 +98,20 @@
     },
     {
       "file": "usr/bin/cairn-calculator",
-      "sha256": "cc9c67d3b9b1c20f7ef49ee9cecd6e1638da74fe8bed72af53c7c9dbe34d1104",
+      "sha256": "4a459c9c97c547e91b07fc1b7149e8d123fb29c489ca600f11c013afdf702b30",
+      "needed": [
+        "libfontconfig.so.1",
+        "libfreetype.so.6",
+        "libxkbcommon.so.0",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "file": "usr/bin/cairn-games",
+      "sha256": "911ce22069a5cff10ee64d51da4365f9822abb8e1cde382e6ae8b24ee8dad73d",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -111,7 +124,7 @@
     },
     {
       "file": "usr/bin/cairn-notes",
-      "sha256": "8fde7654f1549d9a00e5f5afdd1ca3d6cb4c18efedab03b0d351b11e250614bd",
+      "sha256": "a114607c8ae850b1cce3dd59deb43594d9714fa9a06afb8b0ba34fc7b2ac2e6c",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -124,7 +137,7 @@
     },
     {
       "file": "usr/bin/cairn-files",
-      "sha256": "09c7ae5b261bfd123cb3a4d97b0c2ff7cc00c4097bb374fd6936f0a377c2c414",
+      "sha256": "8da1939cd8e67a26242b3530e356f00fa99eab66658461bab890676fb8afdc0b",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -137,7 +150,7 @@
     },
     {
       "file": "usr/bin/cairn-store",
-      "sha256": "054e069c8d42d54037d32a95065db9fd9aaa7fc83189723bfc41ac359303e746",
+      "sha256": "a8e7bfef8e6612cbc2238ae12d48be723d0f24cf44a42bc787277772f0df70b2",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -150,7 +163,7 @@
     },
     {
       "file": "usr/bin/cairn-dialog",
-      "sha256": "a5618ea01595e7d8c943c519a1c8bb406e5bd519556bc14091bde83bf0743530",
+      "sha256": "6d1c2a2c90877ec68caeedf8f315c0182fb1d3425b356609ee838dc71dbaa7a9",
       "needed": [
         "libfontconfig.so.1",
         "libfreetype.so.6",
@@ -163,7 +176,7 @@
     },
     {
       "file": "usr/bin/cairn-terminal",
-      "sha256": "877ef6320aac02e02987b76cf822f8bee806dbe8f47ec625d40f83088b5ec9b2",
+      "sha256": "3fa9b7b15d603480a773931c060f012114792c195414da0edbd4973bb37f7400",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -191,7 +204,7 @@
     },
     {
       "file": "usr/libexec/xdg-desktop-portal-cairn",
-      "sha256": "291db58a7992821f3d797fac547f656a8c8cd3366cd734a82f94cfb3b9f5f1ea",
+      "sha256": "08f6ce7af877f0c2ad4808591e3b2c5398b8261c061896a98b0ac888d6b2e151",
       "needed": [
         "libgcc_s.so.1",
         "libc.so.6",
@@ -209,7 +222,7 @@
     },
     {
       "file": "usr/lib/cairn/cairn-icon-theme",
-      "sha256": "cc8aaa36dfe1ce8c45637ae67fa697c83ea98e828c47c527407240416acdba72",
+      "sha256": "60b560884a10ba628cb16f31ef28aafa5fab5b49ca5da7f74b6c7c165f04bd82",
       "needed": [
         "libgcc_s.so.1",
         "libm.so.6",

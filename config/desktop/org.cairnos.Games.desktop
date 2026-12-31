@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Juegos
+Name[en]=Games
+Name[pt]=Jogos
+Name[fr]=Jeux
+Name[de]=Spiele
+Name[it]=Giochi
+GenericName=Biblioteca de juegos
+GenericName[en]=Game library
+GenericName[pt]=Biblioteca de jogos
+GenericName[fr]=Bibliothèque de jeux
+GenericName[de]=Spielebibliothek
+GenericName[it]=Libreria di giochi
+Comment=Todos tus juegos juntos, vengan de la tienda que vengan
+Comment[en]=All your games together, whichever store they come from
+Comment[pt]=Todos os seus jogos juntos, venham da loja que vierem
+Comment[fr]=Tous vos jeux réunis, quelle que soit leur boutique
+Comment[de]=Alle deine Spiele an einem Ort, egal aus welchem Store
+Comment[it]=Tutti i tuoi giochi insieme, da qualunque negozio arrivino
+Exec=cairn-games
+Icon=applications-games
+Terminal=false
+Categories=Utility;
+Keywords=juegos;jugar;steam;epic;xbox;games;play;
+StartupWMClass=org.cairnos.Games

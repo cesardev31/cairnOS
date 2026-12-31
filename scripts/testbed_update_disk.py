@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SYSROOT = ROOT / 'sysroot'
 FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
          ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
-          'cairn-terminal', 'cairn-installer', 'cairn-monitor', 'cairn-store', 'cairn-calculator', 'cairn-notes', 'cairn-files')}
+          'cairn-terminal', 'cairn-installer', 'cairn-monitor', 'cairn-store', 'cairn-calculator', 'cairn-games', 'cairn-notes', 'cairn-files')}
 FILES['usr/bin/cairn-session'] = SYSROOT / 'usr/lib/cairn/cairn-session'
 FILES['usr/bin/cairn-timezone'] = SYSROOT / 'usr/bin/cairn-timezone'
 # Idiomas y regiones: locales y los textos traducidos del sistema, por carpetas.
@@ -40,7 +40,7 @@ TREES = ('usr/share/zoneinfo', 'usr/lib/locale', 'usr/share/locale')
 for name in ('Settings', 'Terminal', 'Monitor', 'Browser', 'Files'):
     path = f'usr/share/applications/org.cairnos.{name}.desktop'
     FILES[path] = ROOT / 'config/base' / path
-for name in ('Calculator', 'Notes'):
+for name in ('Calculator', 'Games', 'Notes'):
     FILES[f'usr/share/applications/org.cairnos.{name}.desktop'] = ROOT / f'config/desktop/org.cairnos.{name}.desktop'
 # Terminal: sudo propio y `clear`/`tput`/`reset` de ncurses, con el zshrc base.
 for name in ('foot', 'cairn', 'sudo', 'passwd', 'cairn-login', 'cairn-power', 'clear', 'tput', 'tset', 'reset'):

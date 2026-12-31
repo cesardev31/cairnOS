@@ -9,6 +9,7 @@ Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independi
 | Navegador | el que elija la persona al instalar (Flathub) | — | fuera de la imagen |
 | Calculadora | `cairn-calculator` | propia (Rust) | `docs/apps/calculator/` |
 | Notas | `cairn-notes` | propia (Rust) | `docs/apps/notes/` |
+| Juegos | `cairn-games` | propia (Rust) | `docs/games/` |
 | Fotos, Código | — | — | pendientes |
 
 ## Cómo se construyen

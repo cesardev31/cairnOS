@@ -22,6 +22,8 @@ pub struct AppEntry {
     pub wm_class: Option<String>,
     /// Clave `Icon=`: nombre en el tema de iconos o ruta absoluta.
     pub icon: Option<String>,
+    /// Clave `Categories=` tal cual (`Game;ActionGame;`).
+    pub categories: String,
 }
 
 impl AppEntry {
@@ -69,7 +71,7 @@ pub fn normalize(text: &str) -> String {
 pub fn system_id(desktop_id: &str) -> Option<&'static str> {
     [
         "archivos", "instalar", "navegador", "fotos", "codigo", "terminal", "notas",
-        "calculadora", "monitor", "tienda", "ajustes",
+        "calculadora", "juegos", "monitor", "tienda", "ajustes",
     ]
     .into_iter()
     .find(|app| crate::launch::desktop_id(app) == Some(desktop_id))
@@ -120,6 +122,7 @@ pub fn parse(desktop_id: &str, text: &str, lang: &str) -> Option<AppEntry> {
         exec,
         wm_class: get("StartupWMClass"),
         icon: get("Icon").filter(|i| !i.is_empty()),
+        categories: get("Categories").unwrap_or_default(),
     })
 }
 
@@ -154,14 +157,24 @@ fn directories() -> Vec<PathBuf> {
 /// Todas las apps visibles, ordenadas por nombre. Las del usuario tapan a
 /// las del sistema con el mismo id.
 pub fn catalog() -> Vec<AppEntry> {
-    let lang = match crate::preferences::cached().1 {
+    let lang = language();
+    catalog_in(&directories(), &lang)
+}
+
+/// Idioma de los nombres (`es_CO`).
+pub fn language() -> String {
+    match crate::preferences::cached().1 {
         Some(p) => crate::i18n::locale(&p.language, &p.region),
         None => std::env::var("LANG").unwrap_or_default().split('.').next().unwrap_or("").to_string(),
-    };
+    }
+}
+
+/// Las apps visibles de esas carpetas; las primeras tapan a las siguientes.
+pub fn catalog_in(directories: &[PathBuf], lang: &str) -> Vec<AppEntry> {
     let installer_media = Path::new("/usr/share/cairnos/installer/manifest.json").exists();
     let mut apps: Vec<AppEntry> = Vec::new();
-    for dir in directories() {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+    for dir in directories {
+        let Ok(entries) = std::fs::read_dir(dir) else { continue };
         for entry in entries.flatten() {
             let path = entry.path();
             let Some(desktop_id) = path
@@ -179,7 +192,7 @@ pub fn catalog() -> Vec<AppEntry> {
             }
             if let Some(app) = std::fs::read_to_string(&path)
                 .ok()
-                .and_then(|text| parse(desktop_id, &text, &lang))
+                .and_then(|text| parse(desktop_id, &text, lang))
             {
                 apps.push(app);
             }
@@ -229,6 +242,7 @@ mod tests {
             exec: Vec::new(),
             wm_class: Some("brave-browser".into()),
             icon: Some("brave-browser".into()),
+            categories: String::new(),
         };
         let catalog = vec![brave];
         assert_eq!(notification_app(&catalog, "brave-browser", "Brave").as_deref(), Some("navegador"));
@@ -325,6 +339,7 @@ pub fn label_for(id: &str, catalog: &[AppEntry]) -> String {
         "terminal" => "Terminal",
         "notas" => "Notas",
         "calculadora" => "Calculadora",
+        "juegos" => "Juegos",
         "monitor" => "Monitor",
         "tienda" => "Tienda",
         "ajustes" => "Ajustes",

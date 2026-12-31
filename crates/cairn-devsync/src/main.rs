@@ -16,6 +16,7 @@ fn target(name: &str) -> Option<&'static str> {
         "cairn-settings" => "usr/bin/cairn-settings",
         "cairn-monitor" => "usr/bin/cairn-monitor",
         "cairn-calculator" => "usr/bin/cairn-calculator",
+        "cairn-games" => "usr/bin/cairn-games",
         "cairn-files" => "usr/bin/cairn-files",
         "org.cairnos.Files.desktop" => "usr/share/applications/org.cairnos.Files.desktop",
         "cairn-notes" => "usr/bin/cairn-notes",
@@ -26,6 +27,7 @@ fn target(name: &str) -> Option<&'static str> {
         "cairn-screencast" => "usr/bin/cairn-screencast",
         "org.cairnos.Monitor.desktop" => "usr/share/applications/org.cairnos.Monitor.desktop",
         "org.cairnos.Calculator.desktop" => "usr/share/applications/org.cairnos.Calculator.desktop",
+        "org.cairnos.Games.desktop" => "usr/share/applications/org.cairnos.Games.desktop",
         "org.cairnos.Notes.desktop" => "usr/share/applications/org.cairnos.Notes.desktop",
         _ => return None,
     })

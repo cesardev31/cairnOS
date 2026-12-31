@@ -758,6 +758,7 @@ mod tests {
                 exec: vec!["true".into()],
                 wm_class: None,
                 icon: None,
+                categories: String::new(),
             })
             .collect()
     }

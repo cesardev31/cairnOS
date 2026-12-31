@@ -106,6 +106,8 @@ pub mod file_dialog;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod explorer;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod games;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod prompt;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod store;

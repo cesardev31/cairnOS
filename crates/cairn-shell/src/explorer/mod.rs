@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+pub(crate) use draw::when;
 use crate::app_window::{AppUi, Cursor, Key};
 use crate::desktop_render::TextPainter;
 use crate::i18n::{tr, trf};

@@ -9,7 +9,7 @@ import json
 import socket
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
-PROGRAMS=('cairn-shell','cairn-settings','cairn-monitor','cairn-calculator','cairn-notes','cairn-files','cairn-store','cairn-terminal','cairn-dialog','cairn-compositor','cairn-screencast')
+PROGRAMS=('cairn-shell','cairn-settings','cairn-monitor','cairn-calculator','cairn-games','cairn-notes','cairn-files','cairn-store','cairn-terminal','cairn-dialog','cairn-compositor','cairn-screencast')
 def upload(programs,port,token):
     files=[]
     for name in programs:
@@ -19,6 +19,7 @@ def upload(programs,port,token):
         if name=='cairn-monitor': files.append(('org.cairnos.Monitor.desktop',ROOT/'config/base/usr/share/applications/org.cairnos.Monitor.desktop'))
         if name=='cairn-files': files.append(('org.cairnos.Files.desktop',ROOT/'config/base/usr/share/applications/org.cairnos.Files.desktop'))
         if name=='cairn-notes': files.append(('org.cairnos.Notes.desktop',ROOT/'config/desktop/org.cairnos.Notes.desktop'))
+        if name=='cairn-games': files.append(('org.cairnos.Games.desktop',ROOT/'config/desktop/org.cairnos.Games.desktop'))
         if name=='cairn-calculator': files.append(('org.cairnos.Calculator.desktop',ROOT/'config/desktop/org.cairnos.Calculator.desktop'))
     with socket.create_connection(('127.0.0.1',port),timeout=30) as c:
         c.sendall(f'CAIRN-DEVSYNC-1 {token}\n{len(files)}\n'.encode())

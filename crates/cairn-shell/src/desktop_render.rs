@@ -223,6 +223,7 @@ pub fn app_hue(id: &str) -> Color {
         "terminal" => 0x7d83a8,
         "notas" => 0xe7b043,
         "calculadora" => 0x8a7df0,
+        "juegos" => 0x6b6fd8,
         "monitor" => 0xe5565f,
         "tienda" => 0x4a86f5,
         "ajustes" => 0x9a7df0,
@@ -287,6 +288,16 @@ fn draw_system_object(canvas: &mut Canvas, rect: Rect, id: &str) -> bool {
                 let color = if i == 8 { sun } else if i % 3 == 2 { lavender } else { mist };
                 canvas.fill_rounded(r(x, y, 0.15, 0.13), rect.w * 0.035, color);
             }
+        }
+        "juegos" => {
+            // Mando: dos empuñaduras, cruceta y botones.
+            canvas.fill_rounded_with(r(0.07, 0.42, 0.33, 0.42), rect.w * 0.15, |t| lavender.mix(iris, 1.0 - t * 0.6));
+            canvas.fill_rounded_with(r(0.6, 0.42, 0.33, 0.42), rect.w * 0.15, |t| lavender.mix(iris, 1.0 - t * 0.6));
+            canvas.fill_rounded(r(0.1, 0.25, 0.8, 0.43), rect.w * 0.19, lavender);
+            canvas.fill_rounded(r(0.21, 0.42, 0.22, 0.075), rect.w * 0.025, ink);
+            canvas.fill_rounded(r(0.2825, 0.3475, 0.075, 0.22), rect.w * 0.025, ink);
+            canvas.fill_rounded(r(0.67, 0.34, 0.11, 0.11), rect.w * 0.055, sun);
+            canvas.fill_rounded(r(0.57, 0.46, 0.11, 0.11), rect.w * 0.055, mist);
         }
         "tienda" => {
             canvas.stroke_rounded(r(0.36, 0.12, 0.28, 0.38), rect.w * 0.14, rect.w * 0.065, sun);
@@ -1295,7 +1306,7 @@ mod tests {
     /// Con `CAIRN_ICON_DUMP=<ruta.ppm>` guarda la tira para revisarla.
     #[test]
     fn apps_del_sistema_dibujan_su_objeto() {
-        let ids = ["archivos", "terminal", "notas", "calculadora", "monitor", "tienda", "ajustes"];
+        let ids = ["archivos", "terminal", "notas", "calculadora", "juegos", "monitor", "tienda", "ajustes"];
         let mut strip = Canvas::new(96 * ids.len(), 96);
         for (i, id) in ids.iter().enumerate() {
             let rect = Rect::new(i as f32 * 96.0 + 8.0, 8.0, 80.0, 80.0);

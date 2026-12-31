@@ -14,8 +14,8 @@ use crate::paint::Canvas;
 
 /// Ids de dock con mosaico propio de Cairn. El Navegador no está: es Brave y
 /// lleva el icono de Brave.
-pub const NATIVE: [&str; 10] = [
-    "archivos", "terminal", "instalar", "fotos", "notas", "calculadora", "monitor", "tienda",
+pub const NATIVE: [&str; 11] = [
+    "archivos", "terminal", "instalar", "fotos", "notas", "calculadora", "juegos", "monitor", "tienda",
     "ajustes", crate::dock::LAUNCHER_ID,
 ];
 
@@ -104,9 +104,15 @@ fn published(icon: &str) -> Option<PathBuf> {
     (!icon.contains('/') && path.is_file()).then_some(path)
 }
 
+/// PNG de `icon` en el sistema o, si no hay, el que publica Flathub.
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub fn find(icon: &str, data_dirs: &[PathBuf]) -> Option<PathBuf> {
+    resolve(icon, data_dirs).or_else(|| published(icon))
+}
+
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 fn load(icon: &str) -> Option<Canvas> {
-    let path = resolve(icon, &crate::apps::data_dirs()).or_else(|| published(icon))?;
+    let path = find(icon, &crate::apps::data_dirs())?;
     decode_png(&std::fs::read(path).ok()?)
 }
 
