@@ -24,5 +24,6 @@
     "docs/desktop/launcher/categorias.sh": "0 fallos"
   },
   "unit_tests": "cargo test -p cairn-compositor --features backend-drm: 35 pasan, 0 fallan",
-  "pending": "Metro y Obsidian en el PC con la actualización instalada"
+  "installed_pc": "Obsidian con una sola cabecera (cairn-desktop 2026.12.31.1846-3)",
+  "pending": "Metro en el PC con la actualización instalada"
 }

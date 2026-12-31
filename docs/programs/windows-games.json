@@ -23,7 +23,12 @@
     "failed": 0,
     "ignored": 1
   },
-  "pending": "abrir un juego desde el lanzador con la actualización instalada",
+  "installed_pc": {
+    "package": "cairn-desktop 2026.12.31.1846-3",
+    "game": "Crash Bandicoot N. Sane Trilogy, con «Jugar» en Nexus Launcher",
+    "result": "instala Microsoft VC++, arranca y se juega",
+    "impression": "más rápido que en CachyOS en el mismo equipo; sin medir"
+  },
   "installer_microsoft_vc": {
     "symptom": "Nexus: «The installer exited without registering the required Microsoft VC++ version»",
     "cause": "Nexus entrega vc_redist.x64.exe como enlace a /proc/<su pid>/fd/4; dentro del entorno de Steam (otro espacio de usuarios) el kernel no deja seguirlo y Wine responde c000000f",
