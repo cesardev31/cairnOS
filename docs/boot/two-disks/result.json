@@ -1,0 +1,13 @@
+{
+  "command": "bash docs/boot/two-disks/run.sh images/BOOTX64.EFI",
+  "accelerator": "kvm",
+  "disks": {"sata": "ESP AA53-D63B", "nvme": "ESP 15EE-9E1A"},
+  "before": [
+    {"loader": "cairn-bootloader 2.14-4", "firmware_starts": "sata", "system_started": "sata", "greeter": true},
+    {"loader": "cairn-bootloader 2.14-4", "firmware_starts": "nvme", "system_started": "sata", "greeter": true}
+  ],
+  "after": [
+    {"loader": "cairn-bootloader 2.14-5", "firmware_starts": "sata", "system_started": "sata", "greeter": true},
+    {"loader": "cairn-bootloader 2.14-5", "firmware_starts": "nvme", "system_started": "nvme", "greeter": true}
+  ]
+}

@@ -1,6 +1,6 @@
 # Arranque mínimo
 
-El kernel Linux 7.3.8, initramfs, PID 1 Rust y GRUB EFI se reconstruyen desde fuentes verificadas con las recetas del repositorio. `make bootstrap`, `make verify-bootstrap` y `make boot-images` usan el builder Debian x86_64 de Colima en macOS; `make test-boot` ejecuta el banco de pruebas en el anfitrión.
+El kernel Linux 7.3.10, initramfs, PID 1 Rust y GRUB EFI se reconstruyen desde fuentes verificadas con las recetas del repositorio. `make bootstrap`, `make verify-bootstrap` y `make boot-images` usan el builder Debian x86_64 de Colima en macOS; `make test-boot` ejecuta el banco de pruebas en el anfitrión.
 
 ## Comandos
 
@@ -18,3 +18,13 @@ make test-boot
 El fragmento `config/kernel-platform.fragment` integra virtio junto a NVMe, AHCI/SATA, Intel Ethernet, Wi-Fi Intel e i915. La raíz persistente se localiza por UUID ext4 configurado en `config/resources.toml`; PID 1 examina dispositivos conocidos y no depende del nombre ni la posición del disco.
 
 `make test-boot` valida el arranque y la consola; comandos, parámetros y evidencias están en [docs/testbed/README.md](../testbed/README.md). La prueba del sistema persistente, incluidas resolución DNS y sincronización del reloj, se documenta en [docs/base/README.md](../base/README.md).
+
+## CairnOS en dos discos
+
+El cargador ejecuta el `cairn.cfg` de su propia ESP, así que arranca el sistema del disco que eligió el firmware. Antes tomaba el primero que encontraba: con CairnOS en un SATA y un NVMe, elegir el NVMe arrancaba el SATA. GRUB solo sabe de qué partición salió si `part_gpt` y `part_msdos` van dentro de su núcleo (`--modules` en `build_boot.py`). Si esa ESP no tiene `cairn.cfg`, lo busca en los demás discos.
+
+```sh
+bash docs/boot/two-disks/run.sh images/BOOTX64.EFI
+```
+
+La prueba copia el sistema instalado a dos discos virtuales en RAM y arranca con cada uno de primero; el resultado, con el cargador anterior y el nuevo, está en [two-disks/result.json](two-disks/result.json).

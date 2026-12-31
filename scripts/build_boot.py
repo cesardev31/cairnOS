@@ -377,6 +377,8 @@ def loader():
     info.write_text(info.read_text().replace(str(ROOT) + '/', ''))
     command([BOOT / 'bin/grub-mkstandalone', '-O', 'x86_64-efi',
              '-d', modules, '--locales=', '--fonts=',
+             # Dentro del núcleo: sin ellos GRUB no sabe de qué partición salió (`cmdpath`).
+             '--modules=part_gpt part_msdos',
              '-o', IMAGES / 'BOOTX64.EFI',
              f'boot/grub/grub.cfg={ROOT / "config/boot/loader.cfg"}'], ROOT, 'loader')
     print('Cargador EFI listo:', IMAGES / 'BOOTX64.EFI', flush=True)
