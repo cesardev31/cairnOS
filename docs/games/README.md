@@ -34,3 +34,17 @@ Los juegos suelen estar en un disco mecánico que puede estar dormido. `cairn-ga
 - `cargo test -p cairn-shell --features wayland-layer-shell games`: cuentas de mentira con las tres tiendas.
 - `CAIRN_GAMES_PREVIEW=<carpeta> CAIRN_GAMES_HOME=$HOME` guarda la ventana con los juegos de la cuenta.
 - `docs/games/run.sh sysroot/usr/bin`: el escritorio entero en la máquina de prueba. Resultado en `result.json`.
+
+## Lo que necesitan los juegos de Windows
+
+- **`/dev/ntsync`** (`CONFIG_NTSYNC`): Windows deja esperar a varios hilos y avisos a la vez con
+  reglas que Linux no tiene. Sin él, Proton las imita con `futex` o preguntando a un proceso
+  aparte. Con él las resuelve el kernel. Lo usa Proton 11 si existe; no hay que activarlo.
+- **Archivos abiertos**: una cuenta empieza con 1024 y un programa puede subir hasta 524 288
+  (`allow_more` en `cairn-login`). Antes no podía pasar de 1024. No se empieza más arriba porque
+  los programas que usan `select` fallan por encima.
+
+Prueba: [session.sh](session.sh) entra con `cairn-login` y ejecuta el ejemplo
+`session_limits`, que abre 20 000 archivos y hace esperar a un hilo con NTSYNC. Resultado:
+[session.json](session.json). Cuánto se nota en un juego se mide con el
+[modo juego](../desktop/README.md#modo-juego).

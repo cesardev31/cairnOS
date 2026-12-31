@@ -124,12 +124,16 @@ fn fail(message: &str) -> ! {
     std::process::exit(BEFORE_LOGIN)
 }
 
-/// El sonido necesita prioridad de tiempo real para no entrecortarse. Se permite
-/// pedirla (como `@audio` en otros sistemas); el kernel reserva siempre una
-/// parte del procesador para lo demás.
-fn allow_realtime() {
-    for (resource, value) in [(libc::RLIMIT_RTPRIO, 95), (libc::RLIMIT_NICE, 31)] {
-        let limit = libc::rlimit { rlim_cur: value, rlim_max: value };
+/// Lo que una cuenta puede pedir por encima de lo normal:
+/// - Prioridad de tiempo real, para que el sonido no se entrecorte (como `@audio` en
+///   otros sistemas); el kernel reserva siempre una parte del procesador para lo demás.
+/// - Muchos archivos abiertos a la vez: los juegos de Windows y algunas herramientas de
+///   desarrollo pasan de mil. Se empieza en 1024, porque los programas que aún usan
+///   `select` fallan por encima, y quien necesite más lo sube solo.
+fn allow_more() {
+    let limits = [(libc::RLIMIT_RTPRIO, 95, 95), (libc::RLIMIT_NICE, 31, 31), (libc::RLIMIT_NOFILE, 1024, 524_288)];
+    for (resource, soft, hard) in limits {
+        let limit = libc::rlimit { rlim_cur: soft, rlim_max: hard };
         unsafe { libc::setrlimit(resource, &limit) };
     }
 }
@@ -153,7 +157,7 @@ fn session(account: &cairn_login::Account, tty: Option<&std::path::Path>) -> ! {
         format!("TERM={}", if console { "linux" } else { "vt100" }),
     ];
     let env: Vec<CString> = env.into_iter().map(|e| CString::new(e).unwrap()).collect();
-    allow_realtime();
+    allow_more();
     unsafe {
         if libc::setgroups(gids.len(), gids.as_ptr()) != 0
             || libc::setresgid(account.gid, account.gid, account.gid) != 0

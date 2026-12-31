@@ -448,3 +448,6 @@ CONFIG_KVM=y
 CONFIG_KVM_INTEL=y
 CONFIG_KVM_AMD=y
 CONFIG_KVM_IOAPIC=y
+# /dev/ntsync: los juegos de Windows esperan a sus hilos con las reglas de Windows, dentro
+# del kernel, en vez de imitarlas con un proceso aparte (wineserver). Lo usa Proton.
+CONFIG_NTSYNC=y

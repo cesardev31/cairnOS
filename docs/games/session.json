@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-31",
+  "command": "KERNEL=images/vmlinuz-7.3.10-cairn docs/games/session.sh <binarios de cairn-desktop> build/cargo/debug/examples/session_limits",
+  "accelerator": "kvm",
+  "before": {"open_files_hard": 1024, "ntsync": "no existe /dev/ntsync (kernel 7.3.10-18 en el PC)"},
+  "after": {
+    "open_files": {"soft": 1024, "hard": 524288, "opened_at_once": 20000},
+    "ntsync": "crw-rw-rw- /dev/ntsync; un hilo despierta cuando otro avisa y sabe quién; la espera sin aviso se acaba sola"
+  },
+  "failures": 0,
+  "pending": "que Proton lo use en el PC, y cuánto se nota en Crash y Metro"
+}

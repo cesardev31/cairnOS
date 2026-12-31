@@ -4,7 +4,7 @@
 La usa `tools/publish` en un equipo con CairnOS instalado, con las herramientas
 de `build_host_tools.py`.
 
-- `programs`: compila `cairn` y `cairn-power` estáticos y los deja en el sysroot. Con
+- `programs`: compila `cairn`, `cairn-login` y otros estáticos y los deja en el sysroot. Con
   `cairn-boot` o `cairn-bootloader`, también `cairn-boot` o el menú de arranque.
 - `package`: empaqueta y firma `cairn-desktop` y rehace la base de datos con los
   demás paquetes tal como están publicados (`build/package-manager/published`),
@@ -32,7 +32,8 @@ def programs(extra):
         directory.mkdir(parents=True, exist_ok=True)
     env = {**boot.env(), 'PATH': os.environ['PATH'],
            'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER': str(ROOT / 'build/graphics/target-linker.sh')}
-    boot.static_programs((('cairn-power', 'cairn-power'), ('cairn-services', 'cairn-services'), ('cairn-programs', 'cairn')), env)
+    boot.static_programs((('cairn-login', 'cairn-login'), ('cairn-power', 'cairn-power'),
+                          ('cairn-services', 'cairn-services'), ('cairn-programs', 'cairn')), env)
     if 'cairn-boot' in extra:
         boot.tool(env)
     if 'cairn-bootloader' in extra:
