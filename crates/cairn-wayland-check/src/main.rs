@@ -298,9 +298,9 @@ mod game;
 mod pad;
 fn main() {
     #[cfg(target_os = "linux")]
-    if std::env::args().nth(1).as_deref() == Some("--pad") {
+    if let Some(kind @ ("--pad" | "--touchpad")) = std::env::args().nth(1).as_deref() {
         let args: Vec<String> = std::env::args().skip(2).collect();
-        if let Err(error) = pad::run(&args) {
+        if let Err(error) = if kind == "--pad" { pad::run(&args) } else { pad::touchpad(&args) } {
             eprintln!("cairn-wayland-check: {error}");
             std::process::exit(1);
         }
