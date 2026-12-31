@@ -1,4 +1,4 @@
-# Sesión: bloqueo y reapertura de ventanas
+# Sesión: bloqueo, cierre y reapertura de ventanas
 
 ## Bloqueo
 
@@ -7,6 +7,14 @@
 - **Contraseña**: se comprueba fuera del hilo gráfico con `/usr/lib/cairn/cairn-lock-auth`. Es setuid root, como `unix_chkpwd`. Solo comprueba la cuenta de su uid real, entre 1000 y 59999, y no lee argumentos ni entorno. Todos los intentos del equipo pasan de uno en uno por `/run/cairn-lock-auth.lock`, y cada fallo espera 2 s. El compositor solo lo usa si es de root, setuid y nadie más puede escribirlo.
 - **Antes de suspender**: `cairn-power` pide `lock-ready` a cada sesión por el socket abstracto `cairn-session-lock-UID`. Comprueba por `SO_PEERCRED` que responde el dueño de la sesión, y el compositor solo acepta peticiones de root. El compositor contesta `ok` cuando todas las pantallas presentaron un cuadro del bloqueo, o cuando están apagadas. Si una sesión con login activo no responde en 4 s, **no se suspende**.
 - La hibernación no está disponible en este kernel. Lo que hay es suspensión, y queda cubierta.
+
+## Cierre
+
+- Al cerrar la sesión, muchos programas terminan solos al quedarse sin pantalla. Otros no: seguían vivos sin ventana, con sus datos retenidos, y en la sesión siguiente no se dejaban abrir. Le pasó a Orca, y solo se arreglaba reiniciando.
+- `cairn-session` (`crates/cairn-session/src/leftovers.rs`) cierra lo que quede de su sesión: primero pide a cada programa que termine y le da hasta 4 s para guardar; después cierra lo que siga y los contenedores. Si todos responden, no se espera. Los que no hicieron caso quedan en el registro.
+- El sonido y el bus de la sesión se cierran al final, por si un programa los necesita mientras guarda.
+- Solo toca procesos de esa cuenta, nacidos en esa sesión, y lo que haya dentro de sus contenedores. Lo separado a propósito (`setsid`, `tmux`) sigue, igual que las sesiones de otras cuentas.
+- Prueba: `logout.sh` (resultado en `logout.json` y `logout.log`).
 
 ## Reapertura
 

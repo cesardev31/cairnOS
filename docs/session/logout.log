@@ -1,0 +1,104 @@
+== instalada
+salida 143 en 41 ms
+-- antes:
+/usr/bin/cairn-compositor --backend drm --socket cairn-0 --xkb-layout latam --frame-log /h
+/usr/bin/cairn-shell 
+/usr/bin/dbus-daemon --session --nofork --nopidfile --address=unix:path=/run/user/1000/bus
+/usr/bin/pipewire 
+/usr/bin/pipewire-pulse 
+/usr/bin/wireplumber 
+/usr/lib/cairn/cairn-session 
+bash /test/deaf /home/cesar/instalada/colgado 
+bash /test/keeper /home/cesar/instalada/separado 
+bash /test/keeper /home/cesar/instalada/suelto 
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+encerrado /test/keeper /home/cesar/instalada/encerrado 
+pw-dump --monitor --no-colors 
+-- después:
+bash /test/deaf /home/cesar/instalada/colgado 
+bash /test/keeper /home/cesar/instalada/separado 
+bash /test/keeper /home/cesar/instalada/suelto 
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+encerrado /test/keeper /home/cesar/instalada/encerrado 
+bien: con la instalada se queda abierto el encerrado
+== nueva
+salida 143 en 4638 ms
+cairn-session: bash (866) no terminó y se cerró
+-- antes:
+/test/session-new 
+/usr/bin/cairn-compositor --backend drm --socket cairn-0 --xkb-layout latam --frame-log /h
+/usr/bin/cairn-shell 
+/usr/bin/dbus-daemon --session --nofork --nopidfile --address=unix:path=/run/user/1000/bus
+/usr/bin/pipewire 
+/usr/bin/pipewire-pulse 
+/usr/bin/wireplumber 
+bash /test/deaf /home/cesar/instalada/colgado 
+bash /test/deaf /home/cesar/nueva/colgado 
+bash /test/keeper /home/cesar/instalada/separado 
+bash /test/keeper /home/cesar/instalada/suelto 
+bash /test/keeper /home/cesar/nueva/separado 
+bash /test/keeper /home/cesar/nueva/suelto 
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+encerrado /test/keeper /home/cesar/nueva/encerrado 
+pw-dump --monitor --no-colors 
+-- después:
+bash /test/deaf /home/cesar/instalada/colgado 
+bash /test/keeper /home/cesar/instalada/separado 
+bash /test/keeper /home/cesar/instalada/suelto 
+bash /test/keeper /home/cesar/nueva/separado 
+== repetida
+salida 143 en 4618 ms
+cairn-session: bash (1904) no terminó y se cerró
+-- antes:
+/test/session-new 
+/usr/bin/cairn-compositor --backend drm --socket cairn-0 --xkb-layout latam --frame-log /h
+/usr/bin/cairn-shell 
+/usr/bin/dbus-daemon --session --nofork --nopidfile --address=unix:path=/run/user/1000/bus
+/usr/bin/pipewire 
+/usr/bin/pipewire-pulse 
+/usr/bin/wireplumber 
+bash /test/deaf /home/cesar/instalada/colgado 
+bash /test/deaf /home/cesar/repetida/colgado 
+bash /test/keeper /home/cesar/instalada/separado 
+bash /test/keeper /home/cesar/instalada/suelto 
+bash /test/keeper /home/cesar/nueva/separado 
+bash /test/keeper /home/cesar/repetida/separado 
+bash /test/keeper /home/cesar/repetida/suelto 
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+bwrap --dev-bind / / --unshare-pid --proc /proc --die-with-parent setsid -w bash -c exec -
+encerrado /test/keeper /home/cesar/repetida/encerrado 
+pw-dump --monitor --no-colors 
+-- después:
+bash /test/deaf /home/cesar/instalada/colgado 
+bash /test/keeper /home/cesar/instalada/separado 
+bash /test/keeper /home/cesar/instalada/suelto 
+bash /test/keeper /home/cesar/nueva/separado 
+bash /test/keeper /home/cesar/repetida/separado 
+bien: nueva: estaba abierto el encerrado
+bien: nueva: encerrado se cierra
+bien: nueva: suelto se cierra
+bien: nueva: colgado se cierra
+bien: nueva: encerrado guardó antes
+bien: nueva: suelto guardó antes
+bien: nueva: lo separado sigue
+bien: nueva: sin cairn-shell
+bien: nueva: sin cairn-compositor
+bien: nueva: sin dbus-daemon
+bien: nueva: sin pipewire
+bien: nueva: sin bwrap
+bien: repetida: estaba abierto el encerrado
+bien: repetida: encerrado se cierra
+bien: repetida: suelto se cierra
+bien: repetida: colgado se cierra
+bien: repetida: encerrado guardó antes
+bien: repetida: suelto guardó antes
+bien: repetida: lo separado sigue
+bien: repetida: sin cairn-shell
+bien: repetida: sin cairn-compositor
+bien: repetida: sin dbus-daemon
+bien: repetida: sin pipewire
+bien: repetida: sin bwrap
+TODO BIEN

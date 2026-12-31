@@ -11,6 +11,7 @@
 //! `reload-shell` (también `cairn-session --reload-shell`): cierra el shell para
 //! que se abra el programa nuevo tras una actualización, sin tocar el compositor
 //! ni las ventanas.
+mod leftovers;
 mod prefs;
 
 use prefs::Prefs;
@@ -475,6 +476,8 @@ fn session(args: &[String]) -> Result<u8, String> {
         let _ = fs::remove_file(&installed);
         status = 0;
     }
+    let services: Vec<i32> = helpers.0.iter().map(|c| c.id() as i32).collect();
+    leftovers::close(&services);
     drop(helpers);
     Ok(status)
 }

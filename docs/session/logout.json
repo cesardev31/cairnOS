@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "command": "docs/session/logout.sh sysroot/usr/bin sysroot/usr/lib/cairn/cairn-session",
+  "log": "logout.log",
+  "checks": {
+    "installed_version_leaves_container_app_running": true,
+    "container_app_in_its_own_process_session_closes": true,
+    "apps_receive_term_and_save_before_their_container_ends": true,
+    "app_ignoring_term_is_killed": true,
+    "processes_detached_with_setsid_keep_running": true,
+    "helpers_and_shell_closed": true,
+    "next_session_opens_and_closes_the_same": true
+  },
+  "logout_ms": { "previous": 41, "with_an_app_that_ignores_term": [4638, 4618] },
+  "unit_tests": "cargo test -p cairn-session",
+  "pending": ["on the PC: log out with Orca open, log in and open Orca again"]
+}
