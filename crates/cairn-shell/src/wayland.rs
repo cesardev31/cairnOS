@@ -461,6 +461,8 @@ struct App {
     /// Hasta entonces manda el valor que puso el usuario, no el que llega.
     quick_hold: Option<Instant>,
     do_not_disturb: bool,
+    /// Hay un juego a pantalla completa, y cuántos avisos esperan a que acabe.
+    playing: Option<usize>,
     /// Geometría del último cuadro dibujado (entrada, vidrio y clics).
     indicators: crate::indicators::Monitor,
     topbar_layout: crate::topbar::TopbarLayout,
@@ -2038,6 +2040,35 @@ impl App {
                     self.toggle_clipboard();
                     continue;
                 }
+                Hotkey::GameStarted => {
+                    self.playing = Some(0);
+                    eprintln!("{{\"shell\":\"game-mode\",\"on\":true}}");
+                    continue;
+                }
+                Hotkey::GameLeft => {
+                    let waiting = self.playing.take().unwrap_or(0);
+                    eprintln!("{{\"shell\":\"game-mode\",\"on\":false,\"waiting\":{waiting}}}");
+                    match waiting {
+                        0 => continue,
+                        1 => tr("Llegó un aviso mientras jugabas").to_string(),
+                        n => trf("Llegaron {} avisos mientras jugabas", &[&n]),
+                    }
+                }
+                Hotkey::GameMeter => {
+                    use crate::preferences::GAME_METERS;
+                    let mut prefs = crate::preferences::load().unwrap_or_default();
+                    let at = GAME_METERS.iter().position(|m| m.0 == prefs.game_meter).unwrap_or(0);
+                    let next = GAME_METERS[(at + 1) % GAME_METERS.len()];
+                    prefs.game_meter = next.0.to_string();
+                    if let Err(e) = crate::preferences::save(&prefs) {
+                        eprintln!("{{\"shell\":\"game-meter\",\"error\":{:?}}}", e.to_string());
+                    }
+                    // Jugando, el cambio ya se ve en el propio medidor.
+                    if self.playing.is_some() {
+                        continue;
+                    }
+                    trf("Medidor de juegos: {}", &[&tr(next.1)])
+                }
                 Hotkey::Screenshot => tr("Captura copiada y guardada en Imágenes").to_string(),
                 Hotkey::Snip => {
                     self.open_snip();
@@ -3553,7 +3584,11 @@ impl App {
                     let icon = crate::apps::notification_app(&self.catalog, &entry, &app);
                     eprintln!("{{\"shell\":\"notification\",\"id\":{id},\"app\":{app:?},\"entry\":{entry:?},\"icon\":{icon:?},\"title\":{title:?}}}");
                     let notice = crate::island::Notice { id, app, title, body, icon };
-                    if self.do_not_disturb {
+                    let quiet = self.playing.as_mut().filter(|_| crate::preferences::cached().1.unwrap_or_default().game_quiet);
+                    if let Some(waiting) = quiet {
+                        *waiting += 1;
+                        self.shell.island.keep(notice);
+                    } else if self.do_not_disturb {
                         self.shell.island.keep(notice);
                     } else {
                         self.shell.island.notify(notice, reduced);
@@ -4130,6 +4165,7 @@ pub fn run(
         quick_drag: None,
         quick_hold: None,
         do_not_disturb: do_not_disturb_path().is_some_and(|p| p.exists()),
+        playing: None,
         island_hovering: false,
         topbar_window: Default::default(),
         scratch: Vec::new(),

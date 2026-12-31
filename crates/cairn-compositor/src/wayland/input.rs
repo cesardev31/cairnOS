@@ -344,6 +344,11 @@ impl CairnState {
                         hotkey = Some(cairn_shell::hotkeys::Hotkey::Displays);
                         return FilterResult::Intercept(());
                     }
+                    // Super + F: otra vista del medidor de juegos.
+                    if latin == Keysym::f || latin == Keysym::F {
+                        hotkey = Some(cairn_shell::hotkeys::Hotkey::GameMeter);
+                        return FilterResult::Intercept(());
+                    }
                     // Super + V: historial del portapapeles (Ctrl + Mayús + V pega en las terminales).
                     if latin == Keysym::v || latin == Keysym::V {
                         hotkey = Some(cairn_shell::hotkeys::Hotkey::Clipboard);

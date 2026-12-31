@@ -50,6 +50,9 @@ pub const LAUNCHER_ICONS: [(u8, &str); 3] = [(48, "Pequeños"), (64, "Medianos")
 /// Velocidad de las animaciones: multiplica el tiempo.
 pub const SPEEDS: [(&str, &str, f32); 3] = [("calmada", "Calmada", 0.7), ("normal", "Normal", 1.0), ("rapida", "Rápida", 1.5)];
 
+/// Medidor del modo juego ([`crate::game_meter`]).
+pub const GAME_METERS: [(&str, &str); 3] = [("no", "No"), ("simple", "Solo FPS"), ("completo", "Completo")];
+
 /// Segundos que una notificación queda en la isla.
 pub const NOTICE_SECS: [u8; 4] = [3, 5, 8, 12];
 
@@ -156,6 +159,9 @@ pub struct Desktop {
     pub battery_percent: String,
     /// Avisos de batería en la isla (cargador, nivel bajo, carga completa).
     pub battery_alerts: bool,
+    /// Modo juego: qué enseña su medidor (id de [`GAME_METERS`]) y si los avisos esperan.
+    pub game_meter: String,
+    pub game_quiet: bool,
 }
 
 impl Default for Desktop {
@@ -204,6 +210,8 @@ impl Default for Desktop {
             battery_shape: "horizontal".into(),
             battery_percent: "beside".into(),
             battery_alerts: true,
+            game_meter: "simple".into(),
+            game_quiet: true,
         }
     }
 }
@@ -280,7 +288,8 @@ pub fn render(d: &Desktop) -> String {
          screen_off_ac={}\nscreen_off_battery={}\nsuspend_ac={}\nsuspend_battery={}\nlid_ac={}\nlid_battery={}\n\
          power_key={}\ncritical={}\nauto_saver={}\nrestore_session={}\nlock_minutes={}\nbrowser={}\n\
          displays={}\ndisplay_side={}\ndisplay_primary={}\ndisplay_modes={}\n\
-         battery_shape={}\nbattery_percent={}\nbattery_alerts={}\n",
+         battery_shape={}\nbattery_percent={}\nbattery_alerts={}\n\
+         game_meter={}\ngame_quiet={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -325,6 +334,8 @@ pub fn render(d: &Desktop) -> String {
         d.battery_shape,
         d.battery_percent,
         d.battery_alerts,
+        d.game_meter,
+        d.game_quiet,
     )
 }
 
@@ -416,6 +427,8 @@ pub fn parse(text: &str) -> Desktop {
             "battery_shape" if BATTERY_SHAPES.iter().any(|x| x.0 == v) => d.battery_shape = v.into(),
             "battery_percent" if BATTERY_PERCENT.iter().any(|x| x.0 == v) => d.battery_percent = v.into(),
             "battery_alerts" => d.battery_alerts = v != "false",
+            "game_meter" if GAME_METERS.iter().any(|x| x.0 == v) => d.game_meter = v.into(),
+            "game_quiet" => d.game_quiet = v != "false",
             "display_modes" => d.display_modes = crate::displays::format_modes(&crate::displays::parse_modes(v)),
             _ => {}
         }
@@ -492,6 +505,8 @@ mod tests {
             battery_shape: "vertical".into(),
             battery_percent: "inside".into(),
             battery_alerts: false,
+            game_meter: "completo".into(),
+            game_quiet: false,
         };
         assert_eq!(parse(&render(&d)), d);
     }

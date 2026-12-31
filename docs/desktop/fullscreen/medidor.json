@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-31",
+  "command": "KERNEL=images/vmlinuz-7.3.10-cairn docs/desktop/fullscreen/medidor.sh sysroot/usr/bin",
+  "accelerator": "kvm",
+  "game": "cairn-wayland-check --game steam_app_1 fullscreen every=40 (25 imágenes por segundo)",
+  "checks": 13,
+  "failures": 0,
+  "measured": {"fps": 25.0, "frames": 673, "seconds": 27.0},
+  "note": "el 1 % más lento sale bajo en la máquina de prueba porque dibuja por software y detiene al compositor; hay que mirarlo en un equipo con GPU",
+  "regressions": {
+    "docs/desktop/fullscreen/juego.sh": "0 fallos",
+    "docs/desktop/fullscreen/run.sh": "0 fallos",
+    "docs/games/run.sh": "0 fallos"
+  },
+  "unit_tests": {
+    "cargo test -p cairn-shell --features wayland-layer-shell --lib": "368 pasan, 0 fallan",
+    "cargo test -p cairn-compositor --features backend-drm": "35 pasan, 0 fallan"
+  },
+  "pending": "un juego de verdad en el PC: que el medidor salga, y sus FPS con y sin NTSYNC"
+}

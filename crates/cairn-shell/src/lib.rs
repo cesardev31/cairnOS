@@ -42,6 +42,7 @@ pub mod desktop_render;
 pub mod displays;
 pub mod dock;
 pub mod formats;
+pub mod game_meter;
 pub mod ghost;
 pub mod greeter;
 pub mod hotkeys;

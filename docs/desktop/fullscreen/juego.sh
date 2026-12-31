@@ -23,6 +23,8 @@ colours() { tail -c +$((16 + $2 * 1280 * 3)) $work/$1.ppm | head -c $(($3 * 1280
 hidden() { calm; shot $2; local n=$(($(colours $2 0 40) + $(colours $2 640 80))); result $((n > 60)) "$1" "se ven ($n colores)"; }
 
 move 640 360; ask 'sh : > /juego.log; echo 0 > /mark' > /dev/null
+# El medidor lo prueba medidor.sh; aquí solo estorbaría al mirar los colores de la barra.
+ask "sh echo game_meter=no > /root/.config/cairn/desktop.conf" > /dev/null
 start steam_app_1 juego fullscreen; move 600 300
 wants "el juego recibe el ratón" "pointer enter"
 wants "le dicen que su cursor ya se vio" "cursor seen"

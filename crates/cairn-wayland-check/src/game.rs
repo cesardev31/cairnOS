@@ -1,6 +1,7 @@
-//! Se porta como un juego: `--game APP_ID [fullscreen] [own-header]`. Clic izquierdo retiene el ratón y
+//! Se porta como un juego: `--game APP_ID [fullscreen] [maximized] [own-header] [every=MS]`. Clic izquierdo retiene el ratón y
 //! lo suelta; el derecho lo confina a la ventana; la tecla C esconde el cursor y lo vuelve a
-//! sacar como Xwayland: solo si el compositor avisó de que el anterior ya se vio.
+//! sacar como Xwayland: solo si el compositor avisó de que el anterior ya se vio. Con `every`
+//! entrega una imagen nueva cada tantos milisegundos; si no, solo la primera.
 use std::os::fd::AsFd;
 
 use wayland_client::protocol::{
@@ -256,6 +257,9 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.iter().any(|a| a == "fullscreen") {
         top.set_fullscreen(None);
     }
+    if args.iter().any(|a| a == "maximized") {
+        top.set_maximized();
+    }
     if args.iter().any(|a| a == "own-header") {
         let manager = game.decoration.as_ref().ok_or("falta xdg-decoration")?;
         manager.get_toplevel_decoration(&top, &qh, ()).set_mode(decoration::Mode::ClientSide);
@@ -263,8 +267,30 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     game.cursor = Some((compositor.create_surface(&qh, ()), game.solid(24, 24, 0xffff2020, &qh)));
     game.surface = Some(surface.clone());
     surface.commit();
+    let every = args.iter().find_map(|a| a.strip_prefix("every=")?.parse().ok()).map(std::time::Duration::from_millis);
+    let mut next = std::time::Instant::now();
     while !game.done {
-        queue.blocking_dispatch(&mut game)?;
+        let Some(every) = every else {
+            queue.blocking_dispatch(&mut game)?;
+            continue;
+        };
+        let now = std::time::Instant::now();
+        if now >= next && game.window.is_some() {
+            surface.attach(game.window.as_ref(), 0, 0);
+            surface.damage(0, 0, game.size.0, game.size.1);
+            surface.commit();
+            next = (next + every).max(now);
+        }
+        queue.flush()?;
+        if let Some(guard) = queue.prepare_read() {
+            let wait = next.saturating_duration_since(std::time::Instant::now());
+            let wait = rustix::event::Timespec { tv_sec: 0, tv_nsec: wait.as_nanos().clamp(500_000, 999_000_000) as _ };
+            let fd = guard.connection_fd();
+            if rustix::event::poll(&mut [rustix::event::PollFd::new(&fd, rustix::event::PollFlags::IN)], Some(&wait))? > 0 {
+                guard.read()?;
+            }
+        }
+        queue.dispatch_pending(&mut game)?;
     }
     Ok(())
 }

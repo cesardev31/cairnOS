@@ -124,7 +124,7 @@ thread_local! {
     static TEXT: RefCell<Option<Box<dyn TextPainter>>> = const { RefCell::new(None) };
 }
 
-fn with_text<T>(f: impl FnOnce(&mut dyn TextPainter) -> T) -> T {
+pub fn with_text<T>(f: impl FnOnce(&mut dyn TextPainter) -> T) -> T {
     TEXT.with(|cell| {
         let mut slot = cell.borrow_mut();
         let painter = slot.get_or_insert_with(|| match cairn_shell::text::FontText::new() {

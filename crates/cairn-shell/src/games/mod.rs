@@ -27,7 +27,7 @@ use crate::apps::{AppEntry, Play};
 pub use ui::run;
 
 /// Cambia cuando cambia lo que se guarda: obliga a mirar de nuevo.
-const FORMAT: &str = "1";
+const FORMAT: &str = "2";
 
 /// Entradas de la categoría `Game` que abren juegos pero no son uno.
 const LAUNCHERS: [&str; 16] = [
@@ -290,6 +290,15 @@ pub fn scan(places: &Places) -> std::io::Result<usize> {
     art::forget_others(&ids, &cache);
     let count = games.len();
     write_atomic(&places.library(), serde_json::json!({ "stamp": stamp, "games": games }).to_string().as_bytes())?;
+    // Para el compositor, que solo necesita saber qué ventanas son de un juego.
+    let windows: String = library(places)
+        .iter()
+        .flat_map(|g| {
+            let word = if g.hidden { "no" } else { "yes" };
+            [Some(&g.id), g.window.as_ref()].into_iter().flatten().map(move |name| format!("{word} {name}\n"))
+        })
+        .collect();
+    write_atomic(&crate::game_meter::windows_path(&places.home), windows.as_bytes())?;
     Ok(count)
 }
 
@@ -432,6 +441,53 @@ pub fn is_game(id: &str) -> Option<bool> {
         return None;
     }
     Some(library(&Places::user()?).iter().any(|g| g.id == id && !g.hidden))
+}
+
+/// El juego de la biblioteca al que pertenece una ventana.
+fn owner(games: Vec<Game>, app: &str) -> Option<Game> {
+    let same = |id: &str| id.trim_end_matches(".desktop").eq_ignore_ascii_case(app);
+    games.into_iter().find(|g| same(&g.id) || g.window.as_deref().is_some_and(same))
+}
+
+/// Una partida guardada por el medidor, con el nombre del juego.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Played {
+    pub name: String,
+    pub started: u64,
+    pub seconds: f64,
+    pub fps: f64,
+    pub low: f64,
+}
+
+/// Las últimas partidas, la más reciente primero.
+pub fn sessions(text: &str, games: &[Game], most: usize) -> Vec<Played> {
+    text.lines()
+        .rev()
+        .filter_map(|line| {
+            let v: serde_json::Value = serde_json::from_str(line).ok()?;
+            let app = v["app"].as_str()?;
+            // Quien no se reconoce por su ventana, por su título; y si no, el título mismo.
+            let title = clean_name(v["title"].as_str().unwrap_or_default());
+            let named = || games.iter().find(|g| crate::apps::normalize(&g.name) == crate::apps::normalize(&title)).cloned();
+            let name = owner(games.to_vec(), app).or_else(named).map(|g| g.name);
+            let plain = app.strip_suffix(".exe").or(app.strip_suffix(".EXE")).unwrap_or(app);
+            Some(Played {
+                name: name.unwrap_or_else(|| if title.is_empty() { plain.to_string() } else { title }),
+                started: v["started"].as_u64()?,
+                seconds: v["seconds"].as_f64()?,
+                fps: v["fps"].as_f64()?,
+                low: v["low"].as_f64()?,
+            })
+        })
+        .take(most)
+        .collect()
+}
+
+/// Las de esta persona.
+pub fn last_sessions(most: usize) -> Vec<Played> {
+    let text = crate::game_meter::sessions_path().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+    let games = Places::user().filter(|_| !text.is_empty()).map(|p| library(&p)).unwrap_or_default();
+    sessions(&text, &games, most)
 }
 
 /// Que algo es un juego, o no, desde cualquier menú.

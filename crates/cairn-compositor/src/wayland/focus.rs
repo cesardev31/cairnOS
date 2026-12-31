@@ -38,8 +38,20 @@ fn face(window: &Window) -> Face {
     Face { app: app.unwrap_or_default(), fullscreen: is_fullscreen(window), parent: top.parent() }
 }
 
+pub fn app_of(window: &Window) -> String {
+    face(window).app
+}
+
+pub fn title_of(window: &Window) -> String {
+    let Some(top) = window.toplevel() else { return String::new() };
+    let title = with_states(top.wl_surface(), |states| {
+        states.data_map.get::<XdgToplevelSurfaceData>().and_then(|d| d.lock().unwrap().title.clone())
+    });
+    title.unwrap_or_default()
+}
+
 /// Ventanas de juegos de Windows: las de Steam (`steam_app_<id>`) y las de otros lanzadores.
-fn is_game(app: &str) -> bool {
+pub fn is_game(app: &str) -> bool {
     app.starts_with("steam_app_") || app.to_ascii_lowercase().ends_with(".exe")
 }
 
@@ -61,12 +73,13 @@ impl CairnState {
     }
 
     fn focused_fullscreen(&self) -> Option<Window> {
+        self.window_in_use().filter(is_fullscreen)
+    }
+
+    /// La ventana que tiene el teclado, aunque lo tenga un menú suyo.
+    pub fn window_in_use(&self) -> Option<Window> {
         let focus = root_of(&self.seat.get_keyboard()?.current_focus()?);
-        self.space
-            .elements()
-            .find(|w| w.toplevel().is_some_and(|t| *t.wl_surface() == focus))
-            .filter(|w| is_fullscreen(w))
-            .cloned()
+        self.space.elements().find(|w| w.toplevel().is_some_and(|t| *t.wl_surface() == focus)).cloned()
     }
 
     /// `window` puede pasar delante de `front`.

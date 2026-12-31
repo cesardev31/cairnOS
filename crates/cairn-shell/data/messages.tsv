@@ -1261,3 +1261,17 @@ Todos	All	Todos	Tous	Alle	Tutti
 Resultados	Results	Resultados	Résultats	Ergebnisse	Risultati
 Ver todos	See all	Ver todos	Tout voir	Alle ansehen	Vedi tutti
 Mover a…	Move to…	Mover para…	Déplacer vers…	Verschieben nach…	Sposta in…
+Modo juego	Game mode	Modo jogo	Mode jeu	Spielmodus	Modalità gioco
+Medidor de FPS, avisos y partidas	FPS meter, notifications and sessions	Medidor de FPS, avisos e partidas	Compteur de FPS, notifications et parties	FPS-Anzeige, Mitteilungen und Spielsitzungen	Contatore FPS, avvisi e partite
+Solo FPS	FPS only	Só FPS	FPS seuls	Nur FPS	Solo FPS
+Medidor	Meter	Medidor	Compteur	Anzeige	Contatore
+En una esquina mientras juegas. Super + F lo cambia.	In a corner while you play. Super + F changes it.	Num canto enquanto você joga. Super + F o altera.	Dans un coin pendant que vous jouez. Super + F le change.	In einer Ecke, während du spielst. Super + F wechselt sie.	In un angolo mentre giochi. Super + F lo cambia.
+Avisos en silencio	Silence notifications	Avisos em silêncio	Notifications en silence	Mitteilungen stumm	Avvisi in silenzio
+Mientras juegas esperan en la isla y al salir te dice cuántos llegaron.	While you play they wait in the island, and when you leave it tells you how many arrived.	Enquanto você joga, eles esperam na ilha e, ao sair, ela diz quantos chegaram.	Pendant que vous jouez, elles attendent dans l'île, qui vous dit à la sortie combien sont arrivées.	Während du spielst, warten sie in der Insel; danach siehst du, wie viele es waren.	Mentre giochi aspettano nell'isola e all'uscita ti dice quanti ne sono arrivati.
+Al cerrar un juego, aquí queda cómo fue la partida.	When you close a game, a summary of the session is kept here.	Ao fechar um jogo, aqui fica como foi a partida.	Quand vous fermez un jeu, le résumé de la partie reste ici.	Wenn du ein Spiel schließt, steht hier, wie die Sitzung lief.	Quando chiudi un gioco, qui resta com'è andata la partita.
+tirones: {} FPS	stutters: {} FPS	travadas: {} FPS	saccades : {} FPS	Ruckler: {} FPS	scatti: {} FPS
+Últimas partidas	Recent sessions	Últimas partidas	Dernières parties	Letzte Sitzungen	Ultime partite
+Medidor de juegos	Game meter	Medidor de jogos	Compteur de jeu	Spielanzeige	Contatore di gioco
+Medidor de juegos: {}	Game meter: {}	Medidor de jogos: {}	Compteur de jeu : {}	Spielanzeige: {}	Contatore di gioco: {}
+Llegó un aviso mientras jugabas	A notification arrived while you were playing	Chegou um aviso enquanto você jogava	Une notification est arrivée pendant que vous jouiez	Während des Spielens kam eine Mitteilung an	È arrivato un avviso mentre giocavi
+Llegaron {} avisos mientras jugabas	{} notifications arrived while you were playing	Chegaram {} avisos enquanto você jogava	{} notifications sont arrivées pendant que vous jouiez	Während des Spielens kamen {} Mitteilungen an	Sono arrivati {} avvisi mentre giocavi

@@ -597,6 +597,7 @@ pub fn run(config: Config) -> Result<(), String> {
         }
         state.space.refresh();
         state.pointer_tick();
+        state.gaming_tick();
         state.sync_toplevels();
         state.popups.cleanup();
         if let Some(vt) = state.requested_vt.take() {
@@ -637,6 +638,7 @@ pub fn run(config: Config) -> Result<(), String> {
             .dispatch(Some(timeout), &mut state)
             .map_err(|e| e.to_string())?;
     }
+    state.finish_plays(true);
     state.frame_intervals.flush().map_err(|e| e.to_string())?;
     state.metrics.flush().map_err(|e| e.to_string())?;
     eprintln!(

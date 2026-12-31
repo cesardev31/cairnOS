@@ -459,7 +459,8 @@ pub fn draw(
         state.pointer_location.x as i32,
         state.pointer_location.y as i32,
     );
-    let cursors = cursor_elements(state, renderer, location);
+    let mut cursors = cursor_elements(state, renderer, location);
+    cursors.extend(state.meter_element(renderer, (0, 0).into()).map(CursorElement::Named));
     let elements = scene_elements(renderer, state, cursors)?;
     damage
         .render_output(renderer, framebuffer, age, &elements, BACKGROUND_RGBA)
@@ -494,7 +495,8 @@ pub fn draw_extra(
         let shown = (primary.w as f64 * factor, primary.h as f64 * factor);
         let offset: Point<i32, Physical> =
             (((size.w as f64 - shown.0) / 2.0) as i32, ((size.h as f64 - shown.1) / 2.0) as i32).into();
-        let cursors = cursor_elements(state, renderer, pointer);
+        let mut cursors = cursor_elements(state, renderer, pointer);
+        cursors.extend(state.meter_element(renderer, (0, 0).into()).map(CursorElement::Named));
         for element in scene_elements(renderer, state, cursors)? {
             elements.push(ExtraElement::Mirror(RelocateRenderElement::from_element(
                 RescaleRenderElement::from_element(element, (0, 0).into(), factor),
@@ -507,6 +509,7 @@ pub fn draw_extra(
             let local = (pointer.0 - area.loc.x, pointer.1 - area.loc.y);
             elements.extend(cursor_elements(state, renderer, local).into_iter().map(ExtraElement::Cursor));
         }
+        elements.extend(state.meter_element(renderer, area.loc).map(|e| ExtraElement::Cursor(CursorElement::Named(e))));
         let shift: Point<i32, Physical> = (-area.loc.x, -area.loc.y).into();
         elements.extend(
             window_elements(renderer, state, 1.0, None)

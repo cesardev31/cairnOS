@@ -209,6 +209,29 @@ las maximizadas. Prueba: [fullscreen/run.sh](fullscreen/run.sh), con
 Prueba: [fullscreen/juego.sh](fullscreen/juego.sh), con [resultado](fullscreen/juego.json). El
 juego es `cairn-wayland-check --game`, que maneja su cursor como Xwayland.
 
+### Modo juego
+
+Se activa solo mientras se usa un juego que ocupa la pantalla (completa, maximizada o al menos
+el 60 %) y se apaga un segundo después de dejarlo (`crates/cairn-compositor/src/wayland/gaming.rs`).
+Es un juego lo que diga la biblioteca de Juegos (`~/.cache/cairn/games/windows`, que escribe
+`cairn-games`); si no conoce la ventana, lo son `steam_app_*` y `*.exe`.
+
+- **Medidor** (`crates/cairn-shell/src/game_meter.rs`): **Super + F** alterna solo FPS, completo y
+  nada; también en Ajustes → Modo juego. El completo añade el 1 % más lento, los milisegundos por
+  imagen, el uso de CPU y GPU, la frecuencia de la GPU y la temperatura. Lo que no tiene sensor
+  no sale.
+- **Qué mide**: las imágenes nuevas que entrega el juego, no las que muestra la pantalla. Una
+  pausa de más de 2 s (cargar) o cambiar de ventana no cuenta. «1 %» es la media del 1 % de
+  imágenes más lentas de los últimos 10 s: baja cuando hay tirones aunque la media sea buena.
+- **Avisos**: esperan en la isla, y al salir dice cuántos llegaron. Se puede quitar.
+- **Partidas**: al cerrar el juego queda una línea en
+  `~/.local/state/cairn/games/sessions.jsonl` con la media, los tirones, el uso, la temperatura, el
+  núcleo, si había NTSYNC y el perfil de energía. Se guardan 200 y Ajustes enseña las ocho
+  últimas. No salen del equipo.
+
+Prueba: [fullscreen/medidor.sh](fullscreen/medidor.sh), con [resultado](fullscreen/medidor.json):
+un juego que entrega 25 imágenes por segundo tiene que dar 25.
+
 ## Dock e isla dinámica
 
 ### Dock

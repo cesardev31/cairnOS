@@ -228,6 +228,43 @@ fn textos_traducidos() {
     crate::i18n::set("es");
 }
 
+#[test]
+fn el_compositor_sabe_que_ventanas_son_juegos() {
+    use crate::game_meter::known_window;
+    let places = account("ventanas");
+    assert_eq!(known_window(&places.home, "steam_app_287390"), None, "sin mirar aún");
+    scan(&places).unwrap();
+    assert_eq!(known_window(&places.home, "steam_app_287390"), Some(true));
+    assert_eq!(known_window(&places.home, "CrashBandicoot.exe"), Some(true), "Wine cambia las mayúsculas");
+    assert_eq!(known_window(&places.home, "org.supertuxproject.SuperTux"), Some(true));
+    assert_eq!(known_window(&places.home, "com.brave.Browser"), None);
+    choose(&places, "org.supertuxproject.SuperTux", false).unwrap();
+    scan(&places).unwrap();
+    assert_eq!(known_window(&places.home, "org.supertuxproject.SuperTux"), Some(false), "la persona dijo que no");
+    std::fs::remove_dir_all(&places.home).unwrap();
+}
+
+#[test]
+fn las_partidas_llevan_el_nombre_del_juego() {
+    let places = account("partidas");
+    scan(&places).unwrap();
+    let line = |app: &str, at: u32| titled(app, "", at);
+    fn titled(app: &str, title: &str, at: u32) -> String {
+        format!("{{\"app\":\"{app}\",\"title\":\"{title}\",\"started\":{at},\"seconds\":620.5,\"fps\":58.2,\"low\":41.0,\"gpu\":null}}\n")
+    }
+    let text = line("steam_app_287390", 1) + "a medias{\n" + &line("Otro.exe", 2) + &line("crashbandicoot.exe", 3);
+    let all = sessions(&text, &library(&places), 8);
+    let names: Vec<&str> = all.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["Crash Bandicoot N. Sane Trilogy", "Otro", "Metro: Last Light Redux"]);
+    assert_eq!((all[0].fps, all[0].low), (58.2, 41.));
+    assert_eq!(sessions(&text, &[], 1).len(), 1);
+    // Los de Nexus comparten nombre de ventana.
+    let nexus = titled("steam_app_0", "Crash Bandicoot™ N. Sane Trilogy", 4) + &titled("steam_app_0", "Otro juego", 5);
+    let names: Vec<String> = sessions(&nexus, &library(&places), 8).into_iter().map(|s| s.name).collect();
+    assert_eq!(names, ["Otro juego", "Crash Bandicoot N. Sane Trilogy"]);
+    std::fs::remove_dir_all(&places.home).unwrap();
+}
+
 /// Con `CAIRN_GAMES_PREVIEW=<carpeta>` guarda la ventana con los juegos de esta cuenta.
 #[test]
 fn vista_previa() {

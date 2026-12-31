@@ -9,6 +9,7 @@ pub mod cursor;
 pub mod decoration;
 pub mod displays;
 mod focus;
+mod gaming;
 pub mod input;
 mod lock;
 mod restore;
@@ -192,6 +193,7 @@ pub struct CairnState {
     pub swipe: Option<(f64, f64)>,
     /// Alt + Tab en curso: al soltar Alt (o Super) se elige la ventana.
     pub switching: bool,
+    pub gaming: gaming::Gaming,
     /// Ejes (horizontal, vertical) que se mueven en el desplazamiento con
     /// los dedos en curso: al levantarlos solo se paran esos.
     pub finger_scroll: [bool; 2],
@@ -509,6 +511,7 @@ impl CairnState {
             restore: restore::Restore::new(),
             swipe: None,
             switching: false,
+            gaming: Default::default(),
             finger_scroll: [false; 2],
         })
     }
@@ -752,6 +755,10 @@ impl CompositorHandler for CairnState {
     }
 
     fn commit(&mut self, surface: &WlSurface) {
+        // Aceptar las imágenes las recoge: el medidor de juegos las cuenta antes.
+        if !is_sync_subsurface(surface) {
+            self.game_commit(surface, &pointer::root_of(surface));
+        }
         on_commit_buffer_handler::<Self>(surface);
         background_effect::commit(surface);
         self.commit_layer(surface);

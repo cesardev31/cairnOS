@@ -100,6 +100,7 @@ pub fn run(config: Config) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         state.space.refresh();
         state.pointer_tick();
+        state.gaming_tick();
         state.sync_toplevels();
         state.popups.cleanup();
         state.clipboard_tick();

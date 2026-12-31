@@ -70,6 +70,8 @@ fn main() {
             };
             let mut ui = Settings::new(prefs, sys, home);
             ui.section = value("--section").and_then(|id| Section::named(&id)).unwrap_or(Section::Appearance);
+            let played = |name: &str, minutes: f64, fps, low| cairn_shell::games::Played { name: name.into(), started: 1_798_740_000, seconds: minutes * 60., fps, low };
+            ui.played = vec![played("Hades", 25., 59.4, 44.), played("Metro: Last Light Redux", 72., 47.6, 31.2)];
             for (flag, path) in [("--zoneinfo", &mut ui.zoneinfo), ("--xkb-rules", &mut ui.xkb_rules), ("--locales", &mut ui.locales)] {
                 if let Some(v) = value(flag) {
                     *path = v.into();

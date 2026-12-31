@@ -48,10 +48,15 @@ pub enum Hotkey {
     Screenshot,
     /// Pantalla congelada lista para elegir zona o ventana (Super + Mayús + S).
     Snip,
+    /// Super + F: otra vista del medidor del modo juego.
+    GameMeter,
+    /// Hay un juego a pantalla completa, o dejó de haberlo (lo manda el compositor).
+    GameStarted,
+    GameLeft,
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 23] = [
+    const ALL: [(Self, &'static str); 26] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -75,6 +80,9 @@ impl Hotkey {
         (Self::WindowCancel, "window-cancel"),
         (Self::Screenshot, "screenshot"),
         (Self::Snip, "snip"),
+        (Self::GameMeter, "game-meter"),
+        (Self::GameStarted, "game-started"),
+        (Self::GameLeft, "game-left"),
     ];
 
     pub fn name(self) -> &'static str {

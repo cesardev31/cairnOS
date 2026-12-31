@@ -39,6 +39,7 @@ pub enum Section {
     Dock,
     Launcher,
     Island,
+    Games,
     Motion,
     Language,
     Apps,
@@ -62,6 +63,7 @@ impl Section {
             "dock" => Self::Dock,
             "caja" => Self::Launcher,
             "isla" => Self::Island,
+            "juegos" => Self::Games,
             "animaciones" => Self::Motion,
             "idioma" => Self::Language,
             "apps" => Self::Apps,
@@ -123,6 +125,7 @@ pub const GROUPS: [(&str, &[SectionInfo]); 3] = [
             info(Section::Dock, "Dock", "PanelBottom", "Estilo, tamaño y comportamiento", "barra panel iconos lateral flotante ocultar aumento rebote tamaño"),
             info(Section::Launcher, "Caja de apps", "LayoutGrid", "Cómo se abren las aplicaciones", "lanzador aplicaciones buscador menu inicio completa compacta iconos"),
             info(Section::Island, "Isla dinámica", "RectangleEllipsis", "Qué muestra y cuándo se abre", "isla notificaciones avisos musica fecha hora"),
+            info(Section::Games, "Modo juego", "Gamepad2", "Medidor de FPS, avisos y partidas", "juego juegos jugar fps medidor rendimiento partidas gamer"),
             info(Section::Motion, "Animaciones", "Wind", "Velocidad del movimiento", "movimiento animacion velocidad rapida reducir"),
         ],
     ),
@@ -472,6 +475,7 @@ pub enum Action {
     Launcher(&'static str),
     LauncherIcons(u8),
     NoticeSecs(u8),
+    GameMeter(&'static str),
     Speed(&'static str),
     Toggle(Switch),
     Clock(bool),
@@ -537,6 +541,8 @@ pub enum Switch {
     AutoSaver,
     RestoreSession,
     BatteryAlerts,
+    /// Los avisos esperan mientras se juega.
+    GameQuiet,
     /// Una vista de la isla abierta: se enseña o no.
     IslandView(crate::island::IslandTab),
 }
@@ -554,6 +560,7 @@ impl Switch {
             Self::AutoSaver => p.auto_saver,
             Self::RestoreSession => p.restore_session,
             Self::BatteryAlerts => p.battery_alerts,
+            Self::GameQuiet => p.game_quiet,
             Self::IslandView(tab) => crate::island::IslandTab::parse_list(&p.island_tabs).contains(&tab),
         }
     }
@@ -585,6 +592,7 @@ impl Switch {
             Self::AutoSaver => &mut p.auto_saver,
             Self::RestoreSession => &mut p.restore_session,
             Self::BatteryAlerts => &mut p.battery_alerts,
+            Self::GameQuiet => &mut p.game_quiet,
             Self::IslandView(_) => unreachable!(),
         };
         *field = !*field;
@@ -605,6 +613,8 @@ enum Control {
     /// Parte llena (0–1), valor escrito y la acción a partir de la barra.
     Slider(f32, String, fn(Rect) -> Action),
     Accents,
+    /// Solo un dato.
+    Value(String),
 }
 
 struct Row<'a> {
@@ -670,6 +680,8 @@ pub struct Settings {
     pub update: update::Panel,
     /// Batería, tapa, perfiles y suspensión del equipo (Ajustes → Energía).
     pub energy: energy::Energy,
+    /// Últimas partidas medidas.
+    pub played: Vec<crate::games::Played>,
     /// Cambia la zona del sistema (sustituible en las pruebas).
     pub set_zone: fn(&str) -> Result<(), String>,
     pub zoneinfo: PathBuf,
@@ -703,6 +715,7 @@ impl Settings {
             bluetooth: crate::bluetooth::Panel::default(),
             update: update::Panel::default(),
             energy: energy::Energy::default(),
+            played: Vec::new(),
             set_zone: crate::timezones::set_system,
             zoneinfo: PathBuf::from(crate::timezones::ZONEINFO),
             xkb_rules: PathBuf::from(crate::keyboards::RULES),
@@ -796,12 +809,7 @@ impl Settings {
             }),
             Action::Section(s) => {
                 if self.section != s {
-                    if s == Section::Energy {
-                        self.energy = energy::Energy::read();
-                    }
-                    self.account.close();
-                    self.section = s;
-                    self.scroll = 0.;
+                    self.go_to(s);
                     self.message = None;
                 }
                 self.focus = None;
@@ -861,6 +869,10 @@ impl Settings {
             }
             Action::NoticeSecs(secs) => {
                 p.notice_secs = secs;
+                Effect::Save
+            }
+            Action::GameMeter(id) => {
+                p.game_meter = id.into();
                 Effect::Save
             }
             Action::Speed(id) => {
@@ -1066,10 +1078,20 @@ impl Settings {
         if !visible.iter().any(|s| s.id == self.section)
             && let Some(first) = visible.first()
         {
-            self.account.close();
-            self.section = first.id;
-            self.scroll = 0.;
+            self.go_to(first.id);
         }
+    }
+
+    /// Pasa a otra sección, con sus datos al día.
+    fn go_to(&mut self, section: Section) {
+        match section {
+            Section::Energy => self.energy = energy::Energy::read(),
+            Section::Games => self.played = crate::games::last_sessions(8),
+            _ => {}
+        }
+        self.account.close();
+        self.section = section;
+        self.scroll = 0.;
     }
 
     pub fn step_section(&mut self, step: i32) {
@@ -1115,6 +1137,7 @@ impl Settings {
                 Section::Dock => self.paint_dock(&mut p, x0, y0, col_w),
                 Section::Launcher => self.paint_launcher(&mut p, x0, y0, col_w),
                 Section::Island => self.paint_island(&mut p, x0, y0, col_w),
+                Section::Games => self.paint_games(&mut p, x0, y0, col_w),
                 Section::Motion => self.paint_motion(&mut p, x0, y0, col_w),
                 Section::Language => self.paint_language(&mut p, x0, y0, col_w),
                 Section::Apps => self.paint_apps(&mut p, x0, y0, col_w),
@@ -1176,7 +1199,7 @@ impl Settings {
         match a {
             Action::Section(_) | Action::Focus(_) | Action::Transparency(_) | Action::DockSize(_) | Action::Pick(..) | Action::Map(_) => None,
             Action::Accent(_) | Action::Avatar(_) | Action::Mode(_) | Action::Wallpaper(_) | Action::Dock(_) | Action::Launcher(_) => None,
-            Action::LauncherIcons(_) | Action::NoticeSecs(_) | Action::Speed(_) | Action::Clock(_) | Action::Energy(_) => None,
+            Action::LauncherIcons(_) | Action::NoticeSecs(_) | Action::GameMeter(_) | Action::Speed(_) | Action::Clock(_) | Action::Energy(_) => None,
             _ if r.x < side_w => None,
             _ => {
                 let _ = k;
@@ -1785,6 +1808,42 @@ impl Settings {
         self.group(p, (x0, y, cw), tr("Vistas de la isla"), views) + 12.
     }
 
+    fn paint_games(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
+        let meters = prefs::GAME_METERS
+            .iter()
+            .map(|(id, label)| (Action::GameMeter(id), tr(label).to_string(), self.prefs.game_meter == *id))
+            .collect();
+        let rows = vec![
+            Row {
+                title: tr("Medidor"),
+                desc: tr("En una esquina mientras juegas. Super + F lo cambia."),
+                control: Control::Choice(meters),
+            },
+            switch(tr("Avisos en silencio"), tr("Mientras juegas esperan en la isla y al salir te dice cuántos llegaron."), Switch::GameQuiet),
+        ];
+        let y = self.group(p, (x0, y0, cw), "", rows) + 12.;
+        if self.played.is_empty() {
+            return p.wrap(x0, y + 8., cw, tr("Al cerrar un juego, aquí queda cómo fue la partida."), 12., p.k.muted, 16.) + 8.;
+        }
+        let texts: Vec<String> = self
+            .played
+            .iter()
+            .map(|s| {
+                let minutes = (s.seconds / 60.).round().max(1.) as u64;
+                let time = if minutes < 60 { format!("{minutes} min") } else { format!("{} h {} min", minutes / 60, minutes % 60) };
+                let date = crate::clock::short_date(crate::clock::at(s.started as i64));
+                format!("{date} · {time} · {}", trf("tirones: {} FPS", &[&format!("{:.0}", s.low)]))
+            })
+            .collect();
+        let played = self.played.clone();
+        let rows = played
+            .iter()
+            .zip(&texts)
+            .map(|(s, desc)| Row { title: &s.name, desc, control: Control::Value(format!("{:.0} FPS", s.fps)) })
+            .collect();
+        self.group(p, (x0, y, cw), tr("Últimas partidas"), rows) + 12.
+    }
+
     fn paint_motion(&mut self, p: &mut P, x0: f32, y0: f32, cw: f32) -> f32 {
         let mut rows = vec![switch(
             tr("Animaciones"),
@@ -1835,6 +1894,7 @@ impl Settings {
                 let aside = match &row.control {
                     Control::Switch(_) => 40.,
                     Control::Slider(..) => (w * 0.5).min(290.),
+                    Control::Value(value) => p.t.measure(value, style(15., 600., k.fg)),
                     Control::Accents => Accent::ALL.len() as f32 * 32.,
                     Control::Choice(options) => {
                         options.iter().map(|o| p.t.measure(&o.1, style(13., 500., k.fg)) + 26.).sum::<f32>() + 4.
@@ -1875,6 +1935,9 @@ impl Settings {
                         cx += s.w;
                         self.widgets.push((s, action));
                     }
+                }
+                Control::Value(value) => {
+                    p.text_r(left + aside, mid + 5., &value, 15., 600., k.fg);
                 }
                 Control::Slider(filled, value, action) => {
                     p.text_r(left + aside, mid + 4.5, &value, 13., 500., k.muted);
@@ -2413,6 +2476,7 @@ impl Settings {
                     (tr("Cambiar de teclado"), &["Super", tr("Mayús"), tr("Espacio")]),
                     (tr("Extender o duplicar las pantallas"), &["Super", "P"]),
                     (tr("Historial del portapapeles"), &["Super", "V"]),
+                    (tr("Medidor de juegos"), &["Super", "F"]),
                     (tr("Cambiar a la consola 1–12"), &["Ctrl", "Alt", "F1–F12"]),
                     (tr("Cerrar la sesión"), &["Super", "Q"]),
                 ],
@@ -3061,6 +3125,13 @@ mod tests {
         }
         click(&mut s, &Action::NoticeSecs(12));
         assert!(!s.prefs.island_hover && !s.prefs.island_date && !s.prefs.island_media && s.prefs.notice_secs == 12);
+
+        s.section = Section::Games;
+        s.played = vec![crate::games::Played { name: "Crash".into(), started: 1_700_000_000, seconds: 4000., fps: 58.2, low: 41. }];
+        s.paint(900, 900, &mut NoText);
+        click(&mut s, &Action::GameMeter("completo"));
+        click(&mut s, &Action::Toggle(Switch::GameQuiet));
+        assert!(s.prefs.game_meter == "completo" && !s.prefs.game_quiet);
 
         s.section = Section::Motion;
         s.paint(900, 900, &mut NoText);
