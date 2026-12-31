@@ -197,6 +197,9 @@ fn proton(home: &Path, args: &[OsString], satellite: Option<PathBuf>) -> Result<
             Err(e) => eprintln!("cairn: {e}"),
         }
     }
+    // Python dejaría un `__pycache__` junto a Proton, y hay lanzadores que comparan su
+    // carpeta con una lista y no lo abren si sobra un archivo.
+    c.env("PYTHONDONTWRITEBYTECODE", "1");
     c.args(["--", "/usr/bin/python3", "-c", START]).args(args);
     Err(format!("bwrap: {}", c.exec()))
 }

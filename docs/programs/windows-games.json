@@ -14,8 +14,14 @@
     "dxvk_device_64": "Intel(R) Iris(R) Xe Graphics (TGL GT2), Mesa 26.2.8",
     "dxvk_device_32": "Intel(R) Iris(R) Xe Graphics (TGL GT2), Mesa 26.2.8",
     "survives_launching_thread": true,
-    "proton_ends_with_its_container": true
+    "proton_ends_with_its_container": true,
+    "runtime_unchanged": "los 5754 archivos del runtime siguen igual que en su lista después de usarlo"
   },
-  "unit_tests": {"command": "cargo test -p cairn-programs", "passed": 47, "failed": 0, "ignored": 1},
+  "unit_tests": {
+    "command": "cargo test -p cairn-programs",
+    "passed": 47,
+    "failed": 0,
+    "ignored": 1
+  },
   "pending": "abrir un juego desde el lanzador con la actualización instalada"
 }
