@@ -200,8 +200,13 @@ pub fn run(args: &[String], satellite: Option<PathBuf>) -> Result<i32, String> {
 /// `dbus-update-activation-environment DISPLAY`: Steam se niega a abrir sin él
 /// y los servicios que la app arranque por D-Bus usan su mismo servidor X11.
 /// Solo al arrancar el servidor: abrir otra app no toca nada de esto.
-fn activation_display(number: &str) {
-    let ok = std::process::Command::new("dbus-send")
+pub fn activation_display(number: &str) {
+    let mut send = std::process::Command::new("dbus-send");
+    // Un lanzador de juegos puede llamar con el entorno recortado.
+    if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() && let Ok(run) = std::env::var("XDG_RUNTIME_DIR") {
+        send.env("DBUS_SESSION_BUS_ADDRESS", format!("unix:path={run}/bus"));
+    }
+    let ok = send
         .args(activation_args(number))
         .stdout(std::process::Stdio::null())
         .status()

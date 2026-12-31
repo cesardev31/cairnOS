@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-31",
+  "hardware": "PC con Intel Iris Xe (TGL GT2), CairnOS instalado",
+  "proton": "el que descarga Nexus Launcher, 11.0-100",
+  "command": "env -i HOME PATH=…:/usr/bin:/bin WAYLAND_DISPLAY XDG_RUNTIME_DIR STEAM_COMPAT_DATA_PATH=prefijo-nuevo … proton run …",
+  "before": {
+    "sin python3 en /usr/bin": "env: 'python3': No existe el fichero o el directorio (127)",
+    "solo con python3": "/lib/ld-linux.so.2: could not open (1)"
+  },
+  "after": {
+    "prefix_created": true,
+    "cmd /c ver": "Microsoft Windows 10.0.19045",
+    "exit_code_preserved": true,
+    "dxvk_device_64": "Intel(R) Iris(R) Xe Graphics (TGL GT2), Mesa 26.2.8",
+    "dxvk_device_32": "Intel(R) Iris(R) Xe Graphics (TGL GT2), Mesa 26.2.8",
+    "survives_launching_thread": true,
+    "proton_ends_with_its_container": true
+  },
+  "unit_tests": {"command": "cargo test -p cairn-programs", "passed": 47, "failed": 0, "ignored": 1},
+  "pending": "abrir un juego desde el lanzador con la actualización instalada"
+}

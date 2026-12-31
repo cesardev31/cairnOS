@@ -21,6 +21,9 @@ package() {
   for program in usr/bin/* usr/libexec/* usr/lib/cairn/*; do
     install -Dm755 "$program" "$pkgdir/$program"
   done
+  # `python3` es el propio cairn: pasa la orden al Python de la cuenta y da a Proton
+  # el entorno de Steam (crates/cairn-programs/src/windows.rs).
+  ln -s cairn "$pkgdir/usr/bin/python3"
   # Datos: entrada «Extraer archivos» y la de Archivos.
   # Permisos de los mandos de juego para la sesión (Steam y juegos).
   for rule in usr/lib/udev/rules.d/*; do

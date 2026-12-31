@@ -88,3 +88,23 @@ persistente coincide con su bloqueo nuevo. Resultados y límites en
 [orca-startup.json](orca-startup.json) y [orca-startup-tests.log](orca-startup-tests.log).
 El reinicio se simuló cambiando el boot_id del árbol proc de prueba; falta
 repetirlo tras un reinicio físico con el paquete instalado.
+
+## Python y los juegos de Windows
+
+CairnOS no trae Python; quien lo necesita lo instala con `cairn install python3` y queda en
+su perfil. Algunos programas lo buscan en `/usr/bin` de todas formas, así que
+`/usr/bin/python3` es un enlace a `cairn` (`crates/cairn-programs/src/windows.rs`), que pasa
+la orden al Python de la cuenta.
+
+Uno de esos programas es Proton. Lanzadores como Nexus lo ejecutan directamente con
+`PATH=/usr/bin:/bin`, y fallaba con «Proton exited during prefix initialization (exit status:
+127)». Tampoco bastaba con Python: Proton necesita bibliotecas de 32 bits aunque el juego sea
+de 64. Su `toolmanifest.vdf` pide el entorno de Steam, y `cairn` se lo da:
+
+- Usa el de la app de Steam de Flathub (`cairn install com.valvesoftware.Steam`), que se
+  actualiza con ella: sistema base, bibliotecas de 32 bits y Mesa de 64 y 32.
+- `/usr` es el de ese entorno. La carpeta personal, los discos, `/tmp`, los mandos y los
+  procesos son los del equipo, porque el lanzador vigila al juego y habla con él por ahí.
+- Si no hay servidor X11 en la sesión, arranca el compartido, como con las apps de Flathub.
+
+Resultados en `windows-games.json`.

@@ -26,6 +26,7 @@ mod services;
 mod sources;
 mod store;
 mod system;
+mod windows;
 
 use apps::Apps;
 use catalog::Catalog;
@@ -748,6 +749,16 @@ fn run() -> Result<(), String> {
     if std::env::args_os().next().is_some_and(|a| Path::new(&a).file_name().is_some_and(|n| n == "xdg-open")) {
         let args: Vec<String> = std::env::args().skip(1).collect();
         return open::request(&args);
+    }
+    // `/usr/bin/python3` también es este programa (windows.rs).
+    if std::env::args_os().next().is_some_and(|a| Path::new(&a).file_name().is_some_and(|n| n == "python3")) {
+        let args: Vec<_> = std::env::args_os().skip(1).collect();
+        if let Err(e) = windows::python(&args, satellite) {
+            eprintln!("python3: {e}");
+            // El código con el que la terminal dice «no existe esa orden».
+            std::process::exit(127);
+        }
+        return Ok(());
     }
     let args: Vec<String> = std::env::args_os()
         .skip(1)
