@@ -16,7 +16,7 @@ fn vistas_de_la_barra_de_terminal() {
         let terminal_tabs = count > 1;
         let style = FrameStyle {
             title: "Terminal".into(), active: true, lights_hover: false,
-            terminal_tabs, maximized: false, fill: Fill::Glass,
+            terminal_tabs, bare: false, maximized: false, fill: Fill::Glass,
             tabs: ["~/proyectos/cairnOS", "~/Documentos", "~/Descargas"].iter().take(count).map(|s| s.to_string()).collect(), tab: count - 1,
         };
         let header = decoration::header_height(terminal_tabs);
@@ -50,7 +50,7 @@ fn cambiar_titulo_foco_o_botones_conserva_el_fondo_del_marco() {
         let mut style = FrameStyle {
             title: "Terminal".into(),
             active: false,
-            lights_hover: false, terminal_tabs: false,
+            lights_hover: false, terminal_tabs: false, bare: false,
             maximized: false,
             fill, tabs: Vec::new(), tab: 0,
 };
@@ -86,7 +86,7 @@ fn coste_de_actualizar_una_cabecera() {
     let style = FrameStyle {
         title: "Terminal".into(),
         active: true,
-        lights_hover: false, terminal_tabs: false,
+        lights_hover: false, terminal_tabs: false, bare: false,
         maximized: false,
         fill: Fill::Glass, tabs: Vec::new(), tab: 0,
 };
@@ -129,18 +129,20 @@ fn estirar_el_centro_conserva_esquinas_sombras_y_relleno() {
     for mode in [ThemeMode::Dark, ThemeMode::Light] {
         let theme = theme_vars(mode, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
         for fill in [Fill::Glass, Fill::SolidBody, Fill::Solid] {
-            for (w, h, maximized, terminal_tabs) in [
-                (700, 500, false, false),
-                (320, 160, false, false),
-                (192, 400, true, false),
-                (1366, 768, true, false),
-                (780, 392, false, true),
-                (1366, 700, true, true),
+            for (w, h, maximized, terminal_tabs, bare) in [
+                (700, 500, false, false, false),
+                (320, 160, false, false, false),
+                (192, 400, true, false, false),
+                (1366, 768, true, false, false),
+                (780, 392, false, true, false),
+                (1366, 700, true, true, false),
+                (1366, 768, true, false, true),
+                (780, 426, false, false, true),
             ] {
                 let style = FrameStyle {
                     title: String::new(),
                     active: false,
-                    lights_hover: false, terminal_tabs,
+                    lights_hover: false, terminal_tabs, bare,
                     maximized,
                     fill, tabs: Vec::new(), tab: 0,
 };
@@ -199,7 +201,7 @@ fn coste_de_redimensionar_el_marco() {
     let style = FrameStyle {
         title: "Terminal".into(),
         active: true,
-        lights_hover: false, terminal_tabs: false,
+        lights_hover: false, terminal_tabs: false, bare: false,
         maximized: false,
         fill: Fill::Glass, tabs: Vec::new(), tab: 0,
 };

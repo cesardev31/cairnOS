@@ -88,12 +88,21 @@ pub struct FrameStyle {
     pub lights_hover: bool,
     /// Barra propia de la Terminal, debajo del título.
     pub terminal_tabs: bool,
+    /// La app dibuja su propia cabecera con botones: del marco quedan borde y sombra.
+    pub bare: bool,
     pub maximized: bool,
     pub fill: Fill,
     /// Títulos de las pestañas si la ventana va agrupada con otras (vacío si
     /// no) y cuál se ve.
     pub tabs: Vec<String>,
     pub tab: usize,
+}
+
+impl FrameStyle {
+    /// Alto de la cabecera que pone el escritorio.
+    pub fn header(&self) -> i32 {
+        if self.bare { 0 } else { header_height(self.terminal_tabs) }
+    }
 }
 
 /// Tamaño del lienzo para un contenido de `w`x`h` píxeles.
@@ -193,8 +202,10 @@ fn shadow(spec: ShadowSpec) -> Shadow {
 /// Dibuja la decoración completa para un contenido de `w`x`h`.
 pub fn draw_frame(content_w: i32, content_h: i32, style: &FrameStyle, theme: &ThemeTokens, text: &mut dyn TextPainter) -> Canvas {
     let mut canvas = draw_frame_base(content_w, content_h, style, theme, text);
-    let header = draw_header(content_w, style, theme, text);
-    canvas.draw_canvas(&header, MARGIN.left, MARGIN.top);
+    if !style.bare {
+        let header = draw_header(content_w, style, theme, text);
+        canvas.draw_canvas(&header, MARGIN.left, MARGIN.top);
+    }
     canvas
 }
 
@@ -205,14 +216,14 @@ pub fn draw_frame_base(
     theme: &ThemeTokens,
     _text: &mut dyn TextPainter,
 ) -> Canvas {
-    let extra = header_height(style.terminal_tabs) - TITLEBAR_H;
+    let extra = style.header() - TITLEBAR_H;
     let (cw, ch) = canvas_size(content_w, content_h + extra);
     let mut canvas = Canvas::new(cw.max(1) as usize, ch.max(1) as usize);
     let window = Rect::new(
         MARGIN.left as f32,
         MARGIN.top as f32,
         content_w as f32,
-        (content_h + header_height(style.terminal_tabs)) as f32,
+        (content_h + style.header()) as f32,
     );
     let radius = if style.maximized {
         MAXIMIZED_RADIUS
@@ -231,7 +242,7 @@ pub fn draw_frame_base(
         Fill::Glass => canvas.fill_rounded(window, radius, theme.surface.into()),
         Fill::Solid => canvas.fill_rounded(window, radius, solid),
         Fill::SolidBody => {
-            let header = header_height(style.terminal_tabs) as f32 / window.h;
+            let header = style.header() as f32 / window.h;
             let (glass, dark): (Color, Color) = (theme.surface.into(), solid);
             canvas.fill_rounded_with(window, radius, |t| if t < header { glass } else { dark });
         }
@@ -242,8 +253,10 @@ pub fn draw_frame_base(
     canvas.inset_highlight(window, radius, theme.hi.into());
 
     // Línea fina bajo la cabecera (`border-b hairline`).
-    let line = Rect::new(window.x + 1.0, window.y + TITLEBAR_H as f32 - 1.0, window.w - 2.0, 1.0);
-    canvas.fill_rect_vgradient(line, &[(0.0, theme.line.into()), (1.0, theme.line.into())]);
+    if !style.bare {
+        let line = Rect::new(window.x + 1.0, window.y + TITLEBAR_H as f32 - 1.0, window.w - 2.0, 1.0);
+        canvas.fill_rect_vgradient(line, &[(0.0, theme.line.into()), (1.0, theme.line.into())]);
+    }
 
     canvas
 }
@@ -411,7 +424,7 @@ mod tests {
         let theme = theme_vars(ThemeMode::Dark, Accent::Indigo, DEFAULT_TRANSPARENCY_PCT, true);
         let style = FrameStyle {
             title: "Terminal".into(), active: true, lights_hover: false,
-            terminal_tabs: true, maximized: false, fill: Fill::Glass,
+            terminal_tabs: true, bare: false, maximized: false, fill: Fill::Glass,
             tabs: vec!["primera".into(), "segunda".into()], tab: 1,
         };
         let header = draw_header(780, &style, &theme, &mut NoText);
@@ -461,7 +474,7 @@ mod tests {
         let style = FrameStyle {
             title: "Prueba".into(),
             active: true,
-            lights_hover: false, terminal_tabs: false,
+            lights_hover: false, terminal_tabs: false, bare: false,
             maximized: false,
             fill: Fill::Glass, tabs: Vec::new(), tab: 0,
 };

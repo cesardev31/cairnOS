@@ -1,5 +1,6 @@
-//! Decoraciones del servidor: `xdg-decoration` siempre en modo `ServerSide` y
-//! marco Cairn (cabecera con semáforo y título, vidrio y sombra) dibujado en
+//! Decoraciones de ventana: la app que dibuja su propia cabecera con botones
+//! (Obsidian, Brave) la conserva, con el borde y la sombra de Cairn; las demás
+//! llevan el marco Cairn (cabecera con semáforo y título, vidrio y sombra) dibujado en
 //! CPU con `cairn_shell::decoration` y subido como `MemoryRenderBuffer`.
 //!
 //! La posición de cada ventana en el `Space` es la de su contenido; la
@@ -51,6 +52,13 @@ struct WindowDecoration {
     restore: RefCell<Option<Rectangle<i32, Logical>>>,
     /// Geometría previa a pantalla completa, para restaurarla.
     full_restore: RefCell<Option<Rectangle<i32, Logical>>>,
+    /// La app pidió dibujar su cabecera (`client_side`).
+    own_header: std::cell::Cell<bool>,
+}
+
+/// La app dibuja su propia cabecera: el escritorio no le pone otra.
+pub(super) fn own_header(window: &Window) -> bool {
+    data(window).own_header.get()
 }
 
 /// Sitio al que vuelve una ventana maximizada.
@@ -208,6 +216,7 @@ impl CairnState {
             active: focused,
             lights_hover: self.decorations.hover_lights.as_ref() == Some(window),
             terminal_tabs: self.terminal_tabbar(window),
+            bare: own_header(window),
             maximized,
             fill: toplevel.map_or(Fill::Glass, frame_fill),
             tabs: self.tab_titles(window),
@@ -281,7 +290,7 @@ impl CairnState {
         let mut cache = data.cache.borrow_mut();
         let (stamp, prefs) = cairn_shell::preferences::cached();
         let base_style = FrameStyle {
-            title: String::new(), active: false, lights_hover: false, terminal_tabs: style.terminal_tabs,
+            title: String::new(), active: false, lights_hover: false, terminal_tabs: style.terminal_tabs, bare: style.bare,
             maximized: style.maximized, fill: style.fill, tabs: Vec::new(), tab: 0,
         };
         let fresh = cache
@@ -330,6 +339,9 @@ impl CairnState {
         } else {
             FrameElement::plain(base)
         };
+        if style.bare {
+            return Some(vec![base]);
+        }
         let mut header = data.header.borrow_mut();
         let header_size = Size::from((content.size.w, self.decoration_height(window)));
         if !header.as_ref().is_some_and(|(s, size, t, _)| *s == style && *size == header_size && *t == stamp) {
@@ -627,14 +639,41 @@ fn log_geometry(action: &str, rect: Rectangle<i32, Logical>) {
     );
 }
 
+impl CairnState {
+    /// Quita o pone la cabecera de Cairn. El marco no se mueve: el contenido sube a su
+    /// sitio y, maximizado, crece lo que ella ocupaba.
+    fn set_own_header(&mut self, toplevel: &ToplevelSurface, own: bool) {
+        let Some(window) = self.find_window(toplevel) else { return };
+        if data(&window).own_header.replace(own) == own {
+            return;
+        }
+        let shift = if own { -TITLEBAR_H } else { TITLEBAR_H };
+        self.adjust_tab_restore(&window, shift);
+        if is_fullscreen(&window) {
+            return;
+        }
+        let maximized = toplevel.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Maximized));
+        if maximized {
+            let rect = self.maximized_rect(Some(&window));
+            toplevel.with_pending_state(|s| s.size = Some(rect.size));
+        }
+        if let Some(mut location) = self.space.element_location(&window) {
+            location.y += shift;
+            self.space.map_element(window, location, false);
+        }
+    }
+}
+
 impl XdgDecorationHandler for CairnState {
     fn new_decoration(&mut self, toplevel: ToplevelSurface) {
         toplevel.with_pending_state(|state| state.decoration_mode = Some(Mode::ServerSide));
     }
 
-    fn request_mode(&mut self, toplevel: ToplevelSurface, _mode: Mode) {
-        // El escritorio Cairn decora todas las ventanas.
-        toplevel.with_pending_state(|state| state.decoration_mode = Some(Mode::ServerSide));
+    fn request_mode(&mut self, toplevel: ToplevelSurface, mode: Mode) {
+        // Con dos cabeceras habría dos juegos de botones: manda la de la app.
+        let mode = if mode == Mode::ClientSide { Mode::ClientSide } else { Mode::ServerSide };
+        self.set_own_header(&toplevel, mode == Mode::ClientSide);
+        toplevel.with_pending_state(|state| state.decoration_mode = Some(mode));
         if toplevel.is_initial_configure_sent() {
             toplevel.send_pending_configure();
         }

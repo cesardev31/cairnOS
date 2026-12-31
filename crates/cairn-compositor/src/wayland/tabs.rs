@@ -84,6 +84,7 @@ impl CairnState {
     }
 
     pub fn decoration_height(&self, window: &Window) -> i32 {
+        if super::decoration::own_header(window) { return 0; }
         cairn_shell::decoration::header_height(self.terminal_tabbar(window))
     }
 
@@ -105,6 +106,8 @@ impl CairnState {
     /// será una pestaña suya.
     pub fn request_tab(&mut self) -> bool {
         let Some(window) = self.space.elements().next_back().cloned() else { return false };
+        // Las pestañas van en la cabecera de Cairn, que esta no tiene.
+        if super::decoration::own_header(&window) { return false; }
         eprintln!("{{\"tabs\":\"request\",\"app_id\":{:?}}}", app_id(&window));
         self.tabs.pending = Some((window, Instant::now()));
         true
@@ -153,6 +156,7 @@ impl CairnState {
     /// de las pestañas que `before` señale. `parent` puede estar minimizada o en
     /// otro escritorio.
     pub fn join_tab(&mut self, parent: &Window, window: &Window, before: impl Fn(&Window) -> bool) {
+        if super::decoration::own_header(parent) || super::decoration::own_header(window) { return; }
         let shown = self.tabs.group_of(parent).map_or_else(|| parent.clone(), |g| self.tabs.groups[g].windows[self.tabs.groups[g].active].clone());
         let Some((key, _, saved)) = self.workspace_windows.iter().find(|(_, w, _)| *w == shown).cloned() else { return };
         let minimized = self.toplevels.minimized.iter().position(|(w, _)| *w == shown);

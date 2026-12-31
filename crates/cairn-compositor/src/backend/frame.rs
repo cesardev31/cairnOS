@@ -264,7 +264,7 @@ mod tests {
                 let style = FrameStyle {
                     title: String::new(),
                     active: false,
-                    lights_hover: false, terminal_tabs: false,
+                    lights_hover: false, terminal_tabs: false, bare: false,
                     maximized: false,
                     fill, tabs: Vec::new(), tab: 0,
 };

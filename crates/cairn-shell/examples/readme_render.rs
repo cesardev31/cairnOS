@@ -38,7 +38,7 @@ fn main() {
     let style=cairn_shell::desktop_render::TextStyle{size_px:16.,weight:450.,display:false,color:cairn_shell::paint::Color::WHITE};
     let mut terminal=Canvas::new(900,270);
     terminal.data.fill([0.10,0.06,0.06,1.]);
-    let frame=cairn_shell::decoration::FrameStyle{title:"Terminal".into(),active:true,lights_hover:false,terminal_tabs:true,maximized:false,fill:cairn_shell::decoration::Fill::Glass,tabs:vec!["~/Projects/cairnOS".into(),"~/Documents".into(),"~/Downloads".into()],tab:2};
+    let frame=cairn_shell::decoration::FrameStyle{title:"Terminal".into(),active:true,lights_hover:false,terminal_tabs:true,bare:false,maximized:false,fill:cairn_shell::decoration::Fill::Glass,tabs:vec!["~/Projects/cairnOS".into(),"~/Documents".into(),"~/Downloads".into()],tab:2};
     let header=cairn_shell::decoration::draw_header(900,&frame,&desktop.theme,&mut text);
     terminal.draw_canvas(&header,0,0);text.draw(&mut terminal,30.,130.,"cairn@cairn:~/Projects/cairnOS $",style);
     save(&dir.join("terminal.png"),&terminal);
