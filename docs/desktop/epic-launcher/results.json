@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-31",
+  "application": "com.epicgames.launcher",
+  "version": "0.139.0",
+  "runtime": "org.gnome.Platform/x86_64/51",
+  "webkit_version": "2.54.4",
+  "source": "flathub",
+  "observed": "Black client area; title bar visible",
+  "tests": [
+    {"environment": {}, "result": "black", "confirmation": "user screenshot"},
+    {"environment": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "result": "black", "confirmation": "user"},
+    {"environment": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1", "WEBKIT_DISABLE_COMPOSITING_MODE": "1"}, "result": "black", "confirmation": "user"},
+    {"environment": {"GDK_BACKEND": "x11"}, "result": "black", "confirmation": "user", "limit": "Launcher changes preference to x11,wayland; actual backend not verified"},
+    {"environment": {"LIBGL_ALWAYS_SOFTWARE": "1", "GDK_BACKEND": "wayland", "WEBKIT_DISABLE_DMABUF_RENDERER": "1", "WEBKIT_DISABLE_COMPOSITING_MODE": "1"}, "result": "black", "confirmation": "user"},
+    {"environment": {"WEBKIT_USE_SKIA_FOR_COMPOSITION": "1"}, "result": "black", "confirmation": "user"}
+  ],
+  "observations": [
+    "Native Linux launcher; Wine is not hosting its UI",
+    "Frontend reports first-run presentation and React startup completion",
+    "Wayland trace contains configure acknowledgements, buffer attachments, releases and frame callbacks",
+    "Secret Service unavailable warning; launcher explicitly proceeds without DPoP",
+    "Signed-out library requests report AUTH_ERROR; insufficient evidence to attribute black window to authentication"
+  ],
+  "root_cause": null,
+  "resolved": false,
+  "persistent_overrides_added": false,
+  "data_deleted": false,
+  "final_launch": "flatpak run com.epicgames.launcher"
+}
