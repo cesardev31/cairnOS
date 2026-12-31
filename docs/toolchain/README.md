@@ -37,7 +37,8 @@ El GCC queda en `build/toolchain`, donde ya lo buscaban las recetas; el anterior
 
 - `python3`, `git`, `gh` y `pkg-config` son del perfil de Nixpkgs de la cuenta.
 - El compilador de Tarn es el binario oficial.
-- El kernel todavía necesita `perl`, `bison`, `flex` y `bc`; Mesa, GTK y las apps, `meson` y `ninja`. Se siguen construyendo en el contenedor de `Dockerfile.builder`.
+- El kernel necesita `perl`, `bison`, `flex`, `openssl` y `pahole`, que en CairnOS salen de `cairn install bison flex pahole perl openssl` y se enlazan en `build/boot-tools/bin`; `bc` lo compila `build_boot.py tools`.
+- Mesa, GTK y las apps necesitan `meson` y `ninja`. Se siguen construyendo en el contenedor de `Dockerfile.builder`.
 
 ## Prueba
 
