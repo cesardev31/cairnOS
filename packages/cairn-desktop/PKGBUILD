@@ -21,7 +21,7 @@ package() {
   for program in usr/bin/* usr/libexec/* usr/lib/cairn/*; do
     install -Dm755 "$program" "$pkgdir/$program"
   done
-  # Datos: entrada «Extraer archivos» y valores por omisión de Archivos (Thunar).
+  # Datos: entrada «Extraer archivos» y la de Archivos.
   # Permisos de los mandos de juego para la sesión (Steam y juegos).
   for rule in usr/lib/udev/rules.d/*; do
     install -Dm644 "$rule" "$pkgdir/$rule"

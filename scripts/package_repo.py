@@ -44,13 +44,13 @@ BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cair
 # sin dueño y su `cairn` no sabe pedirle a pacman que lo reemplace (ver cairn-desktop.install).
 # Lo mismo con cairn-login, que la imagen trae en /usr/bin sin dueño.
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
-           'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-notes', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
+           'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-notes', 'cairn-files', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
            'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-lock-auth', '../lib/cairn/cairn-power', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn', '../lib/cairn/cairn-icon-theme',
            # La Terminal: foot con los parches propios (build_terminal.py o build_apps.py).
            '../lib/cairn/foot')
 # Archivos que no son programas compilados y van con el escritorio: los comprimidos
-# de Archivos y los valores por omisión de Thunar, que cairn-desktop.install copia a
-# /etc/xdg en los equipos instalados (allí no tienen dueño).
+# de Archivos y su entrada de aplicación, que cairn-desktop.install copia a
+# /usr/share/applications en los equipos instalados (allí no tiene dueño).
 DESKTOP_DATA = (('sysroot/usr/lib/libatomic.so.1', 'usr/lib/libatomic.so.1', 0o755),
                 ('sysroot/usr/share/fonts/cairn/NotoEmoji-variable.ttf', 'usr/share/fonts/cairn/NotoEmoji-variable.ttf', 0o644),
                 ('docs/apps/licenses/foot/LICENSE', 'usr/share/licenses/cairn-desktop/foot-MIT.txt', 0o644),
@@ -63,9 +63,8 @@ DESKTOP_DATA = (('sysroot/usr/lib/libatomic.so.1', 'usr/lib/libatomic.so.1', 0o7
                 ('config/desktop/org.cairnos.Notes.desktop', 'usr/share/applications/org.cairnos.Notes.desktop', 0o644),
                 ('config/desktop/org.cairnos.Calculator.desktop', 'usr/share/applications/org.cairnos.Calculator.desktop', 0o644),
                 ('config/desktop/org.cairnos.Extract.desktop', 'usr/share/applications/org.cairnos.Extract.desktop', 0o644),
-                ('config/base/etc/xdg/Thunar/uca.xml', 'usr/share/cairn/defaults/Thunar/uca.xml', 0o644),
-                ('config/base/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml',
-                 'usr/share/cairn/defaults/xfce4/xfconf/xfce-perchannel-xml/thunar.xml', 0o644))
+                ('config/base/usr/share/applications/org.cairnos.Files.desktop',
+                 'usr/share/cairn/defaults/applications/org.cairnos.Files.desktop', 0o644))
 # Fecha fija de los paquetes para que dos construcciones den el mismo archivo.
 SOURCE_DATE_EPOCH = '1767225600'
 

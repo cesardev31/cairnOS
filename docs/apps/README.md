@@ -1,11 +1,11 @@
 # Aplicaciones del sistema
 
-Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independiente. No se reescriben desde cero: se usan proyectos libres, compilados desde sus fuentes verificadas y configurados con el aspecto Cairn.
+Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independiente. La Terminal es un proyecto libre, compilado desde sus fuentes verificadas y con el aspecto Cairn; las demás son propias, en Rust.
 
 | App | Programa | Licencia | Estado |
 | --- | --- | --- | --- |
 | Terminal | [foot](https://codeberg.org/dnkl/foot) 1.28.0 | MIT | integrada |
-| Archivos | [Thunar](https://docs.xfce.org/xfce/thunar/start) 4.20.11 (GTK3, solo Wayland) | GPL-2.0-or-later | integrada |
+| Archivos | `cairn-files` | propia (Rust) | `docs/desktop/files/` |
 | Navegador | el que elija la persona al instalar (Flathub) | — | fuera de la imagen |
 | Calculadora | `cairn-calculator` | propia (Rust) | `docs/apps/calculator/` |
 | Notas | `cairn-notes` | propia (Rust) | `docs/apps/notes/` |
@@ -25,11 +25,9 @@ Cada aplicación del dock (`SYSTEM_APPS` del prototipo) es un programa independi
   - fcft 3.3.3 (MIT), con shaping de grafemas por HarfBuzz;
   - JetBrains Mono (OFL-1.1), del mismo commit fijado de Google Fonts que Onest y Bricolage.
 
-- Dependencias de Archivos (todas con hash fijado; GNOME con el `sha256sum` de upstream; pcre2 y dbus con firma PGP):
+- GTK3 y lo que necesita, para las apps de terceros que lo usan (todo con hash fijado; GNOME con el `sha256sum` de upstream; pcre2 y dbus con firma PGP):
   - pcre2 10.49, GLib 2.90.2 (también sus herramientas nativas), libpng 1.6.59, cairo 1.18.6, fribidi 1.0.18, pango 1.58.3, gdk-pixbuf 2.44.8, libxml2 2.15.4, at-spi2-core 2.62.2 (solo ATK), libepoxy 1.5.10;
-  - GTK 3.24.52 sin backend X11, hicolor-icon-theme 0.18, dbus 1.16.6;
-  - Xfce 4.20: libxfce4util, xfconf, libxfce4ui, exo y thunar.
-  - `patches/thunar-wayland-sin-x11.patch` quita la exigencia de X11 del `configure` de Thunar y protege `gdkx.h`.
+  - GTK 3.24.52 sin backend X11, hicolor-icon-theme 0.18, dbus 1.16.6.
   - Los `.la` de libtool se borran del sysroot tras cada instalación.
 - El tema de iconos `Cairn` (`/usr/share/icons/Cairn`) lo genera `cairn-icon-theme` (`crates/cairn-shell/src/icon_theme.rs`) a partir de los glifos lucide: 994 PNG, 4,2 MB.
 
@@ -79,7 +77,7 @@ de terminal quedan pendientes. El resto del comportamiento cotidiano se cubre as
 - Completado con menú navegable y sin distinguir mayúsculas; historial compartido de 10 000 órdenes sin duplicados; búsqueda por prefijo con las flechas; Inicio, Fin, Supr y Ctrl+flechas.
 - Alias `ll`, `la`, `..` y `abrir`, y la orden `atajos`, que lista los atajos de la Terminal.
 
-`/usr/bin/xdg-open` abre las URL en el Navegador y las carpetas y archivos con Archivos. Thunar abre cada archivo con su aplicación.
+`/usr/bin/xdg-open` abre las URL en el Navegador y las carpetas y archivos con Archivos (`cairn-files --open`), que abre cada archivo con su aplicación.
 
 foot pide decoración de servidor, así que lleva el marco Cairn del compositor. Cada usuario puede sobrescribir la configuración en `~/.config/foot/foot.ini` y ampliar la de zsh en `~/.zshrc`.
 
@@ -97,19 +95,12 @@ Evidencias:
 
 ## Archivos
 
-- Thunar usa el tema GTK `Cairn` (`/usr/share/themes/Cairn/gtk-3.0/gtk.css`, sobre Adwaita oscuro) y los iconos `Cairn` (`/etc/xdg/gtk-3.0/settings.ini`).
+`cairn-files` está descrito en [`docs/desktop/files/`](../desktop/files/README.md). Alrededor de él:
+
+- Las apps GTK3 usan el tema `Cairn` (`/usr/share/themes/Cairn/gtk-3.0/gtk.css`, sobre Adwaita oscuro) y los iconos `Cairn` (`/etc/xdg/gtk-3.0/settings.ini`). GTK3 pide el marco por `org_kde_kwin_server_decoration`; el compositor responde siempre «servidor», así que llevan el marco Cairn.
 - fontconfig asigna Onest a sans-serif y JetBrains Mono a monospace (`/etc/fonts/conf.d/55-cairn-familias.conf`).
-- `/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml` define la vista de iconos, sin barra de menús, con panel de accesos.
-- GTK3 pide el marco por `org_kde_kwin_server_decoration`; el compositor responde siempre «servidor», así que Thunar lleva el marco Cairn.
-- `cairn-session` arranca un bus D-Bus de sesión (xfconf lo necesita) y usa `LANG=es_CO.UTF-8`; Thunar sale en español.
-- Carpetas personales: en la primera sesión, `cairn-session` crea Escritorio, Descargas, Plantillas, Público, Documentos, Música, Imágenes y Vídeos, junto con `~/.config/user-dirs.dirs`. También pone accesos a Documentos, Descargas, Imágenes, Música y Vídeos en el panel lateral (`~/.config/gtk-3.0/bookmarks`). Después respeta lo que cambie el usuario.
-- Menú contextual: **Abrir Terminal aquí** abre foot en la carpeta (complemento `thunar-uca`, `/etc/xdg/Thunar/uca.xml`). Además de mover a la papelera, se ofrece **Eliminar**, porque aún no hay servicio de papelera (gvfs).
-- Tema: barra de ruta en pastillas, selección por arrastre en el acento, pestañas y barras de progreso con los tokens de Cairn.
-
-Evidencias:
-
-- `make test-graphics-image` pulsa Terminal y luego Archivos. Exige `files_launched` y `files_mapped` (`app_id` `thunar`).
-- `apps-drm.png`: segunda captura DRM del banco de pruebas con las dos ventanas abiertas.
+- Carpetas personales: en la primera sesión, `cairn-session` crea Escritorio, Descargas, Plantillas, Público, Documentos, Música, Imágenes y Vídeos, junto con `~/.config/user-dirs.dirs`. Después respeta lo que cambie el usuario.
+- `make test-graphics-image` pulsa Terminal y luego Archivos. Exige `files_launched` y `files_mapped` (`app_id` `org.cairnos.Files`).
 
 ## Navegador
 
@@ -120,7 +111,7 @@ Evidencias:
 
 Pendiente en Archivos:
 
-- Miniaturas (tumbler), montaje de unidades (gvfs/udisks) y vista de la papelera.
+- Montar solos los discos USB al conectarlos: el sistema aún no tiene ese servicio. Los ya montados sí salen en «Discos».
 
 - Desenfocar el fondo translúcido de las ventanas: foot no implementa `ext-background-effect-v1`, así que el compositor tendría que hacerlo por su cuenta.
 - Esquinas inferiores redondeadas del marco.

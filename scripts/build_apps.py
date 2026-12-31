@@ -73,7 +73,7 @@ def verify_upstream():
 
 def native_glib():
     """GLib del anfitrión de compilación con sus herramientas (glib-compile-resources,
-    glib-compile-schemas, gdbus-codegen…), que GTK y Xfce ejecutan al compilar.
+    glib-compile-schemas, gdbus-codegen…), que GTK ejecuta al compilar.
     Vive en `build/graphics/native` y nunca entra en la imagen."""
     p = next(p for p in PACKAGES if p['name'] == 'glib')
     native = graphics.WORK / 'native'
@@ -314,7 +314,7 @@ def terminal_program():
 
 
 def gsettings_schemas():
-    """Compila los esquemas de GSettings instalados (GTK, Xfce) para el sistema."""
+    """Compila los esquemas de GSettings instalados (GTK) para el sistema."""
     subprocess.run([str(graphics.WORK / 'native/bin/glib-compile-schemas'),
                     str(graphics.SYSROOT / 'usr/share/glib-2.0/schemas')], check=True)
 

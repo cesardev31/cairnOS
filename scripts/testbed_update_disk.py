@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SYSROOT = ROOT / 'sysroot'
 FILES = {f'usr/bin/{name}': SYSROOT / 'usr/bin' / name for name in
          ('cairn-compositor', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter', 'cairn-settings',
-          'cairn-terminal', 'cairn-installer', 'cairn-monitor', 'cairn-store', 'cairn-calculator', 'cairn-notes')}
+          'cairn-terminal', 'cairn-installer', 'cairn-monitor', 'cairn-store', 'cairn-calculator', 'cairn-notes', 'cairn-files')}
 FILES['usr/bin/cairn-session'] = SYSROOT / 'usr/lib/cairn/cairn-session'
 FILES['usr/bin/cairn-timezone'] = SYSROOT / 'usr/bin/cairn-timezone'
 # Idiomas y regiones: locales y los textos traducidos del sistema, por carpetas.
@@ -45,7 +45,7 @@ for name in ('Calculator', 'Notes'):
 # Terminal: sudo propio y `clear`/`tput`/`reset` de ncurses, con el zshrc base.
 for name in ('foot', 'cairn', 'sudo', 'passwd', 'cairn-login', 'cairn-power', 'clear', 'tput', 'tset', 'reset'):
     FILES[f'usr/bin/{name}'] = SYSROOT / 'usr/bin' / name
-for path in ('etc/os-release', 'etc/xdg/Thunar/uca.xml', 'etc/xdg/foot/foot.ini', 'etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
+for path in ('etc/os-release', 'etc/xdg/foot/foot.ini', 'etc/zsh/zshrc', 'etc/zsh/zshenv', 'etc/profile'):
     FILES[path] = ROOT / 'config/base' / path
 # Initramfs con el init: se instala en la raíz y `cairn-boot sync` lo pasa a la ESP.
 INITRAMFS = 'usr/lib/cairn/boot/initramfs.cpio.gz'
@@ -55,7 +55,7 @@ KERNEL_PATH = 'usr/lib/cairn/boot/vmlinuz'
 FILES[KERNEL_PATH] = KERNEL
 MODES = {**{path: '644' for path in FILES if path.endswith('.desktop')},
          'usr/bin/cairn-timezone': '4755', 'usr/bin/cairn-monitor': '2755',
-         'usr/bin/sudo': '4755', 'usr/bin/passwd': '4755', 'etc/os-release': '644', 'etc/xdg/Thunar/uca.xml': '644', 'etc/xdg/foot/foot.ini': '644', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644', KERNEL_PATH: '644'}
+         'usr/bin/sudo': '4755', 'usr/bin/passwd': '4755', 'etc/os-release': '644', 'etc/xdg/foot/foot.ini': '644', 'etc/zsh/zshrc': '644', 'etc/zsh/zshenv': '644', 'etc/profile': '644', INITRAMFS: '644', KERNEL_PATH: '644'}
 
 
 def esp_uuid(image):

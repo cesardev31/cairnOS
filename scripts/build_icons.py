@@ -36,7 +36,7 @@ def listed_icons() -> list[str]:
 
 
 # Iconos que no estaban en el diseño original pero usa el tema de iconos del sistema
-# (lugares, tipos de archivo y acciones de GTK/Thunar).
+# (lugares, tipos de archivo y acciones de GTK).
 SYSTEM_ICONS = ['ArrowUp', 'ChevronUp', 'File', 'FileArchive', 'FileAudio', 'FileImage', 'FileVideo',
                 'FileTerminal', 'FolderOpen', 'Menu', 'Network', 'Trash', 'Upload', 'Link', 'Usb',
                 'Disc', 'Server', 'History', 'Grid2x2', 'Filter', 'Download',

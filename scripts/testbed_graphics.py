@@ -541,7 +541,7 @@ def boot_pass(mode):
                                  for r in records),
         'files_launched': any(r.get('shell') == 'launch' and r.get('app') == 'archivos' and 'pid' in r
                               for r in records),
-        'files_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'thunar' for r in records),
+        'files_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'org.cairnos.Files' for r in records),
         'browser_launched': any(r.get('shell') == 'launch' and r.get('app') == 'navegador' and 'pid' in r
                                 for r in records),
         'browser_mapped': any(r.get('window') == 'map' and r.get('app_id') == 'brave-browser' for r in records),

@@ -33,14 +33,26 @@ camera_access() {
     mv -f /etc/.group.nuevo /etc/group
 }
 
-# Archivos (Thunar): acciones de comprimidos, miniaturas e iconos por tipo. Los
-# valores por omisión de /etc/xdg no tienen dueño en los equipos instalados; el
-# paquete trae la versión nueva y se copian de golpe, salvo que alguien los haya
-# cambiado: entonces se respetan y la nueva queda al lado como .pacnew. El tema de iconos se vuelve
-# a dibujar con el generador del paquete.
-#
-# Versiones de esos archivos que ha publicado CairnOS. Al cambiar uno en
-# config/base/etc/xdg se añade aquí su sha256sum (lo exige una prueba).
+# Archivos: su entrada de aplicación no tiene dueño en los equipos instalados; el
+# paquete trae la vigente y se copia de golpe. El tema de iconos se vuelve a dibujar
+# con el generador del paquete.
+file_manager() {
+  entry=applications/org.cairnos.Files.desktop
+  if [ -f "/usr/share/cairn/defaults/$entry" ]; then
+    mkdir -p /usr/share/applications
+    cp -f "/usr/share/cairn/defaults/$entry" "/usr/share/$entry.nuevo" &&
+      chmod 644 "/usr/share/$entry.nuevo" &&
+      mv -f "/usr/share/$entry.nuevo" "/usr/share/$entry"
+  fi
+  if [ -x /usr/lib/cairn/cairn-icon-theme ]; then
+    /usr/lib/cairn/cairn-icon-theme /usr/share/icons/Cairn >/dev/null || :
+    [ -x /usr/bin/gtk-update-icon-cache ] && /usr/bin/gtk-update-icon-cache -qf /usr/share/icons/Cairn || :
+  fi
+  [ -x /usr/bin/update-desktop-database ] && /usr/bin/update-desktop-database -q /usr/share/applications || :
+}
+
+# Valores por omisión de Thunar que publicó CairnOS: solo esos se borran. Si alguien
+# los cambió, se quedan donde están.
 shipped_default() {
   case "$(sha256sum < "$1" | cut -d' ' -f1)" in
     86123cf383576c80c46525bc86bcf2a7f592cd428225cab590dd30f14c674034) ;; # uca.xml
@@ -53,25 +65,51 @@ shipped_default() {
   esac
 }
 
-file_manager() {
-  defaults=/usr/share/cairn/defaults
-  for file in Thunar/uca.xml xfce4/xfconf/xfce-perchannel-xml/thunar.xml; do
-    [ -f "$defaults/$file" ] || continue
-    target="/etc/xdg/$file"
-    mkdir -p "$(dirname "$target")"
-    if [ -f "$target" ] && ! shipped_default "$target"; then
-      echo "aviso: $target tiene cambios propios; la versión nueva queda en $target.pacnew"
-      target="$target.pacnew"
-    fi
-    cp -f "$defaults/$file" "$target.nuevo" &&
-      chmod 644 "$target.nuevo" &&
-      mv -f "$target.nuevo" "$target"
+# Los equipos instalados antes de tener explorador propio traen Thunar y las
+# bibliotecas de Xfce que solo usaba él, sin dueño para pacman. Se quitan cuando el
+# explorador nuevo ya está en su sitio. Son nombres exactos: nada más se toca. La
+# configuración de cada persona (~/.config) no se toca.
+retire_thunar() {
+  [ -x /usr/bin/cairn-files ] || return 0
+  [ -e /usr/bin/thunar ] || [ -e /usr/lib/libthunarx-3.so.0 ] || return 0
+  rm -f /usr/bin/thunar /usr/bin/Thunar /usr/bin/thunar-settings \
+    /usr/bin/exo-desktop-item-edit /usr/bin/exo-open /usr/bin/xfce4-about \
+    /usr/bin/xfconf-query /usr/bin/xfce4-kiosk-query /usr/sbin/xfce4-kiosk-query \
+    /usr/lib/systemd/user/thunar.service /usr/lib/systemd/user/xfconfd.service \
+    /usr/share/bash-completion/completions/xfconf-query \
+    /usr/share/zsh/*/functions/_xfconf-query \
+    /usr/share/metainfo/org.xfce.thunar.appdata.xml \
+    /usr/share/polkit-1/actions/org.xfce.thunar.policy \
+    /usr/share/man/man1/exo-open.1 /usr/share/man/man1/Thunar.1 \
+    /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+  for name in thunar thunar-bulk-rename thunar-settings xfce4-about; do
+    rm -f "/usr/share/applications/$name.desktop"
   done
-  if [ -x /usr/lib/cairn/cairn-icon-theme ]; then
-    /usr/lib/cairn/cairn-icon-theme /usr/share/icons/Cairn >/dev/null || :
-    [ -x /usr/bin/gtk-update-icon-cache ] && /usr/bin/gtk-update-icon-cache -qf /usr/share/icons/Cairn || :
-  fi
-  [ -x /usr/bin/update-desktop-database ] && /usr/bin/update-desktop-database -q /usr/share/applications || :
+  for name in FileManager Thunar Thunar.FileManager1 Xfconf; do
+    rm -f "/usr/share/dbus-1/services/org.xfce.$name.service"
+  done
+  for name in exo-2 thunarx-3 xfce4kbd-private-3 xfce4ui-2 xfce4util xfconf-0; do
+    rm -f "/usr/lib/lib$name.so" "/usr/lib/lib$name.so".*
+  done
+  for name in exo-2 libxfce4kbd-private-3 libxfce4ui-2 libxfce4util-1.0 libxfconf-0 thunarx-3; do
+    rm -f "/usr/lib/pkgconfig/$name.pc"
+  done
+  for name in exo exo-2 libxfce4ui libxfce4util thunar xfconf; do
+    rm -f /usr/share/locale/*/LC_MESSAGES/"$name.mo"
+  done
+  for name in org.xfce.thunar org.xfce.about xfce4-logo; do
+    rm -f /usr/share/icons/hicolor/*/apps/"$name".png /usr/share/icons/hicolor/*/apps/"$name".svg \
+      /usr/share/icons/Cairn/*/apps/"$name".png /usr/share/icons/Cairn/*/apps/"$name"-symbolic.png
+  done
+  rm -rf /usr/lib/Thunar /usr/lib/thunarx-3 /usr/lib/xfce4/xfconf /usr/share/Thunar /usr/share/pixmaps/exo \
+    /usr/include/exo-2 /usr/include/thunarx-3 /usr/include/xfce4
+  for file in Thunar/uca.xml xfce4/xfconf/xfce-perchannel-xml/thunar.xml; do
+    rm -f "/etc/xdg/$file.pacnew"
+    if [ -f "/etc/xdg/$file" ] && shipped_default "/etc/xdg/$file"; then rm -f "/etc/xdg/$file"; fi
+  done
+  # Solo si quedaron vacías.
+  rmdir /etc/xdg/Thunar /etc/xdg/xfce4/xfconf/xfce-perchannel-xml /etc/xdg/xfce4/xfconf /etc/xdg/xfce4 \
+    /usr/lib/xfce4 /usr/share/cairn/defaults/xfce4 2>/dev/null || :
 }
 
 # PATH de las terminales: los equipos instalados antes tienen la línea vieja en
@@ -90,6 +128,7 @@ user_paths() {
 post_install() {
   camera_access
   user_paths /etc/zsh/zshenv /etc/profile
+  retire_thunar
   file_manager
   link_program cairn-session
   link_program cairn-login

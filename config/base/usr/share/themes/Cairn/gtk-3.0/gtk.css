@@ -77,7 +77,7 @@ entry {
 entry:focus { border-color: @cairn_accent; box-shadow: 0 0 0 2px @cairn_accent_soft; }
 entry selection { background: @cairn_accent; color: #ffffff; }
 
-/* Panel lateral (accesos de Thunar). */
+/* Panel lateral (selectores y accesos). */
 .sidebar, .sidebar treeview, placessidebar, placessidebar list,
 .shortcuts-pane, .shortcuts-pane treeview.view {
   background-color: @cairn_side;
@@ -126,7 +126,7 @@ scrollbar slider {
   min-height: 6px;
 }
 
-/* Barra de ruta de Archivos (ThunarLocationButtons): migas en pastilla. */
+/* Barra de ruta: migas en pastilla. */
 .path-bar button, .path-bar-button, .location-button {
   background: transparent;
   border-radius: 99px;

@@ -33,7 +33,7 @@ class DesktopPackage(unittest.TestCase):
                 self.assertEqual(archive.extractfile('usr/lib/cairn/xdg-open').read(), source.read_bytes())
                 self.assertEqual(archive.getmember('usr/lib/cairn/xdg-open').mode & 0o777, 0o755)
 
-    def test_archive_tools_and_thunar_defaults_are_packaged(self):
+    def test_archive_tools_and_files_entry_are_packaged(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
             root = Path(temporary)
             binary = root / 'sysroot/usr/bin/cairn-compositor'
@@ -52,10 +52,8 @@ class DesktopPackage(unittest.TestCase):
             with tarfile.open(files[0]) as archive:
                 for _, target, mode in package_repo.DESKTOP_DATA:
                     self.assertEqual(archive.getmember(target).mode & 0o777, mode)
-                uca = archive.extractfile('usr/share/cairn/defaults/Thunar/uca.xml').read().decode()
-                self.assertIn('/usr/lib/cairn/cairn-archive extract %F', uca)
-                thunar = archive.extractfile('usr/share/cairn/defaults/xfce4/xfconf/xfce-perchannel-xml/thunar.xml').read().decode()
-                self.assertIn('THUNAR_THUMBNAIL_MODE_ONLY_LOCAL', thunar)
+                entry = archive.extractfile('usr/share/cairn/defaults/applications/org.cairnos.Files.desktop').read().decode()
+                self.assertIn('Exec=/usr/bin/cairn-files %U', entry)
 
     def test_hook_migrates_an_existing_unowned_opener(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
@@ -87,35 +85,65 @@ class DesktopPackage(unittest.TestCase):
             subprocess.run(['sh', '-c', hook + '\nlink_program foot'], check=True)
             self.assertEqual((root / 'bin/foot').resolve(), packaged)
 
-    def test_hook_updates_file_manager_defaults_but_keeps_local_changes(self):
-        names = ('Thunar/uca.xml', 'xfce4/xfconf/xfce-perchannel-xml/thunar.xml')
+    def installed_with_thunar(self, root):
+        """Un equipo como los instalados antes del explorador propio, con vecinos parecidos."""
+        gone = ['usr/bin/thunar', 'usr/bin/Thunar', 'usr/bin/exo-open', 'usr/lib/libthunarx-3.so.0', 'usr/lib/libexo-2.so',
+                'usr/lib/libxfce4util.so.7.0.0', 'usr/lib/thunarx-3/thunar-uca.so', 'usr/lib/xfce4/xfconf/xfconfd',
+                'usr/share/applications/thunar.desktop', 'usr/share/dbus-1/services/org.xfce.Thunar.FileManager1.service',
+                'usr/share/locale/es/LC_MESSAGES/thunar.mo', 'usr/share/icons/hicolor/48x48/apps/org.xfce.thunar.png',
+                'usr/share/Thunar/sendto/thunar-sendto-email.desktop', 'usr/include/xfce4/libxfce4util/xfce-utf8.h']
+        kept = ['usr/lib/libgtk-3.so.0', 'usr/lib/libexpat.so.1', 'usr/bin/xdg-open', 'usr/share/locale/es/LC_MESSAGES/gtk30.mo',
+                'usr/share/applications/org.cairnos.Notes.desktop', 'usr/share/icons/hicolor/48x48/apps/otra.png',
+                'usr/share/dbus-1/services/org.freedesktop.portal.Desktop.service']
+        for name in gone + kept:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(name)
         hook = (ROOT / 'packages/cairn-desktop/cairn-desktop.install').read_text()
+        hook = hook.replace('/usr/', f'{root}/usr/').replace('/etc/', f'{root}/etc/')
+        return gone, kept, hook
+
+    def test_hook_retires_thunar_only_when_the_new_explorer_is_there(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
             root = Path(temporary)
-            hook = hook.replace('/usr/', f'{root}/usr/').replace('/etc/', f'{root}/etc/')
+            gone, kept, hook = self.installed_with_thunar(root)
 
-            def upgrade():
-                return subprocess.run(['sh', '-c', hook + '\nfile_manager'], check=True, capture_output=True, text=True).stdout
+            def retire():
+                subprocess.run(['sh', '-c', hook + '\nretire_thunar'], check=True)
 
-            for name in names:
-                default = root / 'usr/share/cairn/defaults' / name
-                default.parent.mkdir(parents=True)
-                default.write_bytes((ROOT / 'config/base/etc/xdg' / name).read_bytes())
-            # Sin archivo previo se instala; la versión publicada se reconoce como propia.
-            self.assertEqual(upgrade(), '')
-            self.assertEqual(upgrade(), '', 'falta el sha256 de la versión actual en shipped_default')
-            for name in names:
-                shipped = (root / 'usr/share/cairn/defaults' / name).read_bytes()
-                target = root / 'etc/xdg' / name
-                pacnew = target.with_name(target.name + '.pacnew')
-                self.assertEqual(target.read_bytes(), shipped)
-                self.assertEqual(target.stat().st_mode & 0o777, 0o644)
-                self.assertFalse(pacnew.exists())
-                target.write_text('cambio propio')
-                self.assertIn('.pacnew', upgrade())
-                self.assertEqual(target.read_text(), 'cambio propio')
-                self.assertEqual(pacnew.read_bytes(), shipped)
-                target.write_bytes(shipped)
+            retire()
+            self.assertTrue(all((root / name).exists() for name in gone), 'sin sustituto no se quita nada')
+            (root / 'usr/bin/cairn-files').write_text('#!/bin/sh\n')
+            (root / 'usr/bin/cairn-files').chmod(0o755)
+            retire()
+            self.assertEqual([name for name in gone if (root / name).exists()], [])
+            self.assertEqual([name for name in kept if not (root / name).exists()], [])
+            self.assertFalse((root / 'usr/lib/xfce4').exists())
+            retire()
+
+    def test_hook_keeps_thunar_settings_somebody_changed(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            _, _, hook = self.installed_with_thunar(root)
+            (root / 'usr/bin/cairn-files').write_text('#!/bin/sh\n')
+            (root / 'usr/bin/cairn-files').chmod(0o755)
+            own = root / 'etc/xdg/Thunar/uca.xml'
+            own.parent.mkdir(parents=True)
+            own.write_text('cambio propio')
+            subprocess.run(['sh', '-c', hook + '\nretire_thunar'], check=True)
+            self.assertEqual(own.read_text(), 'cambio propio')
+
+    def test_hook_points_the_files_entry_to_the_new_explorer(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            _, _, hook = self.installed_with_thunar(root)
+            entry = root / 'usr/share/applications/org.cairnos.Files.desktop'
+            entry.write_text('Exec=thunar %U')
+            default = root / 'usr/share/cairn/defaults/applications/org.cairnos.Files.desktop'
+            default.parent.mkdir(parents=True)
+            default.write_text('Exec=/usr/bin/cairn-files %U')
+            subprocess.run(['sh', '-c', hook + '\nfile_manager'], check=True)
+            self.assertEqual(entry.read_text(), 'Exec=/usr/bin/cairn-files %U')
+            self.assertEqual(entry.stat().st_mode & 0o777, 0o644)
 
     def test_hook_replaces_an_older_shipped_default(self):
         # La lista se comprueba con la función real y un sha256sum simulado.
