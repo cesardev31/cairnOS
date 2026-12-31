@@ -1,0 +1,5 @@
+# Reparto del disco entre programas. Con «none» una copia grande deja sin turno a
+# todo lo demás; BFQ atiende antes a quien pide poco, como el escritorio.
+# NVMe se queda en «none»: tiene colas de sobra y el kernel ya frena la escritura
+# en segundo plano (BLK_WBT). Los discos virtuales los ordena su anfitrión.
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd*|mmcblk*", TEST=="queue/scheduler", ATTR{queue/scheduler}="bfq"

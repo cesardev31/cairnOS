@@ -1,0 +1,16 @@
+{
+  "command": "bash docs/boot/disk-scheduler/run.sh VMLINUZ [REGLAS_UDEV]",
+  "accelerator": "kvm",
+  "disk": "SATA virtual en RAM, 120 MB/s y 3000 op/s",
+  "load": "tres copias de 1000 MB sin pausa",
+  "unit": "ms",
+  "runs": [
+    {"kernel": "7.3.10-cairn-16", "scheduler": "none, sin WBT", "read_4k": {"median": 18.8, "p95": 158.9, "max": 962.1}, "save_4k": {"median": 3043.2, "p95": 3376.0, "max": 3555.8}, "copy_mb_s": 114},
+    {"kernel": "7.3.10-cairn-16", "scheduler": "none, sin WBT", "read_4k": {"median": 19.1, "p95": 159.2, "max": 893.4}, "save_4k": {"median": 2862.8, "p95": 3296.2, "max": 3484.4}, "copy_mb_s": 116},
+    {"kernel": "7.3.10-cairn con BFQ y WBT", "scheduler": "none, con WBT", "read_4k": {"median": 18.8, "p95": 32.6, "max": 508.3}, "save_4k": {"median": 1493.3, "p95": 1629.6, "max": 1714.7}, "copy_mb_s": 114},
+    {"kernel": "7.3.10-cairn con BFQ y WBT", "scheduler": "none, con WBT", "read_4k": {"median": 19.0, "p95": 33.9, "max": 508.9}, "save_4k": {"median": 1465.9, "p95": 1599.7, "max": 1686.6}, "copy_mb_s": 115},
+    {"kernel": "7.3.10-cairn con BFQ y WBT", "scheduler": "bfq", "read_4k": {"median": 18.9, "p95": 33.9, "max": 463.5}, "save_4k": {"median": 552.5, "p95": 971.9, "max": 1232.4}, "copy_mb_s": 114},
+    {"kernel": "7.3.10-cairn con BFQ y WBT", "scheduler": "bfq", "read_4k": {"median": 19.0, "p95": 34.3, "max": 648.0}, "save_4k": {"median": 531.1, "p95": 1059.3, "max": 1151.8}, "copy_mb_s": 114}
+  ],
+  "pending": "medirlo en el SATA del PC con el kernel ya instalado"
+}

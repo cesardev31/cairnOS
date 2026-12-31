@@ -28,3 +28,14 @@ bash docs/boot/two-disks/run.sh images/BOOTX64.EFI
 ```
 
 La prueba copia el sistema instalado a dos discos virtuales en RAM y arranca con cada uno de primero; el resultado, con el cargador anterior y el nuevo, está en [two-disks/result.json](two-disks/result.json).
+
+## Reparto del disco
+
+Una copia grande no debe congelar el escritorio. El kernel trae BFQ, que atiende antes a quien pide poco, y WBT, que frena la escritura en segundo plano. `config/desktop/60-cairn-disks.rules` pone BFQ en los discos SATA, USB y tarjetas; NVMe se queda en `none` con WBT.
+
+Con tres copias a la vez en un disco virtual de 120 MB/s, guardar un archivo de 4 KB tardaba unos 3 s; con WBT son 1,5 s y con BFQ 0,55 s, sin bajar la velocidad de la copia. En reposo son 2 ms en todos los casos. Medidas: [disk-scheduler/result.json](disk-scheduler/result.json).
+
+```sh
+bash docs/boot/disk-scheduler/run.sh images/vmlinuz-7.3.10-cairn
+cat /sys/block/sda/queue/scheduler   # en el PC: none [bfq]
+```
