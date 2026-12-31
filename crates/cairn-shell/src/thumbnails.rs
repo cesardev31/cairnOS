@@ -1,22 +1,9 @@
-//! Servicio de miniaturas (`org.freedesktop.thumbnails.Thumbnailer1`, la
-//! interfaz de tumbler) en el bus de sesión. Archivos (Thunar) le pide la
-//! vista previa de las imágenes y la lee de `~/.cache/thumbnails/<tamaño>/`
-//! según la especificación de miniaturas de freedesktop: PNG con el nombre
-//! MD5 de la URI y las claves `Thumb::URI` y `Thumb::MTime`.
-//!
-//! Corre en hilos propios del escritorio: uno atiende el bus y otro decodifica.
+//! Miniaturas de las imágenes para Archivos, guardadas en
+//! `~/.cache/thumbnails/<tamaño>/` según la especificación de freedesktop
+//! (PNG con el nombre MD5 de la URI y las claves `Thumb::URI` y
+//! `Thumb::MTime`), así que las comparte con cualquier otro programa.
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::Mutex;
-
-use zbus::interface;
-
-const PATH: &str = "/org/freedesktop/thumbnails/Thumbnailer1";
-const IFACE: &str = "org.freedesktop.thumbnails.Thumbnailer1";
-const NAME: &str = "org.freedesktop.thumbnails.Thumbnailer1";
 
 /// Tipos que sabe leer (los formatos del crate `image` compilados).
 pub const MIME_TYPES: [&str; 8] =
@@ -25,88 +12,6 @@ pub const MIME_TYPES: [&str; 8] =
 /// Las imágenes más grandes se dejan con su icono: decodificarlas cuesta más
 /// que lo que aporta la vista previa.
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
-
-static CONNECTION: OnceLock<zbus::Connection> = OnceLock::new();
-
-/// Lado máximo de cada tamaño de la especificación.
-pub fn flavor_size(flavor: &str) -> Option<u32> {
-    match flavor {
-        "normal" => Some(128),
-        "large" => Some(256),
-        "x-large" => Some(512),
-        "xx-large" => Some(1024),
-        _ => None,
-    }
-}
-
-struct Job {
-    handle: u32,
-    uris: Vec<String>,
-    flavor: String,
-}
-
-struct Service {
-    next: AtomicU32,
-    jobs: Mutex<Sender<Job>>,
-}
-
-#[interface(name = "org.freedesktop.thumbnails.Thumbnailer1")]
-impl Service {
-    fn queue(&self, uris: Vec<String>, _mime_types: Vec<String>, flavor: String, _scheduler: String, _handle_to_unqueue: u32) -> u32 {
-        let handle = self.next.fetch_add(1, Ordering::Relaxed);
-        let _ = self.jobs.lock().map(|tx| tx.send(Job { handle, uris, flavor }));
-        handle
-    }
-
-    /// Las miniaturas se hacen en orden y rápido; no se retiran a medias.
-    fn dequeue(&self, _handle: u32) {}
-
-    fn get_supported(&self) -> (Vec<String>, Vec<String>) {
-        (MIME_TYPES.iter().map(|_| "file".to_string()).collect(), MIME_TYPES.iter().map(|m| m.to_string()).collect())
-    }
-
-    fn get_schedulers(&self) -> Vec<String> {
-        vec!["default".into(), "foreground".into(), "background".into()]
-    }
-
-    fn get_flavors(&self) -> Vec<String> {
-        ["normal", "large", "x-large", "xx-large"].map(String::from).to_vec()
-    }
-}
-
-macro_rules! emit {
-    ($signal:expr, $body:expr) => {
-        if let Some(connection) = CONNECTION.get() {
-            let _ = zbus::block_on(connection.emit_signal(None::<()>, PATH, IFACE, $signal, $body));
-        }
-    };
-}
-
-fn work(jobs: Receiver<Job>, cache: PathBuf) {
-    for job in jobs {
-        emit!("Started", &job.handle);
-        let Some(size) = flavor_size(&job.flavor) else {
-            emit!("Error", &(job.handle, job.uris.clone(), 0i32, format!("Tamaño desconocido: {}", job.flavor)));
-            emit!("Finished", &job.handle);
-            continue;
-        };
-        let mut ready = Vec::new();
-        let mut failed = Vec::new();
-        for uri in job.uris {
-            match make(&uri, size, &cache.join(&job.flavor)) {
-                Ok(()) => ready.push(uri),
-                Err(error) => failed.push((uri, error)),
-            }
-        }
-        if !ready.is_empty() {
-            emit!("Ready", &(job.handle, ready));
-        }
-        for (uri, error) in failed {
-            emit!("Error", &(job.handle, vec![uri], 1i32, error));
-        }
-        emit!("Finished", &job.handle);
-    }
-}
 
 /// `~/.cache/thumbnails` (o `$XDG_CACHE_HOME/thumbnails`).
 pub fn cache_dir() -> Option<PathBuf> {
@@ -146,20 +51,61 @@ pub fn thumbnail_name(uri: &str) -> String {
     md5(uri.as_bytes()).iter().map(|b| format!("{b:02x}")).collect::<String>() + ".png"
 }
 
+/// Lee una imagen ya girada según su EXIF.
+fn decode(path: &Path) -> Result<image::DynamicImage, String> {
+    use image::ImageDecoder;
+    let reader = image::ImageReader::open(path).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?;
+    let mut decoder = reader.into_decoder().map_err(|e| e.to_string())?;
+    let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
+    let mut picture = image::DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
+    picture.apply_orientation(orientation);
+    Ok(picture)
+}
+
+/// Miniatura de `path` lista para dibujar, de la caché común o recién hecha.
+pub fn cached_or_make(path: &Path) -> Option<crate::paint::Canvas> {
+    let uri = crate::launch::uri(path);
+    let dir = cache_dir()?.join("large");
+    let file = dir.join(thumbnail_name(&uri));
+    let modified = std::fs::metadata(path).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs().to_string();
+    let fresh = |bytes: &[u8]| {
+        png::Decoder::new(bytes)
+            .read_info()
+            .is_ok_and(|r| r.info().uncompressed_latin1_text.iter().any(|t| t.keyword == "Thumb::MTime" && t.text == modified))
+    };
+    let mut bytes = std::fs::read(&file).ok().filter(|b| fresh(b));
+    if bytes.is_none() {
+        make(&uri, 256, &dir).ok()?;
+        bytes = std::fs::read(&file).ok();
+    }
+    crate::app_icons::decode_png(&bytes?)
+}
+
+/// Imagen reducida para que quepa en `side`, y su tamaño real.
+pub fn picture(path: &Path, side: u32) -> Option<(crate::paint::Canvas, (u32, u32))> {
+    if std::fs::metadata(path).ok()?.len() > MAX_BYTES {
+        return None;
+    }
+    let picture = decode(path).ok()?;
+    let real = (picture.width(), picture.height());
+    let small = if real.0.max(real.1) > side { picture.thumbnail(side, side) } else { picture }.to_rgba8();
+    let mut canvas = crate::paint::Canvas::new(small.width() as usize, small.height() as usize);
+    for (out, px) in canvas.data.iter_mut().zip(small.pixels()) {
+        let [r, g, b, a] = px.0.map(|v| f32::from(v) / 255.);
+        *out = [b * a, g * a, r * a, a];
+    }
+    Some((canvas, real))
+}
+
 /// Crea la miniatura de `uri` en `dir` (no amplía las imágenes pequeñas).
 pub fn make(uri: &str, size: u32, dir: &Path) -> Result<(), String> {
-    use image::ImageDecoder;
     let path = uri_path(uri).ok_or("Solo se admiten archivos locales")?;
     let meta = std::fs::metadata(&path).map_err(|e| e.to_string())?;
     if meta.len() > MAX_BYTES {
         return Err("Imagen demasiado grande".into());
     }
     let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
-    let reader = image::ImageReader::open(&path).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?;
-    let mut decoder = reader.into_decoder().map_err(|e| e.to_string())?;
-    let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
-    let mut picture = image::DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
-    picture.apply_orientation(orientation);
+    let picture = decode(&path)?;
     let (w, h) = (picture.width(), picture.height());
     let scale = (size as f32 / w.max(h).max(1) as f32).min(1.0);
     let (tw, th) = (((w as f32 * scale).round() as u32).max(1), ((h as f32 * scale).round() as u32).max(1));
@@ -193,26 +139,6 @@ pub fn make(uri: &str, size: u32, dir: &Path) -> Result<(), String> {
         let _ = std::fs::remove_file(&temporary);
     }
     result
-}
-
-/// Arranca el servicio. Si otro proceso (tumbler) ya tiene el nombre, se queda sin él.
-pub fn spawn() {
-    let Some(cache) = cache_dir() else { return };
-    let (tx, rx) = channel();
-    std::thread::spawn(move || work(rx, cache));
-    std::thread::spawn(move || {
-        let service = Service { next: AtomicU32::new(1), jobs: Mutex::new(tx) };
-        let result: zbus::Result<()> = zbus::block_on(async move {
-            let connection = zbus::connection::Builder::session().name(NAME).serve_at(PATH, service).build().await?;
-            let _ = CONNECTION.set(connection);
-            eprintln!("{{\"shell\":\"thumbnails\",\"bus\":true}}");
-            std::future::pending::<()>().await;
-            Ok(())
-        });
-        if let Err(error) = result {
-            eprintln!("{{\"shell\":\"thumbnails\",\"bus\":false,\"error\":{:?}}}", error.to_string());
-        }
-    });
 }
 
 /// MD5 (RFC 1321): solo para nombrar miniaturas, como pide la especificación.
@@ -285,7 +211,7 @@ mod tests {
         let source = dir.join("foto grande.png");
         image::RgbaImage::from_pixel(800, 400, image::Rgba([200, 30, 30, 255])).save(&source).unwrap();
         let uri = "file://".to_string() + &source.to_string_lossy().replace(' ', "%20");
-        make(&uri, flavor_size("normal").unwrap(), &dir.join("normal")).unwrap();
+        make(&uri, 128, &dir.join("normal")).unwrap();
         let out = dir.join("normal").join(thumbnail_name(&uri));
         let decoder = png::Decoder::new(std::fs::File::open(&out).unwrap());
         let reader = decoder.read_info().unwrap();
@@ -295,18 +221,5 @@ mod tests {
         assert!(keys.contains(&("Thumb::URI".into(), uri.clone())));
         assert!(keys.iter().any(|(k, v)| k == "Thumb::MTime" && v.parse::<u64>().unwrap() > 0));
         let _ = std::fs::remove_dir_all(&dir);
-    }
-}
-
-/// Prueba manual en una sesión real: `cargo test … thumbnails::live -- --ignored`
-/// deja el servicio en el bus `CAIRN_THUMBNAILS_SECS` segundos (30 por omisión).
-#[cfg(test)]
-mod live {
-    #[test]
-    #[ignore]
-    fn servicio_en_el_bus() {
-        super::spawn();
-        let secs = std::env::var("CAIRN_THUMBNAILS_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(30);
-        std::thread::sleep(std::time::Duration::from_secs(secs));
     }
 }

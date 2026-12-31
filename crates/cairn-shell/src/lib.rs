@@ -40,7 +40,6 @@ pub mod decoration;
 pub mod desktop_render;
 pub mod displays;
 pub mod dock;
-pub mod files;
 pub mod formats;
 pub mod ghost;
 pub mod greeter;
@@ -104,6 +103,8 @@ pub mod wallpaper;
 pub mod app_window;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod file_dialog;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod explorer;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod prompt;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]

@@ -138,13 +138,13 @@ mod tests {
         }
         let mut missing = Vec::new();
         let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let files = [src.clone(), src.join("bin"), src.join("settings")]
+        let files = [src.clone(), src.join("bin"), src.join("settings"), src.join("explorer")]
             .into_iter()
             .flat_map(|d| std::fs::read_dir(d).unwrap().flatten().map(|e| e.path()).collect::<Vec<_>>())
             .filter(|p| p.extension().is_some_and(|e| e == "rs") && !p.ends_with("i18n.rs"));
         for file in files {
             let text = std::fs::read_to_string(&file).unwrap();
-            for call in ["tr(\"", "trf(\""] {
+            for call in ["tr(\"", "trf(\"", "item(\"", "check(\""] {
                 for (at, _) in text.match_indices(call) {
                     if text[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_') {
                         continue;

@@ -77,6 +77,13 @@ const TYPES: &[(&str, &str)] = &[
     ("ttf", "font/ttf"),
     ("otf", "font/otf"),
     ("torrent", "application/x-bittorrent"),
+    ("tgz", "application/x-compressed-tar"),
+    ("txz", "application/x-xz-compressed-tar"),
+    ("bz2", "application/x-bzip"),
+    ("cab", "application/vnd.ms-cab-compressed"),
+    ("deb", "application/vnd.debian.binary-package"),
+    ("rpm", "application/x-rpm"),
+    ("appimage", "application/vnd.appimage"),
 ];
 
 /// Tipo MIME de un archivo por su extensión.
@@ -126,7 +133,7 @@ pub fn glyph(name: &str) -> &'static str {
             "application/x-shellscript" => "FileTerminal",
             "application/json" | "application/xml" | "application/toml" | "application/yaml" => "FileCode",
             m if m.starts_with("text/") => "FileCode",
-            m if m.contains("zip") || m.contains("tar") || m.contains("rar") || m.contains("7z") || m.contains("xz") || m.contains("zstd") => "FileArchive",
+            m if m.contains("zip") || m.contains("tar") || m.contains("rar") || m.contains("7z") || m.contains("xz") || m.contains("zstd") || m.contains("bzip") || m.contains("cab-") => "FileArchive",
             m if m.contains("word") || m.contains("opendocument") || m.contains("officedocument") => "FileText",
             _ => "File",
         },

@@ -121,7 +121,6 @@ const ICONS: &[(&str, &str, &str, Art)] = &[
     ("dialog-information", "status", "Info", Art::Glyph),
     ("dialog-warning", "status", "Info", Art::Glyph),
     ("system-file-manager", "apps", "Folder", Art::Folder(None)),
-    ("org.xfce.thunar", "apps", "Folder", Art::Folder(None)),
     ("utilities-terminal", "apps", "Terminal", Art::Glyph),
 ];
 
@@ -187,7 +186,7 @@ pub(crate) fn folder(canvas: &mut Canvas, s: f32, inner: Option<&str>) {
 }
 
 /// Glifo y color del documento de un archivo según el glifo de `mime::glyph`
-/// (el mismo dibujo que el tema de iconos de Archivos).
+/// (el mismo dibujo que el tema de iconos).
 pub fn document_style(glyph: &str) -> (&'static str, u32) {
     match glyph {
         "FileImage" => ("Image", GREEN),

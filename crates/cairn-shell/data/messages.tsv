@@ -1096,3 +1096,145 @@ Anterior	Previous	Anterior	Précédent	Zurück	Precedente
 ¿Cerrar esta Terminal?	Close this Terminal?	Fechar este Terminal?	Fermer ce Terminal ?	Dieses Terminal schließen?	Chiudere questo Terminale?
 Se cerrarán sus {} pestañas.	Its {} tabs will be closed.	As {} abas serão fechadas.	Ses {} onglets seront fermés.	Alle {} Tabs werden geschlossen.	Le sue {} schede verranno chiuse.
 Se detendrá lo que está en marcha: {}	Running programs will stop: {}	O que está em execução será interrompido: {}	Les programmes en cours seront arrêtés : {}	Laufende Programme werden beendet: {}	I programmi in esecuzione verranno fermati: {}
+
+# Archivos
+Discos	Disks	Discos	Disques	Laufwerke	Dischi
+Buscar en esta carpeta	Search this folder	Buscar nesta pasta	Rechercher dans ce dossier	In diesem Ordner suchen	Cerca in questa cartella
+Vaciar la papelera	Empty trash	Esvaziar a lixeira	Vider la corbeille	Papierkorb leeren	Svuota il cestino
+Lo que hay aquí sigue ocupando espacio hasta que la vacíes.	What's here keeps taking up space until you empty it.	O que está aqui continua ocupando espaço até você esvaziá-la.	Ce qui est ici occupe de l'espace tant que vous ne la videz pas.	Was hier liegt, belegt Speicherplatz, bis du ihn leerst.	Ciò che è qui continua a occupare spazio finché non lo svuoti.
+1 resultado	1 result	1 resultado	1 résultat	1 Ergebnis	1 risultato
+{} resultados	{} results	{} resultados	{} résultats	{} Ergebnisse	{} risultati
+Los primeros {} resultados	First {} results	Os primeiros {} resultados	Les {} premiers résultats	Die ersten {} Ergebnisse	I primi {} risultati
+Cargando…	Loading…	Carregando…	Chargement…	Wird geladen…	Caricamento…
+La papelera está vacía.	The trash is empty.	A lixeira está vazia.	La corbeille est vide.	Der Papierkorb ist leer.	Il cestino è vuoto.
+Aquí solo hay archivos ocultos.	There are only hidden files here.	Aqui só há arquivos ocultos.	Il n'y a que des fichiers cachés ici.	Hier gibt es nur versteckte Dateien.	Qui ci sono solo file nascosti.
+Eliminado	Deleted	Excluído	Supprimé	Gelöscht	Eliminato
+Modificado	Modified	Modificado	Modifié	Geändert	Modificato
+Dónde está	Location	Onde está	Emplacement	Ort	Posizione
+Dónde estaba	Original location	Onde estava	Emplacement d'origine	Ursprünglicher Ort	Posizione originale
+En esta carpeta	In this folder	Nesta pasta	Dans ce dossier	In diesem Ordner	In questa cartella
+Mover a la papelera	Move to trash	Mover para a lixeira	Mettre à la corbeille	In den Papierkorb legen	Sposta nel cestino
+Copiar en «{}»	Copy to “{}”	Copiar para “{}”	Copier dans « {} »	Nach „{}“ kopieren	Copia in “{}”
+Deshacer	Undo	Desfazer	Annuler	Rückgängig	Annulla
+Contando…	Counting…	Contando…	Calcul…	Wird gezählt…	Conteggio…
+Terminando de escribir en el disco…	Finishing writing to disk…	Terminando de gravar no disco…	Fin de l'écriture sur le disque…	Schreibvorgang wird abgeschlossen…	Completamento della scrittura su disco…
+Moviendo a la papelera	Moving to trash	Movendo para a lixeira	Mise à la corbeille	Wird in den Papierkorb gelegt	Spostamento nel cestino
+Recuperando de la papelera	Restoring from trash	Restaurando da lixeira	Restauration depuis la corbeille	Wird wiederhergestellt	Ripristino dal cestino
+Eliminando	Deleting	Excluindo	Suppression	Wird gelöscht	Eliminazione
+Deshaciendo	Undoing	Desfazendo	Annulation	Wird rückgängig gemacht	Annullamento
+Copiando {}	Copying {}	Copiando {}	Copie de {}	{} wird kopiert	Copia di {}
+Moviendo {}	Moving {}	Movendo {}	Déplacement de {}	{} wird verschoben	Spostamento di {}
+quedan {}	{} left	faltam {}	reste {}	noch {}	{} rimanenti
+Hay copias en marcha	Copies are in progress	Há cópias em andamento	Des copies sont en cours	Es laufen noch Kopiervorgänge	Ci sono copie in corso
+Si cierras ahora se cancelan. Lo que ya se copió se queda.	If you close now they'll be cancelled. What's already copied stays.	Se fechar agora, elas serão canceladas. O que já foi copiado permanece.	Si vous fermez maintenant, elles seront annulées. Ce qui est déjà copié reste.	Beim Schließen werden sie abgebrochen. Bereits Kopiertes bleibt erhalten.	Se chiudi ora verranno annullate. Ciò che è già stato copiato resta.
+Cancelar y cerrar	Cancel and close	Cancelar e fechar	Annuler et fermer	Abbrechen und schließen	Annulla e chiudi
+¿Eliminar «{}» para siempre?	Delete “{}” forever?	Excluir “{}” para sempre?	Supprimer « {} » définitivement ?	„{}“ endgültig löschen?	Eliminare “{}” per sempre?
+¿Eliminar {} elementos para siempre?	Delete {} items forever?	Excluir {} itens para sempre?	Supprimer {} éléments définitivement ?	{} Objekte endgültig löschen?	Eliminare {} elementi per sempre?
+No pasa por la papelera y no se puede deshacer.	It skips the trash and can't be undone.	Não passa pela lixeira e não pode ser desfeito.	Cela ne passe pas par la corbeille et ne peut pas être annulé.	Der Papierkorb wird übersprungen. Das kann nicht rückgängig gemacht werden.	Non passa dal cestino e non si può annullare.
+Esto no se puede deshacer.	This can't be undone.	Isto não pode ser desfeito.	Cette action est irréversible.	Das kann nicht rückgängig gemacht werden.	Questa azione non si può annullare.
+Usar siempre esta app para este tipo	Always use this app for this type	Usar sempre este app para este tipo	Toujours utiliser cette app pour ce type	Für diesen Typ immer diese App verwenden	Usa sempre questa app per questo tipo
+Abrir «{}» con	Open “{}” with	Abrir “{}” com	Ouvrir « {} » avec	„{}“ öffnen mit	Apri “{}” con
+Abrir {} con	Open {} with	Abrir {} com	Ouvrir {} avec	{} öffnen mit	Apri {} con
+Enlace a	Link to	Link para	Lien vers	Verknüpft mit	Collegamento a
+Pertenece a	Owner	Pertence a	Propriétaire	Besitzer	Proprietario
+leer y escribir	read and write	ler e gravar	lire et écrire	lesen und schreiben	leggere e scrivere
+solo leer	read only	somente ler	lire seulement	nur lesen	solo leggere
+solo escribir	write only	somente gravar	écrire seulement	nur schreiben	solo scrivere
+nada	nothing	nada	rien	nichts	niente
+Dueño: {} · Los demás: {}	Owner: {} · Others: {}	Dono: {} · Outros: {}	Propriétaire : {} · Autres : {}	Besitzer: {} · Andere: {}	Proprietario: {} · Altri: {}
+Se puede ejecutar como programa	Can run as a program	Pode ser executado como programa	Exécutable comme programme	Als Programm ausführbar	Eseguibile come programma
+Listo	Done	Pronto	Terminé	Fertig	Fine
+Ya hay un «{}» en «{}»	There's already a “{}” in “{}”	Já existe “{}” em “{}”	Il y a déjà « {} » dans « {} »	„{}“ gibt es schon in „{}“	C'è già “{}” in “{}”
+Si lo reemplazas, el de antes va a la papelera.	If you replace it, the old one goes to the trash.	Se substituir, o anterior vai para a lixeira.	Si vous le remplacez, l'ancien va à la corbeille.	Beim Ersetzen kommt die alte Version in den Papierkorb.	Se lo sostituisci, quello vecchio va nel cestino.
+El que llega	The new one	O que chega	Le nouveau	Neu	Quello in arrivo
+El que ya está	The one already here	O que já está	Celui déjà présent	Bereits vorhanden	Quello già presente
+Carpeta	Folder	Pasta	Dossier	Ordner	Cartella
+Más reciente	Newer	Mais recente	Plus récent	Neuer	Più recente
+Parecen iguales	They look the same	Parecem iguais	Ils semblent identiques	Sehen gleich aus	Sembrano uguali
+Hacer lo mismo con el otro	Do the same for the other one	Fazer o mesmo com o outro	Faire de même pour l'autre	Beim anderen genauso	Fai lo stesso con l'altro
+Hacer lo mismo con los otros {}	Do the same for the other {}	Fazer o mesmo com os outros {}	Faire de même pour les {} autres	Bei den anderen {} genauso	Fai lo stesso con gli altri {}
+Conservar los dos	Keep both	Manter os dois	Conserver les deux	Beide behalten	Mantieni entrambi
+Omitir	Skip	Pular	Ignorer	Überspringen	Salta
+1 carpeta	1 folder	1 pasta	1 dossier	1 Ordner	1 cartella
+{} carpetas	{} folders	{} pastas	{} dossiers	{} Ordner	{} cartelle
+1 archivo	1 file	1 arquivo	1 fichier	1 Datei	1 file
+{} archivos	{} files	{} arquivos	{} fichiers	{} Dateien	{} file
+hoy, {}	today, {}	hoje, {}	aujourd'hui, {}	heute, {}	oggi, {}
+ayer, {}	yesterday, {}	ontem, {}	hier, {}	gestern, {}	ieri, {}
+Nada se llama «{}» aquí.	Nothing here is called “{}”.	Nada aqui se chama “{}”.	Rien ne s'appelle « {} » ici.	Hier heißt nichts „{}“.	Qui niente si chiama “{}”.
+Enlace roto	Broken link	Link quebrado	Lien cassé	Defekte Verknüpfung	Collegamento interrotto
+Imagen {}	{} image	Imagem {}	Image {}	{}-Bild	Immagine {}
+Vídeo {}	{} video	Vídeo {}	Vidéo {}	{}-Video	Video {}
+Audio {}	{} audio	Áudio {}	Audio {}	{}-Audio	Audio {}
+Comprimido {}	{} archive	Compactado {}	Archive {}	{}-Archiv	Archivio {}
+Código {}	{} code	Código {}	Code {}	{}-Code	Codice {}
+Documento {}	{} document	Documento {}	Document {}	{}-Dokument	Documento {}
+Archivo	File	Arquivo	Fichier	Datei	File
+Texto	Text	Texto	Texte	Text	Testo
+1 byte	1 byte	1 byte	1 octet	1 Byte	1 byte
+{} bytes	{} bytes	{} bytes	{} octets	{} Bytes	{} byte
+Esta carpeta ya no existe.	This folder no longer exists.	Esta pasta não existe mais.	Ce dossier n'existe plus.	Dieser Ordner existiert nicht mehr.	Questa cartella non esiste più.
+Ninguna app abre este archivo	No app opens this file	Nenhum app abre este arquivo	Aucune app n'ouvre ce fichier	Keine App öffnet diese Datei	Nessuna app apre questo file
+Busca una en la Tienda.	Look for one in the Store.	Procure um na Loja.	Cherchez-en une dans la Boutique.	Such eine im Store.	Cercane una nello Store.
+Archivo nuevo	New file	Novo arquivo	Nouveau fichier	Neue Datei	Nuovo file
+Archivo nuevo.txt	New file.txt	Novo arquivo.txt	Nouveau fichier.txt	Neue Datei.txt	Nuovo file.txt
+Imagen pegada.png	Pasted image.png	Imagem colada.png	Image collée.png	Eingefügtes Bild.png	Immagine incollata.png
+No se pudo crear	Couldn't create it	Não foi possível criar	Création impossible	Konnte nicht erstellt werden	Impossibile creare
+Ese nombre no vale	That name isn't valid	Esse nome não é válido	Ce nom n'est pas valide	Dieser Name ist ungültig	Quel nome non è valido
+Un nombre no puede llevar «/».	A name can't contain “/”.	Um nome não pode conter “/”.	Un nom ne peut pas contenir « / ».	Ein Name darf kein „/“ enthalten.	Un nome non può contenere “/”.
+Un elemento no se pudo completar	One item couldn't be completed	Um item não pôde ser concluído	Un élément n'a pas pu être traité	Ein Objekt konnte nicht verarbeitet werden	Un elemento non è stato completato
+{} elementos no se pudieron completar	{} items couldn't be completed	{} itens não puderam ser concluídos	{} éléments n'ont pas pu être traités	{} Objekte konnten nicht verarbeitet werden	{} elementi non sono stati completati
+…y {} más	…and {} more	…e mais {}	…et {} de plus	…und {} weitere	…e altri {}
+No se pudo abrir con {}	Couldn't open with {}	Não foi possível abrir com {}	Impossible d'ouvrir avec {}	Öffnen mit {} fehlgeschlagen	Impossibile aprire con {}
+No se pudo cambiar el nombre a «{}»	Couldn't rename to “{}”	Não foi possível renomear para “{}”	Impossible de renommer en « {} »	Umbenennen in „{}“ fehlgeschlagen	Impossibile rinominare in “{}”
+No existe «{}»	“{}” doesn't exist	“{}” não existe	« {} » n'existe pas	„{}“ existiert nicht	“{}” non esiste
+«{}» está en la papelera	“{}” is in the trash	“{}” está na lixeira	« {} » est dans la corbeille	„{}“ liegt im Papierkorb	“{}” è nel cestino
+{} elementos en la papelera	{} items in the trash	{} itens na lixeira	{} éléments dans la corbeille	{} Objekte im Papierkorb	{} elementi nel cestino
+«{}» volvió a su sitio	“{}” is back in its place	“{}” voltou ao seu lugar	« {} » est revenu à sa place	„{}“ ist wieder an seinem Platz	“{}” è tornato al suo posto
+{} elementos volvieron a su sitio	{} items are back in their place	{} itens voltaram ao seu lugar	{} éléments sont revenus à leur place	{} Objekte sind wieder an ihrem Platz	{} elementi sono tornati al loro posto
+No hay nada que deshacer.	There's nothing to undo.	Não há nada para desfazer.	Il n'y a rien à annuler.	Es gibt nichts rückgängig zu machen.	Non c'è niente da annullare.
+No hay nada que rehacer.	There's nothing to redo.	Não há nada para refazer.	Il n'y a rien à rétablir.	Es gibt nichts zu wiederholen.	Non c'è niente da ripristinare.
+Vista rápida	Quick look	Visualização rápida	Aperçu rapide	Schnellansicht	Vista rapida
+Abrir con…	Open with…	Abrir com…	Ouvrir avec…	Öffnen mit…	Apri con…
+Abrir en pestaña nueva	Open in new tab	Abrir em nova aba	Ouvrir dans un nouvel onglet	In neuem Tab öffnen	Apri in una nuova scheda
+Abrir Terminal aquí	Open Terminal here	Abrir o Terminal aqui	Ouvrir le Terminal ici	Terminal hier öffnen	Apri il Terminale qui
+Copiar ruta	Copy path	Copiar caminho	Copier le chemin	Pfad kopieren	Copia percorso
+Cambiar nombre	Rename	Renomear	Renommer	Umbenennen	Rinomina
+Carpeta nueva con la selección	New folder with selection	Nova pasta com a seleção	Nouveau dossier avec la sélection	Neuer Ordner mit Auswahl	Nuova cartella con la selezione
+Comprimir en ZIP	Compress to ZIP	Compactar em ZIP	Compresser en ZIP	Als ZIP komprimieren	Comprimi in ZIP
+Usar como fondo de pantalla	Use as wallpaper	Usar como papel de parede	Utiliser comme fond d'écran	Als Hintergrundbild verwenden	Usa come sfondo
+Fijar en la barra lateral	Pin to sidebar	Fixar na barra lateral	Épingler à la barre latérale	An Seitenleiste anheften	Fissa nella barra laterale
+Quitar de la barra lateral	Remove from sidebar	Remover da barra lateral	Retirer de la barre latérale	Aus Seitenleiste entfernen	Rimuovi dalla barra laterale
+Información	Info	Informações	Informations	Informationen	Informazioni
+Pestaña nueva	New tab	Nova aba	Nouvel onglet	Neuer Tab	Nuova scheda
+Ventana nueva	New window	Nova janela	Nouvelle fenêtre	Neues Fenster	Nuova finestra
+Cerrar pestaña	Close tab	Fechar aba	Fermer l'onglet	Tab schließen	Chiudi scheda
+Ordenar por nombre	Sort by name	Ordenar por nome	Trier par nom	Nach Name sortieren	Ordina per nome
+Ordenar por fecha	Sort by date	Ordenar por data	Trier par date	Nach Datum sortieren	Ordina per data
+Ordenar por tamaño	Sort by size	Ordenar por tamanho	Trier par taille	Nach Größe sortieren	Ordina per dimensione
+Ordenar por tipo	Sort by type	Ordenar por tipo	Trier par type	Nach Typ sortieren	Ordina per tipo
+Orden inverso	Reverse order	Ordem inversa	Ordre inverse	Umgekehrte Reihenfolge	Ordine inverso
+Vista propia para esta carpeta	Own view for this folder	Exibição própria para esta pasta	Affichage propre à ce dossier	Eigene Ansicht für diesen Ordner	Vista propria per questa cartella
+Mostrar archivos ocultos	Show hidden files	Mostrar arquivos ocultos	Afficher les fichiers cachés	Versteckte Dateien anzeigen	Mostra file nascosti
+Supr	Del	Del	Suppr	Entf	Canc
+Ctrl+Mayús+N	Ctrl+Shift+N	Ctrl+Shift+N	Ctrl+Maj+N	Strg+Umschalt+N	Ctrl+Maiusc+N
+No queda espacio en el disco.	There's no space left on the disk.	Não há mais espaço no disco.	Il n'y a plus d'espace sur le disque.	Auf dem Laufwerk ist kein Platz mehr.	Non c'è più spazio sul disco.
+No tienes permiso.	You don't have permission.	Você não tem permissão.	Vous n'avez pas l'autorisation.	Du hast keine Berechtigung.	Non hai il permesso.
+El disco es de solo lectura.	The disk is read-only.	O disco é somente leitura.	Le disque est en lecture seule.	Das Laufwerk ist schreibgeschützt.	Il disco è di sola lettura.
+El archivo es demasiado grande para ese disco.	The file is too big for that disk.	O arquivo é grande demais para esse disco.	Le fichier est trop gros pour ce disque.	Die Datei ist zu groß für dieses Laufwerk.	Il file è troppo grande per quel disco.
+El nombre es demasiado largo.	The name is too long.	O nome é longo demais.	Le nom est trop long.	Der Name ist zu lang.	Il nome è troppo lungo.
+Ya no existe.	It no longer exists.	Não existe mais.	Il n'existe plus.	Existiert nicht mehr.	Non esiste più.
+El disco falló al leer o escribir.	The disk failed to read or write.	O disco falhou ao ler ou gravar.	Le disque a échoué en lecture ou en écriture.	Fehler beim Lesen oder Schreiben auf dem Laufwerk.	Il disco ha dato un errore di lettura o scrittura.
+Ese disco no admite ese nombre.	That disk doesn't allow that name.	Esse disco não aceita esse nome.	Ce disque n'accepte pas ce nom.	Dieses Laufwerk lässt den Namen nicht zu.	Quel disco non accetta quel nome.
+Está en uso.	It's in use.	Está em uso.	Il est en cours d'utilisation.	Wird gerade verwendet.	È in uso.
+Ya existe algo con ese nombre.	Something with that name already exists.	Já existe algo com esse nome.	Un élément porte déjà ce nom.	Es gibt schon etwas mit diesem Namen.	Esiste già qualcosa con quel nome.
+Una carpeta no cabe dentro de sí misma.	A folder can't go inside itself.	Uma pasta não cabe dentro de si mesma.	Un dossier ne peut pas aller dans lui-même.	Ein Ordner passt nicht in sich selbst.	Una cartella non può stare dentro sé stessa.
+Intro	Enter	Enter	Entrée	Eingabe	Invio
+Espacio	Space	Espaço	Espace	Leertaste	Spazio
+Comprimiendo…	Compressing…	Compactando…	Compression…	Wird komprimiert…	Compressione…
+Extrayendo…	Extracting…	Extraindo…	Extraction…	Wird entpackt…	Estrazione…
+Comprimido en «{}»	Compressed to “{}”	Compactado em “{}”	Compressé dans « {} »	In „{}“ komprimiert	Compresso in “{}”
+Extraído en «{}»	Extracted to “{}”	Extraído em “{}”	Extrait dans « {} »	In „{}“ entpackt	Estratto in “{}”
+No se pudo comprimir	Couldn't compress	Não foi possível compactar	Compression impossible	Komprimieren fehlgeschlagen	Impossibile comprimere
+No se pudo extraer	Couldn't extract	Não foi possível extrair	Extraction impossible	Entpacken fehlgeschlagen	Impossibile estrarre
+Archivo comprimido	Archive	Arquivo compactado	Archive	Archiv	Archivio

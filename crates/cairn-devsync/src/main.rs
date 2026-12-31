@@ -16,6 +16,8 @@ fn target(name: &str) -> Option<&'static str> {
         "cairn-settings" => "usr/bin/cairn-settings",
         "cairn-monitor" => "usr/bin/cairn-monitor",
         "cairn-calculator" => "usr/bin/cairn-calculator",
+        "cairn-files" => "usr/bin/cairn-files",
+        "org.cairnos.Files.desktop" => "usr/share/applications/org.cairnos.Files.desktop",
         "cairn-notes" => "usr/bin/cairn-notes",
         "cairn-store" => "usr/bin/cairn-store",
         "cairn-terminal" => "usr/bin/cairn-terminal",
@@ -295,7 +297,7 @@ mod tests {
     use super::*;
     #[test]
     fn only_known_components() {
-        for n in ["cairn-monitor", "cairn-notes", "cairn-calculator", "org.cairnos.Notes.desktop"] {
+        for n in ["cairn-monitor", "cairn-files", "cairn-notes", "cairn-calculator", "org.cairnos.Notes.desktop"] {
             assert!(target(n).is_some())
         }
         for n in ["../etc/shadow", "/usr/bin/cairn-shell", "sh", "cairn-init"] {

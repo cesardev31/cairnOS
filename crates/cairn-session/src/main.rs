@@ -390,7 +390,7 @@ fn session(args: &[String]) -> Result<u8, String> {
     // El socket se puede elegir con --socket; el último valor es el que usa el compositor.
     let socket = args.windows(2).filter(|w| w[0] == "--socket").map(|w| w[1].clone()).last().unwrap_or_else(|| "cairn-0".into());
     let mut helpers = Helpers::default();
-    // Bus de sesión para las aplicaciones (xfconf, Thunar…); los servicios que
+    // Bus de sesión para las aplicaciones (portales, avisos…); los servicios que
     // arranca (portales) abren ventanas en esta sesión.
     if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() && Path::new("/usr/bin/dbus-daemon").exists() {
         let address = format!("unix:path={}/bus", runtime.display());

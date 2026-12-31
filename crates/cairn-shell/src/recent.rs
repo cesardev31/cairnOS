@@ -1,7 +1,7 @@
 //! Archivos recientes del usuario para la Bandeja de la isla.
 //!
 //! Fuente principal: `~/.local/share/recently-used.xbel`, el registro estándar
-//! que escriben GTK (Thunar incluido) y otras aplicaciones. Si no existe o está
+//! que escriben Archivos (`add`), GTK y otras aplicaciones. Si no existe o está
 //! vacío, se usan los archivos modificados más recientemente en las carpetas
 //! personales.
 
@@ -18,11 +18,59 @@ const FOLDERS: [&str; 8] = [
     "", "Escritorio", "Documentos", "Descargas", "Imágenes", "Música", "Vídeos", "Desktop",
 ];
 
+fn registry(home: &Path) -> PathBuf {
+    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home.join(".local/share")).join("recently-used.xbel")
+}
+
+/// Anota que se acaba de abrir `path`. Lo demás del registro queda igual.
+pub fn add(home: &Path, path: &Path, mime: &str) {
+    let file = registry(home);
+    let old = std::fs::read_to_string(&file).unwrap_or_default();
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let text = with_entry(&old, &crate::launch::uri(path), mime, &iso(now));
+    if let Err(e) = crate::clipboard::write_atomic(&file, text.as_bytes()) {
+        eprintln!("recientes: {}: {e}", file.display());
+    }
+}
+
+fn with_entry(xbel: &str, uri: &str, mime: &str, stamp: &str) -> String {
+    let uri = uri.replace('&', "&amp;").replace('\'', "&apos;").replace('"', "&quot;").replace('<', "&lt;");
+    const EMPTY: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xbel version=\"1.0\"\n      xmlns:bookmark=\"http://www.freedesktop.org/standards/desktop-bookmarks\"\n      xmlns:mime=\"http://www.freedesktop.org/standards/shared-mime-info\"\n>\n</xbel>\n";
+    let mut text = if xbel.contains("</xbel>") { xbel.to_string() } else { EMPTY.to_string() };
+    let mut added = stamp.to_string();
+    // Una sola entrada por archivo, con la fecha en que entró la primera vez.
+    while let Some(start) = text.find(&format!("<bookmark href=\"{uri}\"")) {
+        let Some(end) = text[start..].find("</bookmark>") else { break };
+        added = attribute(text[start..].split('>').next().unwrap_or(""), "added").unwrap_or(stamp).to_string();
+        let line = text[..start].rfind('\n').map_or(start, |n| if text[n..start].trim().is_empty() { n } else { start });
+        text.replace_range(line..start + end + "</bookmark>".len(), "");
+    }
+    let entry = format!(
+        "  <bookmark href=\"{uri}\" added=\"{added}\" modified=\"{stamp}\" visited=\"{stamp}\">\n    <info>\n      <metadata owner=\"http://freedesktop.org\">\n        <mime:mime-type type=\"{mime}\"/>\n        <bookmark:applications>\n          <bookmark:application name=\"cairn-files\" exec=\"&apos;cairn-files --open %u&apos;\" modified=\"{stamp}\" count=\"1\"/>\n        </bookmark:applications>\n      </metadata>\n    </info>\n  </bookmark>\n"
+    );
+    let close = text.rfind("</xbel>").unwrap_or(text.len());
+    let gap = if text[..close].ends_with('\n') { "" } else { "\n" };
+    text.insert_str(close, &format!("{gap}{entry}"));
+    text
+}
+
+/// Fecha ISO 8601 en UTC.
+fn iso(unix: u64) -> String {
+    let (days, s) = ((unix / 86_400) as i64, unix % 86_400);
+    // Días desde 0000-03-01 (algoritmo «civil from days» de Hinnant).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", s / 3600, s / 60 % 60, s % 60)
+}
+
 pub fn load(home: &Path) -> Vec<RecentFile> {
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join(".local/share"));
-    let mut files = std::fs::read_to_string(data.join("recently-used.xbel"))
+    let mut files = std::fs::read_to_string(registry(home))
         .map(|xbel| from_xbel(&xbel))
         .unwrap_or_default();
     files.retain(|f| f.path.is_file());
@@ -146,6 +194,21 @@ pub fn icon_for(name: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn anotar_uno_abierto() {
+        assert_eq!(iso(0), "1970-01-01T00:00:00Z");
+        assert_eq!(iso(951_825_600), "2000-02-29T12:00:00Z");
+        assert_eq!(iso(1_798_712_345), "2026-12-31T10:19:05Z");
+        let first = with_entry("", "file:///home/a/uno.txt", "text/plain", "2026-01-01T00:00:00Z");
+        let two = with_entry(&first, "file:///home/a/Tom%20&%20Ana's.png", "image/png", "2026-01-02T00:00:00Z");
+        let again = with_entry(&two, "file:///home/a/uno.txt", "text/plain", "2026-01-03T00:00:00Z");
+        let names: Vec<String> = from_xbel(&again).into_iter().map(|f| f.name).collect();
+        assert_eq!(names, ["uno.txt", "Tom & Ana's.png"]);
+        assert_eq!(again.matches("<bookmark ").count(), 2);
+        assert!(again.contains("added=\"2026-01-01T00:00:00Z\" modified=\"2026-01-03"), "{again}");
+        assert!(again.ends_with("</bookmark>\n</xbel>\n"), "{again}");
+    }
 
     #[test]
     fn lee_el_registro_xbel_en_orden() {

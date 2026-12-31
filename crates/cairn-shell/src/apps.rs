@@ -7,9 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-/// Entradas que no se listan: la Terminal y Archivos ya tienen las suyas
-/// (`org.cairnos.*`) y «Acerca de Xfce» llega con Thunar sin ser una app.
-const HIDDEN: [&str; 7] = ["foot", "footclient", "foot-server", "thunar", "xfce4-about", "thunar-bulk-rename", "thunar-settings"];
+/// Entradas que no se listan: la Terminal ya tiene la suya (`org.cairnos.Terminal`).
+const HIDDEN: [&str; 3] = ["foot", "footclient", "foot-server"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppEntry {

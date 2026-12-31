@@ -58,6 +58,61 @@ pub fn exec_args(entry: &str) -> Option<Vec<String>> {
     None
 }
 
+/// Argumentos de `Exec` para abrir `files`, con cada código en su sitio: `%f` y `%u`
+/// reciben el primero; `%F` y `%U`, todos. Los `@@`/`@@u` de Flatpak se conservan.
+pub fn exec_with(entry: &str, files: &[PathBuf]) -> Option<Vec<std::ffi::OsString>> {
+    use std::ffi::OsString;
+    let section = entry.split("\n[").next()?;
+    let get = |key: &str| section.lines().find_map(|l| l.trim().strip_prefix(key)?.strip_prefix('=')).map(str::trim);
+    let mut out: Vec<OsString> = Vec::new();
+    if get("Terminal") == Some("true") {
+        out.push("cairn-terminal".into());
+    }
+    let mut placed = false;
+    for arg in split(get("Exec")?) {
+        let take = match arg.as_str() {
+            "%f" | "%u" => 1,
+            "%F" | "%U" => files.len(),
+            "%i" | "%c" | "%k" | "%d" | "%D" | "%n" | "%N" | "%v" | "%m" => continue,
+            _ => {
+                out.push(arg.replace("%%", "%").into());
+                continue;
+            }
+        };
+        placed = true;
+        let as_uri = arg.eq_ignore_ascii_case("%u");
+        out.extend(files.iter().take(take).map(|f| if as_uri { uri(f).into() } else { f.into() }));
+    }
+    // Sin código de campo también se le pasa el archivo: es lo que se pidió.
+    if !placed {
+        out.extend(files.iter().map(OsString::from));
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// Ruta con `%XX` en lo que no puede ir en una URI.
+pub fn encode(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    let mut out = String::new();
+    for &b in path.as_os_str().as_bytes() {
+        if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+pub fn uri(path: &Path) -> String {
+    format!("file://{}", encode(path))
+}
+
+/// Lanza un programa ya resuelto, con el idioma de ahora.
+pub fn run_args(app: &str, args: &[std::ffi::OsString]) -> Result<u32, String> {
+    spawn(app, args)
+}
+
 /// Separa por espacios respetando comillas dobles y `\\` dentro de ellas.
 fn split(value: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -164,6 +219,20 @@ mod tests {
     }
 
     #[test]
+    fn abrir_archivos_con_una_app() {
+        let files = [PathBuf::from("/a b.png"), PathBuf::from("/ñ.png")];
+        let args = |exec: &str| {
+            exec_with(&format!("[Desktop Entry]\nExec={exec}\n[Desktop Action x]\nExec=no\n"), &files)
+                .unwrap().into_iter().map(|a| a.into_string().unwrap()).collect::<Vec<_>>()
+        };
+        assert_eq!(args("visor %f"), ["visor", "/a b.png"]);
+        assert_eq!(args("visor --abrir %F --fin"), ["visor", "--abrir", "/a b.png", "/ñ.png", "--fin"]);
+        assert_eq!(args("cairn run --file-forwarding app @@u %U @@"),
+            ["cairn", "run", "--file-forwarding", "app", "@@u", "file:///a%20b.png", "file:///%C3%B1.png", "@@"]);
+        assert_eq!(args("visor"), ["visor", "/a b.png", "/ñ.png"]);
+    }
+
+    #[test]
     fn todas_las_apps_tienen_identificador() {
         for app in ["archivos", "navegador", "fotos", "codigo", "terminal", "notas", "calculadora", "monitor", "tienda", "ajustes"] {
             assert!(desktop_file(app).is_some(), "{app}");
@@ -175,7 +244,7 @@ mod tests {
 pub fn dock_app_id(app_id: &str) -> Option<&'static str> {
     match app_id.strip_suffix(".desktop").unwrap_or(app_id) {
         "foot" | "org.cairnos.Terminal" => Some("terminal"),
-        "thunar" | "Thunar" | "org.cairnos.Files" => Some("archivos"),
+        "org.cairnos.Files" => Some("archivos"),
         // Solo en sistemas que aún traen el Brave de la imagen; si no, es una app más.
         "brave-browser" | "org.cairnos.Browser" if desktop_file("navegador").is_some_and(|p| p.exists()) => Some("navegador"),
         "org.cairnos.Photos" => Some("fotos"),

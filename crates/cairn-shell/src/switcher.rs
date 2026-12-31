@@ -258,7 +258,7 @@ mod render_tests {
             c.fill_rect(Rect::new(0.0, 0.0, 1280.0, 80.0), Color::hex(color));
             c
         };
-        let items: Vec<Item> = ["Orca", "Imágenes - Thunar", "cesar@cairn: ~"]
+        let items: Vec<Item> = ["Orca", "Imágenes", "cesar@cairn: ~"]
             .iter()
             .enumerate()
             .map(|(i, t)| Item { window: i as u64, app: "terminal".into(), label: "Terminal".into(), title: t.to_string(), minimized: false, image: None })
