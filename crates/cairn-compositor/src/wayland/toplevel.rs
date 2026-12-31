@@ -71,6 +71,7 @@ impl CairnState {
             );
         }
         self.space.unmap_elem(window);
+        self.leave(window);
         self.toplevels.minimized.push((window.clone(), location));
         self.decorations.drag = None;
         self.resize = None;
@@ -295,6 +296,7 @@ impl Dispatch<Handle, Window> for CairnState {
             handle::Request::Activate { seat } => {
                 if smithay::input::Seat::<Self>::from_resource(&seat).as_ref() == Some(&state.seat)
                 {
+                    state.person_chose(window);
                     state.restore_window(window, true);
                 }
             }

@@ -294,7 +294,18 @@ mod client {
 mod fonts;
 #[cfg(target_os = "linux")]
 mod game;
+#[cfg(target_os = "linux")]
+mod pad;
 fn main() {
+    #[cfg(target_os = "linux")]
+    if std::env::args().nth(1).as_deref() == Some("--pad") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        if let Err(error) = pad::run(&args) {
+            eprintln!("cairn-wayland-check: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     #[cfg(target_os = "linux")]
     if std::env::args().nth(1).as_deref() == Some("--game") {
         let args: Vec<String> = std::env::args().skip(2).collect();

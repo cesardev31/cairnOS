@@ -118,6 +118,7 @@ impl CairnState {
         self.wake();
         self.lock_tick();
         self.lock.input();
+        self.last_use = std::time::Instant::now();
         if let InputEvent::SwitchToggle { event } = &event {
             if event.switch() == Some(Switch::Lid) {
                 self.power.lid(event.state() == SwitchState::On);
@@ -495,12 +496,14 @@ impl CairnState {
             && !self.pointer_over_top_layer()
             && let Some((window, edges)) = self.resize_edge_at(self.pointer_location)
         {
+            self.person_chose(&window);
             self.focus_window(&window, serial);
             self.start_resize(window, edges);
         } else if button_state == ButtonState::Pressed
             && !self.pointer_over_top_layer()
             && let Some((window, hit)) = self.window_under(self.pointer_location)
         {
+            self.person_chose(&window);
             match hit {
                 Some(hit) if button == BTN_LEFT => self.decoration_press(window, hit, serial),
                 _ => self.focus_window(&window, serial),

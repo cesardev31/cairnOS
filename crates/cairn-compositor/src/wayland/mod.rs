@@ -9,6 +9,7 @@ pub mod cursor;
 pub mod decoration;
 pub mod displays;
 mod focus;
+mod gamepads;
 mod gaming;
 pub mod input;
 mod lock;
@@ -194,6 +195,9 @@ pub struct CairnState {
     /// Alt + Tab en curso: al soltar Alt (o Super) se elige la ventana.
     pub switching: bool,
     pub gaming: gaming::Gaming,
+    gamepads: gamepads::Gamepads,
+    /// Última vez que la persona tocó algo, también un mando.
+    last_use: std::time::Instant,
     /// Ejes (horizontal, vertical) que se mueven en el desplazamiento con
     /// los dedos en curso: al levantarlos solo se paran esos.
     pub finger_scroll: [bool; 2],
@@ -512,6 +516,8 @@ impl CairnState {
             swipe: None,
             switching: false,
             gaming: Default::default(),
+            gamepads: Default::default(),
+            last_use: std::time::Instant::now(),
             finger_scroll: [false; 2],
         })
     }
@@ -676,6 +682,7 @@ impl CairnState {
     /// Eleva una ventana y le asigna el foco del teclado.
     pub fn focus_window(&mut self, window: &Window, serial: Serial) {
         if self.lock.active { return; }
+        focus::set_left(window, false);
         self.space.raise_element(window, true);
         // `raise_element` marca la activa y desactiva las demás solo en el estado
         // pendiente: hay que enviarlo. Sin esto, Chromium y Electron creen que su
@@ -695,11 +702,13 @@ impl CairnState {
     /// Cicla el foco hacia la siguiente ventana mapeada (`Super+Tab`).
     pub fn cycle_window_focus(&mut self, serial: Serial) {
         if let Some((window, _)) = self.toplevels.minimized.last().cloned() {
+            self.person_chose(&window);
             self.restore_window(&window, true);
             return;
         }
         let windows: Vec<Window> = self.space.elements().cloned().collect();
         if let Some(next) = windows.first() {
+            self.person_chose(next);
             self.focus_window(next, serial);
         }
     }
@@ -927,6 +936,9 @@ impl CairnState {
             }
         }
         eprintln!("{{\"workspace\":\"switch\",\"from\":{old:?},\"to\":{id:?}}}");
+        if old != id {
+            self.space.elements().for_each(|window| self.leave(window));
+        }
         for (_, window, location) in &mut self.workspace_windows {
             if let Some(current) = self.space.element_location(window) {
                 *location = current;
@@ -1223,7 +1235,9 @@ impl XdgShellHandler for CairnState {
     ) {
         let on = self.requested_area(output.as_ref());
         self.fullscreen(&surface, on);
-        if let Some(window) = self.find_window(&surface) {
+        if let Some(window) = self.find_window(&surface)
+            && !focus::left(&window)
+        {
             let serial = smithay::utils::SERIAL_COUNTER.next_serial();
             self.focus_window(&window, serial);
         }
@@ -1415,6 +1429,10 @@ impl smithay::wayland::selection::wlr_data_control::DataControlHandler for Cairn
 }
 smithay::delegate_data_control!(CairnState);
 
+/// Con un juego delante, lo que se espera sin que nadie toque nada antes de volver a contar
+/// la inactividad.
+const AWAY_FROM_GAME: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
 /// Vigencia de un permiso de activación: lo que tarda en abrirse un enlace.
 const ACTIVATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -1443,6 +1461,10 @@ impl smithay::wayland::xdg_activation::XdgActivationHandler for CairnState {
             .find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == &surface))
             .cloned();
         if let Some(window) = window {
+            if self.stays_left(&window, data.surface.as_ref()) {
+                eprintln!("{{\"window\":\"activate-left\"}}");
+                return;
+            }
             // Con algo a pantalla completa delante, solo si se pidió desde ahí mismo.
             if let Some(front) = self.front() {
                 let from_front = data.surface.as_ref().map(pointer::root_of).as_ref()
@@ -1525,6 +1547,19 @@ impl CairnState {
         let mut power = std::mem::take(&mut self.power);
         let inhibited = power.inhibited(|surface| self.surface_visible(surface));
         self.power = power;
+        let now = std::time::Instant::now();
+        if self.gamepads.used(now) {
+            self.last_use = now;
+            self.lock.input();
+            if self.power.input() {
+                self.wake();
+            }
+        }
+        // Los juegos de X11 y de Windows piden no apagar la pantalla, pero el puente no lo
+        // pasa. Con uno delante se aguanta más (una escena larga), aunque no para siempre:
+        // alguien pudo irse y dejarlo abierto.
+        let playing = self.gaming.playing() && now.duration_since(self.last_use) < AWAY_FROM_GAME;
+        let inhibited = inhibited || playing;
         if inhibited && !self.lock.active {
             self.keep_awake();
             self.power.keep_awake();

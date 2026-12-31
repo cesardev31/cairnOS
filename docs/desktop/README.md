@@ -206,6 +206,16 @@ las maximizadas. Prueba: [fullscreen/run.sh](fullscreen/run.sh), con
 - Al cerrarse la ventana que tenía el teclado, lo recibe la que queda delante. Antes no lo
   tenía nadie hasta el siguiente clic.
 
+- Un juego que la persona dejó (Alt + Tab, minimizar, otro escritorio) no vuelve solo. Algunos, como
+  Metro, piden ponerse delante en cuanto pierden el teclado, y no había forma de salir. Vuelve al
+  elegirlo. A las demás apps no les afecta: siguen viniendo al tocar su aviso o un enlace.
+- Jugando no se bloquea la sesión ni se apaga la pantalla: usar el mando cuenta como usar el equipo
+  (`gamepads.rs`, que solo mira si se tocó), y con un juego delante se esperan 30 minutos sin tocar
+  nada antes de contar la inactividad.
+
+Pruebas: [fullscreen/volver.sh](fullscreen/volver.sh) y [fullscreen/bloqueo.sh](fullscreen/bloqueo.sh), con
+[resultado](fullscreen/volver.json).
+
 Prueba: [fullscreen/juego.sh](fullscreen/juego.sh), con [resultado](fullscreen/juego.json). El
 juego es `cairn-wayland-check --game`, que maneja su cursor como Xwayland.
 

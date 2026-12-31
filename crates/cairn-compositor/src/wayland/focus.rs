@@ -2,12 +2,13 @@
 //! ventanas que abren otros programas (los avisos y tiendas de Steam, un chat) esperan
 //! detrás: antes le quitaban el teclado y sacaban la barra y el dock.
 
+use std::cell::Cell;
 use std::time::{Duration, Instant};
 
 use smithay::desktop::Window;
 use smithay::reexports::wayland_server::Resource;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::utils::SERIAL_COUNTER;
+use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 use smithay::wayland::compositor::with_states;
 use smithay::wayland::shell::xdg::XdgToplevelSurfaceData;
 
@@ -21,6 +22,21 @@ const ASKED: Duration = Duration::from_secs(30);
 
 /// Marca de la ventana que nació con algo a pantalla completa delante.
 pub struct Waiting;
+
+/// Marca de un juego, o de algo a pantalla completa, que la persona dejó para usar otra
+/// cosa. Algunos juegos (Metro) piden volver delante en cuanto pierden el teclado, y no
+/// había forma de salir de ellos: solo vuelven cuando la persona los elige.
+#[derive(Default)]
+struct Left(Cell<bool>);
+
+pub fn left(window: &Window) -> bool {
+    window.user_data().get::<Left>().is_some_and(|l| l.0.get())
+}
+
+pub fn set_left(window: &Window, left: bool) {
+    window.user_data().insert_if_missing(Left::default);
+    window.user_data().get::<Left>().unwrap().0.set(left);
+}
 
 /// Lo que se mira de una ventana para decidir.
 #[derive(Default)]
@@ -89,8 +105,64 @@ impl CairnState {
         may_cover(&face(front).app, child, &new.app, new.fullscreen)
     }
 
+    /// La persona eligió `chosen`: los juegos que tenía abiertos se quedan donde los dejó.
+    pub fn person_chose(&self, chosen: &Window) {
+        for (_, window, _) in &self.workspace_windows {
+            if window != chosen {
+                self.leave(window);
+            }
+        }
+    }
+
+    /// La persona dejó `window` (la minimizó, eligió otra). Solo importa si es un juego o
+    /// está a pantalla completa: las demás apps vuelven como siempre al tocar su aviso.
+    pub fn leave(&self, window: &Window) {
+        if is_fullscreen(window) || self.gaming.played_since(window).is_some() {
+            set_left(window, true);
+        }
+    }
+
+    /// ¿Se le niega a `window` volver delante? Sí, si la persona la dejó y es su propio
+    /// programa quien lo pide (`asking`); a otro (un enlace pulsado en un chat) se le deja.
+    pub fn stays_left(&self, window: &Window, asking: Option<&WlSurface>) -> bool {
+        let owner = |s: &WlSurface| s.client().map(|c| c.id());
+        let own = asking.and_then(owner).is_none_or(|by| window.toplevel().and_then(|t| owner(t.wl_surface())) == Some(by));
+        // Un clic en el aviso de una app a pantalla completa también la trae.
+        let asked = self.desktop_used.is_some_and(|at| at.elapsed() < ASKED) && self.gaming.played_since(window).is_none();
+        left(window) && own && !asked
+    }
+
+    /// Cambia de sitio una ventana y la pone delante, salvo que la persona la dejara. La que
+    /// no está a la vista (minimizada o en otro escritorio) solo lo recuerda.
+    pub fn place_window(&mut self, window: Window, at: Point<i32, Logical>) {
+        if self.space.element_location(&window).is_none() {
+            let minimized = self.toplevels.minimized.iter_mut().filter(|(w, _)| *w == window).map(|(_, p)| p);
+            let elsewhere = self.workspace_windows.iter_mut().filter(|(_, w, _)| *w == window).map(|(_, _, p)| p);
+            minimized.chain(elsewhere).for_each(|p| *p = at);
+            return;
+        }
+        let front = self.space.elements().next_back().cloned();
+        let stays = left(&window);
+        self.space.map_element(window, at, !stays);
+        if stays && let Some(front) = front {
+            self.space.raise_element(&front, true);
+        }
+    }
+
     /// Primera imagen de una ventana que nació detrás: ya se sabe de quién es.
     pub fn settle_waiting(&mut self, window: &Window) {
+        // Abierta desde el escritorio estando en un juego: también es dejarlo. No cuenta lo
+        // que se abre mientras el juego arranca, que lo trae él.
+        if let Some(used) = self.desktop_used.filter(|at| at.elapsed() < ASKED)
+            && self.window_in_use().as_ref() == Some(window)
+        {
+            let app = face(window).app;
+            for (_, other, _) in &self.workspace_windows {
+                if other != window && face(other).app != app && self.gaming.played_since(other).is_some_and(|since| since < used) {
+                    set_left(other, true);
+                }
+            }
+        }
         if window.user_data().get::<Waiting>().is_none() {
             return;
         }

@@ -503,7 +503,7 @@ impl CairnState {
                     content,
                 );
             }
-            self.space.map_element(window, rect.loc, true);
+            self.place_window(window, rect.loc);
         }
         surface.with_pending_state(|state| {
             state.states.set(xdg_toplevel::State::Maximized);
@@ -554,7 +554,7 @@ impl CairnState {
                     content,
                 );
             }
-            self.space.map_element(window, rect.loc, true);
+            self.place_window(window, rect.loc);
             log_geometry("restore", rect);
         }
         surface.send_configure();
@@ -570,7 +570,7 @@ impl CairnState {
             if let Some(content) = self.content_rect(&window) {
                 data(&window).full_restore.replace(Some(content));
             }
-            self.space.map_element(window, area.loc, true);
+            self.place_window(window, area.loc);
         }
         surface.with_pending_state(|state| {
             state.states.set(xdg_toplevel::State::Fullscreen);
@@ -617,7 +617,7 @@ impl CairnState {
             state.size = restore.as_ref().map(|(_, r)| r.size);
         });
         if let Some((window, rect)) = restore {
-            self.space.map_element(window, rect.loc, true);
+            self.place_window(window, rect.loc);
             log_geometry("restore", rect);
         }
         surface.send_configure();

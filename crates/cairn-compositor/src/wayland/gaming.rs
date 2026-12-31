@@ -66,6 +66,7 @@ struct Play {
     /// Los juegos de Nexus llegan todos como `steam_app_0`: los distingue el título.
     title: String,
     started: u64,
+    since: Instant,
     /// La superficie en la que dibuja: la de la ventana o una de dentro.
     source: Option<WlSurface>,
     /// Imágenes nuevas de cada superficie desde el último repaso.
@@ -88,6 +89,18 @@ pub struct Gaming {
     sensors: Option<Sensors>,
     /// Lo pintado: píldora y su tamaño.
     meter: Option<MemoryRenderBuffer>,
+}
+
+impl Gaming {
+    /// Hay un juego delante ahora mismo.
+    pub fn playing(&self) -> bool {
+        self.front.is_some()
+    }
+
+    /// Desde cuándo se juega en `window`, si es de un juego.
+    pub fn played_since(&self, window: &Window) -> Option<Instant> {
+        self.plays.iter().find(|p| p.window == *window).map(|p| p.since)
+    }
 }
 
 fn new_images(surface: &WlSurface) -> Vec<WlSurface> {
@@ -156,6 +169,7 @@ impl CairnState {
                     app: gaming.known.as_ref().map(|k| k.app.clone()).unwrap_or_default(),
                     title: super::focus::title_of(window),
                     started,
+                    since: now,
                     source: None,
                     counts: Vec::new(),
                     frames: Frames::default(),

@@ -1,7 +1,9 @@
-//! Se porta como un juego: `--game APP_ID [fullscreen] [maximized] [own-header] [every=MS]`. Clic izquierdo retiene el ratón y
+//! Se porta como un juego: `--game APP_ID [fullscreen] [maximized] [own-header] [clingy] [every=MS]`. Clic izquierdo retiene el ratón y
 //! lo suelta; el derecho lo confina a la ventana; la tecla C esconde el cursor y lo vuelve a
 //! sacar como Xwayland: solo si el compositor avisó de que el anterior ya se vio. Con `every`
-//! entrega una imagen nueva cada tantos milisegundos; si no, solo la primera.
+//! entrega una imagen nueva cada tantos milisegundos; si no, solo la primera. Con `clingy`
+//! pide volver delante en cuanto pierde el teclado, como hacen algunos juegos por el puente
+//! de X11: con un permiso de activación propio y pidiendo otra vez la pantalla completa.
 use std::os::fd::AsFd;
 
 use wayland_client::protocol::{
@@ -9,6 +11,10 @@ use wayland_client::protocol::{
     wl_shm_pool, wl_surface,
 };
 use wayland_client::{Connection, Dispatch, QueueHandle, WEnum, delegate_noop};
+use wayland_protocols::xdg::activation::v1::client::{
+    xdg_activation_token_v1::{self as token, XdgActivationTokenV1},
+    xdg_activation_v1::XdgActivationV1,
+};
 use wayland_protocols::wp::pointer_constraints::zv1::client::{
     zwp_confined_pointer_v1::{self as confined, ZwpConfinedPointerV1},
     zwp_locked_pointer_v1::{self as locked, ZwpLockedPointerV1},
@@ -47,6 +53,9 @@ struct Game {
     lock: Option<ZwpLockedPointerV1>,
     confine: Option<ZwpConfinedPointerV1>,
     done: bool,
+    activation: Option<XdgActivationV1>,
+    top: Option<xdg_toplevel::XdgToplevel>,
+    clingy: bool,
 }
 
 impl Game {
@@ -90,8 +99,22 @@ impl Dispatch<wl_registry::WlRegistry, ()> for Game {
             "zwp_pointer_constraints_v1" => s.constraints = Some(r.bind(name, 1, qh, ())),
             "zwp_relative_pointer_manager_v1" => s.relative = Some(r.bind(name, 1, qh, ())),
             "zxdg_decoration_manager_v1" => s.decoration = Some(r.bind(name, 1, qh, ())),
+            "xdg_activation_v1" => s.activation = Some(r.bind(name, 1, qh, ())),
             _ => {}
         }
+    }
+}
+
+impl Dispatch<XdgActivationTokenV1, ()> for Game {
+    fn event(s: &mut Self, asked: &XdgActivationTokenV1, e: token::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        let token::Event::Done { token } = e else { return };
+        if let (Some(activation), Some(surface), Some(top)) = (&s.activation, &s.surface, &s.top) {
+            activation.activate(token, surface);
+            top.unset_fullscreen();
+            top.set_fullscreen(None);
+            println!("asked to come back");
+        }
+        asked.destroy();
     }
 }
 
@@ -168,7 +191,14 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for Game {
     fn event(s: &mut Self, _: &wl_keyboard::WlKeyboard, e: wl_keyboard::Event, _: &(), _: &Connection, qh: &QueueHandle<Self>) {
         match e {
             wl_keyboard::Event::Enter { .. } => println!("keyboard enter"),
-            wl_keyboard::Event::Leave { .. } => println!("keyboard leave"),
+            wl_keyboard::Event::Leave { .. } => {
+                println!("keyboard leave");
+                if let (true, Some(activation), Some(surface)) = (s.clingy, &s.activation, &s.surface) {
+                    let token = activation.get_activation_token(qh, ());
+                    token.set_surface(surface);
+                    token.commit();
+                }
+            }
             wl_keyboard::Event::Key { key: KEY_C, state: WEnum::Value(wl_keyboard::KeyState::Pressed), .. } => {
                 s.pointer.as_ref().unwrap().set_cursor(s.enter, None, 0, 0);
                 s.show_cursor(qh);
@@ -224,6 +254,7 @@ impl Dispatch<xdg_surface::XdgSurface, ()> for Game {
 }
 
 delegate_noop!(Game: ignore wl_compositor::WlCompositor);
+delegate_noop!(Game: ignore XdgActivationV1);
 delegate_noop!(Game: ignore wl_shm::WlShm);
 delegate_noop!(Game: ignore wl_shm_pool::WlShmPool);
 delegate_noop!(Game: ignore wl_buffer::WlBuffer);
@@ -266,6 +297,8 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     }
     game.cursor = Some((compositor.create_surface(&qh, ()), game.solid(24, 24, 0xffff2020, &qh)));
     game.surface = Some(surface.clone());
+    game.top = Some(top);
+    game.clingy = args.iter().any(|a| a == "clingy");
     surface.commit();
     let every = args.iter().find_map(|a| a.strip_prefix("every=")?.parse().ok()).map(std::time::Duration::from_millis);
     let mut next = std::time::Instant::now();

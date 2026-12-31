@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-31",
+  "commands": ["docs/desktop/fullscreen/volver.sh sysroot/usr/bin", "docs/desktop/fullscreen/bloqueo.sh sysroot/usr/bin"],
+  "accelerator": "kvm",
+  "observed_on_pc": "Metro Last Light Redux: la sesión se bloqueó jugando y el juego volvía delante al cambiar de ventana",
+  "before": {
+    "binaries": "cairn-desktop 2026.12.31.2017-3",
+    "volver": "el juego recupera el teclado al salir con Alt + Tab",
+    "bloqueo": "se bloquea a los 60 s con un juego delante y también usando solo el mando"
+  },
+  "after": { "volver": "6 comprobaciones, 0 fallos", "bloqueo": "3 comprobaciones, 0 fallos" },
+  "regressions": { "juego.sh": "0 fallos", "medidor.sh": "0 fallos" },
+  "unit_tests": "cargo test -p cairn-compositor --features backend-drm: 36 pasan, 0 fallan",
+  "pending": "Metro en el PC con la actualización instalada"
+}
