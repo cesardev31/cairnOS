@@ -5,7 +5,7 @@ El compositor usa Smithay 0.7 y un espacio de ventanas `xdg-shell`. Los backends
 ## Presentación
 
 - `backend/winit.rs`: ventana anidada con tamaño solicitado, despacho de clientes antes de renderizar, comprobación de errores de bind/render/submit y salida limpia. Identifica GL_RENDERER, GL_VENDOR y GL_VERSION.
-- `backend/drm.rs`: GPU primaria del seat, conectores conectados, modo preferido y CRTC compatible; buffers GBM de scanout, sincronización, page flips y reciclado de buffers tras VBlank. Soporta una salida activa y vuelve a explorar esa GPU al recibir hotplug o reactivar la sesión. No es todavía un gestor de varias pantallas.
+- `backend/drm.rs`: GPU primaria del seat, conectores conectados, modo preferido y CRTC compatible; buffers GBM de scanout, sincronización, page flips y reciclado de buffers tras VBlank. Vuelve a explorar esa GPU al recibir hotplug o reactivar la sesión, y compone cada pantalla por separado (ver «Varias pantallas» en `docs/desktop/README.md`).
 - `backend/render.rs`: dibuja ventanas, cursor del cliente con hotspot, ocultación y cursor de reserva. Los errores de renderizado se propagan; no se notifican cuadros exitosos tras un fallo.
 - `wayland/input.rs`: teclado XKB, ratón relativo/absoluto, botones y ejes. El hit test incluye subsuperficies y sus coordenadas. Super+Tab cambia el foco y Super+Q termina la sesión. En DRM, Ctrl+Alt+F1..F12 solicita el cambio de VT mediante libseat.
 

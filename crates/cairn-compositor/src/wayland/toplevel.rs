@@ -2,6 +2,7 @@
 //! `wlr-foreign-toplevel-management-v1` (versión 2: también la pantalla completa).
 use super::CairnState;
 use smithay::desktop::Window;
+use smithay::output::Output;
 use smithay::desktop::{WindowSurfaceType, layer_map_for_output};
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 use smithay::reexports::wayland_protocols_wlr::foreign_toplevel::v1::server::{
@@ -40,14 +41,28 @@ impl Toplevels {
     }
 }
 
-#[derive(Default, PartialEq, Eq)]
+#[derive(Default, PartialEq)]
 struct Snapshot {
     title: String,
     app_id: String,
     states: Vec<u32>,
+    /// Pantalla en la que se ve; ninguna si está minimizada o en otro escritorio.
+    output: Option<Output>,
 }
 
 impl Snapshot {
+    /// La ventana pasa de una pantalla a otra. Un cliente que aún no conoce la nueva se queda
+    /// sin saberlo.
+    fn send_output(&self, previous: Option<&Output>, handle: &Handle) {
+        let Some(client) = handle.client() else { return };
+        for output in previous.into_iter().flat_map(|o| o.client_outputs(&client)) {
+            handle.output_leave(&output);
+        }
+        for output in self.output.iter().flat_map(|o| o.client_outputs(&client)) {
+            handle.output_enter(&output);
+        }
+    }
+
     /// Los estados que entiende este cliente: la pantalla completa es de la versión 2.
     fn send_states(&self, handle: &Handle) {
         let known = self.states.iter().filter(|s| **s != FULLSCREEN || handle.version() >= 2);
@@ -155,6 +170,10 @@ impl CairnState {
             title,
             app_id,
             states: flags,
+            output: self.space.element_location(window).and_then(|_| {
+                let area = self.area_of(window);
+                self.desktop_outputs().into_iter().find(|(_, corner)| *corner == area.loc).map(|(output, _)| output)
+            }),
         }
     }
 
@@ -219,6 +238,7 @@ impl CairnState {
                     let snapshot = self.snapshot(window);
                     handle.title(snapshot.title.clone());
                     handle.app_id(snapshot.app_id.clone());
+                    snapshot.send_output(None, &handle);
                     snapshot.send_states(&handle);
                     handle.done();
                     handles.push((manager.clone(), window.clone(), handle, snapshot));
@@ -236,6 +256,9 @@ impl CairnState {
                 }
                 if previous.app_id != next.app_id {
                     handle.app_id(next.app_id.clone());
+                }
+                if previous.output != next.output {
+                    next.send_output(previous.output.as_ref(), handle);
                 }
                 if previous.states != next.states {
                     next.send_states(handle);
@@ -339,12 +362,11 @@ impl Dispatch<Handle, Window> for CairnState {
                 if width == 0 || height == 0 {
                     return;
                 }
-                let map = layer_map_for_output(&state.output);
-                let origin = map
-                    .layer_for_surface(&surface, WindowSurfaceType::TOPLEVEL)
-                    .and_then(|layer| map.layer_geometry(layer))
-                    .map(|geometry| geometry.loc);
-                drop(map);
+                let origin = state.layer_home(&surface).and_then(|(output, corner)| {
+                    let map = layer_map_for_output(&output);
+                    let layer = map.layer_for_surface(&surface, WindowSurfaceType::TOPLEVEL)?;
+                    map.layer_geometry(layer).map(|geometry| corner + geometry.loc)
+                });
                 if let Some(origin) = origin {
                     let rect = Rectangle::new(origin + Point::from((x, y)), (width, height).into());
                     state.toplevels.icons.push((window.clone(), rect));

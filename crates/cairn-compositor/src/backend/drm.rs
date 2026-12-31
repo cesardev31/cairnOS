@@ -343,7 +343,11 @@ impl Scanout {
             // Nada cambió: no se presenta el búfer (queda para el siguiente cuadro)
             // y la GPU no repite el page flip. Los clientes reciben su aviso de
             // cuadro al ritmo del modo.
-            if !other_damaged {
+            if other_damaged {
+                // Las capturas de lo que hay en ellas también tienen algo nuevo.
+                state.capture.scene += 1;
+                state.wake();
+            } else {
                 self.idle_since = Some(Instant::now());
             }
             state.idle_frame();

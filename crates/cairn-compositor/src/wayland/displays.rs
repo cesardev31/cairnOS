@@ -4,11 +4,12 @@
 //! la isla. Las demás amplían el escritorio a su lado o repiten lo que muestra la
 //! principal. Qué se enciende y dónde va lo decide `cairn_shell::displays::arrange`
 //! con lo elegido en Ajustes; el backend pone el modo y llama a [`CairnState::place_extras`].
-use smithay::desktop::Window;
+use smithay::desktop::{Window, WindowSurfaceType, layer_map_for_output};
 use smithay::output::{Mode, Output, PhysicalProperties, Scale, Subpixel};
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 use smithay::reexports::wayland_server::backend::GlobalId;
 use smithay::reexports::wayland_server::protocol::wl_output::WlOutput;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, Rectangle, Size, Transform};
 
 use super::CairnState;
@@ -52,6 +53,36 @@ impl CairnState {
             .into_iter()
             .find(|a| a.to_f64().contains(point))
             .unwrap_or_else(|| self.primary_area())
+    }
+
+    /// Pantallas del escritorio y dónde empieza cada una; la principal, primero. Cada una tiene
+    /// sus propias capas (paneles, menús…).
+    pub fn desktop_outputs(&self) -> Vec<(Output, Point<i32, Logical>)> {
+        let mut outputs = vec![(self.output.clone(), Point::default())];
+        outputs.extend(self.extras.iter().filter(|e| !e.mirror).map(|e| (e.output.clone(), e.area.loc)));
+        outputs
+    }
+
+    /// Pantalla y sitio de la capa `surface`.
+    pub fn layer_home(&self, surface: &WlSurface) -> Option<(Output, Point<i32, Logical>)> {
+        self.desktop_outputs()
+            .into_iter()
+            .find(|(output, _)| layer_map_for_output(output).layer_for_surface(surface, WindowSurfaceType::TOPLEVEL).is_some())
+    }
+
+    /// Dónde se abre lo nuevo: en la pantalla del puntero, sin lo que ocupan la barra y el dock.
+    pub fn opening_area(&self) -> Rectangle<i32, Logical> {
+        let area = self.area_at(self.pointer_location);
+        if area == self.primary_area() { self.work_area() } else { area }
+    }
+
+    /// Una pantalla que se va se lleva sus capas: quien las puso las pondrá en otra.
+    fn close_layers(output: &Output) {
+        let layers: Vec<_> = layer_map_for_output(output).layers().cloned().collect();
+        for layer in layers {
+            layer.layer_surface().send_close();
+            layer_map_for_output(output).unmap_layer(&layer);
+        }
     }
 
     /// La pantalla añadida que pide una app para ponerse a pantalla completa.
@@ -113,6 +144,7 @@ impl CairnState {
             if wanted.iter().any(|w| w.connector == extra.output.name()) {
                 kept.push(extra);
             } else {
+                Self::close_layers(&extra.output);
                 self.space.unmap_output(&extra.output);
                 self.display_handle.remove_global::<Self>(extra.global);
             }
@@ -142,7 +174,10 @@ impl CairnState {
             extra.mirror = item.mirror;
             extra.output.change_current_state(Some(item.mode), Some(Transform::Normal), Some(Scale::Integer(1)), Some(area.loc));
             extra.output.set_preferred(item.mode);
+            // Las capas a pantalla completa toman el tamaño nuevo.
+            layer_map_for_output(&extra.output).arrange();
             if item.mirror {
+                Self::close_layers(&extra.output);
                 // En espejo no es parte del escritorio: las ventanas no entran en ella.
                 self.space.unmap_output(&extra.output);
             } else {

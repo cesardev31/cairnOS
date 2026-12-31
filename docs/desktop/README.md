@@ -242,6 +242,18 @@ Es un juego lo que diga la biblioteca de Juegos (`~/.cache/cairn/games/windows`,
 Prueba: [fullscreen/medidor.sh](fullscreen/medidor.sh), con [resultado](fullscreen/medidor.json):
 un juego que entrega 25 imágenes por segundo tiene que dar 25.
 
+## Varias pantallas
+
+La barra, el dock y las islas viven en la principal. Lo que se abre un momento sale en la pantalla del puntero: la vista de ventanas (con las ventanas de esa pantalla), la caja de apps y el buscador, Alt + Tab, el portapapeles y los demás paneles, los menús y el recorte. Impr Pant guarda la pantalla del puntero. Las ventanas nuevas también se abren ahí.
+
+Una capa no puede cambiar de pantalla. Para enseñar un panel en otra, el escritorio crea ahí una capa igual y deja vacía la de siempre, que vuelve cuando el panel hace falta en la principal; así conserva su orden respecto al dock y las islas (`wayland/monitors.rs`). El compositor lleva las capas de cada pantalla por separado, con su vidrio. Si la pantalla se desenchufa con algo abierto, el panel pasa a la principal.
+
+El compositor dice al escritorio en qué pantalla se ve cada ventana (`output_enter` de `wlr-foreign-toplevel`): una maximizada en otra pantalla no esconde la barra y el dock de la principal.
+
+Al compartir pantalla en una videollamada, cada una que amplía el escritorio sale por separado.
+
+La prueba, con dos pantallas en una máquina de prueba, es `displays/segunda.sh`; su resultado, `displays/segunda.json`. `displays/testbed.json` es la de enchufar, mover ventanas y duplicar.
+
 ## Dock e isla dinámica
 
 ### Dock

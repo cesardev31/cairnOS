@@ -39,11 +39,12 @@ use smithay::reexports::wayland_protocols::ext::image_copy_capture::v1::server::
     ext_image_copy_capture_session_v1::{self as session, ExtImageCopyCaptureSessionV1 as Session},
 };
 use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
+use smithay::reexports::wayland_server::protocol::wl_output::WlOutput;
 use smithay::reexports::wayland_server::protocol::wl_shm;
 use smithay::reexports::wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
 };
-use smithay::utils::{IsAlive, Logical, Size};
+use smithay::utils::{IsAlive, Logical, Rectangle, Size};
 use smithay::wayland::foreign_toplevel_list::{
     ForeignToplevelHandle, ForeignToplevelListHandler, ForeignToplevelListState,
 };
@@ -64,7 +65,8 @@ pub struct Capture {
 #[derive(Clone)]
 pub enum Target {
     Window(Window),
-    Output,
+    /// Parte del escritorio que muestra una pantalla añadida; `None`, la principal.
+    Output(Option<Rectangle<i32, Logical>>),
 }
 
 pub struct PendingFrame {
@@ -156,7 +158,7 @@ pub fn capture_size(window: &Window) -> Size<i32, Logical> {
 #[derive(Clone)]
 pub enum SourceData {
     Window(Option<String>),
-    Output,
+    Output(Option<WlOutput>),
 }
 
 impl CairnState {
@@ -168,7 +170,10 @@ impl CairnState {
                 let size = capture_size(&window);
                 Some((Target::Window(window), size))
             }
-            SourceData::Output => Some((Target::Output, self.output.current_mode()?.size.to_logical(1))),
+            SourceData::Output(output) => Some(match self.requested_area(output.as_ref()) {
+                Some(area) => (Target::Output(Some(area)), area.size),
+                None => (Target::Output(None), self.output.current_mode()?.size.to_logical(1)),
+            }),
         }
         .filter(|(_, size)| size.w > 0 && size.h > 0)
     }
@@ -261,9 +266,8 @@ impl Dispatch<OutputManager, ()> for CairnState {
         _: &DisplayHandle,
         init: &mut DataInit<'_, Self>,
     ) {
-        // Hay una sola salida activa: cualquier `wl_output` es ella.
-        if let output_manager::Request::CreateSource { source, .. } = request {
-            init.init(source, SourceData::Output);
+        if let output_manager::Request::CreateSource { source, output } = request {
+            init.init(source, SourceData::Output(Some(output)));
         }
     }
 }

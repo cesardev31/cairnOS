@@ -53,7 +53,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{
     Dispatch, Display, DisplayHandle, GlobalDispatch, Resource,
 };
-use smithay::utils::{Clock, Logical, Monotonic, Point, Serial, Size};
+use smithay::utils::{Clock, Logical, Monotonic, Point, Rectangle, Serial, Size};
 use smithay::wayland::buffer::BufferHandler;
 use smithay::wayland::compositor::{
     CompositorClientState, CompositorHandler, CompositorState, is_sync_subsurface,
@@ -93,6 +93,13 @@ pub struct CairnClientState {
 impl ClientData for CairnClientState {
     fn initialized(&self, _client_id: ClientId) {}
     fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
+}
+
+/// Una captura pedida: a dónde va, tras qué cuadro y de qué pantalla (`None`, la principal).
+pub struct Shot {
+    pub path: std::path::PathBuf,
+    pub at: u64,
+    pub area: Option<Rectangle<i32, Logical>>,
 }
 
 /// Estado principal del compositor Wayland de CairnOS.
@@ -178,7 +185,9 @@ pub struct CairnState {
     /// motivo para volver a componer.
     pub last_activity: std::time::Instant,
     pub frame_limit: Option<u64>,
-    pub screenshot: std::cell::RefCell<Vec<(std::path::PathBuf, u64)>>,
+    pub screenshot: std::cell::RefCell<Vec<Shot>>,
+    /// Esquina de la pantalla congelada para el recorte: el escritorio lo abre ahí.
+    pub snip_corner: Point<i32, Logical>,
     /// Apagar la pantalla, suspender, tapa y batería.
     pub power: power::Power,
     /// Paneles táctiles que entrega libinput; la tecla Fn del panel los apaga.
@@ -504,7 +513,8 @@ impl CairnState {
             keyboards: cairn_shell::preferences::load().map(|p| p.keyboard),
             last_activity: std::time::Instant::now(),
             frame_limit: config.frame_limit,
-            screenshot: std::cell::RefCell::new(config.screenshot.clone()),
+            screenshot: std::cell::RefCell::new(config.screenshot.iter().map(|(path, at)| Shot { path: path.clone(), at: *at, area: None }).collect()),
+            snip_corner: Point::default(),
             power: power::Power::default(),
             #[cfg(feature = "backend-drm")]
             touchpads: Vec::new(),
@@ -541,8 +551,8 @@ impl CairnState {
     }
 
     /// Hay o pudo haber algo que cambiar en la pantalla.
-    /// Impr Pant: guarda la pantalla principal como PNG en la carpeta de
-    /// imágenes tras el próximo cuadro. Con la sesión bloqueada no captura.
+    /// Impr Pant: guarda la pantalla en la que está el puntero como PNG en la carpeta
+    /// de imágenes tras el próximo cuadro. Con la sesión bloqueada no captura.
     pub fn request_screenshot(&mut self) {
         if self.lock.active {
             return;
@@ -551,7 +561,7 @@ impl CairnState {
             eprintln!("{{\"screenshot\":\"sin carpeta de imágenes\"}}");
             return;
         };
-        self.screenshot.borrow_mut().push((path, self.presented_frames + 1));
+        self.shoot(path);
         self.wake();
     }
 
@@ -563,8 +573,16 @@ impl CairnState {
         }
         let Some(path) = cairn_shell::hotkeys::snip_path() else { return };
         let _ = std::fs::remove_file(&path);
-        self.screenshot.borrow_mut().push((path, self.presented_frames + 1));
+        self.shoot(path);
         self.wake();
+    }
+
+    /// Captura la pantalla del puntero en el próximo cuadro.
+    fn shoot(&mut self, path: std::path::PathBuf) {
+        let area = self.area_at(self.pointer_location);
+        self.snip_corner = area.loc;
+        let area = (area != self.primary_area()).then_some(area);
+        self.screenshot.borrow_mut().push(Shot { path, at: self.presented_frames + 1, area });
     }
 
     pub fn wake(&mut self) {
@@ -631,9 +649,17 @@ impl CairnState {
         // De arriba abajo, la primera capa cuya región de entrada acepta el
         // punto. `layer_under` solo mira la geometría: una capa a pantalla
         // completa sin región de entrada (un menú cerrado) taparía a las demás.
-        let map = layer_map_for_output(&self.output);
+        let (output, corner) = self
+            .desktop_outputs()
+            .into_iter()
+            .find(|(output, corner)| {
+                let size = output.current_mode().map_or(self.output_size, |m| m.size.to_logical(1));
+                Rectangle::new(*corner, size).to_f64().contains(point)
+            })
+            .unwrap_or_else(|| (self.output.clone(), Point::default()));
+        let map = layer_map_for_output(&output);
         map.layers_on(layer).rev().find_map(|surface| {
-            let origin = map.layer_geometry(surface)?.loc;
+            let origin = corner + map.layer_geometry(surface)?.loc;
             let (wl_surface, offset) = surface.surface_under(
                 point - origin.to_f64(),
                 WindowSurfaceType::ALL,
@@ -672,7 +698,7 @@ impl CairnState {
         if !dialog {
             return;
         }
-        let area = self.work_area();
+        let area = self.opening_area();
         let x = area.loc.x + (area.size.w - size.w) / 2;
         let y = area.loc.y + (area.size.h - size.h + decoration_h()) / 2;
         let place = (x.max(area.loc.x), y.max(area.loc.y + decoration_h()));
@@ -726,13 +752,10 @@ impl CairnState {
             );
         }
         self.send_cursor_frame();
-        for layer in layer_map_for_output(&self.output).layers() {
-            layer.send_frame(
-                &self.output,
-                time,
-                Some(std::time::Duration::ZERO),
-                |_, _| Some(self.output.clone()),
-            );
+        for (output, _) in self.desktop_outputs() {
+            for layer in layer_map_for_output(&output).layers() {
+                layer.send_frame(&output, time, Some(std::time::Duration::ZERO), |_, _| Some(output.clone()));
+            }
         }
     }
 }
@@ -1057,7 +1080,8 @@ impl CairnState {
 
     /// Recoloca las capas tras cada commit y envía su configure inicial.
     fn commit_layer(&mut self, surface: &WlSurface) {
-        let mut map = layer_map_for_output(&self.output);
+        let Some((output, _)) = self.layer_home(surface) else { return };
+        let mut map = layer_map_for_output(&output);
         let Some(layer) = map
             .layer_for_surface(surface, WindowSurfaceType::TOPLEVEL)
             .cloned()
@@ -1102,25 +1126,33 @@ impl WlrLayerShellHandler for CairnState {
     fn new_layer_surface(
         &mut self,
         surface: WlrLayerSurface,
-        _output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
+        output: Option<smithay::reexports::wayland_server::protocol::wl_output::WlOutput>,
         _layer: Layer,
         namespace: String,
     ) {
-        // Una sola salida activa: toda capa se asigna a ella.
-        let mut map = layer_map_for_output(&self.output);
+        // La que pide; si no dice cuál o ya no está, la principal.
+        let wanted = output.and_then(|o| smithay::output::Output::from_resource(&o));
+        let output = self.desktop_outputs().into_iter().map(|(o, _)| o).find(|o| Some(o) == wanted.as_ref());
+        let mut map = layer_map_for_output(output.as_ref().unwrap_or(&self.output));
         if let Err(error) = map.map_layer(&LayerSurface::new(surface, namespace.clone())) {
             eprintln!("cairn-compositor: capa {namespace} rechazada: {error}");
         }
     }
 
     fn layer_destroyed(&mut self, surface: WlrLayerSurface) {
-        let mut map = layer_map_for_output(&self.output);
-        let layer = map
-            .layers()
-            .find(|layer| layer.layer_surface() == &surface)
-            .cloned();
-        if let Some(layer) = layer {
-            map.unmap_layer(&layer);
+        for (output, _) in self.desktop_outputs() {
+            let mut map = layer_map_for_output(&output);
+            let layer = map.layers().find(|layer| layer.layer_surface() == &surface).cloned();
+            if let Some(layer) = layer {
+                map.unmap_layer(&layer);
+            }
+        }
+        // Si tenía el teclado (un panel que cambia de pantalla), vuelve a quien lo tenía antes.
+        if let Some(keyboard) = self.seat.get_keyboard()
+            && keyboard.current_focus().as_ref() == Some(surface.wl_surface())
+        {
+            let restore = self.layer_keyboard_restore.take();
+            keyboard.set_focus(self, restore, smithay::utils::SERIAL_COUNTER.next_serial());
         }
     }
 }
@@ -1138,7 +1170,7 @@ impl XdgShellHandler for CairnState {
         let waits = !deferred && self.front().is_some();
         if waits { window.user_data().insert_if_missing(|| focus::Waiting); }
         let ahead = !deferred && !waits;
-        let area = self.work_area();
+        let area = self.opening_area();
         let (x, y) = self
             .window_cascade
             .next_position(area.size.w, area.size.h - decoration_h());
@@ -1537,7 +1569,7 @@ impl CairnState {
     pub fn surface_visible(&self, surface: &WlSurface) -> bool {
         let root = pointer::root_of(surface);
         self.space.elements().any(|w| smithay::wayland::seat::WaylandFocus::wl_surface(w).is_some_and(|s| *s == root))
-            || smithay::desktop::layer_map_for_output(&self.output).layers().any(|l| *l.wl_surface() == root)
+            || self.layer_home(&root).is_some()
     }
 
     /// Decide qué toca hacer con la energía y lo hace.

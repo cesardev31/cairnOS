@@ -21,6 +21,7 @@ use wayland_client::protocol::{
     wl_callback::{self, WlCallback},
     wl_compositor::WlCompositor,
     wl_keyboard::{self, WlKeyboard},
+    wl_output::WlOutput,
     wl_pointer::{self, WlPointer},
     wl_region::WlRegion,
     wl_registry::WlRegistry,
@@ -85,6 +86,8 @@ use crate::island::IslandAction;
 use crate::paint::{Canvas, Rect};
 use crate::scene::DesktopShell;
 use xkbcommon::xkb;
+
+mod monitors;
 
 /// Franja del dock: contenedor, iconos magnificados, rebote y etiqueta.
 const DOCK_SURFACE_H: u32 = 200;
@@ -329,12 +332,15 @@ struct Toplevel {
     maximized: bool,
     /// A pantalla completa: además, los bordes son de la ventana.
     fullscreen: bool,
+    /// Pantalla en la que se ve; ninguna si está minimizada o en otro escritorio.
+    output: Option<WlOutput>,
     /// Último rectángulo del icono enviado con `set_rectangle`.
     icon: Option<(i32, i32, i32, i32)>,
 }
 
 struct App {
     compositor: WlCompositor,
+    monitors: monitors::Monitors,
     seat: Option<WlSeat>,
     toplevels: Vec<Toplevel>,
     shm: WlShm,
@@ -535,6 +541,11 @@ struct WorkspaceWindow {
 }
 
 impl WorkspaceWindow {
+    /// Su sitio en el escritorio.
+    fn rect(&self) -> Rect {
+        Rect::new(self.x as f32, self.y as f32, self.width as f32, self.height as f32)
+    }
+
     /// Una línea de la respuesta a `list`.
     fn parse(line: &str) -> Option<Self> {
         let mut f = line.split('\t');
@@ -670,7 +681,7 @@ impl App {
     /// Dibuja la superficie y devuelve su región de entrada y su vidrio
     /// (rectángulo y radio), ambos en coordenadas de la superficie.
     fn paint(&mut self, kind: Kind, canvas: &mut Canvas) -> (Option<Rect>, Option<(Rect, f32)>) {
-        let (ow, oh) = self.output();
+        let (ow, oh) = self.room(kind);
         let (ox, oy) = self.origin(kind);
         match kind {
             Kind::Wallpaper => {
@@ -1789,7 +1800,7 @@ impl App {
         let thumb = if job.target == CaptureTarget::Overview {
             // Al tamaño en que se mostrará (una ventana sola ocupa hasta el
             // `MAX_SCALE` de la pantalla): más pequeña se vería borrosa.
-            let (ow, oh) = self.output();
+            let (ow, oh) = self.room(Kind::Launcher);
             let scale = crate::window_overview::MAX_SCALE;
             crate::previews::thumbnail_within(map, w as usize, h as usize, *stride as usize, opaque, ow * scale, oh * scale)
         } else {
@@ -1872,6 +1883,11 @@ impl App {
 
     /// Sitio del dock en la salida, para que la caja salga junto a él.
     fn launcher_place(&self) -> crate::launcher::Place {
+        if self.lent(Kind::Launcher).is_some() {
+            // En otra pantalla no hay dock: sale abajo, centrada.
+            let (w, h) = self.room(Kind::Launcher);
+            return crate::launcher::Place { dock: Rect::new(w * 0.5, h, 0.0, 0.0), mode: DockMode::Floating, button: (w * 0.5, h) };
+        }
         let (output, dock) = (self.output(), &self.shell.dock);
         let button = dock
             .index_of(crate::dock::LAUNCHER_ID)
@@ -1933,6 +1949,7 @@ impl App {
     }
 
     fn open_launcher(&mut self, view: crate::launcher::View) {
+        self.lend(Kind::Launcher, self.here());
         self.load_catalog();
         // Un juego recién instalado sale la próxima vez: buscarlo puede despertar un disco.
         crate::games::refresh(false);
@@ -2213,6 +2230,8 @@ impl App {
             return false;
         };
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        // El dock está en la principal: el arrastre va en las coordenadas del escritorio.
+        let (left, top) = self.corner(Kind::Launcher);
         if self.shell.dock.drag.is_none() {
             if ((x - start.0).powi(2) + (y - start.1).powi(2)).sqrt() < crate::dock::DRAG_THRESHOLD {
                 return true;
@@ -2221,18 +2240,19 @@ impl App {
             let (Some(entry), Some(tile)) = (self.catalog.get(index), tile) else {
                 return true;
             };
-            let home = crate::launcher::icon_in(&self.launcher, tile);
+            let mut home = crate::launcher::icon_in(&self.launcher, tile);
+            (home.x, home.y) = (home.x + left, home.y + top);
             let (base, reduced) = (self.shell.dock.base_icon_px, self.shell.reduced_motion);
             self.shell.dock.landing = None;
-            self.shell.dock.begin_external_drag(&entry.id, &entry.name, (x, y));
-            self.ghost = Some(Ghost::lift(&entry.id, &entry.name, home, (x, y), base, reduced));
+            self.shell.dock.begin_external_drag(&entry.id, &entry.name, (x + left, y + top));
+            self.ghost = Some(Ghost::lift(&entry.id, &entry.name, home, (x + left, y + top), base, reduced));
             self.ghost_home = Some(home);
             self.launcher.press(None);
             self.launcher.lifted = Some(index);
             eprintln!("{{\"shell\":\"launcher-drag\",\"app\":{:?}}}", entry.id);
             self.surfaces[Kind::Launcher as usize].dirty = true;
         }
-        self.carry((x, y));
+        self.carry((x + left, y + top));
         true
     }
 
@@ -2431,11 +2451,12 @@ impl App {
             ));
         }
         items.push((tr("Cancelar").into(), MenuAction::Cancel));
+        self.lend(Kind::Menu, self.lent(kind));
         self.show_menu(&format!("{kind:?}"), (x, y), items);
     }
 
     fn show_menu(&mut self, source: &str, (x, y): (f32, f32), items: Vec<(String, MenuAction)>) {
-        let (ow, oh) = self.output();
+        let (ow, oh) = self.room(Kind::Menu);
         let height = items.len() as f32 * 34.0 + 12.0;
         self.menu = Some(ContextMenu {
             rect: Rect::new(
@@ -2585,7 +2606,7 @@ impl App {
         }
         if self.pointer_on == Some(Kind::Launcher) && self.overview.open {
             use crate::window_overview::Hit;
-            let hit = self.overview.hit(self.output(), x, y);
+            let hit = self.overview.hit(self.room(Kind::Launcher), x, y);
             let hover = (hit != Hit::Empty).then_some(hit);
             if self.overview.hover != hover {
                 self.overview.hover = hover;
@@ -2832,13 +2853,9 @@ impl App {
             return;
         }
         self.terminal_menu_stamp = stamp;
-        let Some((x, y)) = compositor_request("pointer").and_then(|r| {
-            let (x, y) = r.trim().split_once('\t')?;
-            Some((x.parse::<f32>().ok()?, y.parse::<f32>().ok()?))
-        }) else {
-            return;
-        };
-        self.show_menu("Terminal", (x, y), vec![
+        let Some(at) = monitors::ask("pointer") else { return };
+        let at = self.lend_at(Kind::Menu, at);
+        self.show_menu("Terminal", at, vec![
             (format!("{}\tCtrl+C", tr("Copiar")), MenuAction::Terminal("copy")),
             (format!("{}\tCtrl+V", tr("Pegar")), MenuAction::Terminal("paste")),
             (format!("{}\tCtrl+{}+F", tr("Buscar"), tr("Mayús")), MenuAction::Terminal("search")),
@@ -2960,6 +2977,7 @@ impl App {
             if self.launcher.open {
                 self.toggle_launcher();
             }
+            self.lend(Kind::Launcher, self.here());
             self.topbar.press(reduced);
             self.quick_icon = if self.shell.dock.mode == DockMode::FullBar {
                 let wanted = match panel {
@@ -2984,6 +3002,12 @@ impl App {
                 let battery = (panel == Panel::Battery).then_some(self.topbar_layout.battery).flatten();
                 battery.or_else(|| self.topbar_layout.slots.get(slot).copied()).unwrap_or(self.quick_icon)
             };
+            // En otra pantalla, a la misma distancia de la esquina.
+            let (room, output) = (self.room(Kind::Launcher), self.output());
+            self.quick_icon.x += room.0 - output.0;
+            if self.shell.dock.mode == DockMode::FullBar {
+                self.quick_icon.y += room.1 - output.1;
+            }
         }
         self.quick.set(panel, reduced);
         // Al cerrar la pregunta se conserva: aún se ve mientras se recoge.
@@ -3279,6 +3303,7 @@ impl App {
         }
         self.set_overview(false);
         self.close_previews();
+        self.lend(Kind::Launcher, self.here());
         let ids = self.space_windows();
         let tops: Vec<&Toplevel> = ids.iter().filter_map(|id| self.toplevels.iter().find(|t| t.id == *id)).collect();
         let items: Vec<crate::switcher::Item> = tops
@@ -3330,6 +3355,7 @@ impl App {
         if self.launcher.open {
             self.toggle_launcher();
         }
+        self.lend(Kind::Launcher, self.snipped());
         self.refresh_window_spaces();
         let active = self.active_space();
         // La lista va de la ventana de abajo a la de arriba: se invierte.
@@ -3339,12 +3365,13 @@ impl App {
             .filter(|w| active.is_none() || Some(&w.space) == active.as_ref())
             // Sin las minimizadas ni las pestañas que no se ven.
             .filter(|w| w.identifier.as_deref() != Some("") && !self.toplevel_of(w).is_some_and(|t| t.minimized))
-            .map(|w| Rect::new(w.x as f32, w.y as f32, w.width as f32, w.height as f32))
+            .filter_map(|w| self.on_screen_of(Kind::Launcher, w.rect()))
             .rev()
             .collect();
         match crate::snip::Snip::load(&path, windows) {
             Ok(mut snip) => {
-                snip.pointer = (self.pointer.0 as f32, self.pointer.1 as f32);
+                let (left, top) = self.corner(Kind::Launcher);
+                snip.pointer = monitors::ask("pointer").map_or(snip.pointer, |(x, y)| (x - left, y - top));
                 self.snip = Some(snip);
                 eprintln!("{{\"shell\":\"snip\",\"open\":true}}");
             }
@@ -3363,7 +3390,7 @@ impl App {
             eprintln!("{{\"shell\":\"snip\",\"cancelled\":true}}");
             return;
         };
-        let scale = snip.width as f32 / self.output().0.max(1.0);
+        let scale = snip.width as f32 / self.room(Kind::Launcher).0.max(1.0);
         let saved = snip.crop_png(choice, scale).and_then(|(png, size)| {
             let path = crate::user_dirs::screenshot_path().ok_or("sin carpeta de imágenes")?;
             crate::clipboard::write_atomic(&path, &png).map_err(|e| e.to_string())?;
@@ -3403,6 +3430,7 @@ impl App {
         if self.launcher.open {
             self.toggle_launcher();
         }
+        self.lend(Kind::Launcher, self.here());
         self.refresh_window_spaces();
         let active = self.active_space();
         let item = |top: &Toplevel, source: Rect| {
@@ -3422,11 +3450,13 @@ impl App {
         for window in self.window_spaces.iter().filter(|w| active.is_none() || Some(&w.space) == active.as_ref()) {
             let Some(top) = self.toplevel_of(window).filter(|t| !used.contains(&t.id)) else { continue };
             used.push(top.id);
-            items.push(item(top, Rect::new(window.x as f32, window.y as f32, window.width as f32, window.height as f32)));
+            // Cada pantalla enseña las suyas.
+            let Some(source) = self.on_screen_of(Kind::Launcher, window.rect()) else { continue };
+            items.push(item(top, source));
         }
         // Sin lista del compositor: las ventanas que conoce el escritorio.
         if self.window_spaces.is_empty() {
-            let (ow, oh) = self.output();
+            let (ow, oh) = self.room(Kind::Launcher);
             for top in &self.toplevels {
                 items.push(item(top, Rect::new(ow * 0.2, oh * 0.15, ow * 0.6, oh * 0.6)));
             }
@@ -3443,7 +3473,7 @@ impl App {
     fn overview_click(&mut self) {
         use crate::window_overview::Hit;
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
-        match self.overview.hit(self.output(), x, y) {
+        match self.overview.hit(self.room(Kind::Launcher), x, y) {
             Hit::Window(i) => self.overview_activate(i),
             Hit::Close(i) => {
                 let Some(window) = self.overview.items.get(i).map(|i| i.window) else { return };
@@ -3477,6 +3507,7 @@ impl App {
             if self.launcher.open {
                 self.toggle_launcher();
             }
+            self.lend(Kind::Launcher, self.here());
             self.refresh_window_spaces();
             self.start_workspace_captures();
         }
@@ -3642,7 +3673,7 @@ impl App {
     /// central sale sola si llega una notificación. A pantalla completa (un juego, un
     /// vídeo) acercarse al borde no los saca: vuelven con la caja de apps o las vistas.
     fn hide_targets(&self) -> [f32; 3] {
-        let maximized = self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized);
+        let maximized = self.front().is_some_and(|t| t.maximized);
         let overlay = self.overlay_open();
         let hide = maximized && !overlay;
         if self.immersive() {
@@ -3668,12 +3699,12 @@ impl App {
 
     /// La ventana activa está a pantalla completa y no hay nada abierto encima.
     fn immersive(&self) -> bool {
-        self.toplevels.iter().any(|t| t.active && !t.minimized && t.fullscreen) && !self.overlay_open()
+        self.front().is_some_and(|t| t.fullscreen) && !self.overlay_open()
     }
 
     fn autohide_active(&self) -> bool {
         self.hide_targets()[0] > 0.0 || self.hide_targets()[1] > 0.0
-            || self.toplevels.iter().any(|t| t.active && !t.minimized && t.maximized)
+            || self.front().is_some_and(|t| t.maximized)
     }
 
     fn hide_animating(&self) -> bool {
@@ -4067,24 +4098,7 @@ pub fn run(
             layer.set_margin(0, 0, 0, 0);
         }
         surface.commit();
-        slots[kind as usize] = Some(Surface {
-            surface,
-            _layer: layer,
-            width: size.0,
-            height: size.1,
-            configured: false,
-            dirty: true,
-            frame_pending: false,
-            buffers: Vec::new(),
-            shown: None,
-            input: None,
-            input_rects: Vec::new(),
-            effect: None,
-            glass: None,
-            margin: 0,
-            alpha: None,
-            opacity: 1.0,
-        });
+        slots[kind as usize] = Some(Surface::new(surface, layer, size));
     }
     let mut surfaces: Vec<Surface> = slots.into_iter().map(|s| s.expect("todas las capas creadas")).collect();
 
@@ -4096,7 +4110,8 @@ pub fn run(
     }
     // El fundido de la caja lo hace el compositor, si sabe: así el vidrio
     // aparece a la vez que el contenido.
-    if let Ok(fader) = globals.bind::<WpAlphaModifierV1, _, _>(&qh, 1..=1, ()) {
+    let fader = globals.bind::<WpAlphaModifierV1, _, _>(&qh, 1..=1, ()).ok();
+    if let Some(fader) = &fader {
         let s = &mut surfaces[Kind::Launcher as usize];
         s.alpha = Some(fader.get_surface(&s.surface, &qh, ()));
     }
@@ -4104,9 +4119,15 @@ pub fn run(
         "{{\"shell\":\"glass\",\"available\":{}}}",
         effects.is_some()
     );
+    let mut monitors = monitors::Monitors::new(layer_shell, effects, fader);
+    let outputs = globals.contents().with_list(|list| list.iter().filter(|g| g.interface == "wl_output").map(|g| (g.name, g.version)).collect::<Vec<_>>());
+    for (id, version) in outputs {
+        monitors.connect(globals.registry(), id, version, &qh);
+    }
 
     let mut app = App {
         compositor,
+        monitors,
         seat,
         toplevels: Vec::new(),
         shm,
@@ -4404,18 +4425,6 @@ pub fn run(
     Ok(())
 }
 
-impl Dispatch<WlRegistry, GlobalListContents> for App {
-    fn event(
-        _: &mut Self,
-        _: &WlRegistry,
-        _: <WlRegistry as wayland_client::Proxy>::Event,
-        _: &GlobalListContents,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
-
 impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
     fn event(
         app: &mut Self,
@@ -4432,7 +4441,12 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                 height,
             } => {
                 layer.ack_configure(serial);
-                let s = &mut app.surfaces[*kind as usize];
+                let current = app.surfaces[*kind as usize]._layer == *layer;
+                let s = match app.monitors.waiting(layer) {
+                    Some(waiting) if !current => waiting,
+                    _ if current => &mut app.surfaces[*kind as usize],
+                    _ => return,
+                };
                 if width > 0 {
                     s.width = width;
                 }
@@ -4461,7 +4475,7 @@ impl Dispatch<ZwlrLayerSurfaceV1, Kind> for App {
                     }
                 }
             }
-            zwlr_layer_surface_v1::Event::Closed => app.closed = true,
+            zwlr_layer_surface_v1::Event::Closed => app.layer_closed(layer, *kind),
             _ => {}
         }
     }
@@ -4507,6 +4521,8 @@ impl Dispatch<WlBuffer, usize> for App {
                 keep
             });
             if count != s.buffers.len() { s.shown = None; }
+        } else if let Some(buffer) = app.monitors.waiting_buffer(released) {
+            buffer.busy = false;
         }
     }
 }
@@ -4769,7 +4785,7 @@ impl Dispatch<WlPointer, ()> for App {
 delegate_noop!(App: WlCompositor);
 delegate_noop!(App: WpCursorShapeManagerV1);
 delegate_noop!(App: WpCursorShapeDeviceV1);
-delegate_noop!(App: WlSurface);
+delegate_noop!(App: ignore WlSurface);
 delegate_noop!(App: WlRegion);
 delegate_noop!(App: WlShmPool);
 delegate_noop!(App: ignore WlShm);
@@ -5094,6 +5110,10 @@ impl Dispatch<Handle, ()> for App {
                     app.surfaces[Kind::Dock as usize].dirty = true;
                     app.surfaces[Kind::Island as usize].dirty = true;
                 }
+            }
+            handle::Event::OutputEnter { output } => top.output = Some(output),
+            handle::Event::OutputLeave { output } => {
+                top.output.take_if(|o| *o == output);
             }
             handle::Event::Done => app.update_running_apps(),
             handle::Event::Closed => {

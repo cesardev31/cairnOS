@@ -14,6 +14,7 @@ use smithay::backend::renderer::{
     sync::SyncPoint,
 };
 use smithay::desktop::{PopupManager, layer_map_for_output};
+use smithay::output::Output;
 use smithay::reexports::glow::{HasContext, RENDERER, VENDOR, VERSION};
 use smithay::utils::{Logical, Physical, Point, Rectangle, Scale};
 use smithay::wayland::shell::wlr_layer::Layer;
@@ -25,6 +26,7 @@ use smithay::wayland::alpha_modifier::AlphaModifierSurfaceCachedState;
 use smithay::wayland::compositor::with_states;
 
 use super::blur::{Blur, FadedShape, GlassElement, GlassShape};
+use crate::wayland::Shot;
 use crate::wayland::animation::frame_of;
 use crate::wayland::background_effect;
 
@@ -69,20 +71,22 @@ thread_local! {
     /// desenfocado. Solo se recalcula si cambia el fondo, así que cuesta lo
     /// mismo con una ventana que con veinte.
     static WINDOW_BLUR: RefCell<Option<Blur>> = const { RefCell::new(None) };
+    /// Vidrio de las capas de cada pantalla además de la principal, por su nombre.
+    static EXTRA_BLUR: RefCell<Vec<(String, Blur)>> = const { RefCell::new(Vec::new()) };
     /// Con un renderer por software el desenfoque cuesta cientos de ms por
     /// cuadro: se omite y las superficies quedan con su relleno translúcido.
     static SOFTWARE: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Superficies de las capas dadas, de delante hacia atrás.
+/// Superficies de las capas dadas de una pantalla, de delante hacia atrás.
 fn layer_elements(
     renderer: &mut GlowRenderer,
-    state: &CairnState,
+    output: &Output,
     layers: &[Layer],
     scale: f64,
     offset: (i32, i32),
 ) -> Vec<WaylandSurfaceRenderElement<GlowRenderer>> {
-    let map = layer_map_for_output(&state.output);
+    let map = layer_map_for_output(output);
     let mut out = Vec::new();
     for &layer in layers {
         for surface in map.layers_on(layer).rev() {
@@ -104,8 +108,8 @@ fn layer_elements(
 
 /// Formas de vidrio de las capas superiores, en coordenadas de la salida. Los
 /// clientes las mandan como franjas; se dibujan como un rectángulo redondeado.
-fn glass_shapes(state: &CairnState) -> Vec<FadedShape> {
-    let map = layer_map_for_output(&state.output);
+fn glass_shapes(output: &Output) -> Vec<FadedShape> {
+    let map = layer_map_for_output(output);
     let mut shapes = Vec::new();
     for layer in [Layer::Overlay, Layer::Top] {
         for surface in map.layers_on(layer) {
@@ -294,7 +298,7 @@ fn scene_elements(
 ) -> Result<Vec<CursorElement>, String> {
     let mut elements = front;
     elements.extend(
-        layer_elements(renderer, state, &[Layer::Overlay, Layer::Top], 1.0, (0, 0))
+        layer_elements(renderer, &state.output, &[Layer::Overlay, Layer::Top], 1.0, (0, 0))
             .into_iter()
             .map(CursorElement::from),
     );
@@ -310,7 +314,7 @@ fn scene_elements(
     let mut below = if !software && output_size.w > 1 && output_size.h > 1 {
         let backdrop: Vec<_> = layer_elements(
             renderer,
-            state,
+            &state.output,
             &[Layer::Bottom, Layer::Background],
             0.5,
             state.workspace_background_offset(0.5),
@@ -330,7 +334,7 @@ fn scene_elements(
     below.extend(
         layer_elements(
             renderer,
-            state,
+            &state.output,
             &[Layer::Bottom, Layer::Background],
             1.0,
             state.workspace_background_offset(1.0),
@@ -338,7 +342,7 @@ fn scene_elements(
         .into_iter()
         .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
     );
-    let shapes = glass_shapes(state);
+    let shapes = glass_shapes(&state.output);
     if !SOFTWARE.with(Cell::get) && !shapes.is_empty() && output_size.w > 1 && output_size.h > 1 {
         // El vidrio parte de la escena a media resolución: el desenfoque borra
         // ese detalle y el coste de componerla baja a la cuarta parte.
@@ -346,7 +350,7 @@ fn scene_elements(
         half.extend(
             layer_elements(
                 renderer,
-                state,
+                &state.output,
                 &[Layer::Bottom, Layer::Background],
                 0.5,
                 state.workspace_background_offset(0.5),
@@ -468,6 +472,67 @@ pub fn draw(
         .map_err(|e| format!("{e:?}"))
 }
 
+/// Ventanas y fondo de la pantalla que muestra `area`, a escala `scale`.
+fn extra_scene(state: &CairnState, renderer: &mut GlowRenderer, area: Rectangle<i32, Logical>, scale: f64) -> Vec<ExtraElement> {
+    let primary = state.output_size;
+    let shift: Point<i32, Physical> = Point::<i32, Logical>::from((-area.loc.x, -area.loc.y)).to_f64().to_physical(scale).to_i32_round();
+    let mut elements: Vec<ExtraElement> = window_elements(renderer, state, scale, None)
+        .into_iter()
+        .map(|e| ExtraElement::Scene(RelocateRenderElement::from_element(e, shift, Relocate::Relative)))
+        .collect();
+    // El fondo de la principal cubre esta pantalla sin deformarse.
+    let factor = (area.size.w as f64 / primary.w.max(1) as f64).max(area.size.h as f64 / primary.h.max(1) as f64);
+    let offset: Point<i32, Physical> = (
+        ((area.size.w as f64 - primary.w as f64 * factor) / 2.0 * scale) as i32,
+        ((area.size.h as f64 - primary.h as f64 * factor) / 2.0 * scale) as i32,
+    )
+        .into();
+    for element in layer_elements(renderer, &state.output, &[Layer::Background], scale, (0, 0)) {
+        elements.push(ExtraElement::Wallpaper(RelocateRenderElement::from_element(
+            RescaleRenderElement::from_element(element, (0, 0).into(), factor),
+            offset,
+            Relocate::Relative,
+        )));
+    }
+    elements
+}
+
+/// Todo lo que muestra una pantalla que amplía el escritorio: el cursor, sus capas con su
+/// vidrio, las ventanas y el fondo.
+fn extra_elements(state: &CairnState, renderer: &mut GlowRenderer, area: Rectangle<i32, Logical>, cursor: bool) -> Result<Vec<ExtraElement>, String> {
+    let mut elements: Vec<ExtraElement> = Vec::new();
+    if cursor && area.to_f64().contains(state.pointer_location) {
+        let local = (state.pointer_location.x as i32 - area.loc.x, state.pointer_location.y as i32 - area.loc.y);
+        elements.extend(cursor_elements(state, renderer, local).into_iter().map(ExtraElement::Cursor));
+    }
+    if let Some(extra) = state.extras.iter().find(|e| !e.mirror && e.area == area) {
+        let layers = layer_elements(renderer, &extra.output, &[Layer::Overlay, Layer::Top], 1.0, (0, 0));
+        elements.extend(layers.into_iter().map(|e| ExtraElement::Cursor(CursorElement::from(e))));
+        let shapes = glass_shapes(&extra.output);
+        if !SOFTWARE.with(Cell::get) && !shapes.is_empty() {
+            let half = extra_scene(state, renderer, area, 0.5);
+            EXTRA_BLUR.with(|cell| -> Result<(), String> {
+                let mut blurs = cell.borrow_mut();
+                blurs.retain(|(name, _)| state.extras.iter().any(|e| e.output.name() == *name));
+                let name = extra.output.name();
+                let index = match blurs.iter().position(|(n, _)| *n == name) {
+                    Some(index) => index,
+                    None => {
+                        blurs.push((name, Blur::new(renderer)?));
+                        blurs.len() - 1
+                    }
+                };
+                let blur = &mut blurs[index].1;
+                blur.update(renderer, &half, area.size.to_physical(1))?;
+                elements.extend(blur.elements(renderer, &shapes).into_iter().map(|e| ExtraElement::Cursor(CursorElement::Glass(e))));
+                Ok(())
+            })?;
+        }
+    }
+    elements.extend(extra_scene(state, renderer, area, 1.0));
+    Ok(elements)
+}
+
 /// Compone una pantalla además de la principal. Al ampliar el escritorio muestra
 /// las ventanas de `area` sobre el fondo de la principal, escalado para cubrirla;
 /// en espejo, la escena de la principal entera, escalada sin deformar.
@@ -487,10 +552,10 @@ pub fn draw_extra(
         return damage.render_output(renderer, framebuffer, age, &elements, [0.025,0.03,0.065,1.0])
             .map(|result| (result.sync, result.damage.is_some())).map_err(|e| format!("{e:?}"));
     }
-    let primary = state.output_size;
-    let pointer = (state.pointer_location.x as i32, state.pointer_location.y as i32);
     let mut elements: Vec<ExtraElement> = Vec::new();
     if mirror {
+        let primary = state.output_size;
+        let pointer = (state.pointer_location.x as i32, state.pointer_location.y as i32);
         let factor = (size.w as f64 / primary.w.max(1) as f64).min(size.h as f64 / primary.h.max(1) as f64);
         let shown = (primary.w as f64 * factor, primary.h as f64 * factor);
         let offset: Point<i32, Physical> =
@@ -505,31 +570,10 @@ pub fn draw_extra(
             )));
         }
     } else {
-        if area.to_f64().contains(state.pointer_location) {
-            let local = (pointer.0 - area.loc.x, pointer.1 - area.loc.y);
-            elements.extend(cursor_elements(state, renderer, local).into_iter().map(ExtraElement::Cursor));
-        }
-        elements.extend(state.meter_element(renderer, area.loc).map(|e| ExtraElement::Cursor(CursorElement::Named(e))));
-        let shift: Point<i32, Physical> = (-area.loc.x, -area.loc.y).into();
-        elements.extend(
-            window_elements(renderer, state, 1.0, None)
-                .into_iter()
-                .map(|e| ExtraElement::Scene(RelocateRenderElement::from_element(e, shift, Relocate::Relative))),
-        );
-        // El fondo de la principal cubre esta pantalla sin deformarse.
-        let factor = (area.size.w as f64 / primary.w.max(1) as f64).max(area.size.h as f64 / primary.h.max(1) as f64);
-        let offset: Point<i32, Physical> = (
-            ((area.size.w as f64 - primary.w as f64 * factor) / 2.0) as i32,
-            ((area.size.h as f64 - primary.h as f64 * factor) / 2.0) as i32,
-        )
-            .into();
-        for element in layer_elements(renderer, state, &[Layer::Background], 1.0, (0, 0)) {
-            elements.push(ExtraElement::Wallpaper(RelocateRenderElement::from_element(
-                RescaleRenderElement::from_element(element, (0, 0).into(), factor),
-                offset,
-                Relocate::Relative,
-            )));
-        }
+        elements = extra_elements(state, renderer, area, true)?;
+        // El medidor de juego va delante de todo.
+        let meter = state.meter_element(renderer, area.loc).map(|e| ExtraElement::Cursor(CursorElement::Named(e)));
+        elements.splice(0..0, meter);
     }
     damage
         .render_output(renderer, framebuffer, age, &elements, BACKGROUND_RGBA)
@@ -551,15 +595,18 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
         .screenshot
         .borrow()
         .iter()
-        .position(|(_, at)| *at <= state.presented_frames);
+        .position(|shot| shot.at <= state.presented_frames);
     let Some(index) = due else {
         return;
     };
-    let (path, _) = state.screenshot.borrow_mut().remove(index);
+    let Shot { path, area, .. } = state.screenshot.borrow_mut().remove(index);
     let Some(mode) = state.output.current_mode() else {
         return;
     };
-    let (w, h) = (mode.size.w.max(0) as usize, mode.size.h.max(0) as usize);
+    // La pantalla pudo desconectarse desde que se pidió: entonces sale la principal.
+    let area = area.filter(|a| state.extras.iter().any(|e| !e.mirror && e.area == *a));
+    let size = area.map_or(mode.size, |a| a.size.to_physical(1));
+    let (w, h) = (size.w.max(0) as usize, size.h.max(0) as usize);
     let region = Rectangle::from_size((w as i32, h as i32).into());
     let mut texture: GlesTexture =
         match renderer.create_buffer(Fourcc::Abgr8888, (w as i32, h as i32).into()) {
@@ -569,7 +616,7 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
                 return;
             }
         };
-    let elements = match scene_elements(renderer, state, Vec::new()) {
+    let elements = match output_elements(state, renderer, area, false) {
         Ok(elements) => elements,
         Err(error) => {
             eprintln!("cairn-compositor: no se pudo preparar la captura: {error}");
@@ -583,7 +630,10 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
             return;
         }
     };
-    let mut tracker = OutputDamageTracker::from_output(&state.output);
+    let mut tracker = match area {
+        Some(_) => OutputDamageTracker::new(size, 1.0, Transform::Normal),
+        None => OutputDamageTracker::from_output(&state.output),
+    };
     if let Err(error) = tracker.render_output(renderer, &mut target, 0, &elements, BACKGROUND_RGBA)
     {
         eprintln!("cairn-compositor: no se pudo componer la captura: {error:?}");
@@ -606,7 +656,8 @@ pub fn capture_if_due(state: &CairnState, renderer: &mut GlowRenderer) {
     };
     // La lectura de GL va de abajo arriba; la salida anidada ya se compone
     // volteada (Flipped180), así que solo en ese caso hay que invertir las filas.
-    let reverse = flipped == (state.output.current_transform() == Transform::Flipped180);
+    let transform = if area.is_some() { Transform::Normal } else { state.output.current_transform() };
+    let reverse = flipped == (transform == Transform::Flipped180);
     if path.extension().is_some_and(|e| e == "png") {
         // Capturas de Impr Pant: el PNG se codifica fuera del hilo gráfico.
         let mut rgba = Vec::with_capacity(w * h * 4);
@@ -712,7 +763,7 @@ pub fn process_captures(state: &mut CairnState, renderer: &mut GlowRenderer) {
         }
         let (kind, copied) = match &request.target {
             Target::Window(window) => ("window", copy_window(state, renderer, window, request.cursor, &request.buffer)),
-            Target::Output => ("output", copy_output(state, renderer, request.cursor, &request.buffer)),
+            Target::Output(area) => ("output", copy_output(state, renderer, *area, request.cursor, &request.buffer)),
         };
         match copied {
             Ok((w, h)) => {
@@ -783,28 +834,40 @@ fn copy_window(
     copy_elements(renderer, &elements, (geometry.size.w, geometry.size.h), [0.0; 4], buffer)
 }
 
-/// Copia la escena completa a `buffer`.
+/// Copia una pantalla entera a `buffer`: la que muestra `area` o, sin ella, la principal.
 fn copy_output(
     state: &CairnState,
     renderer: &mut GlowRenderer,
+    area: Option<Rectangle<i32, Logical>>,
     cursor: bool,
     buffer: &ClientBuffer,
 ) -> Result<(i32, i32), bool> {
-    let size = state.output.current_mode().ok_or(false)?.size;
+    let size = match area {
+        Some(area) => area.size.to_physical(1),
+        None => state.output.current_mode().ok_or(false)?.size,
+    };
+    let elements = output_elements(state, renderer, area, cursor).map_err(|_| false)?;
+    copy_elements(renderer, &elements, (size.w, size.h), BACKGROUND_RGBA, buffer)
+}
+
+/// Lo que se ve en la pantalla que muestra `area` o, sin ella, en la principal.
+fn output_elements(state: &CairnState, renderer: &mut GlowRenderer, area: Option<Rectangle<i32, Logical>>, cursor: bool) -> Result<Vec<ExtraElement>, String> {
+    if let Some(area) = area {
+        return extra_elements(state, renderer, area, cursor);
+    }
     let front = if cursor {
         let location = (state.pointer_location.x as i32, state.pointer_location.y as i32);
         cursor_elements(state, renderer, location)
     } else {
         Vec::new()
     };
-    let elements = scene_elements(renderer, state, front).map_err(|_| false)?;
-    copy_elements(renderer, &elements, (size.w, size.h), BACKGROUND_RGBA, buffer)
+    Ok(scene_elements(renderer, state, front)?.into_iter().map(ExtraElement::Cursor).collect())
 }
 
 /// Compone `elements` en una textura y la copia al búfer `wl_shm` del cliente.
-fn copy_elements(
+fn copy_elements<E: smithay::backend::renderer::element::RenderElement<GlowRenderer>>(
     renderer: &mut GlowRenderer,
-    elements: &[CursorElement],
+    elements: &[E],
     (w, h): (i32, i32),
     background: [f32; 4],
     buffer: &ClientBuffer,

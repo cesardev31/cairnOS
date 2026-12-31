@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-31",
+  "unit_tests": {
+    "cairn-shell": 372,
+    "cairn-compositor": 36,
+    "cairn-screencast": 2,
+    "failed": 0
+  },
+  "desktop": {
+    "command": "docs/desktop/displays/segunda.sh sysroot/usr/bin",
+    "accelerator": "kvm",
+    "screens": [
+      "1280x720",
+      "1024x768 a la derecha"
+    ],
+    "steps": [
+      "la segunda amplía el escritorio",
+      "la vista de ventanas sale solo en la segunda",
+      "y solo con la suya",
+      "con el puntero en la principal, sale en la principal",
+      "también con la suya",
+      "el buscador sale en la segunda",
+      "y recibe el teclado",
+      "el menú de una app sale en la segunda",
+      "y es el suyo",
+      "Alt + Tab sale en la segunda",
+      "Impr Pant captura la segunda",
+      "y con el puntero en la principal, la principal",
+      "el recorte sale en la segunda",
+      "y guarda la zona marcada",
+      "Intro guarda la segunda entera",
+      "se puede compartir en una videollamada",
+      "lo que se abre maximizado llena la segunda",
+      "y la principal conserva su dock (2676 colores)",
+      "al desenchufarla con la vista abierta, el panel vuelve",
+      "y el escritorio sigue"
+    ],
+    "failures": 0
+  },
+  "gpu": {
+    "command": "SECOND=1024x768 GL=1 docs/desktop/fullscreen/run.sh",
+    "renderer": "virgl",
+    "result": "buscador y portapapeles con vidrio en la segunda; imagen, buscador-en-la-segunda.png"
+  },
+  "regression": [
+    "docs/desktop/fullscreen/run.sh",
+    "docs/desktop/fullscreen/juego.sh",
+    "docs/desktop/launcher/deslizar.sh"
+  ],
+  "pending": [
+    "uso en el PC con su segundo monitor tras actualizar cairn-desktop"
+  ]
+}
