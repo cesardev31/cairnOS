@@ -4,6 +4,8 @@ La app **Juegos** (`cairn-games`, `crates/cairn-shell/src/games/`) junta los jue
 
 ![Juegos en la máquina de prueba, con imágenes de relleno](juegos.png)
 
+En la cabecera, **Modo consola** los enseña a pantalla completa: ver [consola.md](consola.md).
+
 ## De qué juego es una ventana
 
 El Dock y el Modo juego lo saben por el nombre de la ventana (`app_id`):
