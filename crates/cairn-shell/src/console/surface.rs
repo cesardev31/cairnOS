@@ -449,6 +449,13 @@ impl App {
 
 /// Abre la consola y la atiende hasta que se sale de ella. Sin argumentos pide al escritorio
 /// que la abra, como el botón central.
+/// ¿Espera una llamada del escritorio en la entrada? El cierre no cuenta.
+fn waiting_call() -> bool {
+    let calls = std::io::stdin();
+    let mut fds = [PollFd::new(&calls, PollFlags::IN)];
+    matches!(rustix::event::poll(&mut fds, Some(&Timespec { tv_sec: 0, tv_nsec: 0 })), Ok(n) if n > 0) && fds[0].revents().contains(PollFlags::IN)
+}
+
 pub fn run(args: Vec<OsString>) -> Result<(), String> {
     match args.first().and_then(|a| a.to_str()) {
         None => {
@@ -537,6 +544,13 @@ pub fn run(args: Vec<OsString>) -> Result<(), String> {
             app.watch(now, &qh);
         }
         if app.done {
+            // Llamada justo al irse: se atiende. Después se cierra la entrada, para que
+            // al escritorio le falle el aviso siguiente y abra otra.
+            if listening && app.shown.is_none() && waiting_call() && matches!(calls.read(&mut [0; 64]), Ok(n) if n > 0) {
+                app.done = false;
+                app.called(&qh);
+                continue;
+            }
             break;
         }
         app.paint(&mut text, &qh)?;
@@ -580,6 +594,9 @@ pub fn run(args: Vec<OsString>) -> Result<(), String> {
                 Ok(_) => app.called(&qh),
             }
         }
+    }
+    if let Ok(nothing) = std::fs::File::open("/dev/null") {
+        let _ = rustix::stdio::dup2_stdin(nothing);
     }
     app.hide();
     retry_later(conn.flush())?;
