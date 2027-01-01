@@ -141,8 +141,7 @@ fn allow_more() {
 /// Proceso hijo: deja root, prepara el entorno y ejecuta el shell de la cuenta.
 fn session(account: &cairn_login::Account, tty: Option<&std::path::Path>) -> ! {
     let group = std::fs::read_to_string("/etc/group").unwrap_or_default();
-    let mut gids = cairn_login::groups(&group, &account.name);
-    gids.push(account.gid);
+    let gids = cairn_login::session_groups(&group, account);
     let shell = if std::path::Path::new(&account.shell).is_file() { account.shell.as_str() } else { "/bin/sh" };
     let base = shell.rsplit('/').next().unwrap_or("sh");
     let program = CString::new(shell).unwrap();

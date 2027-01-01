@@ -1,0 +1,43 @@
+{
+  "date": "2027-01-01",
+  "game": "Halo Infinite (Xbox, con Nexus Launcher)",
+  "anticheat": "Easy Anti-Cheat",
+  "attempts": [
+    {
+      "proc": "hidepid=2",
+      "kernel": "7.3.10-20",
+      "result": "208, Launch Error: 256",
+      "times": 4
+    },
+    {
+      "proc": "hidepid=2",
+      "kernel": "7.3.10-22, con process_vm_readv",
+      "result": "208, Launch Error: 256",
+      "times": 1
+    },
+    {
+      "proc": "hidepid=0",
+      "kernel": "7.3.10-22",
+      "result": "301, Easy Anti-Cheat successfully loaded in-game",
+      "times": 5,
+      "note": "el primero, 38 segundos después del fallo anterior"
+    },
+    {
+      "proc": "sin anotar (arranque anterior)",
+      "result": "301, cargado",
+      "times": 1
+    }
+  ],
+  "fix": "cairn-login pone el grupo procmon a la sesión de las personas",
+  "after_anticheat": {
+    "gpu": "Iris Xe (TGL GT2), por debajo del mínimo del juego; Mesa 26.2.8 y vkd3d-proton 3.2",
+    "video": "si la carga dura más que Startup_Sequence_Loading.mp4 (107 s), el juego se cae al repetirlo: SetPosition, 0xc00d36b2. Con el vídeo alargado a 14 minutos no se cae",
+    "without_videos": "carga el menú y se cae al leer la dirección 0x08",
+    "stops_at": "tras unos 41 500 sombreadores, el controlador lleva 16 minutos con uno solo y el juego deja de dibujar. Causa sin confirmar",
+    "playable": false
+  },
+  "limits": [
+    "no se ha llegado a jugar",
+    "los nombres de los kernels con hidepid=2 salen de lo que había instalado en cada momento"
+  ]
+}

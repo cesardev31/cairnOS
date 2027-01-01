@@ -161,6 +161,25 @@ pub fn groups(group: &str, name: &str) -> Vec<u32> {
         .collect()
 }
 
+/// Grupo que ve todos los procesos: `/proc` se los esconde a los demás.
+const WATCHERS: &str = "procmon";
+/// Primera cuenta de una persona; por debajo son de servicios.
+const PERSON: u32 = 1000;
+
+/// Los grupos de la sesión de una persona. Ve todos los procesos, como en cualquier escritorio:
+/// los programas de Windows y los antitrampas miran quién más hay y, si `/proc` les esconde
+/// algo, se niegan a abrir («Launch Error: 256» de Easy Anti-Cheat). Los servicios siguen sin
+/// verse entre ellos.
+pub fn session_groups(group: &str, account: &Account) -> Vec<u32> {
+    let mut gids = groups(group, &account.name);
+    gids.push(account.gid);
+    let watchers = group.lines().find_map(|l| l.strip_prefix(WATCHERS)?.strip_prefix(':')?.split(':').nth(1)?.parse().ok());
+    if let Some(gid) = watchers.filter(|gid| account.uid >= PERSON && !gids.contains(gid)) {
+        gids.push(gid);
+    }
+    gids
+}
+
 /// Nombre de usuario aceptable: sin separadores ni caracteres de control.
 pub fn valid_name(name: &str) -> bool {
     !name.is_empty()
@@ -208,6 +227,12 @@ mod tests {
         assert!(account(passwd, "nadie").is_none());
         assert_eq!(shadow("root:!:1::::::\ncairn:$6$x$y:1::::::\n", "cairn"), Some("$6$x$y"));
         assert_eq!(groups("video:x:44:cairn,otro\naudio:x:63:\ninput:x:97:cairn\n", "cairn"), vec![44, 97]);
+        let file = "procmon:x:26:\nvideo:x:44:cairn,servicio\n";
+        assert_eq!(session_groups(file, &a), vec![44, 1000, 26]);
+        assert_eq!(session_groups("procmon:x:26:cairn\n", &a), vec![26, 1000]);
+        assert_eq!(session_groups("procmonitor:x:9:\n", &a), vec![1000]);
+        let service = account("servicio:x:960:960::/:/bin/sh\n", "servicio").unwrap();
+        assert_eq!(session_groups(file, &service), vec![44, 960]);
         assert!(valid_name("cairnuser") && !valid_name("a:b") && !valid_name("-f") && !valid_name(""));
     }
 }

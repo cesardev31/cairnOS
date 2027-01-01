@@ -16,6 +16,13 @@
 - Solo toca procesos de esa cuenta, nacidos en esa sesión, y lo que haya dentro de sus contenedores. Lo separado a propósito (`setsid`, `tmux`) sigue, igual que las sesiones de otras cuentas.
 - Prueba: `logout.sh` (resultado en `logout.json` y `logout.log`).
 
+## Qué procesos ve cada uno
+
+- `/proc` se monta con `hidepid=2,gid=26`: una cuenta solo ve sus procesos, salvo que esté en el grupo `procmon`.
+- `cairn-login` añade ese grupo a la sesión de las personas (uid 1000 en adelante), que así ven todos, como en cualquier escritorio. Los servicios siguen sin verse entre ellos.
+- Hace falta para Easy Anti-Cheat: con los procesos escondidos termina con «Launch Error: 256». Comprobado en el PC con Halo Infinite (`../games/antitrampas.json`).
+- Prueba: `procesos.sh` (resultado en `procesos.json`).
+
 ## Reapertura
 
 - Interruptor en Ajustes → Privacidad y seguridad → Sesión, apagado de inicio.

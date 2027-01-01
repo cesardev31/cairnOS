@@ -1,0 +1,26 @@
+{
+  "date": "2027-01-01",
+  "command": "KERNEL=images/vmlinuz-7.3.10-cairn docs/session/procesos.sh build/cargo/x86_64-unknown-linux-gnu/release",
+  "accelerator": "kvm",
+  "proc": "hidepid=invisible,gid=26",
+  "root_sees": 82,
+  "person": {
+    "groups": [
+      1000,
+      26
+    ],
+    "sees_init": true,
+    "sees": 84
+  },
+  "service": {
+    "groups": [
+      961
+    ],
+    "sees_init": false,
+    "sees": 1
+  },
+  "failures": 0,
+  "pending": [
+    "en el PC, tras instalar y reiniciar: un juego con Easy Anti-Cheat sin tocar /proc a mano"
+  ]
+}
