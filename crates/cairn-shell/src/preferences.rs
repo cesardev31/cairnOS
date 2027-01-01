@@ -162,6 +162,10 @@ pub struct Desktop {
     /// Modo juego: qué enseña su medidor (id de [`GAME_METERS`]) y si los avisos esperan.
     pub game_meter: String,
     pub game_quiet: bool,
+    /// Modo consola: su pantalla (el conector; vacío, la que se esté usando) y si las demás
+    /// se quedan en negro.
+    pub console_screen: String,
+    pub console_dark: bool,
 }
 
 impl Default for Desktop {
@@ -212,6 +216,8 @@ impl Default for Desktop {
             battery_alerts: true,
             game_meter: "simple".into(),
             game_quiet: true,
+            console_screen: String::new(),
+            console_dark: false,
         }
     }
 }
@@ -289,7 +295,7 @@ pub fn render(d: &Desktop) -> String {
          power_key={}\ncritical={}\nauto_saver={}\nrestore_session={}\nlock_minutes={}\nbrowser={}\n\
          displays={}\ndisplay_side={}\ndisplay_primary={}\ndisplay_modes={}\n\
          battery_shape={}\nbattery_percent={}\nbattery_alerts={}\n\
-         game_meter={}\ngame_quiet={}\n",
+         game_meter={}\ngame_quiet={}\nconsole_screen={}\nconsole_dark={}\n",
         d.name.replace(['\n', '\r'], " "),
         d.avatar,
         d.mode.id(),
@@ -336,6 +342,8 @@ pub fn render(d: &Desktop) -> String {
         d.battery_alerts,
         d.game_meter,
         d.game_quiet,
+        d.console_screen,
+        d.console_dark,
     )
 }
 
@@ -429,6 +437,8 @@ pub fn parse(text: &str) -> Desktop {
             "battery_alerts" => d.battery_alerts = v != "false",
             "game_meter" if GAME_METERS.iter().any(|x| x.0 == v) => d.game_meter = v.into(),
             "game_quiet" => d.game_quiet = v != "false",
+            "console_screen" if v.len() < 64 && v.bytes().all(|b| b.is_ascii_graphic()) => d.console_screen = v.into(),
+            "console_dark" => d.console_dark = v == "true",
             "display_modes" => d.display_modes = crate::displays::format_modes(&crate::displays::parse_modes(v)),
             _ => {}
         }
@@ -507,6 +517,8 @@ mod tests {
             battery_alerts: false,
             game_meter: "completo".into(),
             game_quiet: false,
+            console_screen: "HDMI-A-1".into(),
+            console_dark: true,
         };
         assert_eq!(parse(&render(&d)), d);
     }

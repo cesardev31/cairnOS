@@ -89,6 +89,8 @@ pub struct Gaming {
     last: Option<Window>,
     refreshed: Option<Instant>,
     sensors: Option<Sensors>,
+    /// El escritorio ya sabe que se juega.
+    told: bool,
     /// Lo pintado: píldora y su tamaño.
     meter: Option<MemoryRenderBuffer>,
 }
@@ -148,7 +150,22 @@ impl CairnState {
         size.w * size.h * 5 >= screen.w * screen.h * 3
     }
 
+    /// El escritorio guarda los avisos para después: mientras se juega y en el modo consola.
+    fn tell_desktop(&mut self) {
+        let quiet = self.gaming.seen.is_some() || self.stage.is_some();
+        if quiet != self.gaming.told {
+            self.gaming.told = quiet;
+            hotkeys::send(if quiet { Hotkey::GameStarted } else { Hotkey::GameLeft });
+        }
+    }
+
     pub fn gaming_tick(&mut self) {
+        self.stage_tick();
+        self.measure_game();
+        self.tell_desktop();
+    }
+
+    fn measure_game(&mut self) {
         let window = if self.lock.active { None } else { self.window_in_use().filter(|w| self.fills_the_screen(w)) };
         if let Some(window) = &window {
             let app = super::focus::app_of(window);
@@ -195,7 +212,6 @@ impl CairnState {
                 let app = gaming.known.as_ref().map(|k| k.app.as_str()).unwrap_or_default();
                 eprintln!("{{\"game_mode\":\"on\",\"app_id\":{app:?}}}");
                 gaming.sensors = Some(Sensors::find(Path::new("/")));
-                hotkeys::send(Hotkey::GameStarted);
             }
         } else if covered {
             gaming.seen = gaming.seen.map(|_| now);
@@ -203,7 +219,6 @@ impl CairnState {
             eprintln!("{{\"game_mode\":\"off\"}}");
             gaming.seen = None;
             gaming.sensors = None;
-            hotkeys::send(Hotkey::GameLeft);
             if gaming.meter.take().is_some() {
                 self.wake();
             }

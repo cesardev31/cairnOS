@@ -84,8 +84,13 @@ impl CairnState {
     }
 
     pub fn decoration_height(&self, window: &Window) -> i32 {
-        if super::decoration::own_header(window) { return 0; }
+        if super::decoration::own_header(window) || self.frameless(window) { return 0; }
         cairn_shell::decoration::header_height(self.terminal_tabbar(window))
+    }
+
+    /// En el modo consola una ventana entera no lleva marco, salvo que ahí estén sus pestañas.
+    pub fn frameless(&self, window: &Window) -> bool {
+        super::stage::bare(window) && !self.terminal_tabbar(window) && self.tab_count(window) < 2
     }
 
     /// Títulos de las pestañas del grupo de `window` (vacío si va sola).

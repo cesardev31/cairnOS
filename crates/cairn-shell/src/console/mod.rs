@@ -1,8 +1,11 @@
 //! Modo consola: los juegos a pantalla completa, para usarlos desde el sofá con el mando.
 //!
 //! Lo abre el botón central del mando (o Super + G). Sin un juego delante sale la portada:
-//! lo último jugado, la biblioteca y el equipo. Con uno delante sale un panel a un lado, sin
-//! salir del juego: volumen, brillo, medidor, otros juegos abiertos y cerrarlo.
+//! lo último jugado, la biblioteca y el equipo. La portada no es una ventana más: el
+//! compositor le da una pantalla y pone encima los juegos y lo que se abra, así que se sale
+//! de un juego y ya está ahí. Con uno delante, el botón saca un panel a un lado, sin salir
+//! del juego: volumen, brillo, medidor, otros juegos abiertos y cerrarlo. Mantenerlo enseña
+//! todo lo que hay abierto.
 //!
 //! Aquí está lo que se puede hacer y qué pasa al hacerlo; [`draw`] lo pinta y [`surface`]
 //! lo enseña, lee el mando y cumple los [`Act`].
@@ -36,6 +39,8 @@ pub enum View {
     Home,
     /// A un lado, con el juego detrás.
     Panel,
+    /// Todo lo abierto, en fila.
+    Switch,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,7 +61,7 @@ impl Tab {
     }
 }
 
-/// Un juego abierto.
+/// Una ventana abierta.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Open {
     /// Número de su ventana.
@@ -64,6 +69,8 @@ pub struct Open {
     /// Id en la biblioteca, si está.
     pub game: Option<String>,
     pub title: String,
+    /// Otra app: su id, para el icono, y su nombre. Vacío si es un juego.
+    pub app: Option<(String, String)>,
 }
 
 /// Una casilla de la portada.
@@ -84,6 +91,9 @@ enum Row {
     Profile,
     /// Otro juego abierto.
     Switch(u32),
+    /// En qué pantalla está la consola y qué hace la otra.
+    Screen,
+    Others,
     Home,
     CloseGame,
     Power(Power),
@@ -96,7 +106,15 @@ enum Value {
     None,
     /// Nivel y si está silenciado.
     Level(u8, bool),
-    Choice(&'static str),
+    Choice(String),
+}
+
+/// Una pantalla conectada.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Display {
+    /// Su conector.
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -107,6 +125,14 @@ pub enum Act {
     Close(u32),
     /// Quitarse: el juego de detrás sigue.
     Hide,
+    /// A la portada; el juego se queda esperando.
+    Home,
+    /// Enseñar lo que se abrió mientras se esperaba al juego, o dejar de esperar.
+    Peek,
+    /// La consola pasa a esa pantalla.
+    Screen(String),
+    /// Las demás pantallas, en negro.
+    Dark(bool),
     /// Salir del modo consola.
     Leave,
     Volume(u8),
@@ -131,6 +157,7 @@ enum Hit {
     Tile(usize),
     Cell(usize),
     Row(usize),
+    Card(usize),
     Play,
     /// Fuera del panel.
     Out,
@@ -138,7 +165,22 @@ enum Hit {
 
 pub struct Console {
     games: Vec<Game>,
+    /// Los juegos abiertos y las demás ventanas, lo último usado primero.
     open: Vec<Open>,
+    apps: Vec<Open>,
+    /// La que se ve en la pantalla de la consola.
+    front: Option<u32>,
+    /// Lo que se enseña al mantener el botón y cuál está elegida.
+    cards: Vec<Open>,
+    card: usize,
+    displays: Vec<Display>,
+    /// Pantalla de la consola.
+    screen: String,
+    dark: bool,
+    /// Mientras se espera al juego se abrió otra ventana.
+    behind: bool,
+    /// Y ya se esperó bastante: se puede ver.
+    peek: bool,
     view: View,
     tab: Tab,
     tile: usize,
@@ -177,6 +219,15 @@ impl Console {
         Self {
             games,
             open: Vec::new(),
+            apps: Vec::new(),
+            front: None,
+            cards: Vec::new(),
+            card: 0,
+            displays: Vec::new(),
+            screen: String::new(),
+            dark: prefs.console_dark,
+            behind: false,
+            peek: false,
             view: View::Home,
             tab: Tab::Now,
             tile: 0,
@@ -207,7 +258,19 @@ impl Console {
             self.tab = Tab::Now;
             self.tile = 0;
         }
+        if view == View::Switch {
+            self.cards = self.open.iter().chain(&self.apps).cloned().collect();
+            self.cards.sort_by_key(|o| Some(o.window) != self.front);
+            // Lo de delante ya se ve: se empieza por lo siguiente.
+            self.card = usize::from(self.front.is_some() && self.cards.len() > 1);
+        }
         self.look.appear();
+    }
+
+    /// Se ve otra vez la portada que estaba detrás: entera, sin volver a aparecer.
+    pub fn back(&mut self, view: View) {
+        self.show(view);
+        self.look.arrive();
     }
 
     pub fn view(&self) -> View {
@@ -227,21 +290,68 @@ impl Console {
         }
         // La casilla elegida sigue siendo la misma aunque cambie el orden.
         let chosen = self.tiles().get(self.tile).cloned().and_then(|t| self.key(&t));
-        let row = self.rows().get(self.row).copied();
-        self.open = open;
+        self.keep_row(|c| c.open = open);
         let tiles = self.tiles();
         self.tile = tiles.iter().position(|t| chosen.is_some() && self.key(t) == chosen).unwrap_or(self.tile.min(tiles.len() - 1));
-        let rows = self.rows();
-        self.row = rows.iter().position(|r| Some(*r) == row).unwrap_or(self.row.min(rows.len() - 1));
     }
 
     pub fn open(&self) -> &[Open] {
         &self.open
     }
 
-    pub fn set_status(&mut self, status: Status) {
+    /// Las demás ventanas abiertas y cuál se ve.
+    pub fn set_apps(&mut self, apps: Vec<Open>, front: Option<u32>) {
+        self.keep_row(|c| (c.apps, c.front) = (apps, front));
+        // Una tarjeta cerrada se va; las demás no cambian de sitio.
+        let there: Vec<u32> = self.open.iter().chain(&self.apps).map(|o| o.window).collect();
+        let before = self.cards.iter().take(self.card).filter(|o| there.contains(&o.window)).count();
+        self.cards.retain(|o| there.contains(&o.window));
+        self.card = before.min(self.cards.len().saturating_sub(1));
+    }
+
+    pub fn has_apps(&self) -> bool {
+        !self.apps.is_empty()
+    }
+
+    pub fn dark(&self) -> bool {
+        self.dark
+    }
+
+    pub fn name_of_window(&self, window: u32) -> String {
+        self.open.iter().chain(&self.apps).find(|o| o.window == window).map(|o| self.name_of(o)).unwrap_or_default()
+    }
+
+    /// Se quita lo de encima: la portada sigue como estaba.
+    pub fn uncover(&mut self) {
+        self.view = View::Home;
+        self.confirm = None;
+        self.row = 0;
+        self.look.arrive();
+    }
+
+    pub fn set_behind(&mut self, behind: bool) {
+        self.behind = behind;
+    }
+
+    /// Pantallas conectadas y en cuál está la consola.
+    pub fn set_displays(&mut self, displays: Vec<Display>, screen: String) {
+        self.keep_row(|c| (c.displays, c.screen) = (displays, screen));
+    }
+
+    /// `true` si cambió algo de lo que se ve: el uso del procesador llega sin parar.
+    pub fn set_status(&mut self, status: Status) -> bool {
+        let seen = |s: &Status| (s.volume, s.brightness, s.profile, s.profiles.clone(), s.battery.as_ref().map(|b| (b.percent, b.charging, b.full)), s.power_actions());
+        if seen(&self.status) == seen(&status) {
+            return false;
+        }
+        self.keep_row(|c| c.status = status);
+        true
+    }
+
+    /// Cambia algo y deja elegida la misma fila aunque aparezcan o se vayan otras.
+    fn keep_row(&mut self, change: impl FnOnce(&mut Self)) {
         let row = self.rows().get(self.row).copied();
-        self.status = status;
+        change(self);
         let rows = self.rows();
         self.row = rows.iter().position(|r| Some(*r) == row).unwrap_or(self.row.min(rows.len() - 1));
     }
@@ -252,6 +362,7 @@ impl Console {
 
     pub fn launched(&mut self, id: &str, now: Instant) {
         self.opening = Some((id.to_string(), now));
+        self.behind = false;
     }
 
     /// El juego que se está abriendo.
@@ -267,6 +378,8 @@ impl Console {
     pub fn tick(&mut self, now: Instant) -> bool {
         let old = |at: Instant, after: Duration| now.duration_since(at) >= after;
         let mut changed = self.confirm.take_if(|(_, at)| old(*at, CONFIRM)).is_some();
+        let peek = self.behind && self.opening.as_ref().is_some_and(|(_, at)| old(*at, PATIENCE));
+        changed |= std::mem::replace(&mut self.peek, peek) != peek;
         changed |= self.toast.take_if(|(_, at)| old(*at, TOAST)).is_some();
         if let Some((id, _)) = self.opening.take_if(|(_, at)| old(*at, OPENING)) {
             let name = self.game(&id).map(|g| g.name.clone()).unwrap_or_default();
@@ -325,11 +438,12 @@ impl Console {
         ];
         let adjust = adjust.into_iter().filter(|(_, on)| *on).map(|(row, _)| row);
         match self.view {
-            View::Panel => {
-                let others = self.open.iter().skip(1).take(3).map(|o| Row::Switch(o.window));
-                std::iter::once(Row::Resume).chain(adjust).chain(others).chain([Row::Home]).chain(self.open.first().map(|_| Row::CloseGame)).collect()
+            View::Panel | View::Switch => {
+                let others = self.open.iter().filter(|o| Some(o.window) != self.front).take(3).map(|o| Row::Switch(o.window));
+                std::iter::once(Row::Resume).chain(adjust).chain(others).chain([Row::Home]).chain(self.front.map(|_| Row::CloseGame)).collect()
             }
             View::Home => {
+                let adjust = adjust.chain([(Row::Screen), (Row::Others)].into_iter().filter(|_| self.displays.len() > 1));
                 let power = self.status.power_actions().into_iter();
                 let power = power.filter(|p| matches!(p, Power::Suspend | Power::Restart | Power::PowerOff)).map(Row::Power);
                 adjust.chain([Row::Desktop]).chain(power).collect()
@@ -339,8 +453,8 @@ impl Console {
 
     fn row_label(&self, row: Row) -> String {
         if self.confirm.is_some_and(|(r, _)| r == row) {
-            // En la portada cerrar un juego tiene su propio botón.
-            let y = row == Row::CloseGame && self.view == View::Home;
+            // En la portada y entre lo abierto cerrar tiene su propio botón.
+            let y = row == Row::CloseGame && self.view != View::Panel;
             let button = match (self.by, y) {
                 (By::Pad, false) => "A",
                 (By::Pad, true) => "Y",
@@ -350,7 +464,11 @@ impl Console {
             return trf("Pulsa {} otra vez para confirmar", &[&button]);
         }
         let text = match row {
+            Row::Resume if self.front_app() => tr("Seguir"),
             Row::Resume => tr("Seguir jugando"),
+            Row::CloseGame if self.front_app() => tr("Cerrar la ventana"),
+            Row::Screen => tr("Pantalla de la consola"),
+            Row::Others => tr("La otra pantalla"),
             Row::Volume => tr("Volumen"),
             Row::Brightness => tr("Brillo"),
             Row::Meter => tr("Medidor de juegos"),
@@ -366,7 +484,20 @@ impl Console {
         text.into()
     }
 
+    /// Lo de delante no es un juego.
+    fn front_app(&self) -> bool {
+        self.apps.iter().any(|o| Some(o.window) == self.front)
+    }
+
+    /// La ventana de delante.
+    fn front_open(&self) -> Option<&Open> {
+        self.open.iter().chain(&self.apps).find(|o| Some(o.window) == self.front)
+    }
+
     fn name_of(&self, open: &Open) -> String {
+        if let Some((_, name)) = open.app.as_ref().filter(|(_, name)| !name.is_empty()) {
+            return name.clone();
+        }
         open.game.as_ref().and_then(|id| self.game(id)).map_or_else(|| open.title.clone(), |g| g.name.clone())
     }
 
@@ -374,8 +505,10 @@ impl Console {
         match row {
             Row::Volume => self.status.volume.map_or(Value::None, |v| Value::Level(v.percent, v.muted)),
             Row::Brightness => self.status.brightness.map_or(Value::None, |v| Value::Level(v, false)),
-            Row::Meter => Value::Choice(tr(crate::preferences::label(&GAME_METERS, &self.meter))),
-            Row::Profile => self.status.profile.map_or(Value::None, |p| Value::Choice(tr(p.label()))),
+            Row::Meter => Value::Choice(tr(crate::preferences::label(&GAME_METERS, &self.meter)).into()),
+            Row::Profile => self.status.profile.map_or(Value::None, |p| Value::Choice(tr(p.label()).into())),
+            Row::Screen => Value::Choice(self.displays.iter().find(|d| d.id == self.screen).map(|d| d.name.clone()).unwrap_or_default()),
+            Row::Others => Value::Choice(if self.dark { tr("En negro") } else { tr("Escritorio") }.into()),
             _ => Value::None,
         }
     }
@@ -391,7 +524,7 @@ impl Console {
             if matches!(button, Button::B | Button::Guide) {
                 let waited = now.duration_since(*since) >= PATIENCE;
                 self.opening = None;
-                return if waited { vec![Act::Leave] } else { Vec::new() };
+                return if waited { vec![Act::Peek] } else { Vec::new() };
             }
             return Vec::new();
         }
@@ -400,14 +533,25 @@ impl Console {
                 Button::Guide | Button::B => vec![Act::Hide],
                 _ => self.press_rows(button, confirm, now),
             },
+            View::Switch => self.press_cards(button, confirm, now),
             View::Home => self.press_home(button, confirm, now),
         }
     }
 
     fn press_home(&mut self, button: Button, confirm: Option<(Row, Instant)>, now: Instant) -> Vec<Act> {
         match button {
-            // Lo que había detrás: el juego o el escritorio.
-            Button::Guide => return vec![self.open.first().map_or(Act::Leave, |o| Act::Activate(o.window))],
+            // Al último juego. Sin ninguno, a lo del equipo, donde está la salida; otra vez, atrás.
+            Button::Guide => {
+                if let Some(open) = self.open.first() {
+                    return vec![Act::Activate(open.window)];
+                }
+                let out = self.tab == Tab::System;
+                self.go(if out { Tab::Now } else { Tab::System });
+                if !out {
+                    self.row = self.rows().iter().position(|r| *r == Row::Desktop).unwrap_or(0);
+                }
+                return Vec::new();
+            }
             Button::Lb | Button::Rb => {
                 let at = Tab::ALL.iter().position(|t| *t == self.tab).unwrap_or(0);
                 let next = if button == Button::Lb { at.checked_sub(1) } else { Some(at + 1) };
@@ -420,7 +564,7 @@ impl Console {
                 self.go(Tab::Now);
                 return Vec::new();
             }
-            Button::B => return vec![Act::Leave],
+            Button::B => return Vec::new(),
             _ => {}
         }
         match self.tab {
@@ -428,6 +572,19 @@ impl Console {
             Tab::Library => self.press_library(button),
             Tab::System => self.press_rows(button, confirm, now),
         }
+    }
+
+    fn press_cards(&mut self, button: Button, confirm: Option<(Row, Instant)>, now: Instant) -> Vec<Act> {
+        let Some(chosen) = self.cards.get(self.card).map(|o| o.window) else { return vec![Act::Hide] };
+        match button {
+            Button::Left | Button::Lb => self.card = self.card.saturating_sub(1),
+            Button::Right | Button::Rb => self.card = (self.card + 1).min(self.cards.len() - 1),
+            Button::A => return vec![Act::Activate(chosen)],
+            Button::Y => return self.twice(Row::CloseGame, confirm, now, Act::Close(chosen)),
+            Button::B | Button::Guide => return vec![Act::Hide],
+            _ => {}
+        }
+        Vec::new()
     }
 
     fn go(&mut self, tab: Tab) {
@@ -512,13 +669,10 @@ impl Console {
                         vec![Act::Mute]
                     }
                     Row::Brightness => Vec::new(),
-                    Row::Meter | Row::Profile => self.cycle(row).into_iter().collect(),
+                    Row::Meter | Row::Profile | Row::Screen | Row::Others => self.cycle(row).into_iter().collect(),
                     Row::Switch(window) => vec![Act::Activate(window)],
-                    Row::Home => {
-                        self.show(View::Home);
-                        Vec::new()
-                    }
-                    Row::CloseGame => match self.open.first().map(|o| o.window) {
+                    Row::Home => vec![Act::Home],
+                    Row::CloseGame => match self.front {
                         Some(window) => self.twice(row, confirm, now, Act::Close(window)),
                         None => Vec::new(),
                     },
@@ -566,8 +720,24 @@ impl Console {
                 let next = if up { at + 1 } else { at.checked_sub(1)? };
                 self.set_profile(*self.status.profiles.get(next)?)
             }
+            Row::Screen => {
+                let at = self.displays.iter().position(|d| d.id == self.screen)?;
+                let next = if up { at + 1 } else { at.checked_sub(1)? };
+                self.set_screen(next)
+            }
+            Row::Others => (up != self.dark).then(|| self.set_dark(up)),
             _ => None,
         }
+    }
+
+    fn set_screen(&mut self, at: usize) -> Option<Act> {
+        self.screen = self.displays.get(at)?.id.clone();
+        Some(Act::Screen(self.screen.clone()))
+    }
+
+    fn set_dark(&mut self, dark: bool) -> Act {
+        self.dark = dark;
+        Act::Dark(dark)
     }
 
     /// Con A se pasa al siguiente y del último se vuelve al primero.
@@ -578,6 +748,8 @@ impl Console {
         match row {
             Row::Meter => self.set_meter(GAME_METERS[0].0),
             Row::Profile => self.set_profile(*self.status.profiles.first()?),
+            Row::Screen => self.set_screen(0),
+            Row::Others => Some(self.set_dark(false)),
             _ => None,
         }
     }
@@ -610,7 +782,11 @@ impl Console {
                 self.cell = n;
                 Vec::new()
             }
-            Hit::Tile(_) | Hit::Cell(_) => self.press(Button::A, By::Keys, now),
+            Hit::Card(n) if n != self.card => {
+                self.card = n;
+                Vec::new()
+            }
+            Hit::Tile(_) | Hit::Cell(_) | Hit::Card(_) => self.press(Button::A, By::Keys, now),
             Hit::Row(n) => {
                 if n != self.row {
                     self.confirm = None;

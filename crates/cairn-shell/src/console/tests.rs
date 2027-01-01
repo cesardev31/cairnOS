@@ -18,7 +18,7 @@ fn game(n: usize) -> Game {
 }
 
 fn open(window: u32, game: Option<usize>) -> Open {
-    Open { window, game: game.map(|n| format!("juego-{n}")), title: format!("Ventana {window}") }
+    Open { window, game: game.map(|n| format!("juego-{n}")), title: format!("Ventana {window}"), app: None }
 }
 
 fn console(games: usize) -> Console {
@@ -31,6 +31,14 @@ fn console(games: usize) -> Console {
         ..Status::default()
     });
     c
+}
+
+fn app(window: u32, id: &str, name: &str) -> Open {
+    Open { window, game: None, title: format!("Ventana {window}"), app: Some((id.into(), name.into())) }
+}
+
+fn display(id: &str, name: &str) -> Display {
+    Display { id: id.into(), name: name.into() }
 }
 
 /// Pulsa varios seguidos y devuelve lo que pidieron.
@@ -49,7 +57,12 @@ fn la_portada_abre_lo_elegido_y_lo_abierto_va_primero() {
     assert_eq!(press(&mut c, &[Button::Left, Button::Left, Button::Left, Button::A]), [Act::Activate(7)], "el abierto no se abre otra vez");
     assert_eq!(press(&mut c, &[Button::Guide]), [Act::Activate(7)], "el botón central vuelve al juego");
     c.set_open(Vec::new());
-    assert_eq!(press(&mut c, &[Button::Guide]), [Act::Leave]);
+    assert!(press(&mut c, &[Button::B]).is_empty(), "atrás no saca del modo consola");
+    assert!(press(&mut c, &[Button::Guide]).is_empty());
+    assert_eq!((c.tab, c.rows()[c.row]), (Tab::System, Row::Desktop), "sin juegos, el botón lleva a la salida");
+    assert_eq!(press(&mut c, &[Button::A]), [Act::Leave]);
+    press(&mut c, &[Button::Guide]);
+    assert_eq!(c.tab, Tab::Now);
 }
 
 #[test]
@@ -80,6 +93,7 @@ fn la_biblioteca_se_recorre_por_filas() {
 fn el_panel_ajusta_y_pide_confirmar_lo_que_cierra() {
     let mut c = console(3);
     c.set_open(vec![open(7, Some(0)), open(8, Some(1))]);
+    c.set_apps(Vec::new(), Some(7));
     c.show(View::Panel);
     assert_eq!(c.rows(), [Row::Resume, Row::Volume, Row::Brightness, Row::Meter, Row::Switch(8), Row::Home, Row::CloseGame]);
     assert_eq!(press(&mut c, &[Button::Down, Button::Right]), [Act::Volume(55)]);
@@ -95,6 +109,84 @@ fn el_panel_ajusta_y_pide_confirmar_lo_que_cierra() {
 }
 
 #[test]
+fn lo_abierto_empieza_por_lo_siguiente_y_se_cierra_a_la_segunda() {
+    let mut c = console(3);
+    c.set_open(vec![open(7, Some(0)), open(8, Some(1))]);
+    c.set_apps(vec![app(9, "files", "Archivos")], Some(7));
+    c.show(View::Switch);
+    assert_eq!(c.cards.iter().map(|o| o.window).collect::<Vec<_>>(), [7, 8, 9]);
+    assert_eq!(press(&mut c, &[Button::A]), [Act::Activate(8)], "un toque cambia entre los dos últimos");
+    assert!(press(&mut c, &[Button::Right, Button::Right, Button::Y]).is_empty());
+    assert_eq!(press(&mut c, &[Button::Y]), [Act::Close(9)]);
+    c.set_apps(Vec::new(), Some(7));
+    assert_eq!((c.cards.len(), c.card), (2, 1));
+    assert_eq!(press(&mut c, &[Button::B]), [Act::Hide]);
+    c.set_open(Vec::new());
+    c.set_apps(Vec::new(), None);
+    assert_eq!(press(&mut c, &[Button::A]), [Act::Hide], "sin nada abierto, se quita");
+}
+
+#[test]
+fn con_una_app_delante_el_panel_habla_de_ella() {
+    let _guard = crate::i18n::test_lock();
+    let mut c = console(3);
+    c.set_open(vec![open(7, Some(0))]);
+    c.set_apps(vec![app(9, "files", "Archivos")], Some(9));
+    c.show(View::Panel);
+    assert_eq!(c.row_label(Row::CloseGame), tr("Cerrar la ventana"));
+    assert!(c.rows().contains(&Row::Switch(7)), "se puede volver al juego");
+    c.row = c.rows().len() - 1;
+    assert_eq!(press(&mut c, &[Button::A, Button::A]), [Act::Close(9)]);
+    assert_eq!(press(&mut c, &[Button::Up, Button::A]), [Act::Home]);
+}
+
+#[test]
+fn la_consola_se_lleva_a_otra_pantalla() {
+    let mut c = console(3);
+    c.go(Tab::System);
+    assert!(!c.rows().contains(&Row::Screen), "con una no hay nada que elegir");
+    c.set_displays(vec![display("eDP-1", "Portátil"), display("HDMI-A-1", "Tele")], "eDP-1".into());
+    c.row = c.rows().iter().position(|r| *r == Row::Screen).unwrap();
+    assert!(press(&mut c, &[Button::Left]).is_empty());
+    assert_eq!(press(&mut c, &[Button::Right]), [Act::Screen("HDMI-A-1".into())]);
+    assert_eq!(press(&mut c, &[Button::A]), [Act::Screen("eDP-1".into())], "da la vuelta");
+    assert_eq!(press(&mut c, &[Button::Down, Button::Left, Button::A, Button::A]), [Act::Dark(true), Act::Dark(false)]);
+}
+
+/// El uso del procesador llega cada poco: no es motivo para dibujar otra vez.
+#[test]
+fn solo_se_dibuja_si_cambia_algo_de_lo_que_se_ve() {
+    let mut c = console(3);
+    let mut status = c.status.clone();
+    status.load = Some((40, 1, 2));
+    assert!(!c.set_status(status.clone()));
+    status.brightness = Some(20);
+    assert!(c.set_status(status));
+}
+
+/// Mientras se abre un juego, del dibujo solo cambia el aro.
+#[test]
+fn la_espera_solo_mueve_el_aro() {
+    let _guard = crate::i18n::test_lock();
+    let mut c = console(3);
+    let text = &mut crate::desktop_render::NoText;
+    let now = Instant::now();
+    c.launched("juego-0", now - Duration::from_secs(1));
+    assert!(c.spin(now, text).is_none(), "aún no hay imagen");
+    for _ in 0..40 {
+        let canvas = c.paint(1366, 768, text);
+        c.recycle(canvas);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(c.spinning() && !c.moving());
+    let ((x, y), one) = c.spin(now, text).unwrap();
+    let (_, other) = c.spin(now + Duration::from_millis(200), text).unwrap();
+    assert!(one.data != other.data && one.width < 60 && x + one.width < 1366 && y + one.height < 768);
+    c.press(Button::B, By::Pad, now);
+    assert!(!c.spinning());
+}
+
+#[test]
 fn mientras_se_abre_un_juego_solo_se_puede_dejar_de_esperar() {
     let mut c = console(3);
     let start = Instant::now();
@@ -104,7 +196,7 @@ fn mientras_se_abre_un_juego_solo_se_puede_dejar_de_esperar() {
     assert!(c.press(Button::B, By::Pad, start).is_empty(), "se arrepintió enseguida: sigue en la portada");
     assert!(c.opening().is_none());
     c.launched("juego-0", start);
-    assert_eq!(c.press(Button::B, By::Pad, start + PATIENCE), [Act::Leave]);
+    assert_eq!(c.press(Button::B, By::Pad, start + PATIENCE), [Act::Peek]);
     c.launched("juego-0", start);
     assert!(c.tick(start + OPENING) && c.opening().is_none() && c.toast.is_some());
 }
@@ -134,10 +226,12 @@ fn se_entiende_lo_que_dice_el_compositor() {
 fn todo_cabe_en_la_pantalla() {
     let _guard = crate::i18n::test_lock();
     for (w, h) in [(1280u32, 720u32), (1366, 768), (1920, 1080), (3840, 2160)] {
-        for (view, tab) in [(View::Home, Tab::Now), (View::Home, Tab::Library), (View::Home, Tab::System), (View::Panel, Tab::Now)] {
+        for (view, tab) in [(View::Home, Tab::Now), (View::Home, Tab::Library), (View::Home, Tab::System), (View::Panel, Tab::Now), (View::Switch, Tab::Now)] {
             let mut c = console(14);
             c.look.settled();
             c.set_open(vec![open(7, Some(0)), open(8, Some(1)), open(9, None), open(10, Some(2))]);
+            c.set_apps((20..26).map(|n| app(n, "files", "Archivos")).collect(), Some(7));
+            c.set_displays(vec![display("eDP-1", "Portátil"), display("HDMI-A-1", "Una pantalla con el nombre muy largo")], "HDMI-A-1".into());
             c.show(view);
             c.tab = tab;
             c.row = c.rows().len() - 1;
@@ -169,21 +263,25 @@ fn consola_dibujada() {
         can_suspend: true,
         ..Status::default()
     };
-    let first = games.first().map(|g| Open { window: 1, game: Some(g.id.clone()), title: g.name.clone() });
+    let first = games.first().map(|g| Open { window: 1, game: Some(g.id.clone()), title: g.name.clone(), app: None });
+    let apps = vec![app(2, "files", "Archivos"), app(3, "terminal", "Terminal")];
     for (name, view, tab, by) in [
         ("portada", View::Home, Tab::Now, By::Pad),
         ("biblioteca", View::Home, Tab::Library, By::Pad),
         ("sistema", View::Home, Tab::System, By::Keys),
         ("panel", View::Panel, Tab::Now, By::Pad),
+        ("abierto", View::Switch, Tab::Now, By::Pad),
         ("abriendo", View::Home, Tab::Now, By::Pad),
     ] {
         let mut c = Console::new(games.clone(), &Default::default());
         c.set_status(status.clone());
-        c.show(view);
-        if view == View::Panel || name == "portada" {
+        if view != View::Home || name == "portada" {
             c.set_open(first.clone().into_iter().collect());
+            c.set_apps(apps.clone(), (view != View::Home).then_some(1));
             c.set_played(Some(Played { minutes: 42, fps: 58 }));
         }
+        c.set_displays(vec![display("eDP-1", "Pantalla del equipo"), display("HDMI-A-1", "LG TV")], "HDMI-A-1".into());
+        c.show(view);
         c.tab = tab;
         c.by = by;
         c.row = usize::from(view == View::Panel || tab == Tab::System);
@@ -193,7 +291,7 @@ fn consola_dibujada() {
         let canvas = c.settle(w, h, &mut text);
         let mut rgb = Vec::with_capacity((w * h * 3) as usize);
         for px in &canvas.data {
-            let back = if view == View::Panel { 0.5 } else { 0. };
+            let back = if view == View::Home { 0. } else { 0.5 };
             rgb.extend([2, 1, 0].map(|i| ((px[i] + back * (1. - px[3])).clamp(0., 1.) * 255.) as u8));
         }
         image::save_buffer(out.join(format!("{name}.png")), &rgb, w, h, image::ColorType::Rgb8).unwrap();

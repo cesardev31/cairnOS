@@ -52,6 +52,10 @@ pub(super) struct Look {
     hits: Vec<(Rect, Hit)>,
     /// Memoria del último dibujo: son muchos megas para pedirlos cada vez.
     spare: Vec<[f32; 4]>,
+    /// Su tamaño.
+    size: (usize, usize),
+    /// Lo último dibujado es la espera de un juego y solo le falta girar al aro.
+    waiting: bool,
 }
 
 /// La imagen de fondo que se ve, la que se va y la que se pidió.
@@ -85,7 +89,15 @@ impl Look {
             moving: false,
             hits: Vec::new(),
             spare: Vec::new(),
+            waiting: false,
+            size: (0, 0),
         }
+    }
+
+    /// Ya estaba ahí: sin movimiento de entrada.
+    pub fn arrive(&mut self) {
+        self.shown = 1.;
+        self.page = 1.;
     }
 
     pub fn appear(&mut self) {
@@ -129,7 +141,35 @@ fn spent(minutes: u32) -> String {
 impl Console {
     /// ¿Hay que seguir dibujando aunque no pase nada?
     pub fn moving(&self) -> bool {
-        self.look.moving || self.opening.is_some()
+        self.look.moving
+    }
+
+    /// Mientras se abre un juego el equipo está ocupado con él: solo se dibuja el aro que
+    /// gira, sobre la imagen ya hecha. Devuelve su sitio y sus puntos.
+    pub fn spin(&mut self, now: Instant, text: &mut dyn TextPainter) -> Option<((usize, usize), Canvas)> {
+        let (_, since) = self.opening.as_ref().filter(|_| self.look.waiting && !self.look.moving)?;
+        let (w, h) = self.look.size;
+        if self.look.spare.len() != w * h {
+            return None;
+        }
+        let u = h as f32 / 768.;
+        let (x, y) = ring_place(w as f32, h as f32);
+        let side = (48. * u).ceil() as usize;
+        let (left, top) = (x as usize - side / 2, y as usize - side / 2);
+        let mut c = Canvas::new(side, side);
+        for (n, row) in c.data.chunks_exact_mut(side).enumerate() {
+            let from = (top + n) * w + left;
+            row.copy_from_slice(&self.look.spare[from..from + side]);
+        }
+        let kit = self.look.kit.clone();
+        let mut p = P { c: &mut c, t: text, k: &kit };
+        p.ring(x - left as f32, y - top as f32, 17. * u, None, now.duration_since(*since).as_secs_f32());
+        Some(((left, top), c))
+    }
+
+    /// ¿Gira el aro sobre una imagen ya hecha?
+    pub fn spinning(&self) -> bool {
+        self.opening.is_some() && self.look.waiting && !self.look.moving
     }
 
     /// Recoge las imágenes que llegaron.
@@ -147,7 +187,16 @@ impl Console {
 
     /// Devuelve la memoria de un dibujo ya enseñado.
     pub fn recycle(&mut self, canvas: Canvas) {
+        self.look.size = (canvas.width, canvas.height);
         self.look.spare = canvas.data;
+    }
+
+    /// Como se verá al volver: en su sitio final, con las imágenes que ya hay.
+    pub fn still(&mut self, w: u32, h: u32, text: &mut dyn TextPainter) -> Canvas {
+        let still = std::mem::replace(&mut self.look.still, true);
+        let canvas = self.paint(w, h, text);
+        self.look.still = still;
+        canvas
     }
 
     /// Espera las imágenes y termina los movimientos: para una imagen suelta.
@@ -168,6 +217,7 @@ impl Console {
         let dt = now.duration_since(self.look.ticked).as_secs_f32().clamp(0., 0.05);
         self.look.ticked = now;
         self.look.hits.clear();
+        self.look.waiting = false;
         self.look.backdrops.begin();
         self.look.pictures.begin();
         let speed = if self.look.still { f32::INFINITY } else { 1. };
@@ -180,6 +230,7 @@ impl Console {
         let size = (w as f32, h as f32);
         moving |= match self.view {
             View::Panel => self.paint_panel(&mut p, size, u, dt * speed),
+            View::Switch => self.paint_cards(&mut p, size, u, dt * speed),
             View::Home => self.paint_home(&mut p, size, u, dt * speed, now),
         };
         self.paint_toast(&mut p, size, u);
@@ -201,9 +252,8 @@ impl Console {
         let shown = self.opening().and_then(|id| self.game(id)).or(chosen).cloned();
         let mut moving = self.paint_backdrop(p, (w, h), shown.as_ref(), dt, now);
         if let (Some(game), Some((_, since))) = (&shown, &self.opening) {
-            let since = *since;
-            self.paint_opening(p, (w, h), u, game, now.duration_since(since));
-            return true;
+            let waited = now.duration_since(*since);
+            return self.paint_opening(p, (w, h), u, game, waited) | moving;
         }
         let seen = self.look.page;
         match self.tab {
@@ -399,7 +449,9 @@ impl Console {
         p.c.stroke_rounded(r, 12. * u, 1., Color::WHITE.with_alpha(0.1 * seen));
     }
 
-    fn paint_opening(&mut self, p: &mut P, (w, h): (f32, f32), u: f32, game: &Game, waited: Duration) {
+    /// La espera, sin el aro: lo pone [`Console::spin`] encima. `true` mientras aparece.
+    fn paint_opening(&mut self, p: &mut P, (w, h): (f32, f32), u: f32, game: &Game, waited: Duration) -> bool {
+        self.look.waiting = true;
         let seen = (waited.as_secs_f32() / 0.35).min(1.);
         p.c.fill_rect(Rect::new(0., 0., w, h), Color::hex(NIGHT).with_alpha(0.5 * seen));
         let middle = h * 0.44;
@@ -415,10 +467,13 @@ impl Console {
                 y += size * 1.15;
             }
         }
-        p.ring(w / 2., h * 0.68, 17. * u, None, waited.as_secs_f32());
+        if seen < 1. {
+            let (x, y) = ring_place(w, h);
+            p.ring(x, y, 17. * u, None, waited.as_secs_f32());
+        }
         p.text_c(w / 2., h * 0.68 + 54. * u, tr("Abriendo…"), 16. * u, 600., Color::WHITE.with_alpha(0.85 * seen));
-        let (label, after) = if waited >= super::PATIENCE { (tr("Ver el escritorio"), 1.) } else { (tr("Atrás"), 0.75) };
-        hints(p, self.by, &[(Button::B, label)], (w, h), u, after * seen);
+        hints(p, self.by, &[(Button::B, if self.peek { tr("Ver qué pasa") } else { tr("Atrás") })], (w, h), u, seen);
+        seen < 1.
     }
 
     // ── Biblioteca ──────────────────────────────────────────────────────
@@ -524,6 +579,7 @@ impl Console {
                     }
                 }
                 Value::Choice(label) => {
+                    let label = &ellipsis(p.t, &label, r.w * 0.38, 15. * u, 600.);
                     let wide = p.t.measure(label, style(15. * u, 600., ink));
                     // Las flechas solo en la elegida: es la que se cambia con ellas.
                     let (s, room) = (16. * u, if on { 24. * u } else { 0. });
@@ -552,7 +608,9 @@ impl Console {
             Row::Home => "LayoutGrid",
             Row::CloseGame => "X",
             Row::Power(power) => power.icon(),
-            Row::Desktop => "Monitor",
+            Row::Desktop => "LogOut",
+            Row::Screen => "Gamepad2",
+            Row::Others => if self.dark { "Moon" } else { "Monitor" },
         }
     }
 
@@ -571,12 +629,18 @@ impl Console {
         p.c.fill_rounded(r, 26. * u, Color::hex(NIGHT).with_alpha(0.93 * seen));
         p.c.stroke_rounded(r, 26. * u, 1., Color::WHITE.with_alpha(0.1 * seen));
         let pad = 20. * u;
-        let front = self.open.first().cloned();
+        let front = self.front_open().cloned();
         let game = front.as_ref().map(|o| o.game.as_ref().and_then(|id| self.game(id)).cloned().unwrap_or_else(|| stranger(o)));
         let mut y = r.y + pad;
         if let Some(game) = &game {
             let cover = Rect::new(r.x + pad, y, 60. * u, 90. * u);
-            self.paint_cover(p, game, (cover.w, cover.h), cover, u * 0.7, seen);
+            match front.as_ref().and_then(|o| o.app.as_ref()) {
+                Some((id, name)) => {
+                    let side = 64. * u;
+                    crate::desktop_render::draw_app_icon(p.c, Rect::new(cover.x - 2. * u, cover.y + 8. * u, side, side), id, name, p.t);
+                }
+                None => self.paint_cover(p, game, (cover.w, cover.h), cover, u * 0.7, seen),
+            }
             let x = cover.x + cover.w + 18. * u;
             let room = r.x + r.w - pad - x;
             let title = lines(p.t, &game.name, room, 21. * u, 700., 2);
@@ -585,7 +649,7 @@ impl Console {
                 p.text(x, line, l, 21. * u, 700., Color::WHITE.with_alpha(seen));
                 line += 25. * u;
             }
-            if let Some(played) = self.played {
+            if let Some(played) = self.played.filter(|_| !self.front_app()) {
                 let facts = match played.fps {
                     0 => trf("Llevas {}", &[&spent(played.minutes)]),
                     fps => trf("Llevas {} · {} FPS de media", &[&spent(played.minutes), &fps]),
@@ -605,10 +669,69 @@ impl Console {
         p.text(r.x + pad, line + 6. * u, &self.time(), 17. * u, 700., Color::WHITE.with_alpha(seen));
         self.paint_battery(p, r.x + r.w - pad, line, u);
         let mut x = r.x + pad;
-        for (button, label) in [(Button::A, tr("Elegir")), (Button::B, tr("Volver al juego"))] {
+        for (button, label) in [(Button::A, tr("Elegir")), (Button::B, self.back_label())] {
             x += glyph(p, self.by, button, (x, line + 32. * u), u * 0.86, seen) + 9. * u;
             x = p.text(x, line + 36.6 * u, label, 13. * u, 500., Color::WHITE.with_alpha(0.75 * seen)) + 18. * u;
         }
+        moving
+    }
+
+    fn back_label(&self) -> &'static str {
+        if self.front_app() { tr("Volver") } else { tr("Volver al juego") }
+    }
+
+    // ── Lo abierto ──────────────────────────────────────────────────────
+
+    /// Una tarjeta por ventana, en el centro, sobre lo que haya.
+    fn paint_cards(&mut self, p: &mut P, (w, h): (f32, f32), u: f32, dt: f32) -> bool {
+        let seen = self.look.shown;
+        p.c.data.fill([0., 0., 0., 0.72 * seen]);
+        self.look.hits.push((Rect::new(0., 0., w, h), Hit::Out));
+        let (wide, tall, gap) = ((188. * u).round(), (282. * u).round(), 26. * u);
+        let count = self.cards.len() as f32;
+        let whole = count * (wide + gap) - gap;
+        let x = SIDE * u;
+        let room = w - 2. * x;
+        // Las que caben, centradas; si no, se corren para que se vea la elegida.
+        let at = self.card as f32 * (wide + gap);
+        let last = (whole - room).max(0.);
+        let goal = (at - room + wide + gap).clamp(0., last).max(self.look.along.min(at).min(last));
+        let moving = step(&mut self.look.along, goal, dt, 14.);
+        let left = if whole <= room { (w - whole) / 2. } else { x - self.look.along };
+        let top = (h - tall) / 2. - 18. * u + (1. - seen) * 24. * u;
+        p.text_c(w / 2., top - 46. * u, tr("Abierto ahora"), 24. * u, 700., Color::WHITE.with_alpha(seen));
+        for n in 0..self.cards.len() {
+            let open = self.cards[n].clone();
+            let r = Rect::new(left + n as f32 * (wide + gap), top, wide, tall);
+            if r.x > w || r.x + r.w < 0. {
+                continue;
+            }
+            let on = n == self.card;
+            let dim = seen * if on { 1. } else { 0.7 };
+            match &open.app {
+                Some((id, name)) => {
+                    p.c.fill_rounded(r, 14. * u, Color::hex(0x23273f).with_alpha(dim));
+                    let side = 92. * u;
+                    crate::desktop_render::draw_app_icon(p.c, Rect::new(r.x + (r.w - side) / 2., r.y + (r.h - side) / 2., side, side), id, name, p.t);
+                }
+                None => {
+                    let game = open.game.as_ref().and_then(|id| self.game(id)).cloned().unwrap_or_else(|| stranger(&open));
+                    self.paint_cover(p, &game, (wide, tall), r, u, dim);
+                }
+            }
+            if Some(open.window) == self.front {
+                badge(p, r, u, tr("En pantalla"));
+            }
+            if on {
+                ring(p, r, 14. * u, u, seen);
+            }
+            let label = ellipsis(p.t, &self.name_of(&open), wide, 15. * u, 600.);
+            p.text_c(r.x + r.w / 2., r.y + r.h + 32. * u, &label, 15. * u, 600., Color::WHITE.with_alpha(dim));
+            self.look.hits.push((clip(r, w, h), Hit::Card(n)));
+        }
+        let close = self.confirm.is_some();
+        let close = if close { self.row_label(Row::CloseGame) } else { tr("Cerrar").to_string() };
+        hints(p, self.by, &[(Button::A, tr("Elegir")), (Button::Y, &close), (Button::B, tr("Volver"))], (w, h), u, seen);
         moving
     }
 
@@ -657,13 +780,14 @@ impl Console {
     }
 
     fn paint_hints(&mut self, p: &mut P, size: (f32, f32), u: f32) {
-        let back = if self.open.is_empty() { tr("Escritorio") } else { tr("Volver al juego") };
-        let list: &[(Button, &str)] = match self.tab {
-            Tab::Now if self.open.is_empty() => &[(Button::A, tr("Elegir")), (Button::B, tr("Escritorio"))],
-            Tab::Now => &[(Button::A, tr("Elegir")), (Button::B, tr("Escritorio")), (Button::Guide, back)],
-            _ => &[(Button::A, tr("Elegir")), (Button::B, tr("Atrás")), (Button::Guide, back)],
-        };
-        hints(p, self.by, list, size, u, 1.);
+        let mut list = vec![(Button::A, tr("Elegir"))];
+        if self.tab != Tab::Now {
+            list.push((Button::B, tr("Atrás")));
+        }
+        if !self.open.is_empty() {
+            list.push((Button::Guide, tr("Volver al juego")));
+        }
+        hints(p, self.by, &list, size, u, 1.);
     }
 
     fn paint_toast(&mut self, p: &mut P, (w, h): (f32, f32), u: f32) {
@@ -675,6 +799,11 @@ impl Console {
         p.c.stroke_rounded(r, 24. * u, 1., Color::WHITE.with_alpha(0.14));
         p.text_c(w / 2., r.y + 30. * u, &text, 16. * u, 600., Color::WHITE);
     }
+}
+
+/// Centro del aro de la espera.
+fn ring_place(w: f32, h: f32) -> (f32, f32) {
+    ((w / 2.).round(), (h * 0.68).round())
 }
 
 /// Un juego abierto que la biblioteca no conoce, para pintarlo como los demás.

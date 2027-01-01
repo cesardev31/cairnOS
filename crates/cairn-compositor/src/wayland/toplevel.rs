@@ -72,6 +72,9 @@ impl Snapshot {
 
 impl CairnState {
     pub fn minimize_window(&mut self, window: &Window) {
+        if self.stage_minimize(window) {
+            return;
+        }
         let Some(location) = self.space.element_location(window) else {
             return;
         };
@@ -90,16 +93,14 @@ impl CairnState {
         self.toplevels.minimized.push((window.clone(), location));
         self.decorations.drag = None;
         self.resize = None;
-        let next = self.space.elements().next_back().cloned();
-        if let Some(next) = next {
-            self.focus_window(&next, SERIAL_COUNTER.next_serial());
-        } else if let Some(keyboard) = self.seat.get_keyboard() {
-            keyboard.set_focus(self, None, SERIAL_COUNTER.next_serial());
-        }
+        self.focus_next();
         eprintln!("{{\"window\":\"minimize\"}}");
     }
 
     pub fn restore_window(&mut self, window: &Window, activate: bool) {
+        if activate && self.stage_restore(window, None) {
+            return;
+        }
         if activate
             && let Some((key, _, _)) = self.workspace_windows.iter().find(|(_, w, _)| w == window)
             && let Some(space) = self.workspaces.window_space(*key).map(str::to_owned)
@@ -303,7 +304,7 @@ impl Dispatch<Manager, ()> for CairnState {
 impl Dispatch<Handle, Window> for CairnState {
     fn request(
         state: &mut Self,
-        _: &Client,
+        client: &Client,
         resource: &Handle,
         request: handle::Request,
         window: &Window,
@@ -319,6 +320,9 @@ impl Dispatch<Handle, Window> for CairnState {
             handle::Request::Activate { seat } => {
                 if smithay::input::Seat::<Self>::from_resource(&seat).as_ref() == Some(&state.seat)
                 {
+                    if state.stage_restore(window, Some(client)) {
+                        return;
+                    }
                     state.person_chose(window);
                     state.restore_window(window, true);
                 }

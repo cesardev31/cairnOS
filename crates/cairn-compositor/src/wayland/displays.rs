@@ -194,6 +194,7 @@ impl CairnState {
                     area.loc.x, area.loc.y, area.size.w, area.size.h
                 );
             }
+            self.stage_lost();
             self.rescue_windows();
             self.pointer_location = self.clamp_pointer(self.pointer_location);
             self.wake();
@@ -270,10 +271,14 @@ impl CairnState {
             let y = (to.loc.y + (fy * to.size.h as f64) as i32).clamp(to.loc.y + self.decoration_height(&window), (to.loc.y + to.size.h - h).max(to.loc.y + self.decoration_height(&window)));
             Rectangle::new((x, y).into(), (w, h).into())
         };
+        let crosses = self.stage_area().is_some_and(|a| a == from || a == to);
         self.space.map_element(window.clone(), rect.loc, true);
         if full || maxed || rect.size != content.size {
             top.with_pending_state(|s| s.size = Some(rect.size));
             top.send_configure();
+        }
+        if crosses {
+            self.stage_crossed(&window, to);
         }
         eprintln!(
             "{{\"displays\":\"moved\",\"x\":{},\"y\":{},\"w\":{},\"h\":{}}}",

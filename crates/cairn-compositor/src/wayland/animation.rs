@@ -19,6 +19,8 @@ pub const MINIMIZE_MS: u64 = 300;
 pub const RESTORE_MS: u64 = 280;
 pub const RESIZE_MS: u64 = 220;
 pub const SPACE_MS: u64 = 320;
+pub const STAGE_IN_MS: u64 = 260;
+pub const STAGE_OUT_MS: u64 = 220;
 
 /// Velocidad elegida en Ajustes: cuántas veces más rápido van las animaciones.
 pub fn pace() -> f64 {
@@ -37,6 +39,9 @@ pub enum AnimationKind {
     Workspace,
     /// Ventana saliente: abandona visualmente el escritorio anterior.
     WorkspaceOut,
+    /// En el modo consola: aparece acercándose y se va alejándose.
+    StageIn,
+    StageOut,
 }
 
 #[derive(Debug, Clone)]
@@ -136,6 +141,8 @@ pub fn interpolate(
             let progress = spring_progress(t);
             (progress, (1.0 - progress).clamp(0.0, 1.0) as f32)
         }
+        AnimationKind::StageIn => (ease_out_cubic(t), ease_out_cubic((t * 1.6).min(1.0)) as f32),
+        AnimationKind::StageOut => (ease_out_cubic(t), (1.0 - ease_out_cubic(t)) as f32),
     };
     let rect = Rectangle::new(
         (
@@ -192,6 +199,8 @@ impl CairnState {
             AnimationKind::Minimize => MINIMIZE_MS,
             AnimationKind::Restore => RESTORE_MS,
             AnimationKind::Resize => RESIZE_MS,
+            AnimationKind::StageIn => STAGE_IN_MS,
+            AnimationKind::StageOut => STAGE_OUT_MS,
             AnimationKind::Workspace | AnimationKind::WorkspaceOut => {
                 if reduced {
                     110
@@ -223,7 +232,7 @@ impl CairnState {
     /// Ventanas que se están minimizando (ya fuera del espacio).
     pub fn minimizing(&self, now: Instant) -> impl Iterator<Item = &WindowAnimation> {
         self.animations.iter().filter(move |a| {
-            a.kind == AnimationKind::Minimize && !a.finished(now) && a.window.alive()
+            matches!(a.kind, AnimationKind::Minimize | AnimationKind::StageOut) && !a.finished(now) && a.window.alive()
         })
     }
 
@@ -278,6 +287,15 @@ mod tests {
             interpolate(AnimationKind::Resize, window, full, 2.0).rect,
             full
         );
+    }
+
+    #[test]
+    fn el_escenario_termina_en_su_sitio_y_se_va_del_todo() {
+        let (whole, far) = rects();
+        let shown = interpolate(AnimationKind::StageIn, far, whole, 1.0);
+        assert_eq!((shown.rect, shown.alpha), (whole, 1.0));
+        assert_eq!(interpolate(AnimationKind::StageIn, far, whole, 0.0).alpha, 0.0);
+        assert_eq!(interpolate(AnimationKind::StageOut, whole, far, 1.0).alpha, 0.0);
     }
 
     #[test]

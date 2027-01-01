@@ -235,10 +235,10 @@ impl super::CairnState {
         true
     }
 
-    /// Canal privado del shell: `list`, `pointer`, `snip`, `pad`, `game`, `terminal<TAB>acción` o
+    /// Canal privado del shell: `list`, `pointer`, `snip`, `pad`, `game`, `stage<TAB>orden`, `terminal<TAB>acción` o
     /// `move<TAB>workspace<TAB>clave`.
     pub fn workspace_control(&mut self, command: &str) -> String {
-        if command.trim() == "prepare-exit" { return if self.restore_tick(true) { "ok\n" } else { "error guardando sesión\n" }.into(); }
+        if command.trim() == "prepare-exit" { self.stage_end(); return if self.restore_tick(true) { "ok\n" } else { "error guardando sesión\n" }.into(); }
         if command.trim() == "lock" { self.lock_session(); return "ok\n".into(); }
         if self.lock.active { return "error sesión bloqueada\n".into(); }
         if command.trim() == "tab" { return if self.request_tab() { "ok\n" } else { "error sin ventana\n" }.into(); }
@@ -251,6 +251,7 @@ impl super::CairnState {
         // La consola se queda el mando: lo que se pulsa en ella solo se sabe por aquí.
         if command.trim() == "pad" { self.pad_used(); return "ok\n".into(); }
         if command.trim() == "game" { return self.played_now(); }
+        if let Some(order) = command.trim().strip_prefix("stage\t") { return self.stage_control(order); }
         if let Some(action) = command.trim().strip_prefix("terminal\t") {
             return if self.terminal_action(action) { "ok\n" } else { "error\n" }.into();
         }

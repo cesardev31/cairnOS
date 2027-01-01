@@ -54,6 +54,8 @@ const SCAN: Duration = Duration::from_secs(2);
 /// Espera antes de repetir una dirección, y entre repeticiones.
 const HOLD: Duration = Duration::from_millis(380);
 const AGAIN: Duration = Duration::from_millis(105);
+/// Desde cuándo el botón central está mantenido y no pulsado.
+pub const GUIDE_HELD: Duration = Duration::from_millis(400);
 /// Tiempo que se da a la persona para soltarlo todo antes de quedarse el mando: si no, el
 /// juego se quedaría con un botón pulsado.
 const RELEASE: Duration = Duration::from_millis(900);
@@ -265,6 +267,28 @@ pub struct Gamepads {
     /// Desde cuándo se quieren para la consola.
     wanted: Option<Instant>,
     repeat: Option<(Button, Instant)>,
+    guide: GuidePress,
+}
+
+/// Un toque del botón central cuenta al soltarlo; mantenerlo es otra cosa, y cuenta una vez.
+#[derive(Default)]
+struct GuidePress {
+    since: Option<Instant>,
+    held: bool,
+}
+
+impl GuidePress {
+    /// Lo pulsaron o lo soltaron. `true` si fue un toque.
+    fn change(&mut self, down: bool, now: Instant) -> bool {
+        let before = std::mem::replace(&mut self.since, down.then_some(now));
+        !down && before.is_some()
+    }
+
+    fn look(&mut self, now: Instant) {
+        if self.since.is_some_and(|at| now.duration_since(at) >= GUIDE_HELD) {
+            (self.since, self.held) = (None, true);
+        }
+    }
 }
 
 impl Gamepads {
@@ -275,6 +299,7 @@ impl Gamepads {
         }
         self.wanted = on.then(Instant::now);
         self.repeat = None;
+        self.guide = GuidePress::default();
         for pad in self.pads.iter_mut().filter(|p| p.grabbed && !on) {
             pad.grab(false);
         }
@@ -293,7 +318,13 @@ impl Gamepads {
     pub fn wait(&self, now: Instant) -> Duration {
         let repeat = self.repeat.map(|(_, at)| at.saturating_duration_since(now));
         let pending = (self.wanted.is_some() && self.pads.iter().any(|p| !p.grabbed)).then_some(Duration::from_millis(30));
-        repeat.into_iter().chain(pending).fold(SCAN, Duration::min)
+        let guide = self.guide.since.map(|at| (at + GUIDE_HELD).saturating_duration_since(now));
+        repeat.into_iter().chain(pending).chain(guide).fold(SCAN, Duration::min)
+    }
+
+    /// Mantienen el botón central. Se cuenta una vez.
+    pub fn guide_held(&mut self) -> bool {
+        std::mem::take(&mut self.guide.held)
     }
 
     /// Lo pulsado desde la última vez, con las repeticiones de una dirección mantenida.
@@ -305,12 +336,19 @@ impl Gamepads {
         let mut pressed = Vec::new();
         // Con uno de verdad, los inventados solo repiten lo que ese hace.
         let real = self.pads.iter().any(|p| !p.made_up);
+        let guide = &mut self.guide;
+        guide.look(now);
         self.pads.retain_mut(|pad| {
             let heard = !(pad.made_up && real);
             let (map, grabbed) = (&mut pad.map, pad.grabbed);
             read_events(&pad.file, |kind, code, value| {
-                // El central, sin tener el mando, lo avisa el escritorio: aquí llegaría dos veces.
-                pressed.extend(map.feed(kind, code, value).filter(|b| heard && (grabbed || *b != Button::Guide)));
+                let button = map.feed(kind, code, value);
+                if (kind, code) != (EV_KEY, BTN_MODE) {
+                    pressed.extend(button.filter(|_| heard));
+                } else if heard && grabbed && value < 2 && guide.change(value == 1, now) {
+                    // Sin tener el mando lo avisa el escritorio: aquí llegaría dos veces.
+                    pressed.push(Button::Guide);
+                }
             })
         });
         if let Some(since) = self.wanted {
@@ -376,10 +414,15 @@ impl GuideWatch {
         (mask(&file, 0, &kinds) && mask(&file, EV_KEY, &only)).then_some(Self { file })
     }
 
-    /// ¿Se pulsó? `None` si lo desenchufaron.
-    pub fn pressed(&mut self) -> Option<bool> {
-        let mut pressed = false;
-        read_events(&self.file, |kind, code, value| pressed |= (kind, code, value) == (EV_KEY, BTN_MODE, 1)).then_some(pressed)
+    /// Lo que pasó con él, en orden: pulsado (`true`) o soltado. `None` si lo desenchufaron.
+    pub fn read(&mut self) -> Option<Vec<bool>> {
+        let mut seen = Vec::new();
+        let there = read_events(&self.file, |kind, code, value| {
+            if kind == EV_KEY && code == BTN_MODE && value < 2 {
+                seen.push(value == 1);
+            }
+        });
+        there.then_some(seen)
     }
 }
 
@@ -441,6 +484,21 @@ mod tests {
 
     fn map() -> Map {
         Map { x: (-32_768, 32_767), y: (-32_768, 32_767), ..Map::default() }
+    }
+
+    #[test]
+    fn tocar_el_boton_central_no_es_mantenerlo() {
+        let (start, mut guide) = (Instant::now(), GuidePress::default());
+        let at = |ms| start + Duration::from_millis(ms);
+        assert!(!guide.change(true, at(0)));
+        guide.look(at(200));
+        assert!(guide.change(false, at(210)) && !guide.held, "un toque cuenta al soltar");
+        assert!(!guide.change(true, at(1000)));
+        guide.look(at(1400));
+        assert!(std::mem::take(&mut guide.held), "mantenido no espera a que se suelte");
+        guide.look(at(1900));
+        assert!(!guide.held && !guide.change(false, at(2000)), "y soltarlo no es otra cosa");
+        assert!(!guide.change(false, at(2100)), "se pulsó antes de quedarse el mando");
     }
 
     #[test]

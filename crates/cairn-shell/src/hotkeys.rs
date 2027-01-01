@@ -52,13 +52,15 @@ pub enum Hotkey {
     GameMeter,
     /// Botón central del mando o Super + G: el modo consola.
     Console,
+    /// El botón central mantenido: lo que hay abierto.
+    ConsoleOpen,
     /// Hay un juego a pantalla completa, o dejó de haberlo (lo manda el compositor).
     GameStarted,
     GameLeft,
 }
 
 impl Hotkey {
-    const ALL: [(Self, &'static str); 27] = [
+    const ALL: [(Self, &'static str); 28] = [
         (Self::VolumeUp, "volume-up"),
         (Self::VolumeDown, "volume-down"),
         (Self::Mute, "mute"),
@@ -84,6 +86,7 @@ impl Hotkey {
         (Self::Snip, "snip"),
         (Self::GameMeter, "game-meter"),
         (Self::Console, "console"),
+        (Self::ConsoleOpen, "console-open"),
         (Self::GameStarted, "game-started"),
         (Self::GameLeft, "game-left"),
     ];

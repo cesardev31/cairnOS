@@ -105,7 +105,7 @@ impl CairnState {
             if frame.contains(point) {
                 return None;
             }
-            if Self::maximized(window) {
+            if Self::maximized(window) || super::stage::staged(window) {
                 continue;
             }
             if let Some(edges) = edges_at(frame, point) {
@@ -116,7 +116,7 @@ impl CairnState {
     }
 
     pub fn start_resize(&mut self, window: Window, edges: Edges) {
-        if edges == Edges::default() || Self::maximized(&window) {
+        if edges == Edges::default() || Self::maximized(&window) || super::stage::staged(&window) {
             return;
         }
         let Some(start) = self.content_rect(&window) else {

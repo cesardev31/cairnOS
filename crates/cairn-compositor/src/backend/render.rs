@@ -53,6 +53,8 @@ render_elements! {
     Fallback=SolidColorRenderElement,
     Named=MemoryRenderBufferRenderElement<GlowRenderer>,
     Glass=GlassElement,
+    /// La portada del modo consola al entrar y al salir.
+    Home=RescaleRenderElement<WaylandSurfaceRenderElement<GlowRenderer>>,
 }
 
 render_elements! {
@@ -78,18 +80,31 @@ thread_local! {
     static SOFTWARE: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Superficies de las capas dadas de una pantalla, de delante hacia atrás.
+/// Superficies de las capas dadas de una pantalla, de delante hacia atrás. Sin las que
+/// sobran en el modo consola.
 fn layer_elements(
     renderer: &mut GlowRenderer,
+    state: &CairnState,
     output: &Output,
     layers: &[Layer],
     scale: f64,
     offset: (i32, i32),
 ) -> Vec<WaylandSurfaceRenderElement<GlowRenderer>> {
+    layer_surfaces(renderer, output, layers, scale, offset, |layer| !state.stage_hides(output, layer))
+}
+
+fn layer_surfaces(
+    renderer: &mut GlowRenderer,
+    output: &Output,
+    layers: &[Layer],
+    scale: f64,
+    offset: (i32, i32),
+    wanted: impl Fn(&smithay::desktop::LayerSurface) -> bool,
+) -> Vec<WaylandSurfaceRenderElement<GlowRenderer>> {
     let map = layer_map_for_output(output);
     let mut out = Vec::new();
     for &layer in layers {
-        for surface in map.layers_on(layer).rev() {
+        for surface in map.layers_on(layer).rev().filter(|s| wanted(s)) {
             let Some(geometry) = map.layer_geometry(surface) else {
                 continue;
             };
@@ -106,13 +121,73 @@ fn layer_elements(
     out
 }
 
+/// La portada del modo consola en la pantalla de `area`, con la opacidad y el tamaño que
+/// lleva al entrar o al salir.
+fn home_elements(renderer: &mut GlowRenderer, state: &CairnState, area: Rectangle<i32, Logical>, scale: f64) -> Vec<CursorElement> {
+    let Some((surface, seen, near)) = state.stage_home(area) else { return Vec::new() };
+    let middle = Point::<f64, Logical>::from((area.size.w as f64 / 2., area.size.h as f64 / 2.)).to_physical(scale).to_i32_round();
+    render_elements_from_surface_tree::<_, WaylandSurfaceRenderElement<GlowRenderer>>(renderer, surface, (0, 0), scale, seen, Kind::Unspecified)
+        .into_iter()
+        .map(|e| match near == 1. {
+            true => CursorElement::from(e),
+            false => CursorElement::Home(RescaleRenderElement::from_element(e, middle, near)),
+        })
+        .collect()
+}
+
+/// Negro detrás de la ventana del escenario que no llena la pantalla, o en la pantalla que se
+/// queda a oscuras.
+fn black(state: &CairnState, size: smithay::utils::Size<i32, Physical>) -> CursorElement {
+    let element = SolidColorRenderElement::new(state.black.clone(), Rectangle::from_size(size), 0, [0., 0., 0., 1.], Kind::Unspecified);
+    CursorElement::Fallback(element)
+}
+
+/// Lo que se ve en una pantalla: sus ventanas de delante hacia atrás, hasta la que la tapa
+/// entera. Dibujar lo de detrás no cambiaría nada.
+struct Visible<'a> {
+    windows: Vec<&'a smithay::desktop::Window>,
+    covered: bool,
+}
+
+impl<'a> Visible<'a> {
+    fn on(state: &'a CairnState, area: Rectangle<i32, Logical>) -> Self {
+        let now = Instant::now();
+        let around = cairn_shell::decoration::MARGIN;
+        let wide = Rectangle::<i32, Logical>::new(
+            (area.loc.x - around.right as i32, area.loc.y - around.bottom as i32).into(),
+            (area.size.w + (around.left + around.right) as i32, area.size.h + (around.top + around.bottom) as i32).into(),
+        );
+        let mut windows = Vec::new();
+        for window in state.space.elements().rev() {
+            let Some(content) = state.content_rect(window).filter(|_| !state.stage_arriving(window)) else { continue };
+            let header = state.decoration_height(window);
+            let frame = Rectangle::<i32, Logical>::new((content.loc.x, content.loc.y - header).into(), (content.size.w, content.size.h + header).into());
+            // Los menús salen del marco, y lo que se mueve puede venir de otra pantalla.
+            let menus = window.toplevel().is_some_and(|t| PopupManager::popups_for_surface(t.wl_surface()).next().is_some());
+            if !menus && !wide.overlaps(frame) && state.animation_for(window, now).is_none() {
+                continue;
+            }
+            windows.push(window);
+            if state.covers(window, area, now) {
+                return Self { windows, covered: true };
+            }
+        }
+        Self { windows, covered: false }
+    }
+
+    /// ¿Hay alguna con marco, que lleva vidrio debajo?
+    fn framed(&self, state: &CairnState) -> bool {
+        self.windows.iter().any(|w| !crate::wayland::decoration::is_fullscreen(w) && !state.frameless(w))
+    }
+}
+
 /// Formas de vidrio de las capas superiores, en coordenadas de la salida. Los
 /// clientes las mandan como franjas; se dibujan como un rectángulo redondeado.
-fn glass_shapes(output: &Output) -> Vec<FadedShape> {
+fn glass_shapes(state: &CairnState, output: &Output) -> Vec<FadedShape> {
     let map = layer_map_for_output(output);
     let mut shapes = Vec::new();
     for layer in [Layer::Overlay, Layer::Top] {
-        for surface in map.layers_on(layer) {
+        for surface in map.layers_on(layer).filter(|s| !state.stage_hides(output, s)) {
             let Some(geometry) = map.layer_geometry(surface) else {
                 continue;
             };
@@ -225,6 +300,7 @@ fn animate(
 fn window_elements(
     renderer: &mut GlowRenderer,
     state: &CairnState,
+    visible: &Visible,
     scale: f64,
     mut glass: Option<&mut Blur>,
 ) -> Vec<SceneWindowElement> {
@@ -264,7 +340,7 @@ fn window_elements(
             scale,
         ));
     }
-    for window in state.space.elements().rev() {
+    for &window in &visible.windows {
         let Some(content) = state.content_rect(window) else {
             continue;
         };
@@ -296,29 +372,42 @@ fn scene_elements(
     state: &CairnState,
     front: Vec<CursorElement>,
 ) -> Result<Vec<CursorElement>, String> {
-    let mut elements = front;
-    elements.extend(
-        layer_elements(renderer, &state.output, &[Layer::Overlay, Layer::Top], 1.0, (0, 0))
-            .into_iter()
-            .map(CursorElement::from),
-    );
     if state.lock.active { return Ok(lock_elements(renderer, state, state.output_size.to_physical(1))); }
     let output_size = state
         .output
         .current_mode()
         .map(|mode| mode.size)
         .unwrap_or_default();
-    let area = Rectangle::from_size(output_size.to_logical(1));
-    let _ = area;
-    let software = SOFTWARE.with(Cell::get);
-    let mut below = if !software && output_size.w > 1 && output_size.h > 1 {
-        let backdrop: Vec<_> = layer_elements(
-            renderer,
-            &state.output,
-            &[Layer::Bottom, Layer::Background],
-            0.5,
-            state.workspace_background_offset(0.5),
-        );
+    let area = state.primary_area();
+    let mut elements = front;
+    if state.stage_darkens(area) {
+        elements.push(black(state, output_size));
+        return Ok(elements);
+    }
+    // Al entrar en el modo consola la portada va por encima del escritorio, que aún está.
+    let moving = state.stage_moving();
+    let above: &[&[Layer]] = if moving { &[&[Layer::Overlay], &[Layer::Top]] } else { &[&[Layer::Overlay, Layer::Top]] };
+    for (i, layers) in above.iter().enumerate() {
+        if i == 1 {
+            elements.extend(home_elements(renderer, state, area, 1.0));
+        }
+        let layers = layer_elements(renderer, state, &state.output, layers, 1.0, (0, 0));
+        elements.extend(layers.into_iter().map(CursorElement::from));
+    }
+    let drawable = !SOFTWARE.with(Cell::get) && output_size.w > 1 && output_size.h > 1;
+    let visible = Visible::on(state, area);
+    // Lo que hay detrás de las ventanas: el fondo, la portada o nada, si una lo tapa todo.
+    let bottom = |renderer: &mut GlowRenderer, scale: f64| -> Vec<CursorElement> {
+        if visible.covered {
+            return Vec::new();
+        }
+        let home = if moving { Vec::new() } else { home_elements(renderer, state, area, scale) };
+        let offset = state.workspace_background_offset(scale);
+        let layers = layer_elements(renderer, state, &state.output, &[Layer::Bottom, Layer::Background], scale, offset);
+        home.into_iter().chain(layers.into_iter().map(CursorElement::from)).collect()
+    };
+    let below = if drawable && visible.framed(state) {
+        let backdrop = bottom(renderer, 0.5);
         WINDOW_BLUR.with(|cell| -> Result<Vec<SceneWindowElement>, String> {
             let mut slot = cell.borrow_mut();
             if slot.is_none() {
@@ -326,38 +415,17 @@ fn scene_elements(
             }
             let blur = slot.as_mut().expect("vidrio de ventanas inicializado");
             blur.update(renderer, &backdrop, output_size)?;
-            Ok(window_elements(renderer, state, 1.0, Some(blur)))
+            Ok(window_elements(renderer, state, &visible, 1.0, Some(blur)))
         })?
     } else {
-        window_elements(renderer, state, 1.0, None)
+        window_elements(renderer, state, &visible, 1.0, None)
     };
-    below.extend(
-        layer_elements(
-            renderer,
-            &state.output,
-            &[Layer::Bottom, Layer::Background],
-            1.0,
-            state.workspace_background_offset(1.0),
-        )
-        .into_iter()
-        .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
-    );
-    let shapes = glass_shapes(&state.output);
-    if !SOFTWARE.with(Cell::get) && !shapes.is_empty() && output_size.w > 1 && output_size.h > 1 {
+    let shapes = glass_shapes(state, &state.output);
+    if drawable && !shapes.is_empty() {
         // El vidrio parte de la escena a media resolución: el desenfoque borra
         // ese detalle y el coste de componerla baja a la cuarta parte.
-        let mut half = window_elements(renderer, state, 0.5, None);
-        half.extend(
-            layer_elements(
-                renderer,
-                &state.output,
-                &[Layer::Bottom, Layer::Background],
-                0.5,
-                state.workspace_background_offset(0.5),
-            )
-            .into_iter()
-            .map(|e| SceneWindowElement::Plain(WindowElement::from(e))),
-        );
+        let mut half: Vec<CursorElement> = window_elements(renderer, state, &visible, 0.5, None).into_iter().map(CursorElement::from).collect();
+        half.extend(bottom(renderer, 0.5));
         let glass = BLUR.with(|cell| -> Result<Vec<GlassElement>, String> {
             let mut slot = cell.borrow_mut();
             if slot.is_none() {
@@ -370,6 +438,10 @@ fn scene_elements(
         elements.extend(glass.into_iter().map(CursorElement::Glass));
     }
     elements.extend(below.into_iter().map(CursorElement::from));
+    elements.extend(bottom(renderer, 1.0));
+    if visible.covered {
+        elements.push(black(state, output_size));
+    }
     Ok(elements)
 }
 
@@ -476,10 +548,22 @@ pub fn draw(
 fn extra_scene(state: &CairnState, renderer: &mut GlowRenderer, area: Rectangle<i32, Logical>, scale: f64) -> Vec<ExtraElement> {
     let primary = state.output_size;
     let shift: Point<i32, Physical> = Point::<i32, Logical>::from((-area.loc.x, -area.loc.y)).to_f64().to_physical(scale).to_i32_round();
-    let mut elements: Vec<ExtraElement> = window_elements(renderer, state, scale, None)
+    let visible = Visible::on(state, area);
+    let mut elements: Vec<ExtraElement> = window_elements(renderer, state, &visible, scale, None)
         .into_iter()
         .map(|e| ExtraElement::Scene(RelocateRenderElement::from_element(e, shift, Relocate::Relative)))
         .collect();
+    if visible.covered {
+        elements.push(ExtraElement::Cursor(black(state, area.size.to_f64().to_physical(scale).to_i32_round())));
+        return elements;
+    }
+    if !state.stage_moving() {
+        let home = home_elements(renderer, state, area, scale);
+        if !home.is_empty() {
+            elements.extend(home.into_iter().map(ExtraElement::Cursor));
+            return elements;
+        }
+    }
     // El fondo de la principal cubre esta pantalla sin deformarse.
     let factor = (area.size.w as f64 / primary.w.max(1) as f64).max(area.size.h as f64 / primary.h.max(1) as f64);
     let offset: Point<i32, Physical> = (
@@ -487,7 +571,7 @@ fn extra_scene(state: &CairnState, renderer: &mut GlowRenderer, area: Rectangle<
         ((area.size.h as f64 - primary.h as f64 * factor) / 2.0 * scale) as i32,
     )
         .into();
-    for element in layer_elements(renderer, &state.output, &[Layer::Background], scale, (0, 0)) {
+    for element in layer_surfaces(renderer, &state.output, &[Layer::Background], scale, (0, 0), |_| true) {
         elements.push(ExtraElement::Wallpaper(RelocateRenderElement::from_element(
             RescaleRenderElement::from_element(element, (0, 0).into(), factor),
             offset,
@@ -505,10 +589,17 @@ fn extra_elements(state: &CairnState, renderer: &mut GlowRenderer, area: Rectang
         let local = (state.pointer_location.x as i32 - area.loc.x, state.pointer_location.y as i32 - area.loc.y);
         elements.extend(cursor_elements(state, renderer, local).into_iter().map(ExtraElement::Cursor));
     }
+    if state.stage_darkens(area) {
+        elements.push(ExtraElement::Cursor(black(state, area.size.to_physical(1))));
+        return Ok(elements);
+    }
     if let Some(extra) = state.extras.iter().find(|e| !e.mirror && e.area == area) {
-        let layers = layer_elements(renderer, &extra.output, &[Layer::Overlay, Layer::Top], 1.0, (0, 0));
+        let layers = layer_elements(renderer, state, &extra.output, &[Layer::Overlay, Layer::Top], 1.0, (0, 0));
         elements.extend(layers.into_iter().map(|e| ExtraElement::Cursor(CursorElement::from(e))));
-        let shapes = glass_shapes(&extra.output);
+        if state.stage_moving() {
+            elements.extend(home_elements(renderer, state, area, 1.0).into_iter().map(ExtraElement::Cursor));
+        }
+        let shapes = glass_shapes(state, &extra.output);
         if !SOFTWARE.with(Cell::get) && !shapes.is_empty() {
             let half = extra_scene(state, renderer, area, 0.5);
             EXTRA_BLUR.with(|cell| -> Result<(), String> {

@@ -246,7 +246,7 @@ impl CairnState {
         scale: f64,
         alpha: f32,
     ) -> Option<Vec<FrameElement>> {
-        if is_fullscreen(window) {
+        if is_fullscreen(window) || self.frameless(window) {
             return None;
         }
         if content.size.w <= 0 || content.size.h <= 0 {
@@ -394,6 +394,9 @@ impl CairnState {
     }
 
     pub fn start_drag(&mut self, window: Window) {
+        if super::stage::bare(&window) {
+            return;
+        }
         if let Some(content) = self.content_rect(&window) {
             let offset = self.pointer_location - content.loc.to_f64();
             let start = self.pointer_location;
@@ -491,6 +494,9 @@ impl CairnState {
     }
 
     pub fn maximize(&mut self, surface: &ToplevelSurface) {
+        if self.stage_keeps(self.find_window(surface).as_ref(), None) {
+            return;
+        }
         let rect = self.maximized_rect(self.find_window(surface).as_ref());
         if let Some(window) = self.find_window(surface) {
             if let Some(content) = self.content_rect(&window) {
@@ -537,6 +543,9 @@ impl CairnState {
     }
 
     pub fn unmaximize(&mut self, surface: &ToplevelSurface) {
+        if self.stage_keeps(self.find_window(surface).as_ref(), None) {
+            return;
+        }
         let restore = self
             .find_window(surface)
             .and_then(|w| data(&w).restore.take().map(|r| (w, r)));
@@ -564,6 +573,9 @@ impl CairnState {
     /// decoración se omite mientras la ventana tenga ese estado.
     pub fn fullscreen(&mut self, surface: &ToplevelSurface, on: Option<Rectangle<i32, Logical>>) {
         let window = self.find_window(surface);
+        if self.stage_keeps(window.as_ref(), Some(true)) {
+            return;
+        }
         // En la pantalla que pide la app o, si no dice, en la que está la ventana.
         let area = on.unwrap_or_else(|| window.as_ref().map_or_else(|| self.primary_area(), |w| self.area_of(w)));
         if let Some(window) = window {
@@ -609,6 +621,9 @@ impl CairnState {
     }
 
     pub fn unfullscreen(&mut self, surface: &ToplevelSurface) {
+        if self.stage_keeps(self.find_window(surface).as_ref(), Some(false)) {
+            return;
+        }
         let restore = self
             .find_window(surface)
             .and_then(|w| data(&w).full_restore.take().map(|r| (w, r)));
@@ -625,7 +640,7 @@ impl CairnState {
 }
 
 /// `true` si la ventana pidió pantalla completa y aún no la abandonó.
-pub(super) fn is_fullscreen(window: &Window) -> bool {
+pub fn is_fullscreen(window: &Window) -> bool {
     window.toplevel().is_some_and(|t| {
         t.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Fullscreen))
     })

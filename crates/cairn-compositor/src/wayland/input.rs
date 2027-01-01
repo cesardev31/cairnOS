@@ -185,9 +185,7 @@ impl CairnState {
         let key_state = event.state();
 
         if key_code.raw() == super::console::GUIDE_KEY {
-            if key_state == smithay::backend::input::KeyState::Pressed {
-                self.guide_pressed();
-            }
+            self.guide_pressed(key_state == smithay::backend::input::KeyState::Pressed);
             return;
         }
 
@@ -520,6 +518,8 @@ impl CairnState {
                 Some(hit) if button == BTN_LEFT => self.decoration_press(window, hit, serial),
                 _ => self.focus_window(&window, serial),
             }
+        } else if button_state == ButtonState::Pressed && !self.pointer_over_top_layer() {
+            self.stage_clicked();
         }
 
         if let Some(pointer) = self.seat.get_pointer() {

@@ -513,10 +513,7 @@ impl CairnState {
         if self.lock.poll() {
             self.power.input();
             self.wake();
-            let window = self.space.elements().next_back().cloned();
-            if let Some(window) = window {
-                self.focus_window(&window, smithay::utils::SERIAL_COUNTER.next_serial());
-            }
+            self.focus_next();
             eprintln!("{{\"session\":\"unlocked\"}}");
         }
     }

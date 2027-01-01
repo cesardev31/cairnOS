@@ -242,6 +242,7 @@ impl Scanout {
             head.primary = place.primary;
             let output_mode = smithay::output::Mode::from(mode);
             if place.primary {
+                state.connector.clone_from(&place.connector);
                 let resized = state.output.current_mode() != Some(output_mode);
                 state.output_size = output_mode.size.to_logical(1);
                 state.output.change_current_state(Some(output_mode), Some(Transform::Normal), None, None);

@@ -1278,7 +1278,6 @@ Llegaron {} avisos mientras jugabas	{} notifications arrived while you were play
 # Modo consola
 Modo consola	Console mode	Modo console	Mode console	Konsolenmodus	Modalità console
 Abierto	Open	Aberto	Ouvert	Geöffnet	Aperto
-Ver el escritorio	Show the desktop	Ver a área de trabalho	Voir le bureau	Schreibtisch anzeigen	Mostra la scrivania
 Volver al juego	Back to the game	Voltar ao jogo	Retour au jeu	Zurück zum Spiel	Torna al gioco
 Volver al escritorio	Back to the desktop	Voltar à área de trabalho	Retour au bureau	Zurück zum Schreibtisch	Torna alla scrivania
 Re Pág	PgUp	PgUp	Pg préc	Bild ↑	Pag ↑
@@ -1295,3 +1294,11 @@ Ir a la portada	Go to Home	Ir para o início	Aller à l’accueil	Zur Startseite
 Cerrar el juego	Close the game	Fechar o jogo	Fermer le jeu	Spiel schließen	Chiudi il gioco
 Apagar el equipo	Shut down	Desligar	Éteindre	Ausschalten	Spegni
 {} no llegó a abrirse	{} didn’t open	{} não chegou a abrir	{} ne s’est pas ouvert	{} wurde nicht geöffnet	{} non si è aperto
+Seguir	Resume	Continuar	Reprendre	Fortsetzen	Continua
+Cerrar la ventana	Close the window	Fechar a janela	Fermer la fenêtre	Fenster schließen	Chiudi la finestra
+Pantalla de la consola	Console display	Tela do console	Écran de la console	Bildschirm der Konsole	Schermo della console
+La otra pantalla	The other display	A outra tela	L’autre écran	Der andere Bildschirm	L’altro schermo
+En negro	Black	Em preto	Noir	Schwarz	Nero
+Ver qué pasa	See what’s going on	Ver o que há	Voir ce qui se passe	Nachsehen	Guarda cosa succede
+Abierto ahora	Open now	Aberto agora	Ouvert en ce moment	Jetzt geöffnet	Aperto ora
+En pantalla	On screen	Na tela	À l’écran	Im Bild	Sullo schermo

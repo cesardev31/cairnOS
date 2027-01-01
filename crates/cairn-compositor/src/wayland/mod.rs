@@ -15,6 +15,7 @@ mod gaming;
 pub mod input;
 mod lock;
 mod restore;
+pub mod stage;
 mod keyboard;
 mod pointer;
 pub mod popup;
@@ -206,6 +207,15 @@ pub struct CairnState {
     pub switching: bool,
     pub gaming: gaming::Gaming,
     gamepads: gamepads::Gamepads,
+    /// El modo consola, mientras dura.
+    pub stage: Option<stage::Stage>,
+    /// Lo que se pinta detrás de una ventana que no llena el escenario.
+    pub black: smithay::backend::renderer::element::Id,
+    /// Desde cuándo está pulsado el botón central del mando.
+    guide_held: Option<std::time::Instant>,
+    /// Conector de la principal: los programas la ven con otro nombre.
+    pub connector: String,
+    timers: LoopHandle<'static, Self>,
     /// Última vez que la persona tocó algo, también un mando.
     last_use: std::time::Instant,
     /// Ejes (horizontal, vertical) que se mueven en el desplazamiento con
@@ -529,6 +539,11 @@ impl CairnState {
             switching: false,
             gaming: Default::default(),
             gamepads: Default::default(),
+            stage: None,
+            black: smithay::backend::renderer::element::Id::new(),
+            guide_held: None,
+            connector: String::new(),
+            timers: loop_handle.clone(),
             last_use: std::time::Instant::now(),
             finger_scroll: [false; 2],
         })
@@ -643,6 +658,9 @@ impl CairnState {
             }
             None => {}
         }
+        if let Some(under) = self.stage_under(point) {
+            return under;
+        }
         self.layer_surface_at(Layer::Bottom, point)
             .or_else(|| self.layer_surface_at(Layer::Background, point))
     }
@@ -660,7 +678,7 @@ impl CairnState {
             })
             .unwrap_or_else(|| (self.output.clone(), Point::default()));
         let map = layer_map_for_output(&output);
-        map.layers_on(layer).rev().find_map(|surface| {
+        map.layers_on(layer).rev().filter(|surface| !self.stage_hides(&output, surface)).find_map(|surface| {
             let origin = corner + map.layer_geometry(surface)?.loc;
             let (wl_surface, offset) = surface.surface_under(
                 point - origin.to_f64(),
@@ -755,7 +773,7 @@ impl CairnState {
         }
         self.send_cursor_frame();
         for (output, _) in self.desktop_outputs() {
-            for layer in layer_map_for_output(&output).layers() {
+            for layer in layer_map_for_output(&output).layers().filter(|l| !self.stage_rests(l)) {
                 layer.send_frame(&output, time, Some(std::time::Duration::ZERO), |_, _| Some(output.clone()));
             }
         }
@@ -815,6 +833,7 @@ impl CompositorHandler for CairnState {
             }
             if let Some(window) = window {
                 window.on_commit();
+                self.stage_image(&window);
                 self.restore_window_placement(&window);
                 self.center_dialog(&window);
                 let initial_configure_sent = with_states(surface, |states| {
@@ -829,6 +848,9 @@ impl CompositorHandler for CairnState {
                 }
                 if log_window_mapped(&window, surface) {
                     self.adopt_tab(&window);
+                    if !self.tabs.hidden(&window) && self.stage_new(&window) {
+                        return;
+                    }
                     if window.user_data().get::<tabs::DeferredFocus>().is_some() {
                         self.focus_window(&window, smithay::utils::SERIAL_COUNTER.next_serial());
                     }
@@ -914,6 +936,10 @@ impl CairnState {
         let Some(new_index) = self.workspaces.spaces.iter().position(|s| s.id == id) else {
             return false;
         };
+        // El escenario ocupa la única pantalla: no hay otro escritorio que enseñar.
+        if self.stage_active() && self.desktop_areas().len() == 1 {
+            return false;
+        }
         if !self.workspaces.switch(id) {
             return false;
         }
@@ -934,7 +960,7 @@ impl CairnState {
             let leaving: Vec<_> = self
                 .workspace_windows
                 .iter()
-                .filter(|(key, _, _)| self.workspaces.window_space(*key) == Some(old.as_str()))
+                .filter(|(key, window, _)| self.workspaces.window_space(*key) == Some(old.as_str()) && !stage::staged(window))
                 .filter_map(|(_, window, _)| {
                     self.content_rect(window)
                         .map(|content| (window.clone(), content))
@@ -962,9 +988,9 @@ impl CairnState {
         }
         eprintln!("{{\"workspace\":\"switch\",\"from\":{old:?},\"to\":{id:?}}}");
         if old != id {
-            self.space.elements().for_each(|window| self.leave(window));
+            self.space.elements().filter(|w| !stage::staged(w)).for_each(|window| self.leave(window));
         }
-        for (_, window, location) in &mut self.workspace_windows {
+        for (_, window, location) in self.workspace_windows.iter_mut().filter(|(_, w, _)| !stage::staged(w)) {
             if let Some(current) = self.space.element_location(window) {
                 *location = current;
             }
@@ -982,7 +1008,7 @@ impl CairnState {
             .iter()
             .filter(|(key, _, _)| self.workspaces.window_space(*key) == Some(active.as_str()))
             .map(|(_, w, p)| (w.clone(), *p))
-            .filter(|(w, _)| !minimized.contains(w) && !self.tabs.hidden(w))
+            .filter(|(w, _)| !minimized.contains(w) && !self.tabs.hidden(w) && !stage::staged(w))
             .collect();
         for (window, location) in show {
             self.space.map_element(window.clone(), location, false);
@@ -1021,12 +1047,7 @@ impl CairnState {
                 });
             }
         }
-        let next = self.space.elements().next_back().cloned();
-        if let Some(next) = next {
-            self.focus_window(&next, smithay::utils::SERIAL_COUNTER.next_serial());
-        } else if let Some(keyboard) = self.seat.get_keyboard() {
-            keyboard.set_focus(self, None, smithay::utils::SERIAL_COUNTER.next_serial());
-        }
+        self.focus_next();
         self.sync_toplevels();
         self.sync_workspace_states();
         true
@@ -1102,11 +1123,19 @@ impl CairnState {
         if !initial_configure_sent {
             layer.layer_surface().send_configure();
         }
+        // La portada recibe el teclado al empezar y al volver a ella, no en cada imagen.
+        if layer.namespace() == stage::HOME {
+            self.stage_commit(output, surface);
+            return;
+        }
+        let console = layer.namespace() == cairn_shell::CONSOLE_LAYER;
         if !self.lock.active && let Some(keyboard) = self.seat.get_keyboard() {
             let focus = keyboard.current_focus();
             if layer.can_receive_keyboard_focus() && focus.as_ref() != Some(surface) {
                 self.layer_keyboard_restore = focus;
-                self.desktop_was_used();
+                if !console {
+                    self.desktop_was_used();
+                }
                 keyboard.set_focus(
                     self,
                     Some(surface.clone()),
@@ -1149,11 +1178,15 @@ impl WlrLayerShellHandler for CairnState {
                 map.unmap_layer(&layer);
             }
         }
+        self.stage_gone(surface.wl_surface());
         // Si tenía el teclado (un panel que cambia de pantalla), vuelve a quien lo tenía antes.
         if let Some(keyboard) = self.seat.get_keyboard()
             && keyboard.current_focus().as_ref() == Some(surface.wl_surface())
         {
             let restore = self.layer_keyboard_restore.take();
+            if restore.is_none() && self.stage_active() {
+                return self.focus_next();
+            }
             keyboard.set_focus(self, restore, smithay::utils::SERIAL_COUNTER.next_serial());
         }
     }
@@ -1169,7 +1202,7 @@ impl XdgShellHandler for CairnState {
         let deferred = self.pending_tab();
         if deferred { window.user_data().insert_if_missing(|| tabs::DeferredFocus); }
         // Aún no ha dicho de qué app es: se decide con su primera imagen.
-        let waits = !deferred && self.front().is_some();
+        let waits = !deferred && (self.front().is_some() || self.stage_awaits());
         if waits { window.user_data().insert_if_missing(|| focus::Waiting); }
         let ahead = !deferred && !waits;
         let area = self.opening_area();
@@ -1271,6 +1304,7 @@ impl XdgShellHandler for CairnState {
         self.fullscreen(&surface, on);
         if let Some(window) = self.find_window(&surface)
             && !focus::left(&window)
+            && self.space.element_location(&window).is_some()
         {
             let serial = smithay::utils::SERIAL_COUNTER.next_serial();
             self.focus_window(&window, serial);
@@ -1499,6 +1533,10 @@ impl smithay::wayland::xdg_activation::XdgActivationHandler for CairnState {
                 eprintln!("{{\"window\":\"activate-left\"}}");
                 return;
             }
+            if self.stage_ignores(&window) {
+                eprintln!("{{\"window\":\"activate-behind\"}}");
+                return;
+            }
             // Con algo a pantalla completa delante, solo si se pidió desde ahí mismo.
             if let Some(front) = self.front() {
                 let from_front = data.surface.as_ref().map(pointer::root_of).as_ref()
@@ -1595,13 +1633,17 @@ impl CairnState {
             self.power.keep_awake();
         }
         self.lock_tick();
-        self.restore_tick(false);
+        // En el modo consola las ventanas no están en su sitio: vale lo guardado al entrar.
+        if self.stage.is_none() {
+            self.restore_tick(false);
+        }
         self.close_tick();
         for act in self.power.tick(inhibited) {
             match act {
                 power::Act::Suspend => self.power.suspend(),
                 power::Act::PowerOff => {
                     eprintln!("{{\"power\":\"poweroff\"}}");
+                    self.stage_end();
                     self.restore_tick(true);
                     std::thread::spawn(|| { let _=std::process::Command::new("/usr/bin/cairn-power").arg("poweroff").status(); });
                 }

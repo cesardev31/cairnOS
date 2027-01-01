@@ -185,10 +185,7 @@ impl CairnState {
         if !keyboard.current_focus().as_ref().is_some_and(lost) {
             return;
         }
-        match next {
-            Some(window) => self.focus_window(&window, SERIAL_COUNTER.next_serial()),
-            None => keyboard.set_focus(self, None, SERIAL_COUNTER.next_serial()),
-        }
+        self.focus_next();
     }
 
     pub fn focus_tick(&mut self) {

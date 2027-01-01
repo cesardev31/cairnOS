@@ -18,6 +18,8 @@
 pub const DIALOG_APP_ID: &str = "org.cairnos.Dialog";
 /// Capa del modo consola.
 pub const CONSOLE_LAYER: &str = "cairn-console";
+/// Su portada: ocupa el sitio del fondo en la pantalla que se queda.
+pub const CONSOLE_HOME_LAYER: &str = "cairn-console-home";
 
 pub mod app_icons;
 pub mod app_categories;
