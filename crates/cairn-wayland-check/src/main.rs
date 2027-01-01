@@ -298,9 +298,15 @@ mod game;
 mod pad;
 fn main() {
     #[cfg(target_os = "linux")]
-    if let Some(kind @ ("--pad" | "--touchpad")) = std::env::args().nth(1).as_deref() {
+    if let Some(kind @ ("--pad" | "--touchpad" | "--xbox" | "--pad-log")) = std::env::args().nth(1).as_deref() {
         let args: Vec<String> = std::env::args().skip(2).collect();
-        if let Err(error) = if kind == "--pad" { pad::run(&args) } else { pad::touchpad(&args) } {
+        let done = match kind {
+            "--pad" => pad::run(&args),
+            "--touchpad" => pad::touchpad(&args),
+            "--xbox" => pad::xbox(),
+            _ => pad::log(args.first().map_or("", |a| a)),
+        };
+        if let Err(error) = done {
             eprintln!("cairn-wayland-check: {error}");
             std::process::exit(1);
         }

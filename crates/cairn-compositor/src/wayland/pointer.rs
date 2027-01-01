@@ -149,7 +149,7 @@ impl CairnState {
     /// Una vez por vuelta: si cambió lo que hay bajo un ratón quieto (Alt + Tab, una
     /// ventana que se cierra), la ventana nueva se entera y pone su cursor. El escritorio
     /// no: para él, estar encima es elegir (una miniatura de Alt + Tab, abrir la isla), y
-    /// eso solo cuenta si el ratón se mueve.
+    /// eso solo cuenta si el ratón se mueve. La consola sí: lo primero que hace es esconderlo.
     pub fn pointer_tick(&mut self) {
         if self.lock.active {
             return;
@@ -161,7 +161,7 @@ impl CairnState {
             || self.decorations.drag.is_some()
             || pointer.is_grabbed()
             || self.pointer_held()
-            || self.pointer_over_top_layer();
+            || (self.pointer_over_top_layer() && !self.console_in_front());
         if busy || self.pointer_target().1.map(|(surface, _)| surface) == pointer.current_focus() {
             return;
         }

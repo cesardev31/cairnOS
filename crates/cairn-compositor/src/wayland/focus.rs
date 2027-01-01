@@ -66,10 +66,7 @@ pub fn title_of(window: &Window) -> String {
     title.unwrap_or_default()
 }
 
-/// Ventanas de juegos de Windows: las de Steam (`steam_app_<id>`) y las de otros lanzadores.
-pub fn is_game(app: &str) -> bool {
-    app.starts_with("steam_app_") || app.to_ascii_lowercase().ends_with(".exe")
-}
+pub use cairn_shell::game_meter::windows_game as is_game;
 
 /// ¿Puede ponerse delante de lo que está a pantalla completa? Sí las suyas (un diálogo o un
 /// error del juego), otro juego, lo que también pide pantalla completa y las preguntas del

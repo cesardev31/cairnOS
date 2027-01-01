@@ -4,6 +4,7 @@ pub mod animation;
 pub mod background_effect;
 pub mod capture;
 mod close;
+mod console;
 pub mod clipboard;
 pub mod cursor;
 pub mod decoration;
@@ -283,6 +284,7 @@ impl CairnState {
                 smithay::reexports::calloop::timer::TimeoutAction::ToDuration(keyboard::POLL)
             })
             .map_err(|err| format!("no se pudo vigilar el teclado elegido: {err}"))?;
+        console::watch(&loop_handle)?;
         seat.add_pointer();
 
         let output = Output::new(
@@ -1581,11 +1583,7 @@ impl CairnState {
         self.power = power;
         let now = std::time::Instant::now();
         if self.gamepads.used(now) {
-            self.last_use = now;
-            self.lock.input();
-            if self.power.input() {
-                self.wake();
-            }
+            self.pad_used();
         }
         // Los juegos de X11 y de Windows piden no apagar la pantalla, pero el puente no lo
         // pasa. Con uno delante se aguanta más (una escena larga), aunque no para siempre:

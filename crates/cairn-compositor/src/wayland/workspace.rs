@@ -235,7 +235,7 @@ impl super::CairnState {
         true
     }
 
-    /// Canal privado del shell: `list`, `pointer`, `snip`, `terminal<TAB>acción` o
+    /// Canal privado del shell: `list`, `pointer`, `snip`, `pad`, `game`, `terminal<TAB>acción` o
     /// `move<TAB>workspace<TAB>clave`.
     pub fn workspace_control(&mut self, command: &str) -> String {
         if command.trim() == "prepare-exit" { return if self.restore_tick(true) { "ok\n" } else { "error guardando sesión\n" }.into(); }
@@ -248,6 +248,9 @@ impl super::CairnState {
         if command.trim() == "snip" {
             return format!("{}\t{}\n", self.snip_corner.x, self.snip_corner.y);
         }
+        // La consola se queda el mando: lo que se pulsa en ella solo se sabe por aquí.
+        if command.trim() == "pad" { self.pad_used(); return "ok\n".into(); }
+        if command.trim() == "game" { return self.played_now(); }
         if let Some(action) = command.trim().strip_prefix("terminal\t") {
             return if self.terminal_action(action) { "ok\n" } else { "error\n" }.into();
         }

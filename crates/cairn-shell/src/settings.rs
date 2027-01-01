@@ -2476,6 +2476,7 @@ impl Settings {
                     (tr("Cambiar de teclado"), &["Super", tr("Mayús"), tr("Espacio")]),
                     (tr("Extender o duplicar las pantallas"), &["Super", "P"]),
                     (tr("Historial del portapapeles"), &["Super", "V"]),
+                    (tr("Modo consola"), &["Super", "G"]),
                     (tr("Medidor de juegos"), &["Super", "F"]),
                     (tr("Cambiar a la consola 1–12"), &["Ctrl", "Alt", "F1–F12"]),
                     (tr("Cerrar la sesión"), &["Super", "Q"]),

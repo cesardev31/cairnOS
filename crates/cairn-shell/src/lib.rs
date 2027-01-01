@@ -16,6 +16,8 @@
 
 /// `app_id` de las ventanas de `cairn-dialog`.
 pub const DIALOG_APP_ID: &str = "org.cairnos.Dialog";
+/// Capa del modo consola.
+pub const CONSOLE_LAYER: &str = "cairn-console";
 
 pub mod app_icons;
 pub mod app_categories;
@@ -43,6 +45,8 @@ pub mod displays;
 pub mod dock;
 pub mod formats;
 pub mod game_meter;
+#[cfg(target_os = "linux")]
+pub mod gamepad;
 pub mod ghost;
 pub mod greeter;
 pub mod hotkeys;
@@ -109,6 +113,8 @@ pub mod file_dialog;
 pub mod explorer;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod games;
+#[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
+pub mod console;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]
 pub mod prompt;
 #[cfg(all(target_os = "linux", feature = "wayland-layer-shell"))]

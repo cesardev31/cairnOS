@@ -280,6 +280,11 @@ pub fn windows_path(home: &Path) -> PathBuf {
     home.join(".cache/cairn/games/windows")
 }
 
+/// Ventanas de juegos de Windows: las de Steam (`steam_app_<id>`) y las de otros lanzadores.
+pub fn windows_game(app: &str) -> bool {
+    app.starts_with("steam_app_") || app.to_ascii_lowercase().ends_with(".exe")
+}
+
 /// ¿Es de un juego la ventana `app`? `None` si la biblioteca no la conoce.
 pub fn known_window(home: &Path, app: &str) -> Option<bool> {
     let text = fs::read_to_string(windows_path(home)).ok()?;

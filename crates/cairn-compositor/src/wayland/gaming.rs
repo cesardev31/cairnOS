@@ -85,6 +85,8 @@ pub struct Gaming {
     seen: Option<Instant>,
     /// La ventana del juego de delante ahora mismo.
     front: Option<Window>,
+    /// El último que estuvo delante.
+    last: Option<Window>,
     refreshed: Option<Instant>,
     sensors: Option<Sensors>,
     /// Lo pintado: píldora y su tamaño.
@@ -155,6 +157,8 @@ impl CairnState {
             }
         }
         let now = Instant::now();
+        // Con la consola encima el juego sigue ahí: el modo no se apaga ni salen los avisos.
+        let covered = window.is_none() && !self.lock.active && self.console_in_front();
         let front = window.filter(|w| self.gaming.known.as_ref().is_some_and(|k| k.window == *w && k.is_game()));
         let gaming = &mut self.gaming;
         if front != gaming.front {
@@ -178,6 +182,9 @@ impl CairnState {
                     hottest: None,
                 });
             }
+            if front.is_some() {
+                gaming.last = front.clone();
+            }
             gaming.front = front;
             gaming.refreshed = None;
         }
@@ -190,6 +197,8 @@ impl CairnState {
                 gaming.sensors = Some(Sensors::find(Path::new("/")));
                 hotkeys::send(Hotkey::GameStarted);
             }
+        } else if covered {
+            gaming.seen = gaming.seen.map(|_| now);
         } else if gaming.seen.is_some_and(|at| now.duration_since(at) > HOLD) {
             eprintln!("{{\"game_mode\":\"off\"}}");
             gaming.seen = None;
@@ -247,6 +256,16 @@ impl CairnState {
             gaming.meter = meter;
             self.wake();
         }
+    }
+
+    /// Cómo va la última partida, para la consola: segundos, imágenes por segundo, las del
+    /// 1 % peor, grados y el `app_id` y el título de su ventana. Vacío si no se juega.
+    pub fn played_now(&self) -> String {
+        let Some(play) = self.gaming.plays.iter().find(|p| Some(&p.window) == self.gaming.last.as_ref()) else { return "\n".into() };
+        let total = play.frames.total();
+        let clean = |v: &str| v.replace(['\t', '\n', '\r'], " ");
+        let hottest = play.hottest.map(|t| format!("{t:.0}")).unwrap_or_default();
+        format!("{:.0}\t{:.0}\t{:.0}\t{hottest}\t{}\t{}\n", play.since.elapsed().as_secs_f64(), total.fps, total.low, clean(&play.app), clean(&play.title))
     }
 
     /// Guarda las partidas de los juegos que se cerraron, o todas al terminar la sesión.

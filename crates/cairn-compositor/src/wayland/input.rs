@@ -184,6 +184,13 @@ impl CairnState {
         let key_code = event.key_code();
         let key_state = event.state();
 
+        if key_code.raw() == super::console::GUIDE_KEY {
+            if key_state == smithay::backend::input::KeyState::Pressed {
+                self.guide_pressed();
+            }
+            return;
+        }
+
         let Some(keyboard) = self.seat.get_keyboard() else {
             return;
         };
@@ -348,6 +355,11 @@ impl CairnState {
                     // Super + F: otra vista del medidor de juegos.
                     if latin == Keysym::f || latin == Keysym::F {
                         hotkey = Some(cairn_shell::hotkeys::Hotkey::GameMeter);
+                        return FilterResult::Intercept(());
+                    }
+                    // Super + G: el modo consola, como el botón central del mando.
+                    if latin == Keysym::g || latin == Keysym::G {
+                        hotkey = Some(cairn_shell::hotkeys::Hotkey::Console);
                         return FilterResult::Intercept(());
                     }
                     // Super + V: historial del portapapeles (Ctrl + Mayús + V pega en las terminales).

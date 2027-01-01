@@ -154,13 +154,13 @@ impl CairnState {
         if self.toplevels.minimized.iter().any(|(w, _)| w == window) {
             flags.push(1);
         }
-        if self
-            .seat
-            .get_keyboard()
-            .and_then(|k| k.current_focus())
-            .as_ref()
-            == Some(top.wl_surface())
-        {
+        // Con la consola encima, lo que se usa sigue siendo lo de antes: la barra y el dock no
+        // vuelven a asomar sobre el juego.
+        let focus = match self.console_in_front() {
+            true => self.layer_keyboard_restore.clone(),
+            false => self.seat.get_keyboard().and_then(|k| k.current_focus()),
+        };
+        if focus.as_ref() == Some(top.wl_surface()) {
             flags.push(2);
         }
         if super::decoration::is_fullscreen(window) {

@@ -33,6 +33,8 @@ enum Hit {
     ClearSearch,
     Filter(Option<Source>),
     Add,
+    /// El modo consola.
+    Console,
     Play(String),
     More(String),
     Card(usize),
@@ -105,7 +107,7 @@ pub struct Games {
 }
 
 /// «Hace 2 h», «ayer, 21:10», «12 dic 2026» o nada si no se ha jugado.
-fn last_time(at: u64, clock_24h: bool) -> Option<String> {
+pub(crate) fn last_time(at: u64, clock_24h: bool) -> Option<String> {
     let now = crate::clock::now_ms() / 1000;
     match at {
         0 => None,
@@ -115,7 +117,7 @@ fn last_time(at: u64, clock_24h: bool) -> Option<String> {
 }
 
 /// Acerca `value` a `goal` sin pasarse, igual de rápido a cualquier ritmo.
-fn approach(value: &mut f32, goal: f32, dt: f32, speed: f32) -> bool {
+pub(crate) fn approach(value: &mut f32, goal: f32, dt: f32, speed: f32) -> bool {
     if (*value - goal).abs() < 0.004 * goal.abs().max(1.) {
         let moved = *value != goal;
         *value = goal;
@@ -354,7 +356,17 @@ impl Games {
         if empty {
             return;
         }
-        let search = Rect::new(add.x - 10. - 220., 12., 220., 36.);
+        // Con sitio lleva su nombre; si no, solo el dibujo.
+        let name = tr("Modo consola");
+        let wide = if w > 940. { p.t.measure(name, style(13., 600., k.fg)) + 50. } else { 36. };
+        let console = Rect::new(add.x - 8. - wide, 12., wide, 36.);
+        p.c.fill_rounded(console, 10., if self.hot(&Hit::Console) { k.card_hover } else { k.card });
+        icon::draw(p.c, "Gamepad2", Rect::new(console.x + 9., console.y + 9., 18., 18.), 1.9, k.fg);
+        if wide > 36. {
+            p.text(console.x + 35., console.y + 22.6, name, 13., 600., k.fg);
+        }
+        self.widgets.push((console, Hit::Console));
+        let search = Rect::new(console.x - 10. - 220., 12., 220., 36.);
         let query = self.query.clone();
         self.field(p, search, &query, tr("Buscar un juego"), self.searching && self.sheet.is_none());
         self.widgets.push((search, Hit::Search));
@@ -433,7 +445,7 @@ impl Games {
 
     /// Hueco de una imagen: neutro mientras llega y, si el juego no tiene, un
     /// color estable a partir de su id.
-    fn plain_cover(p: &mut P, game: &Game, picture: &Option<PathBuf>, r: Rect, radius: f32) {
+    pub(crate) fn plain_cover(p: &mut P, game: &Game, picture: &Option<PathBuf>, r: Rect, radius: f32) {
         if picture.is_some() {
             return p.c.fill_rounded(r, radius, Color::hex(0x15182b));
         }
@@ -694,7 +706,7 @@ fn float(p: &mut P, r: Rect, radius: f32) {
 }
 
 /// Reparte `text` en `max` líneas como mucho; la última se recorta.
-fn lines(t: &mut dyn TextPainter, text: &str, width: f32, size: f32, weight: f32, max: usize) -> Vec<String> {
+pub(crate) fn lines(t: &mut dyn TextPainter, text: &str, width: f32, size: f32, weight: f32, max: usize) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for word in text.split_whitespace() {
         let joined = out.last().map(|l| format!("{l} {word}"));
@@ -767,6 +779,9 @@ impl AppUi for Games {
                 self.arrange();
             }
             Some(Hit::Add) => self.open_sheet(),
+            Some(Hit::Console) => {
+                crate::hotkeys::send(crate::hotkeys::Hotkey::Console);
+            }
             Some(Hit::Play(id)) => self.play(&id),
             Some(Hit::More(id)) => self.open_menu(&id, (x, y)),
             Some(Hit::Card(n)) => {

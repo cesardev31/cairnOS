@@ -44,7 +44,7 @@ BASE = ('cairn-keyring', 'cairn-boot', 'cairn-kernel', 'cairn-bootloader', 'cair
 # sin dueño y su `cairn` no sabe pedirle a pacman que lo reemplace (ver cairn-desktop.install).
 # Lo mismo con cairn-login, que la imagen trae en /usr/bin sin dueño.
 DESKTOP = ('cairn-compositor', 'cairn-wayland-check', 'cairn-shell', 'cairn-onboarding', 'cairn-greeter',
-           'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-games', 'cairn-notes', 'cairn-files', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
+           'cairn-settings', 'cairn-monitor', 'cairn-calculator', 'cairn-games', 'cairn-console', 'cairn-notes', 'cairn-files', 'cairn-store', 'cairn-dialog', 'cairn-terminal', 'cairn-screencast',
            'cairn-installer', 'cairn-wifi', '../lib/cairn/cairn-lock-auth', '../lib/cairn/cairn-power', '../lib/cairn/cairn-session', '../lib/cairn/cairn-login', 'cairn-services', 'cairn', '../libexec/xdg-desktop-portal-cairn', '../lib/cairn/cairn-icon-theme',
            # La Terminal: foot con los parches propios (build_terminal.py o build_apps.py).
            '../lib/cairn/foot')

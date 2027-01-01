@@ -15,6 +15,8 @@ pub enum Kind {
     Cover,
     /// Fondo grande, oscurecido donde va el texto.
     Hero,
+    /// Fondo de toda la pantalla, para poner texto encima.
+    Backdrop,
     /// Título: entero, sin recortar.
     Logo,
 }
@@ -36,10 +38,16 @@ pub struct Shelf {
     asked: HashMap<PathBuf, (u32, u32)>,
     waiting: usize,
     turn: u64,
+    keep: usize,
 }
 
 impl Shelf {
     pub fn new() -> Self {
+        Self::keeping(KEEP)
+    }
+
+    /// Con sitio para `keep` imágenes.
+    pub fn keeping(keep: usize) -> Self {
         let (ask, asks) = channel::<Ask>();
         let (give, got) = channel();
         std::thread::spawn(move || {
@@ -50,7 +58,7 @@ impl Shelf {
                 }
             }
         });
-        Self { ask, got, ready: HashMap::new(), asked: HashMap::new(), waiting: 0, turn: 0 }
+        Self { ask, got, ready: HashMap::new(), asked: HashMap::new(), waiting: 0, turn: 0, keep }
     }
 
     /// Empieza un dibujo: lo que se pida desde aquí es lo que está a la vista.
@@ -92,10 +100,10 @@ impl Shelf {
                 self.ready.insert(path, Ready { canvas, size, since, used: self.turn });
             }
         }
-        if self.ready.len() > KEEP {
+        if self.ready.len() > self.keep {
             let mut ages: Vec<u64> = self.ready.values().map(|r| r.used).collect();
             ages.sort_unstable();
-            let old = ages[ages.len() - KEEP].min(self.turn);
+            let old = ages[ages.len() - self.keep].min(self.turn);
             let asked = &mut self.asked;
             self.ready.retain(|path, r| {
                 let keep = r.used >= old;
@@ -186,6 +194,23 @@ fn prepare(path: &Path, kind: Kind, (w, h): (u32, u32)) -> Option<Canvas> {
                 *c *= keep;
             }
         }
+    }
+    if kind == Kind::Backdrop {
+        let width = w as usize;
+        crate::paint::rows(&mut out.data, width, |y, row| {
+            let low = ((y as f32 / hf - 0.3) / 0.7).clamp(0., 1.);
+            let top = (1. - y as f32 / hf / 0.16).clamp(0., 1.);
+            let shade = (1. - 0.88 * low * low * (3. - 2. * low)) * (1. - 0.45 * top);
+            for (x, px) in row.iter_mut().enumerate() {
+                let side = 1. - (x as f32 / wf / 0.62).clamp(0., 1.);
+                let keep = shade * (1. - 0.72 * side * side * (3. - 2. * side));
+                for c in &mut px[..3] {
+                    *c *= keep;
+                }
+                px[3] = 1.;
+            }
+        });
+        return Some(out);
     }
     let radius = if kind == Kind::Hero { 20. } else { crate::launcher::cover_radius(wf) };
     out.mask_rounded(Rect::new(0., 0., wf, hf), radius, 1.);

@@ -16,7 +16,7 @@ pub mod shelf;
 mod steam;
 #[cfg(test)]
 mod tests;
-mod ui;
+pub(crate) mod ui;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -466,11 +466,38 @@ pub fn by_title(app: &str, title: &str, catalog: &[AppEntry]) -> Option<String> 
     if app != NAMELESS {
         return None;
     }
+    titled(title, catalog.iter().filter(|a| a.game.is_some()).map(|a| (a.id.as_str(), a.name.as_str())))
+}
+
+fn titled<'a>(title: &str, games: impl Iterator<Item = (&'a str, &'a str)>) -> Option<String> {
     let title = crate::apps::normalize(&clean_name(title));
     let begins = |name: &str| title.chars().count() > 3 && name.strip_prefix(&title).is_some_and(|rest| !rest.starts_with(char::is_alphanumeric));
-    let games = || catalog.iter().filter(|a| a.game.is_some()).map(|a| (a, crate::apps::normalize(&clean_name(&a.name))));
-    let same = games().find(|(_, name)| *name == title && !title.is_empty());
-    same.or_else(|| games().find(|(_, name)| begins(name))).map(|(a, _)| a.id.clone())
+    let games: Vec<(&str, String)> = games.map(|(id, name)| (id, crate::apps::normalize(&clean_name(name)))).collect();
+    let same = games.iter().find(|(_, name)| *name == title && !title.is_empty());
+    same.or_else(|| games.iter().find(|(_, name)| begins(name))).map(|(id, _)| id.to_string())
+}
+
+/// Lo que es una ventana para la consola.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Window {
+    /// Un juego de la biblioteca.
+    Known(String),
+    /// Un juego que la biblioteca no conoce.
+    Unknown,
+    /// Otra cosa, también un juego que la persona dijo que no lo es.
+    Other,
+}
+
+pub fn window(games: &[Game], app: &str, title: &str) -> Window {
+    let same = |id: &str| id.trim_end_matches(".desktop").eq_ignore_ascii_case(app);
+    let found = games.iter().find(|g| same(&g.id) || g.windows.iter().any(|w| same(w)));
+    let by_title = || titled(title, games.iter().map(|g| (g.id.as_str(), g.name.as_str()))).filter(|_| app == NAMELESS);
+    match found.map(|g| g.id.clone()).or_else(by_title) {
+        Some(id) if games.iter().any(|g| g.id == id && g.hidden) => Window::Other,
+        Some(id) => Window::Known(id),
+        None if crate::game_meter::windows_game(app) => Window::Unknown,
+        None => Window::Other,
+    }
 }
 
 /// Una partida guardada por el medidor, con el nombre del juego.

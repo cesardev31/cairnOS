@@ -1,5 +1,6 @@
 //! Aparatos de mentira hechos con uinput: `--pad SEGUNDOS` es un mando que pulsa un botón cada
-//! segundo; `--touchpad DEDOS,X,Y…` un panel táctil de 3000 × 2000 que hace esos gestos.
+//! segundo; `--xbox`, uno de Xbox entero que pulsa lo que se le escribe (`a`, `guide`, `down`…),
+//! y `--pad-log` cuenta lo que un juego recibe de los mandos; `--touchpad DEDOS,X,Y…` un panel táctil de 3000 × 2000 que hace esos gestos.
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::os::fd::AsRawFd;
@@ -81,6 +82,55 @@ pub fn run(args: &[String]) -> Outcome<()> {
         std::thread::sleep(Duration::from_secs(1));
     }
     Ok(())
+}
+
+const MODE: u16 = 0x13c;
+/// Los botones de un mando de Xbox 360, como los nombra el núcleo.
+const XBOX: [(&str, u16); 9] =
+    [("a", BTN_SOUTH), ("b", 0x131), ("x", 0x133), ("y", 0x134), ("lb", 0x136), ("rb", 0x137), ("view", 0x13a), ("menu", 0x13b), ("guide", MODE)];
+
+/// Pulsa cada palabra que llega por la entrada; `+a` la deja pulsada y `-a` la suelta.
+pub fn xbox() -> Outcome<()> {
+    let keys: Vec<u16> = XBOX.iter().map(|(_, code)| *code).collect();
+    let axes = [(0, -32_768, 32_767), (1, -32_768, 32_767), (2, 0, 255), (3, -32_768, 32_767), (4, -32_768, 32_767), (5, 0, 255), (0x10, -1, 1), (0x11, -1, 1)];
+    let mut device = create("Microsoft X-Box 360 pad", &keys, &axes, false)?;
+    println!("xbox ready");
+    for line in std::io::stdin().lines() {
+        for word in line?.split_whitespace() {
+            let (name, steps): (&str, &[i32]) = match word.split_at(1) {
+                ("+", name) => (name, &[1]),
+                ("-", name) => (name, &[0]),
+                _ => (word, &[1, 0]),
+            };
+            let (kind, code, sign) = match name {
+                "left" => (EV_ABS, 0x10, -1),
+                "right" => (EV_ABS, 0x10, 1),
+                "up" => (EV_ABS, 0x11, -1),
+                "down" => (EV_ABS, 0x11, 1),
+                _ => (EV_KEY, XBOX.iter().find(|(n, _)| *n == name).ok_or_else(|| format!("{name}: no es un botón"))?.1, 1),
+            };
+            for step in steps {
+                send(&mut device, &[(kind, code, step * sign)])?;
+                std::thread::sleep(Duration::from_millis(70));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Escribe cada botón que llega del mando `node`, como lo vería un juego.
+pub fn log(node: &str) -> Outcome<()> {
+    use std::io::Read;
+    let mut file = File::open(node)?;
+    let mut event = [0u8; 24];
+    loop {
+        file.read_exact(&mut event)?;
+        let half = |i: usize| u16::from_ne_bytes([event[i], event[i + 1]]);
+        if half(16) == EV_KEY {
+            let name = XBOX.iter().find(|(_, code)| *code == half(18)).map_or("?", |(name, _)| name);
+            println!("{} {name}", if event[20] == 1 { "+" } else { "-" });
+        }
+    }
 }
 
 pub fn touchpad(gestures: &[String]) -> Outcome<()> {

@@ -394,6 +394,8 @@ struct App {
     power_menu_stamp: Option<std::time::SystemTime>,
     /// Teclas de volumen, brillo, multimedia y Fn que anota el compositor.
     hotkeys: crate::hotkeys::Reader,
+    /// Modo consola abierto, aunque no se vea, y por dónde se le llama.
+    console: Option<(std::process::Child, std::process::ChildStdin)>,
     /// Versiones nuevas que vio el servicio del sistema (aviso en la barra).
     system_updates: Vec<(String, String, String)>,
     system_updates_read: Option<Instant>,
@@ -634,7 +636,7 @@ fn power_menu_stamp() -> Option<std::time::SystemTime> {
 }
 
 /// Petición al canal privado del compositor.
-fn compositor_request(request: &str) -> Option<String> {
+pub(crate) fn compositor_request(request: &str) -> Option<String> {
     use std::io::{Read, Write};
     let path = std::path::PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("cairn-workspaces.sock");
     let mut stream = std::os::unix::net::UnixStream::connect(path).ok()?;
@@ -2007,9 +2009,30 @@ impl App {
 
     /// Teclas especiales: el cambio se pide con los controles del panel rápido y
     /// se enseña en la isla.
+    /// Botón central del mando: lo atiende la consola si ya está y, si no, se abre.
+    fn call_console(&mut self) {
+        use std::io::Write;
+        self.set_overview(false);
+        self.close_switcher(false);
+        self.close_launcher();
+        if let Some((mut child, mut calls)) = self.console.take() {
+            if matches!(child.try_wait(), Ok(None)) && calls.write_all(b"\n").is_ok() {
+                self.console = Some((child, calls));
+                return;
+            }
+            let _ = child.wait();
+        }
+        let started = crate::launch::localized("cairn-console").arg("--open").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null()).spawn();
+        match started {
+            Ok(mut child) => self.console = child.stdin.take().map(|calls| (child, calls)),
+            Err(e) => eprintln!("cairn-shell: cairn-console: {e}"),
+        }
+    }
+
     fn hotkeys(&mut self) {
         use crate::controls::Command;
         use crate::hotkeys::{stepped, Hotkey};
+        self.console.take_if(|(child, _)| !matches!(child.try_wait(), Ok(None)));
         for key in self.hotkeys.poll() {
             let reduced = self.shell.reduced_motion;
             let mut command = None;
@@ -2089,6 +2112,10 @@ impl App {
                 }
                 Hotkey::Clipboard => {
                     self.toggle_clipboard();
+                    continue;
+                }
+                Hotkey::Console => {
+                    self.call_console();
                     continue;
                 }
                 Hotkey::GameStarted => {
@@ -4166,6 +4193,7 @@ pub fn run(
         launcher_stamp: launcher_stamp(),
         power_menu_stamp: power_menu_stamp(),
         hotkeys: crate::hotkeys::Reader::new(),
+        console: None,
         system_updates: Vec::new(),
         system_updates_read: None,
         launcher_view: Default::default(),
