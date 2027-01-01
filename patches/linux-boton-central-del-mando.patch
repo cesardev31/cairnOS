@@ -34,7 +34,7 @@ new file mode 100644
 index 0000000..6cb3228
 --- /dev/null
 +++ b/drivers/input/guide-button.c
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,164 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * The middle button of a gamepad belongs to the system.
@@ -60,27 +60,56 @@ index 0000000..6cb3228
 +module_param(enabled, bool, 0644);
 +MODULE_PARM_DESC(enabled, "Keep the middle button of gamepads for the system");
 +
++struct guide_pad {
++	struct input_handle handle;
++	bool down;
++};
++
 +static struct input_dev *guide_dev;
++/* Presses still to report, and gamepads that have the button down right now. */
 +static atomic_t guide_presses;
++static atomic_t guide_held;
 +
 +/* Filters run with the event lock of the gamepad held: report from elsewhere. */
 +static void guide_report(struct work_struct *work)
 +{
++	/* A press shorter than the wait for this work still counts. */
 +	while (atomic_dec_if_positive(&guide_presses) >= 0) {
-+		input_report_key(guide_dev, KEY_GAMES, 1);
-+		input_sync(guide_dev);
 +		input_report_key(guide_dev, KEY_GAMES, 0);
 +		input_sync(guide_dev);
++		input_report_key(guide_dev, KEY_GAMES, 1);
++		input_sync(guide_dev);
 +	}
++	input_report_key(guide_dev, KEY_GAMES, atomic_read(&guide_held) > 0);
++	input_sync(guide_dev);
 +}
 +static DECLARE_WORK(guide_work, guide_report);
++
++static void guide_release(struct guide_pad *pad)
++{
++	if (!pad->down)
++		return;
++	pad->down = false;
++	atomic_dec(&guide_held);
++	schedule_work(&guide_work);
++}
 +
 +static bool guide_filter(struct input_handle *handle, unsigned int type,
 +			 unsigned int code, int value)
 +{
-+	if (type != EV_KEY || code != BTN_MODE || !READ_ONCE(enabled))
++	struct guide_pad *pad = container_of(handle, struct guide_pad, handle);
++
++	if (type != EV_KEY || code != BTN_MODE)
++		return false;
++	if (!value)
++		guide_release(pad);
++	if (!READ_ONCE(enabled))
 +		return false;
 +	if (value == 1) {
++		if (!pad->down) {
++			pad->down = true;
++			atomic_inc(&guide_held);
++		}
 +		atomic_inc(&guide_presses);
 +		schedule_work(&guide_work);
 +	}
@@ -91,11 +120,13 @@ index 0000000..6cb3228
 +			 const struct input_device_id *id)
 +{
 +	struct input_handle *handle;
++	struct guide_pad *pad;
 +	int error;
 +
-+	handle = kzalloc(sizeof(*handle), GFP_KERNEL);
-+	if (!handle)
++	pad = kzalloc(sizeof(*pad), GFP_KERNEL);
++	if (!pad)
 +		return -ENOMEM;
++	handle = &pad->handle;
 +	handle->dev = dev;
 +	handle->handler = handler;
 +	handle->name = "guide-button";
@@ -111,15 +142,19 @@ index 0000000..6cb3228
 +err_unregister:
 +	input_unregister_handle(handle);
 +err_free:
-+	kfree(handle);
++	kfree(pad);
 +	return error;
 +}
 +
 +static void guide_disconnect(struct input_handle *handle)
 +{
++	struct guide_pad *pad = container_of(handle, struct guide_pad, handle);
++
++	/* Nobody filters after this: a button still down is let go here. */
 +	input_close_device(handle);
 +	input_unregister_handle(handle);
-+	kfree(handle);
++	guide_release(pad);
++	kfree(pad);
 +}
 +
 +static const struct input_device_id guide_ids[] = {
