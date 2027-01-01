@@ -211,6 +211,7 @@ pub struct CairnState {
     pub stage: Option<stage::Stage>,
     /// Lo que se pinta detrás de una ventana que no llena el escenario.
     pub black: smithay::backend::renderer::element::Id,
+    pub veil: smithay::backend::renderer::element::Id,
     /// Desde cuándo está pulsado el botón central del mando.
     guide_held: Option<std::time::Instant>,
     /// Conector de la principal: los programas la ven con otro nombre.
@@ -541,6 +542,7 @@ impl CairnState {
             gamepads: Default::default(),
             stage: None,
             black: smithay::backend::renderer::element::Id::new(),
+            veil: smithay::backend::renderer::element::Id::new(),
             guide_held: None,
             connector: String::new(),
             timers: loop_handle.clone(),

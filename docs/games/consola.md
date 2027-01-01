@@ -31,6 +31,8 @@ Se ve una cosa cada vez, y la coloca el compositor:
 - Los juegos, a pantalla completa aunque no la pidan. Los demás programas, enteros y sin cabecera. Los diálogos y los lanzadores pequeños, a su tamaño y en el centro.
 - Un juego no se ve hasta que su ventana tiene el tamaño de la pantalla (400 ms como mucho): no hay saltos.
 - Lo que se abre sin que nadie lo pida, como la tienda que arranca antes que su juego, espera detrás: sigue viéndose «Abriendo…». B lo enseña, y también sale al mantener el botón central.
+- Un aviso sin la ventana de su programa, como los errores de un juego que está arrancando, sale sobre la portada oscurecida: lo que toca es contestarlo.
+- Si una ventana de Windows no dice de qué juego es («Error»), se busca qué juego se está ejecutando por su carpeta y cuenta como suya. Solo se mira al aparecer una así.
 - Cuando se cierra lo que se ve, vuelve la portada.
 - Ni barra ni dock. Los avisos se guardan para después; la isla sale sobre el juego al cambiar el volumen.
 

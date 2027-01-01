@@ -32,6 +32,9 @@ const ENTER: Duration = Duration::from_millis(320);
 const LEAVE: Duration = Duration::from_millis(240);
 /// Cuánto se acerca o se aleja al hacerlo.
 const ZOOM: f64 = 0.05;
+/// Cuánto se oscurece la portada detrás de un diálogo, y lo que tarda.
+const VEIL: f32 = 0.6;
+const VEILS: Duration = Duration::from_millis(180);
 /// Lo que puede tardar en salir la ventana de un juego que se abrió desde la portada.
 const EXPECTED: Duration = Duration::from_secs(90);
 /// Lo abierto con el teclado o con el ratón se pidió hace poco.
@@ -60,6 +63,8 @@ pub struct Stage {
     shown: Option<Instant>,
     /// Las demás pantallas, en negro.
     dark: bool,
+    /// Hay un diálogo sobre la portada, o lo había, y desde cuándo.
+    veil: Option<(bool, Instant)>,
 }
 
 /// Cómo está una ventana en el escenario.
@@ -275,6 +280,7 @@ impl CairnState {
                 arriving: None,
                 shown: None,
                 dark: false,
+                veil: None,
             });
             if !moves {
                 self.stage_settle();
@@ -376,6 +382,7 @@ impl CairnState {
 
     /// Lo que se mueve; los dos backends lo llaman en cada vuelta.
     pub fn stage_tick(&mut self) {
+        self.stage_veils();
         let Some(stage) = &mut self.stage else { return };
         let Some((entering, since)) = stage.motion else { return };
         if progress(entering, since) >= 1. {
@@ -385,6 +392,29 @@ impl CairnState {
             }
         }
         self.wake();
+    }
+
+    /// Un diálogo solo, sin la ventana de su programa, sale sobre la portada: se oscurece para
+    /// que se vea que lo que toca es contestarlo.
+    fn stage_veils(&mut self) {
+        let Some(area) = self.stage_area() else { return };
+        let on = self.covering(area).is_none() && self.space.elements().any(|w| mark(w).is_some_and(|m| m.fit == Fit::Center));
+        let Some(stage) = &mut self.stage else { return };
+        if on != stage.veil.is_some_and(|(on, _)| on) {
+            stage.veil = Some((on, Instant::now()));
+        }
+        match stage.veil {
+            Some((_, since)) if since.elapsed() < VEILS => self.wake(),
+            Some((false, _)) => stage.veil = None,
+            _ => {}
+        }
+    }
+
+    /// Lo oscura que está la portada, de 0 a 1.
+    pub fn stage_veil(&self) -> f32 {
+        let Some((on, since)) = self.stage_on().and_then(|s| s.veil) else { return 0. };
+        let t = if self.animations_enabled() { (since.elapsed().as_secs_f32() / VEILS.as_secs_f32()).min(1.) } else { 1. };
+        VEIL * if on { t } else { 1. - t }
     }
 
     // ── Las ventanas ────────────────────────────────────────────────────

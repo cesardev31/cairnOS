@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "unit_tests": {
     "command": "cargo test --offline -p cairn-shell --features wayland-layer-shell --lib",
-    "passed": 389,
+    "passed": 390,
     "failed": 0,
     "ignored": 8
   },
@@ -15,7 +15,7 @@
     "command": "KERNEL=images/vmlinuz-7.3.10-cairn docs/games/consola.sh sysroot/usr/bin",
     "accelerator": "kvm",
     "input": "mando de Xbox imitado con uinput y teclado USB virtual",
-    "checks": 45,
+    "checks": 49,
     "failures": 0,
     "shown_ms": [
       95,
@@ -75,11 +75,12 @@
     "en el PC, con el mando de verdad: tocar y mantener el botón central, y que Steam no reaccione (mantener necesita cairn-kernel 22)",
     "panel y cambio entre Metro, Crash y sus lanzadores",
     "las dos pantallas del PC",
-    "cuánto gasta en el PC: lo medido es de la máquina de prueba"
+    "cuánto gasta en el PC: lo medido es de la máquina de prueba",
+    "en el PC: el aviso de un juego de Windows, con el nombre de su juego"
   ],
   "two_screens": {
     "command": "SECOND=1024x768 KERNEL=images/vmlinuz-7.3.10-cairn docs/games/consola.sh sysroot/usr/bin",
-    "checks": 52,
+    "checks": 56,
     "failures": 0,
     "hidden_rss_kb": 11492
   },
@@ -87,6 +88,7 @@
   "fixed": [
     "mantener el botón central no se distinguía de tocarlo: el filtro del núcleo lo soltaba al instante, y con la portada delante la consola contaba la pulsación y no la suelta",
     "un juego recién abierto se veía un momento a su tamaño inicial, con la barra detrás",
-    "al mudarse de pantalla, la consola saltaba a la portada"
+    "al mudarse de pantalla, la consola saltaba a la portada",
+    "el aviso de un juego que aún no abre («Error») salía en la portada como si fuera otro juego"
   ]
 }

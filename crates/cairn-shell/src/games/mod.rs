@@ -19,6 +19,7 @@ mod tests;
 pub(crate) mod ui;
 
 use std::collections::HashMap;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -498,6 +499,24 @@ pub fn window(games: &[Game], app: &str, title: &str) -> Window {
         None if crate::game_meter::windows_game(app) => Window::Unknown,
         None => Window::Other,
     }
+}
+
+/// El juego que se está ejecutando, por su carpeta: algún programa trabaja en ella o la lleva
+/// en su orden. Sirve para las ventanas que no dicen de quién son, como los avisos de un juego
+/// de Windows («Error»). Con varios a la vez no se sabe.
+pub fn running(proc: &Path, games: &[Game]) -> Option<String> {
+    let mut found: Option<&Game> = None;
+    for entry in std::fs::read_dir(proc).ok()?.flatten().filter(|e| e.file_name().as_encoded_bytes().iter().all(u8::is_ascii_digit)) {
+        let place = std::fs::read_link(entry.path().join("cwd")).unwrap_or_default();
+        let order = std::fs::read(entry.path().join("cmdline")).unwrap_or_default();
+        let inside = |dir: &Path| place.starts_with(dir) || order.split(|b| *b == 0).any(|a| Path::new(std::ffi::OsStr::from_bytes(a)).starts_with(dir));
+        let Some(game) = games.iter().find(|g| g.dir.as_deref().is_some_and(inside)) else { continue };
+        if found.is_some_and(|f| f.id != game.id) {
+            return None;
+        }
+        found = Some(game);
+    }
+    found.map(|g| g.id.clone())
 }
 
 /// Una partida guardada por el medidor, con el nombre del juego.

@@ -126,13 +126,19 @@ fn layer_surfaces(
 fn home_elements(renderer: &mut GlowRenderer, state: &CairnState, area: Rectangle<i32, Logical>, scale: f64) -> Vec<CursorElement> {
     let Some((surface, seen, near)) = state.stage_home(area) else { return Vec::new() };
     let middle = Point::<f64, Logical>::from((area.size.w as f64 / 2., area.size.h as f64 / 2.)).to_physical(scale).to_i32_round();
-    render_elements_from_surface_tree::<_, WaylandSurfaceRenderElement<GlowRenderer>>(renderer, surface, (0, 0), scale, seen, Kind::Unspecified)
-        .into_iter()
-        .map(|e| match near == 1. {
-            true => CursorElement::from(e),
-            false => CursorElement::Home(RescaleRenderElement::from_element(e, middle, near)),
-        })
-        .collect()
+    let home = render_elements_from_surface_tree::<_, WaylandSurfaceRenderElement<GlowRenderer>>(renderer, surface, (0, 0), scale, seen, Kind::Unspecified);
+    let home = home.into_iter().map(|e| match near == 1. {
+        true => CursorElement::from(e),
+        false => CursorElement::Home(RescaleRenderElement::from_element(e, middle, near)),
+    });
+    let dark = state.stage_veil();
+    let veil = (dark > 0.).then(|| {
+        // Cada paso es otra versión, para que se vuelva a dibujar.
+        let step = (dark * 255.) as usize;
+        let size = area.size.to_f64().to_physical(scale).to_i32_round();
+        CursorElement::Fallback(SolidColorRenderElement::new(state.veil.clone(), Rectangle::from_size(size), step, [0., 0., 0., dark], Kind::Unspecified))
+    });
+    veil.into_iter().chain(home).collect()
 }
 
 /// Negro detrás de la ventana del escenario que no llena la pantalla, o en la pantalla que se

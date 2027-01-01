@@ -146,6 +146,8 @@ struct Top {
     handle: Handle,
     app: String,
     title: String,
+    /// De qué juego es, si ella no lo dice.
+    owner: Option<String>,
     active: bool,
     minimized: bool,
     output: Option<WlOutput>,
@@ -242,7 +244,18 @@ fn minute() -> u64 {
 
 impl App {
     fn window_kind(&self, top: &Top) -> games::Window {
-        games::window(&self.library, &top.app, &top.title)
+        match (games::window(&self.library, &top.app, &top.title), &top.owner) {
+            (games::Window::Unknown, Some(id)) => games::Window::Known(id.clone()),
+            (kind, _) => kind,
+        }
+    }
+
+    /// Averigua de qué juego es una ventana que no lo dice.
+    fn claim(&mut self, index: usize) {
+        let top = &self.tops[index];
+        if top.owner.is_none() && self.window_kind(top) == games::Window::Unknown {
+            self.tops[index].owner = games::running(std::path::Path::new("/proc"), &self.library);
+        }
     }
 
     fn is_game(&self, top: &Top) -> bool {
@@ -1163,7 +1176,7 @@ impl Dispatch<Manager, ()> for App {
     fn event(app: &mut Self, _: &Manager, event: manager::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
         if let manager::Event::Toplevel { toplevel } = event {
             app.next += 1;
-            app.tops.push(Top { number: app.next, handle: toplevel, app: String::new(), title: String::new(), active: false, minimized: false, output: None });
+            app.tops.push(Top { number: app.next, handle: toplevel, app: String::new(), title: String::new(), owner: None, active: false, minimized: false, output: None });
         }
     }
     wayland_client::event_created_child!(App, Manager, [0 => (Handle, ())]);
@@ -1190,7 +1203,10 @@ impl Dispatch<Handle, ()> for App {
             }
             handle::Event::OutputEnter { output } => top.output = Some(output),
             handle::Event::OutputLeave { output } => drop(top.output.take_if(|o| *o == output)),
-            handle::Event::Done => app.sync_open(),
+            handle::Event::Done => {
+                app.claim(index);
+                app.sync_open();
+            }
             handle::Event::Closed => {
                 let top = app.tops.remove(index);
                 app.recent.retain(|n| *n != top.number);

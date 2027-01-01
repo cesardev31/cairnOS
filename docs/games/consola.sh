@@ -78,6 +78,12 @@ finish juego-3; says "al cerrarlo, la portada" '"home"'
 hold; shot consola-apps; pad right a; says "la tienda se ve si se elige" '"hidden"'; shot consola-app
 case $(told '"stage":"window"') in *juego-3*) ;; *) result 1 "orden de las ventanas" "$(told '"stage":"window"')";; esac
 finish tienda; says "y al cerrarla, la portada" '"home"'
+echo "— el aviso de un juego"
+ask 'sh WAYLAND_DISPLAY=cairn-t /test/cairn-wayland-check --game steam_app_0 notice > /aviso.log 2>&1 & sleep 2' > /dev/null; calm; shot consola-aviso
+case $(told '"stage":"window"') in *steam_app_0*Center*true*) result 0 "sale a su tamaño, en el centro";; *) result 1 "sale a su tamaño, en el centro" "$(told '"stage":"window"')";; esac
+result $((0x$(dot consola-aviso 226 395) * 2 >= 0x$(dot consola-vuelta 226 395))) "y la portada se oscurece detrás" "$(dot consola-vuelta 226 395) → $(dot consola-aviso 226 395)"
+finish steam_app_0 2; says "al contestarlo, la portada" '"home"'; shot consola-sin-aviso
+result $((0x$(dot consola-sin-aviso 226 395) * 2 < 0x$(dot consola-vuelta 226 395))) "y vuelve a verse clara" "$(dot consola-sin-aviso 226 395)"
 echo "— el teclado"
 key esc; says "Esc en la portada no saca del modo" '"home"'
 key right; key ret; sleep 2; says "Intro abre el juego" '"hidden"'

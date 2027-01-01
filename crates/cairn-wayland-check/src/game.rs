@@ -291,6 +291,13 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.iter().any(|a| a == "maximized") {
         top.set_maximized();
     }
+    // Un aviso de Windows: pequeño, de tamaño fijo y sin decir de qué programa es.
+    if args.iter().any(|a| a == "notice") {
+        game.size = (354, 140);
+        top.set_title("Error".into());
+        top.set_min_size(354, 140);
+        top.set_max_size(354, 140);
+    }
     if args.iter().any(|a| a == "own-header") {
         let manager = game.decoration.as_ref().ok_or("falta xdg-decoration")?;
         manager.get_toplevel_decoration(&top, &qh, ()).set_mode(decoration::Mode::ClientSide);

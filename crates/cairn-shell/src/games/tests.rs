@@ -302,6 +302,30 @@ fn el_dock_sabe_de_que_juego_es_cada_ventana() {
     std::fs::remove_dir_all(&places.home).unwrap();
 }
 
+#[test]
+fn el_juego_que_se_ejecuta() {
+    let root = std::env::temp_dir().join(format!("cairn-procesos-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (proc, halo, metro) = (root.join("proc"), root.join("juegos/Halo"), root.join("juegos/Metro"));
+    let game = |id: &str, dir: &Path| Game { id: id.into(), name: id.into(), source: Source::Xbox, exec: vec![], dir: Some(dir.into()), windows: vec![], last_played: 0, size: 0, art: Art::default(), hidden: false };
+    let games = [game("halo", &halo), game("metro", &metro)];
+    let process = |pid: &str, cwd: &Path, order: &str| {
+        write(proc.join(pid).join("cmdline"), order);
+        std::os::unix::fs::symlink(cwd, proc.join(pid).join("cwd")).unwrap();
+    };
+    process("1", Path::new("/"), "init\0");
+    process("self", &metro, "no es un proceso\0");
+    process("20", &root.join("juegos/Halo 2"), "otro\0");
+    assert_eq!(running(&proc, &games), None);
+    process("30", &halo, "Z:\\HaloInfinite.exe\0");
+    process("31", Path::new("/"), &format!("lanzador\0{}/x.exe\0", halo.display()));
+    assert_eq!(running(&proc, &games).as_deref(), Some("halo"));
+    process("40", &metro, "metro\0");
+    assert_eq!(running(&proc, &games), None, "hay dos");
+    assert_eq!(running(&root.join("nada"), &games), None);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
 /// Con `CAIRN_GAMES_PREVIEW=<carpeta>` guarda la ventana con los juegos de esta cuenta.
 #[test]
 fn vista_previa() {
