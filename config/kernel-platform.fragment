@@ -454,3 +454,6 @@ CONFIG_KVM_IOAPIC=y
 # /dev/ntsync: los juegos de Windows esperan a sus hilos con las reglas de Windows, dentro
 # del kernel, en vez de imitarlas con un proceso aparte (wineserver). Lo usa Proton.
 CONFIG_NTSYNC=y
+# process_vm_readv: lo usan Wine, los lanzadores de EA y Rockstar y algunos antitrampas
+# para leer la memoria de sus propios procesos. Cada acceso pasa por los permisos de ptrace.
+CONFIG_CROSS_MEMORY_ATTACH=y
