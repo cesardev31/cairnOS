@@ -14,6 +14,8 @@ if [ -z "${work:-}" ]; then
   app "Tienda" "/test/cairn-wayland-check --game tienda" tienda Network
   # Un juego que pasa antes por su tienda, como los de Steam.
   printf '#!/usr/bin/bash\n/test/cairn-wayland-check --game tienda > /dev/null &\nsleep 45\nexec /test/cairn-wayland-check --game juego-3\n' > $extra/test/tienda
+  # Uno que no responde. Con otro nombre: lo que se llama cairn- no se cierra nunca a la fuerza.
+  cp "$bin/cairn-wayland-check" $extra/test/terco
   chmod 755 $extra/test/* $extra/usr/bin/*
   STEPS=$here/consola.sh EXTRA=$extra WORK=${WORK:-/dev/shm/consola} bash $here/../desktop/fullscreen/run.sh "$bin"; code=$?; rm -r $extra; exit $code
 fi
@@ -24,7 +26,7 @@ hold() { ask "sh echo +guide > /run/pad; sleep .7; echo -guide > /run/pad; sleep
 # Lo último que contó la consola y las ventanas abiertas.
 state() { ask 'sh grep -ah "\"console\"" /shell.log | tail -1' | tr -d '\r\n'; }
 says() { local now; for _ in 1 2 3 4 5 6 7 8; do now=$(state); case $now in *"$2"*) break;; esac; sleep 1; done; case $now in *"$2"*) result 0 "$1";; *) result 1 "$1" "dice: $now";; esac; }
-running() { ask 'sh for p in /proc/[0-9]*; do cat $p/cmdline 2> /dev/null | tr "\0" " "; echo; done | grep -ac "^/test/cairn-wayland-check --game '$1' "; true' | tr -d '\r\n'; }
+running() { ask 'sh for p in /proc/[0-9]*; do cat $p/cmdline 2> /dev/null | tr "\0" " "; echo; done | grep -ac "^/test/[a-z-]* --game '$1' "; true' | tr -d '\r\n'; }
 finish() { ask 'sh for p in /proc/[0-9]*; do cat $p/cmdline 2> /dev/null | tr "\0" " " | grep -aq "^/test/cairn-wayland-check --game '$1' " && kill ${p#/proc/}; done; sleep '${2:-4} > /dev/null; calm; }
 heard() { ask 'sh wc -l < /pad.log' | tr -d '\r\n'; }
 told() { ask "sh grep -a '$1' /comp.log | tail -1" | tr -d '\r\n'; }
@@ -84,6 +86,11 @@ case $(told '"stage":"window"') in *steam_app_0*Center*true*) result 0 "sale a s
 result $((0x$(dot consola-aviso 226 395) * 2 >= 0x$(dot consola-vuelta 226 395))) "y la portada se oscurece detrás" "$(dot consola-vuelta 226 395) → $(dot consola-aviso 226 395)"
 finish steam_app_0 2; says "al contestarlo, la portada" '"home"'; shot consola-sin-aviso
 result $((0x$(dot consola-sin-aviso 226 395) * 2 < 0x$(dot consola-vuelta 226 395))) "y vuelve a verse clara" "$(dot consola-sin-aviso 226 395)"
+echo "— un juego que no responde"
+ask 'sh SteamAppId=7 WAYLAND_DISPLAY=cairn-t /test/terco --game steam_app_7 stubborn > /terco.log 2>&1 & sleep 2' > /dev/null; calm; says "está abierto" '"hidden"'
+pad guide; pad up; pad a a; sleep 4; shot consola-terco; result $(($(running steam_app_7) != 1)) "no hace caso cuando se le pide que se cierre" "hay $(running steam_app_7)"
+pad a a; says "con el cierre forzado vuelve la portada" '"home"'; sleep 1; result $(($(running steam_app_7) != 0)) "y ya no está" "hay $(running steam_app_7)"
+result $(ask 'sh kill -0 $f && kill -0 $s && echo 0 || echo 1' | tr -dc 01) "lo demás sigue abierto"
 echo "— el teclado"
 key esc; says "Esc en la portada no saca del modo" '"home"'
 key right; key ret; sleep 2; says "Intro abre el juego" '"hidden"'

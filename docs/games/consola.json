@@ -2,9 +2,9 @@
   "date": "2027-01-01",
   "unit_tests": {
     "command": "cargo test --offline -p cairn-shell --features wayland-layer-shell --lib",
-    "passed": 390,
+    "passed": 394,
     "failed": 0,
-    "ignored": 8
+    "ignored": 9
   },
   "compositor_tests": {
     "passed": 39,
@@ -15,7 +15,7 @@
     "command": "KERNEL=images/vmlinuz-7.3.10-cairn docs/games/consola.sh sysroot/usr/bin",
     "accelerator": "kvm",
     "input": "mando de Xbox imitado con uinput y teclado USB virtual",
-    "checks": 49,
+    "checks": 54,
     "failures": 0,
     "shown_ms": [
       95,
@@ -76,11 +76,12 @@
     "panel y cambio entre Metro, Crash y sus lanzadores",
     "las dos pantallas del PC",
     "cuánto gasta en el PC: lo medido es de la máquina de prueba",
-    "en el PC: el aviso de un juego de Windows, con el nombre de su juego"
+    "en el PC: el aviso de un juego de Windows, con el nombre de su juego",
+    "en el PC: forzar el cierre de un juego de Windows congelado"
   ],
   "two_screens": {
     "command": "SECOND=1024x768 KERNEL=images/vmlinuz-7.3.10-cairn docs/games/consola.sh sysroot/usr/bin",
-    "checks": 56,
+    "checks": 61,
     "failures": 0,
     "hidden_rss_kb": 11492
   },
@@ -89,6 +90,11 @@
     "mantener el botón central no se distinguía de tocarlo: el filtro del núcleo lo soltaba al instante, y con la portada delante la consola contaba la pulsación y no la suelta",
     "un juego recién abierto se veía un momento a su tamaño inicial, con la barra detrás",
     "al mudarse de pantalla, la consola saltaba a la portada",
-    "el aviso de un juego que aún no abre («Error») salía en la portada como si fuera otro juego"
-  ]
+    "el aviso de un juego que aún no abre («Error») salía en la portada como si fuera otro juego",
+    "un juego congelado no se podía cerrar: ahora se ofrece forzarlo"
+  ],
+  "force_close": {
+    "test": "un programa que no hace caso al cierre: a los 5 s se ofrece, y al confirmarlo termina y vuelve la portada; los otros dos juegos siguen abiertos",
+    "installed_pc": "con Halo: The Master Chief Collection abierto desde Nexus, la lista de lo que se cerraría (sin cerrar nada) son 12 procesos, todos de su Wine; quedan fuera Xwayland, xwayland-satellite y la tienda"
+  }
 }

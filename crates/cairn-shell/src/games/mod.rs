@@ -10,6 +10,7 @@
 //! lo que instaló una tienda de juegos, y las entradas de la categoría `Game`
 //! que no sean una tienda, un lanzador ni un emulador.
 mod art;
+pub mod closing;
 mod epic;
 mod nexus;
 pub mod shelf;

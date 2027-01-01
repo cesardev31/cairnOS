@@ -34,6 +34,7 @@ Se ve una cosa cada vez, y la coloca el compositor:
 - Un aviso sin la ventana de su programa, como los errores de un juego que está arrancando, sale sobre la portada oscurecida: lo que toca es contestarlo.
 - Si una ventana de Windows no dice de qué juego es («Error»), se busca qué juego se está ejecutando por su carpeta y cuenta como suya. Solo se mira al aparecer una así.
 - Cuando se cierra lo que se ve, vuelve la portada.
+- Si un juego no se cierra 5 segundos después de pedírselo, se avisa y, hasta el minuto, su botón pasa a **Forzar cierre**, que pide una segunda pulsación. Termina solo lo de ese juego: lo que se ejecuta desde su carpeta y lo que Windows abrió para él (`games/closing.rs`). Primero se le pide salir y, 2 segundos después, se corta. Steam, los lanzadores, Xwayland y los demás juegos no se tocan.
 - Ni barra ni dock. Los avisos se guardan para después; la isla sale sobre el juego al cambiar el volumen.
 
 ## Con otra pantalla

@@ -31,6 +31,9 @@ const CONFIRM: Duration = Duration::from_secs(4);
 const OPENING: Duration = Duration::from_secs(90);
 /// Cuándo se ofrece dejar de esperar: detrás puede haber un aviso del lanzador.
 const PATIENCE: Duration = Duration::from_secs(6);
+/// Lo que tarda en ofrecerse el cierre forzado, y hasta cuándo.
+const DEAF: Duration = Duration::from_secs(5);
+const FORCE: Duration = Duration::from_secs(60);
 const TOAST: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,6 +126,8 @@ pub enum Act {
     /// Poner delante esa ventana y quitarse.
     Activate(u32),
     Close(u32),
+    /// No hizo caso: se corta.
+    Force(u32),
     /// Quitarse: el juego de detrás sigue.
     Hide,
     /// A la portada; el juego se queda esperando.
@@ -193,6 +198,9 @@ pub struct Console {
     /// Falta pulsar otra vez para hacerlo.
     confirm: Option<(Row, Instant)>,
     opening: Option<(String, Instant)>,
+    /// La ventana a la que se pidió cerrarse y que se puede cortar, desde cuándo y si ya se
+    /// ve que no responde.
+    closing: Option<(u32, Instant, bool)>,
     toast: Option<(String, Instant)>,
     /// Minutos jugados e imágenes por segundo de la partida.
     played: Option<Played>,
@@ -239,6 +247,7 @@ impl Console {
             by: By::Pad,
             confirm: None,
             opening: None,
+            closing: None,
             toast: None,
             played: None,
             look: draw::Look::new(prefs),
@@ -370,6 +379,20 @@ impl Console {
         self.opening.as_ref().map(|(id, _)| id.as_str())
     }
 
+    /// Se le pidió que se cerrara.
+    pub fn asked_to_close(&mut self, window: u32, now: Instant) {
+        self.closing = Some((window, now, false));
+    }
+
+    /// Sigue abierta después de pedirle que se cerrara.
+    fn deaf(&self, window: u32) -> bool {
+        self.closing.is_some_and(|(w, _, deaf)| deaf && w == window)
+    }
+
+    fn close(&self, window: u32) -> Act {
+        if self.deaf(window) { Act::Force(window) } else { Act::Close(window) }
+    }
+
     pub fn say(&mut self, text: String, now: Instant) {
         self.toast = Some((text, now));
     }
@@ -381,6 +404,18 @@ impl Console {
         let peek = self.behind && self.opening.as_ref().is_some_and(|(_, at)| old(*at, PATIENCE));
         changed |= std::mem::replace(&mut self.peek, peek) != peek;
         changed |= self.toast.take_if(|(_, at)| old(*at, TOAST)).is_some();
+        if let Some((window, at, deaf)) = self.closing {
+            let there = self.open.iter().chain(&self.apps).any(|o| o.window == window);
+            if !there || old(at, FORCE) {
+                self.closing = None;
+                changed |= deaf;
+            } else if !deaf && old(at, DEAF) {
+                self.closing = Some((window, at, true));
+                let name = self.name_of_window(window);
+                self.say(trf("{} no responde. Puedes forzar el cierre.", &[&name]), now);
+                changed = true;
+            }
+        }
         if let Some((id, _)) = self.opening.take_if(|(_, at)| old(*at, OPENING)) {
             let name = self.game(&id).map(|g| g.name.clone()).unwrap_or_default();
             self.say(trf("{} no llegó a abrirse", &[&name]), now);
@@ -466,6 +501,7 @@ impl Console {
         let text = match row {
             Row::Resume if self.front_app() => tr("Seguir"),
             Row::Resume => tr("Seguir jugando"),
+            Row::CloseGame if self.chosen_window().is_some_and(|w| self.deaf(w)) => tr("Forzar cierre"),
             Row::CloseGame if self.front_app() => tr("Cerrar la ventana"),
             Row::Screen => tr("Pantalla de la consola"),
             Row::Others => tr("La otra pantalla"),
@@ -482,6 +518,15 @@ impl Console {
             Row::Desktop => tr("Volver al escritorio"),
         };
         text.into()
+    }
+
+    /// La ventana que cerraría el botón de cerrar.
+    fn chosen_window(&self) -> Option<u32> {
+        match self.view {
+            View::Panel => self.front,
+            View::Switch => self.cards.get(self.card).map(|o| o.window),
+            View::Home => self.tiles().get(self.tile).and_then(|t| self.tile_window(t)),
+        }
     }
 
     /// Lo de delante no es un juego.
@@ -580,7 +625,7 @@ impl Console {
             Button::Left | Button::Lb => self.card = self.card.saturating_sub(1),
             Button::Right | Button::Rb => self.card = (self.card + 1).min(self.cards.len() - 1),
             Button::A => return vec![Act::Activate(chosen)],
-            Button::Y => return self.twice(Row::CloseGame, confirm, now, Act::Close(chosen)),
+            Button::Y => return self.twice(Row::CloseGame, confirm, now, self.close(chosen)),
             Button::B | Button::Guide => return vec![Act::Hide],
             _ => {}
         }
@@ -604,7 +649,7 @@ impl Console {
             Button::A => return self.choose(&tiles[self.tile]),
             Button::Y => {
                 let Some(window) = self.tile_window(&tiles[self.tile]) else { return Vec::new() };
-                return self.twice(Row::CloseGame, confirm, now, Act::Close(window));
+                return self.twice(Row::CloseGame, confirm, now, self.close(window));
             }
             _ => {}
         }
@@ -673,7 +718,7 @@ impl Console {
                     Row::Switch(window) => vec![Act::Activate(window)],
                     Row::Home => vec![Act::Home],
                     Row::CloseGame => match self.front {
-                        Some(window) => self.twice(row, confirm, now, Act::Close(window)),
+                        Some(window) => self.twice(row, confirm, now, self.close(window)),
                         None => Vec::new(),
                     },
                     Row::Power(power) if power.closes_apps() => self.twice(row, confirm, now, Act::Power(power)),

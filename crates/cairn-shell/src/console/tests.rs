@@ -109,6 +109,35 @@ fn el_panel_ajusta_y_pide_confirmar_lo_que_cierra() {
 }
 
 #[test]
+fn si_no_se_cierra_se_puede_forzar() {
+    let _guard = crate::i18n::test_lock();
+    let mut c = console(3);
+    c.set_open(vec![open(7, Some(0)), open(8, Some(1))]);
+    c.set_apps(Vec::new(), Some(7));
+    c.show(View::Panel);
+    c.row = c.rows().len() - 1;
+    let begin = Instant::now();
+    assert_eq!(press(&mut c, &[Button::A, Button::A]), [Act::Close(7)]);
+    c.asked_to_close(7, begin);
+    c.tick(begin + DEAF / 2);
+    assert_eq!(c.row_label(Row::CloseGame), tr("Cerrar el juego"), "aún puede estar guardando");
+    assert!(c.tick(begin + DEAF));
+    assert_eq!(c.row_label(Row::CloseGame), tr("Forzar cierre"));
+    assert!(press(&mut c, &[Button::A]).is_empty(), "también pide confirmar");
+    assert_eq!(press(&mut c, &[Button::A]), [Act::Force(7)]);
+    c.show(View::Home);
+    assert_eq!(press(&mut c, &[Button::Y, Button::Y]), [Act::Force(7)]);
+    assert_eq!(press(&mut c, &[Button::Right, Button::Y, Button::Y]), [Act::Close(8)], "solo a ese");
+    c.tick(begin + FORCE);
+    c.show(View::Panel);
+    assert_eq!(c.row_label(Row::CloseGame), tr("Cerrar el juego"), "si siguió jugando, se empieza de nuevo");
+    c.asked_to_close(7, begin);
+    c.set_open(vec![open(8, Some(1))]);
+    c.tick(begin + DEAF);
+    assert!(c.closing.is_none() && c.toast.is_none(), "se cerró");
+}
+
+#[test]
 fn lo_abierto_empieza_por_lo_siguiente_y_se_cierra_a_la_segunda() {
     let mut c = console(3);
     c.set_open(vec![open(7, Some(0)), open(8, Some(1))]);

@@ -250,6 +250,18 @@ impl App {
         }
     }
 
+    /// Los procesos del juego de esa ventana.
+    fn processes(&self, window: u32) -> Vec<games::closing::Process> {
+        let Some(top) = self.tops.iter().find(|t| t.number == window) else { return Vec::new() };
+        let game = match self.window_kind(top) {
+            games::Window::Known(id) => self.library.iter().find(|g| g.id == id),
+            games::Window::Unknown => None,
+            games::Window::Other => return Vec::new(),
+        };
+        let ids: Vec<&str> = game.map(|g| g.id.as_str()).into_iter().chain([top.app.as_str()]).collect();
+        games::closing::processes(std::path::Path::new("/proc"), &ids, game.and_then(|g| g.dir.as_deref()))
+    }
+
     /// Averigua de qué juego es una ventana que no lo dice.
     fn claim(&mut self, index: usize) {
         let top = &self.tops[index];
@@ -510,6 +522,16 @@ impl App {
                 let Some(top) = self.tops.iter().find(|t| t.number == window) else { return };
                 top.handle.close();
                 let name = self.console.name_of_window(window);
+                self.console.say(trf("Cerrando {}…", &[&name]), Instant::now());
+                if !self.processes(window).is_empty() {
+                    self.console.asked_to_close(window, Instant::now());
+                }
+            }
+            Act::Force(window) => {
+                let list = self.processes(window);
+                let name = self.console.name_of_window(window);
+                eprintln!("{{\"console\":\"force\",\"processes\":{}}}", list.len());
+                games::closing::force(list);
                 self.console.say(trf("Cerrando {}…", &[&name]), Instant::now());
             }
             Act::Hide => self.close_over(),

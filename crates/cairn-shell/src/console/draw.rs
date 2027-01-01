@@ -729,7 +729,7 @@ impl Console {
             p.text_c(r.x + r.w / 2., r.y + r.h + 32. * u, &label, 15. * u, 600., Color::WHITE.with_alpha(dim));
             self.look.hits.push((clip(r, w, h), Hit::Card(n)));
         }
-        let close = self.confirm.is_some();
+        let close = self.confirm.is_some() || self.chosen_window().is_some_and(|w| self.deaf(w));
         let close = if close { self.row_label(Row::CloseGame) } else { tr("Cerrar").to_string() };
         hints(p, self.by, &[(Button::A, tr("Elegir")), (Button::Y, &close), (Button::B, tr("Volver"))], (w, h), u, seen);
         moving

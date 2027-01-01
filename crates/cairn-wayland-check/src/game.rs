@@ -56,6 +56,7 @@ struct Game {
     activation: Option<XdgActivationV1>,
     top: Option<xdg_toplevel::XdgToplevel>,
     clingy: bool,
+    stubborn: bool,
 }
 
 impl Game {
@@ -229,7 +230,7 @@ impl Dispatch<xdg_wm_base::XdgWmBase, ()> for Game {
 impl Dispatch<xdg_toplevel::XdgToplevel, ()> for Game {
     fn event(s: &mut Self, _: &xdg_toplevel::XdgToplevel, e: xdg_toplevel::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
         match e {
-            xdg_toplevel::Event::Close => s.done = true,
+            xdg_toplevel::Event::Close => s.done = !s.stubborn,
             xdg_toplevel::Event::Configure { width, height, .. } if width > 0 && height > 0 && (width, height) != s.size => {
                 s.size = (width, height);
                 s.window = None;
@@ -305,6 +306,8 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     game.cursor = Some((compositor.create_surface(&qh, ()), game.solid(24, 24, 0xffff2020, &qh)));
     game.surface = Some(surface.clone());
     game.top = Some(top);
+    // No hace caso cuando se le pide que se cierre, como un juego congelado.
+    game.stubborn = args.iter().any(|a| a == "stubborn");
     game.clingy = args.iter().any(|a| a == "clingy");
     surface.commit();
     let every = args.iter().find_map(|a| a.strip_prefix("every=")?.parse().ok()).map(std::time::Duration::from_millis);
