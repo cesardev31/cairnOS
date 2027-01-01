@@ -17,6 +17,8 @@ make test-boot
 
 El fragmento `config/kernel-platform.fragment` integra virtio junto a NVMe, AHCI/SATA, Intel Ethernet, Wi-Fi Intel e i915. La raíz persistente se localiza por UUID ext4 configurado en `config/resources.toml`; PID 1 examina dispositivos conocidos y no depende del nombre ni la posición del disco.
 
+`build_boot.py` aplica a la fuente verificada los parches propios `patches/linux-*.patch`, una sola vez, y su huella cuenta para saber si hay que recompilar. Hoy hay uno: el [botón central del mando](../games/consola.md#el-botón-central-es-del-sistema).
+
 `make test-boot` valida el arranque y la consola; comandos, parámetros y evidencias están en [docs/testbed/README.md](../testbed/README.md). La prueba del sistema persistente, incluidas resolución DNS y sincronización del reloj, se documenta en [docs/base/README.md](../base/README.md).
 
 ## CairnOS en dos discos

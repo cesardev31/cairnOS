@@ -146,6 +146,22 @@ def tools():
         stamp.write_text(recipe)
 
 
+def patch_kernel():
+    """Aplica los parches propios a la fuente, una vez. Devuelve su huella."""
+    marker = SOURCE / '.cairn-patches'
+    wanted = [f'{digest(p)}  {p.name}' for p in sorted((ROOT / 'patches').glob('linux-*.patch'))]
+    done = marker.read_text().splitlines() if marker.exists() else []
+    if done != wanted[:len(done)]:
+        raise RuntimeError(f'Cambió un parche ya aplicado: borrar {SOURCE} para extraerla de nuevo')
+    # `git apply` fuera de un repositorio, para no mirar el de CairnOS.
+    outside = {**os.environ, 'GIT_CEILING_DIRECTORIES': str(SOURCE.parent)}
+    for line in wanted[len(done):]:
+        subprocess.run(['git', 'apply', str(ROOT / 'patches' / line.split('  ')[1])], cwd=SOURCE, env=outside, check=True)
+        done.append(line)
+        marker.write_text('\n'.join(done) + '\n')
+    return '\n'.join(wanted)
+
+
 def kernel(radios=False):
     """Kernel del sistema. Con `radios`, el del banco de pruebas de Wi-Fi: el mismo
     más adaptadores simulados, en su propio directorio e imagen."""
@@ -164,7 +180,7 @@ def kernel(radios=False):
         fragment = KERNEL / 'platform.fragment'
         fragment.write_text(text)
         kernel_image = KERNEL / 'vmlinuz'
-    fragment_hash = digest(fragment)
+    fragment_hash = hashlib.sha256((digest(fragment) + patch_kernel()).encode()).hexdigest()
     if kernel_image.exists() and config_stamp.exists() and config_stamp.read_text().strip() == fragment_hash:
         print('Kernel vigente para la configuración de plataforma.', flush=True)
         return
@@ -183,7 +199,7 @@ def kernel(radios=False):
                 'INOTIFY_USER', 'CFG80211', 'MAC80211', 'CFG80211_REQUIRE_SIGNED_REGDB', 'IWLWIFI', 'IWLDVM', 'IWLMVM',
                 'IWLMLD', 'RFKILL', 'FW_LOADER_COMPRESS_XZ', 'R8169', 'REALTEK_PHY', 'USB_RTL8152', 'USB_NET_CDC_NCM',
                 'USB_NET_RNDIS_HOST', 'USB_PCI', 'USB_XHCI_PCI', 'USB_EHCI_PCI', 'USB_STORAGE', 'USB_UAS', 'OVERLAY_FS', 'PCI_MSI', 'IOSCHED_BFQ', 'BLK_WBT_MQ', 'X86_X2APIC', 'MFD_INTEL_LPSS_PCI',
-                'I2C_DESIGNWARE_PLATFORM', 'I2C_HID_ACPI', 'PINCTRL_TIGERLAKE', 'HID_MULTITOUCH', 'NTSYNC']
+                'I2C_DESIGNWARE_PLATFORM', 'I2C_HID_ACPI', 'PINCTRL_TIGERLAKE', 'HID_MULTITOUCH', 'NTSYNC', 'INPUT_GUIDE_BUTTON']
     if radios:
         required.append('MAC80211_HWSIM')
     elif 'CONFIG_MAC80211_HWSIM=y' in final_config:

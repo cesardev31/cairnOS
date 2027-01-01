@@ -429,6 +429,9 @@ CONFIG_INPUT_FF_MEMLESS=y
 CONFIG_INPUT_MISC=y
 CONFIG_INPUT_UINPUT=y
 CONFIG_HIDRAW=y
+# El botón central del mando es del sistema (patches/linux-boton-central-del-mando.patch):
+# abre el modo consola y no llega a Steam ni a los juegos.
+CONFIG_INPUT_GUIDE_BUTTON=y
 CONFIG_NEW_LEDS=y
 CONFIG_LEDS_CLASS=y
 CONFIG_LEDS_CLASS_MULTICOLOR=y

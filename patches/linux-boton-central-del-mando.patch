@@ -1,0 +1,166 @@
+diff --git a/drivers/input/Kconfig b/drivers/input/Kconfig
+index 88ecdf5..aed1713 100644
+--- a/drivers/input/Kconfig
++++ b/drivers/input/Kconfig
+@@ -143,6 +143,15 @@ config INPUT_JOYDEV
+ 	  To compile this driver as a module, choose M here: the
+ 	  module will be called joydev.
+ 
++config INPUT_GUIDE_BUTTON
++	bool "Keep the middle button of gamepads for the system"
++	help
++	  Say Y here to hide the middle (guide, home) button of gamepads from
++	  programs and report it as KEY_GAMES on an input device of its own,
++	  so that it always reaches the session and never the game.
++
++	  If unsure, say N.
++
+ config INPUT_EVDEV
+ 	tristate "Event interface"
+ 	help
+diff --git a/drivers/input/Makefile b/drivers/input/Makefile
+index 2cd6e1c..cde538d 100644
+--- a/drivers/input/Makefile
++++ b/drivers/input/Makefile
+@@ -28,5 +28,6 @@ obj-$(CONFIG_INPUT_MISC)	+= misc/
+ obj-$(CONFIG_INPUT_KUNIT_TEST)	+= tests/
+ 
+ obj-$(CONFIG_INPUT_APMPOWER)	+= apm-power.o
++obj-$(CONFIG_INPUT_GUIDE_BUTTON)	+= guide-button.o
+ 
+ obj-$(CONFIG_RMI4_CORE)		+= rmi4/
+diff --git b/drivers/input/guide-button.c b/drivers/input/guide-button.c
+new file mode 100644
+index 0000000..6cb3228
+--- /dev/null
++++ b/drivers/input/guide-button.c
+@@ -0,0 +1,129 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * The middle button of a gamepad belongs to the system.
++ *
++ * Programs read gamepads directly, so a button that should always bring up the
++ * system menu also reaches the game and any launcher running behind it. This
++ * filter takes BTN_MODE away from every gamepad before evdev and joydev see it
++ * and reports it as KEY_GAMES on an input device of its own, which the session
++ * reads like any other system key. The rest of the gamepad is left untouched:
++ * no second device to confuse games and no added latency.
++ *
++ * A program that grabs a gamepad gets everything, this button included.
++ * "guide_button.enabled=0" gives the button back to programs.
++ */
++#include <linux/atomic.h>
++#include <linux/init.h>
++#include <linux/input.h>
++#include <linux/module.h>
++#include <linux/slab.h>
++#include <linux/workqueue.h>
++
++static bool enabled = true;
++module_param(enabled, bool, 0644);
++MODULE_PARM_DESC(enabled, "Keep the middle button of gamepads for the system");
++
++static struct input_dev *guide_dev;
++static atomic_t guide_presses;
++
++/* Filters run with the event lock of the gamepad held: report from elsewhere. */
++static void guide_report(struct work_struct *work)
++{
++	while (atomic_dec_if_positive(&guide_presses) >= 0) {
++		input_report_key(guide_dev, KEY_GAMES, 1);
++		input_sync(guide_dev);
++		input_report_key(guide_dev, KEY_GAMES, 0);
++		input_sync(guide_dev);
++	}
++}
++static DECLARE_WORK(guide_work, guide_report);
++
++static bool guide_filter(struct input_handle *handle, unsigned int type,
++			 unsigned int code, int value)
++{
++	if (type != EV_KEY || code != BTN_MODE || !READ_ONCE(enabled))
++		return false;
++	if (value == 1) {
++		atomic_inc(&guide_presses);
++		schedule_work(&guide_work);
++	}
++	return true;
++}
++
++static int guide_connect(struct input_handler *handler, struct input_dev *dev,
++			 const struct input_device_id *id)
++{
++	struct input_handle *handle;
++	int error;
++
++	handle = kzalloc(sizeof(*handle), GFP_KERNEL);
++	if (!handle)
++		return -ENOMEM;
++	handle->dev = dev;
++	handle->handler = handler;
++	handle->name = "guide-button";
++
++	error = input_register_handle(handle);
++	if (error)
++		goto err_free;
++	error = input_open_device(handle);
++	if (error)
++		goto err_unregister;
++	return 0;
++
++err_unregister:
++	input_unregister_handle(handle);
++err_free:
++	kfree(handle);
++	return error;
++}
++
++static void guide_disconnect(struct input_handle *handle)
++{
++	input_close_device(handle);
++	input_unregister_handle(handle);
++	kfree(handle);
++}
++
++static const struct input_device_id guide_ids[] = {
++	{
++		.flags = INPUT_DEVICE_ID_MATCH_EVBIT |
++			 INPUT_DEVICE_ID_MATCH_KEYBIT |
++			 INPUT_DEVICE_ID_MATCH_ABSBIT,
++		.evbit = { BIT_MASK(EV_KEY) | BIT_MASK(EV_ABS) },
++		.keybit = { [BIT_WORD(BTN_MODE)] = BIT_MASK(BTN_GAMEPAD) | BIT_MASK(BTN_MODE) },
++		.absbit = { BIT_MASK(ABS_X) },
++	},
++	{ }
++};
++
++static struct input_handler guide_handler = {
++	.filter		= guide_filter,
++	.connect	= guide_connect,
++	.disconnect	= guide_disconnect,
++	.name		= "guide-button",
++	.id_table	= guide_ids,
++};
++
++static int __init guide_init(void)
++{
++	int error;
++
++	guide_dev = input_allocate_device();
++	if (!guide_dev)
++		return -ENOMEM;
++	guide_dev->name = "Gamepad guide button";
++	guide_dev->phys = "guide-button/input0";
++	guide_dev->id.bustype = BUS_HOST;
++	input_set_capability(guide_dev, EV_KEY, KEY_GAMES);
++	error = input_register_device(guide_dev);
++	if (error) {
++		input_free_device(guide_dev);
++		return error;
++	}
++	error = input_register_handler(&guide_handler);
++	if (error)
++		input_unregister_device(guide_dev);
++	return error;
++}
++device_initcall(guide_init);
