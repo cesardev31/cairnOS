@@ -1,0 +1,98 @@
+{
+ "date": "2026-12-31",
+ "command": "docs/games/consumo.sh <binarios>",
+ "unit": "% de un núcleo, media de 12 s (8 s al abrir)",
+ "machine": "máquina de prueba con KVM y GPU virtual sobre Intel Iris Xe (TGL GT2); 1280x720; juego de prueba a 60 imágenes por segundo",
+ "before": {
+  "commit": "bebdf58",
+  "values": {
+   "escritorio quieto": {
+    "total": 1.2,
+    "compositor": 1.2,
+    "escritorio": 0.0,
+    "juego_de_prueba": 0.0
+   },
+   "portada quieta": {
+    "total": 2.4,
+    "compositor": 1.9,
+    "consola": 0.5,
+    "escritorio": 0.0,
+    "juego_de_prueba": 0.0
+   },
+   "jugando": {
+    "total": 17.2,
+    "compositor": 16.8,
+    "consola": 0.0,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.3
+   },
+   "panel sobre el juego": {
+    "total": 17.5,
+    "compositor": 16.5,
+    "consola": 0.5,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.4
+   },
+   "portada con el juego abierto": {
+    "total": 17.3,
+    "compositor": 16.3,
+    "consola": 0.5,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.4
+   },
+   "abriendo otro": {
+    "total": 74.0,
+    "compositor": 26.8,
+    "consola": 46.8,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.4
+   }
+  }
+ },
+ "after": {
+  "values": {
+   "escritorio quieto": {
+    "total": 1.2,
+    "compositor": 1.1,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.0
+   },
+   "portada quieta": {
+    "total": 0.1,
+    "compositor": 0.0,
+    "consola": 0.0,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.0
+   },
+   "jugando": {
+    "total": 15.5,
+    "compositor": 15.2,
+    "consola": 0.0,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.2
+   },
+   "panel sobre el juego": {
+    "total": 15.3,
+    "compositor": 14.8,
+    "consola": 0.1,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.2
+   },
+   "portada con el juego abierto": {
+    "total": 1.9,
+    "compositor": 1.5,
+    "consola": 0.0,
+    "escritorio": 0.1,
+    "juego_de_prueba": 0.3
+   },
+   "abriendo otro": {
+    "total": 5.4,
+    "compositor": 4.5,
+    "consola": 0.5,
+    "escritorio": 0.0,
+    "juego_de_prueba": 0.4
+   }
+  }
+ },
+ "note": "una medición de cada; lo que pasa en el PC puede ser distinto"
+}
